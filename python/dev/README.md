@@ -36,3 +36,7 @@ Pour repartir de zéro : `docker compose down --volumes` (efface les bases de to
 
 3. Dans `pyproject.toml`, reprenez le groupe `dev` et les sections `tool.pytest`, `tool.coverage` et `tool.ruff`.
 4. Copiez `.github/workflows/django-temporal-core.yml` et changez le nom et les chemins. Les étapes communes sont dans `django-package.yml`.
+
+### Dépendre d'une autre bibliothèque du dépôt
+
+Déclarez-la normalement dans `pyproject.toml`, par exemple `django-temporal-core>=0.1,<0.2`. Comme elle n'est pas sur PyPI, installez-la d'abord avec `pip install -e ../django-temporal-core`. En CI, donnez son dossier dans `local-dependencies` (plusieurs noms séparés par des espaces) et ajoutez-le aux chemins qui déclenchent le workflow.
