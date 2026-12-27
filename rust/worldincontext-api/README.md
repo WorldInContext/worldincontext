@@ -11,7 +11,7 @@ Préparez la base avec `migrate`, puis `demo` ou les vraies frontières (perspec
 ```sh
 export DATABASE_URL=postgres://postgres:postgres@localhost/worldincontext
 AUTH=off cargo run --manifest-path rust/Cargo.toml -p worldincontext-api
-curl "http://127.0.0.1:8080/v1/map?at=1980-06-01&perspective=demo&domain=population&language=fr"
+curl "http://127.0.0.1:8080/v1/map?at=1980-06-01&perspective=demo&indicator=population&language=fr"
 ```
 
 `AUTH=off` supprime la connexion : la carte s'ouvre sans jeton et les routes `/v1/auth` n'existent pas. L'API refuse alors d'écouter ailleurs que sur votre machine. Ne placez jamais de proxy devant une API lancée ainsi.
@@ -62,9 +62,10 @@ Les comptes sont ceux du back-office. Tous les comptes actifs lisent les mêmes 
 | `POST /v1/auth/login` | Connexion, avec `username` et `password` |
 | `POST /v1/auth/refresh` | Nouveaux jetons, avec `refresh_token` |
 | `POST /v1/auth/logout` | Déconnexion, avec `refresh_token` |
-| `GET /v1/map?at&perspective&domain&language` | Les territoires de ce jour, en GeoJSON, avec leurs capacités |
-| `GET /v1/timeline?perspective&domain` | La période couverte par les frontières, celles où des fiches s'ouvrent, et le jour à montrer en premier |
-| `GET /v1/territories/{id}?at&domain&language` | La fiche : noms, chiffres et sources |
+| `GET /v1/indicators` | Les indicateurs publiés, dans l'ordre : nom, unité, décimales et couleurs |
+| `GET /v1/map?at&perspective&indicator&language` | Les territoires de ce jour, en GeoJSON, avec le chiffre de l'indicateur et ce qui s'ouvre |
+| `GET /v1/timeline?perspective&indicator` | La période couverte par les frontières, celles où l'indicateur a des chiffres, et le jour à montrer en premier |
+| `GET /v1/territories/{id}?at&language` | La fiche : noms, puis chiffres et sources de chaque indicateur |
 | `GET /v1/territories/{id}/parliament?at` | Les assemblées du territoire : derniers scrutins et séances autour de ce jour |
 | `GET /v1/ballots/{id}` | Un scrutin : résultat, position des groupes et vote de chacun |
 | `GET /v1/people/{scheme}/{code}/votes?until` | Les 100 derniers votes d'une personne |
@@ -79,12 +80,14 @@ Toutes les autres routes demandent un jeton, sauf `openapi.json` et `healthz`.
 
 Pour le client :
 
-- Un territoire est cliquable si `coverage.capabilities` contient `open_profile`, ou si `coverage.last_day` est rempli. Le statut sert seulement à l'affichage.
-- `coverage.last_day` est rempli quand toutes les données du territoire s'arrêtent avant la date demandée. La fiche donne alors les chiffres de ce jour-là : dites qu'ils sont plus anciens. Un trou entre deux périodes de données reste fermé.
-- `start_day` est le jour le plus récent où plus de la moitié du meilleur nombre de territoires s'ouvre. Il se calcule à partir des données.
+- N'écrivez aucun code d'indicateur dans le client : un administrateur en ajoute, en retire et change leur affichage. Un indicateur retiré répond 404 `unknown_indicator`.
+- Un territoire est cliquable si `opens_profile` est vrai : au moins un indicateur a un chiffre, même plus ancien. `coverage` ne concerne que l'indicateur de la carte et sert à l'affichage.
+- `figure` est le premier chiffre de la fiche, s'il est un total dans l'unité de l'indicateur. S'il est nul, dites qu'il n'y a pas de chiffre.
+- `last_day` est rempli quand tous les chiffres d'un indicateur s'arrêtent avant la date demandée. Ceux donnés sont alors de ce jour-là : dites qu'ils sont plus anciens. Un trou entre deux périodes reste vide.
+- `start_day` est le jour le plus récent où plus de la moitié du meilleur nombre de territoires a un chiffre. Il se calcule à partir des données.
 - L'API vérifie de nouveau à l'ouverture. Une fiche refusée répond 404 `profile_unavailable`, sans dire si des données existent. Cela peut arriver entre l'affichage et le clic.
 - `names` est vide si le nom n'existe pas dans la langue demandée. `other_names` donne alors ceux des autres langues : affichez-les avec leur langue.
-- Affichez `context.sources` sur la carte : certaines licences l'exigent.
+- Affichez `context.sources` et `context.figure_sources` sur la carte : certaines licences l'exigent.
 - La perspective est obligatoire et doit être indiquée à l'utilisateur.
 - Une fiche peut avoir plusieurs chiffres pour le même indicateur, un par source. Ils ne mesurent pas toujours la même chose : ne les additionnez pas.
 - `value` est une chaîne, pour rester exacte. Si elle est nulle, `status` dit pourquoi : n'affichez jamais zéro à la place.
@@ -94,7 +97,7 @@ Pour le client :
 - Pas de tuiles vectorielles ni de simplification : la carte renvoie les contours complets.
 - La carte cite les sources de ses contours, mais n'indique pas celle de chacun.
 - L'API montre toujours les meilleures connaissances actuelles : pas encore de paramètre `known_at`.
-- Le lien entre un domaine et ses indicateurs est écrit dans le code, en attendant les configurations publiées par Django. Seul `population` existe.
+- Les noms des indicateurs et des unités sont dans une seule langue, celle de l'administration. `language` ne change que les noms des territoires.
 - Seules les données publiques sont servies.
 
 ## Licence

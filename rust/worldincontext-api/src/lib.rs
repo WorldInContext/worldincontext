@@ -2,6 +2,7 @@
 
 mod companies;
 mod coverage;
+mod indicators;
 mod map;
 mod names;
 mod parliament;
@@ -27,7 +28,7 @@ use utoipa::{Modify, OpenApi, ToSchema};
                        has no `/v1/auth` routes."
     ),
     paths(
-        login, refresh, logout, map::map, profile::profile, timeline::timeline,
+        login, refresh, logout, indicators::indicators, map::map, profile::profile, timeline::timeline,
         parliament::parliament, parliament::ballot, parliament::votes, parliament::report,
         works::places, works::of_place, companies::companies, companies::company, run_query
     ),
@@ -164,6 +165,7 @@ fn run_query() {}
 /// The whole API. Its contract is public; the rest follows `access`.
 pub fn app(bridge: Bridge, access: Access, allowed_origins: Vec<HeaderValue>) -> Router {
     let routes = Router::new()
+        .route("/v1/indicators", get(indicators::indicators))
         .route("/v1/map", get(map::map))
         .route("/v1/timeline", get(timeline::timeline))
         .route("/v1/territories/{id}", get(profile::profile))

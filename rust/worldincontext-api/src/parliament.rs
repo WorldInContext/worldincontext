@@ -12,7 +12,7 @@ use time::{Date, Duration};
 use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
-use crate::coverage::{Coverage, coverage, now};
+use crate::coverage::domain_opens;
 use crate::map::parsed;
 
 /// The domain of the coverage that opens the political life of a territory.
@@ -177,11 +177,7 @@ pub async fn parliament(
 ) -> Result<Json<Parliament>, ApiError> {
     let key = id.to_string();
     let mut snapshot = bridge.engine().snapshot().await?;
-    let opens = coverage(&mut snapshot, DOMAIN, Some(&key), &request.at, &now())
-        .await?
-        .get(&key)
-        .is_some_and(Coverage::opens);
-    if !opens {
+    if !domain_opens(&mut snapshot, DOMAIN, &key, &request.at).await? {
         return Err(not_found(
             "profile_unavailable",
             "This profile cannot be opened for this domain and this day.",

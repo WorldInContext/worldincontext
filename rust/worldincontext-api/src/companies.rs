@@ -8,8 +8,8 @@ use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
 use crate::coverage::now;
+use crate::indicators::Bound;
 use crate::map::{known_perspective, parsed};
-use crate::profile::Bound;
 
 /// `max_rows` of the query `companies_map`.
 const MOST: u32 = 10_000;

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_api_sdk/flutter_api_sdk.dart';
 
 import 'api.dart';
@@ -59,7 +61,7 @@ class WorldController extends LoadingController {
     );
   }
 
-  /// Years of [period] with a shortcut: some landmarks, and where profiles start and end.
+  /// Years of [period] with a shortcut: some landmarks, and where the figures start and end.
   List<int> get shortcuts {
     final period = this.period;
     if (period == null) return const [];
@@ -67,7 +69,7 @@ class WorldController extends LoadingController {
     final years = {
       for (final year in landmarks)
         if (year >= first.year) year,
-      for (final (:from, :to) in _profilesIn(first, last)) ...[
+      for (final (:from, :to) in _figuresIn(first, last)) ...[
         from.year,
         to.year,
       ],
@@ -76,12 +78,12 @@ class WorldController extends LoadingController {
     return years.where((year) => year <= last.year).toList()..sort();
   }
 
-  /// The periods of the profiles, both days included, cut to those of the borders.
-  Iterable<({DateTime from, DateTime to})> _profilesIn(
+  /// The periods of the figures, both days included, cut to those of the borders.
+  Iterable<({DateTime from, DateTime to})> _figuresIn(
     DateTime first,
     DateTime last,
   ) sync* {
-    for (final (:from, :to) in _timeline!.profiles) {
+    for (final (:from, :to) in _timeline!.figures) {
       final start = from == null || from.isBefore(first) ? first : from;
       final end = to == null || to.isAfter(last)
           ? last
@@ -112,16 +114,44 @@ class WorldController extends LoadingController {
   Loaded<Profile> get profile => _profile;
   Cancellation? _profileRequest;
 
-  /// Loads the perspectives, then the map. Also used to try again.
+  Loaded<List<Indicator>> _indicators = const Loaded.nothing();
+  Loaded<List<Indicator>> get indicators => _indicators;
+
+  /// What the map compares. Null if none is published.
+  Indicator? _indicator;
+  Indicator? get indicator => _indicator;
+
+  Indicator? indicatorOf(String? code) =>
+      _indicators.value?.where((one) => one.code == code).firstOrNull;
+
+  /// Loads what can be chosen, then the map. Also used to try again.
   Future<void> start() async {
     _perspectives = const Loaded.loading();
+    _indicators = const Loaded.loading();
     notify();
     try {
-      final found = await _api.perspectives();
+      final (found, indicators) = await (
+        _api.perspectives(),
+        _api.indicators(),
+      ).wait;
       _perspectives = Loaded.value(found);
-      if (found.length == 1) return choosePerspective(found.single);
-    } on ApiException catch (error) {
+      _indicators = Loaded.value(indicators);
+      // The one chosen before may be gone.
+      _indicator = indicatorOf(_indicator?.code) ?? indicators.firstOrNull;
+      final only = found.length == 1 ? found.single : _perspective;
+      if (only != null) return choosePerspective(only);
+    } on ParallelWaitError<
+      (List<Perspective>?, List<Indicator>?),
+      (AsyncError?, AsyncError?)
+    > catch (failures) {
+      final (first, second) = failures.errors;
+      final failure = (first ?? second)!;
+      final error = failure.error;
+      if (error is! ApiException) {
+        Error.throwWithStackTrace(error, failure.stackTrace);
+      }
       _perspectives = Loaded.failed(error);
+      _indicators = Loaded.failed(error);
     }
     notify();
   }
@@ -129,7 +159,16 @@ class WorldController extends LoadingController {
   void choosePerspective(Perspective perspective) {
     _perspective = perspective;
     _timeline = null;
+    _map = const Loaded.nothing();
     _loadTimeline();
+    notify();
+  }
+
+  /// Compares something else on the same day.
+  void chooseIndicator(Indicator indicator) {
+    if (indicator.code == _indicator?.code) return;
+    _indicator = indicator;
+    if (_perspective != null) _loadTimeline();
     notify();
   }
 
@@ -138,7 +177,7 @@ class WorldController extends LoadingController {
     works.goTo(_day = day);
     companies.goTo(day);
     // Otherwise the map follows the timeline.
-    if (_timeline != null) _loadMap();
+    if (!_timelineLoading) _loadMap();
     if (_openId != null) _loadProfile();
     notify();
   }
@@ -159,9 +198,12 @@ class WorldController extends LoadingController {
   /// Forgets everything but the day, when the user leaves.
   void clear() {
     _mapRequest?.cancel();
+    _timelineLoading = false;
     _profileRequest?.cancel();
     _perspectives = const Loaded.nothing();
     _perspective = null;
+    _indicators = const Loaded.nothing();
+    _indicator = null;
     _timeline = null;
     _map = const Loaded.nothing();
     _openId = null;
@@ -174,28 +216,37 @@ class WorldController extends LoadingController {
 
   /// Asks again for what failed.
   void retry() {
-    if (_perspectives.error != null) {
+    final gone = switch (_map.error) {
+      ApiErrorResponse(code: 'unknown_indicator') => true,
+      _ => false,
+    };
+    if (_perspectives.error != null || gone) {
       start();
       return;
     }
-    if (_map.error != null) _timeline == null ? _loadTimeline() : _loadMap();
+    if (_map.error != null) _loadTimeline();
     if (_openId != null && _profile.error != null) _loadProfile();
     notify();
   }
+
+  /// A change of day waits for the timeline, that loads the map.
+  bool _timelineLoading = false;
 
   /// Finds the days with data, then loads the map of one of them.
   void _loadTimeline() {
     _mapRequest?.cancel();
     final request = _mapRequest = Cancellation();
-    _map = const Loaded.loading();
+    _map = Loaded.loading(_map.value);
+    _timelineLoading = true;
     follow(
       request,
       _api.timeline(
         perspective: _perspective!.key,
-        domain: domain,
+        indicator: _indicator?.code,
         cancellation: request,
       ),
       (result) {
+        _timelineLoading = false;
         final timeline = result.value;
         if (timeline == null) {
           _map = Loaded.failed(result.error!);
@@ -226,7 +277,7 @@ class WorldController extends LoadingController {
       _api.map(
         day: day,
         perspective: _perspective!.key,
-        domain: domain,
+        indicator: _indicator?.code,
         language: language,
         cancellation: request,
       ),
@@ -244,7 +295,6 @@ class WorldController extends LoadingController {
       _api.profile(
         _openId!,
         day: day,
-        domain: domain,
         language: language,
         cancellation: request,
       ),

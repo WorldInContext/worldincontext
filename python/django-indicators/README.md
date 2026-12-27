@@ -81,6 +81,7 @@ python manage.py runserver              # http://localhost:8000
 | Modèle | Rôle |
 |---|---|
 | `IndicatorDefinition` | Ce qui est mesuré, et les dimensions selon lesquelles on peut le ventiler |
+| `IndicatorDisplay` | Comment montrer l'indicateur à des lecteurs : publié ou non, ordre, nom, unité, décimales, couleurs |
 | `Unit` | Unité de mesure |
 | `Dimension`, `DimensionValue` | Axe de ventilation (sexe, âge, équipe) et ses valeurs |
 | `MethodVersion` | Une version d'une méthode de mesure |
@@ -93,6 +94,12 @@ python manage.py runserver              # http://localhost:8000
 `Subject` ne dépend d'aucune application. Pour un territoire, on peut utiliser `kind="territory"` et l'identifiant stable du territoire comme `key`.
 
 `valid` est la période de référence du chiffre. Une population « au 1er janvier 1980 » est valable ce seul jour, une production annuelle toute l'année. `as_of(date(1980, 6, 1))` ne renvoie donc pas la première.
+
+### Affichage
+
+`IndicatorDisplay` se règle sur la page de l'indicateur. La bibliothèque n'affiche rien : une application lit ces réglages, et ne montre que les indicateurs publiés.
+
+`limits` dit où commence chaque couleur. Il est calculé d'après les chiffres de toutes les périodes, pour qu'une couleur garde le même sens d'une date à l'autre, ou saisi à la main avec l'échelle `manual`. Après un import, appelez `indicator.display.refresh_limits()`.
 
 ### Statuts
 

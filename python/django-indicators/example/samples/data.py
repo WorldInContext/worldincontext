@@ -28,8 +28,10 @@ def load_population(key="FRA"):
 
     Figures read on 2026-12-27: Insee page 7746154, and the FRED copy of the World Bank series.
     """
-    population = IndicatorDefinition.objects.create(code="population", name="Population")
-    persons = Unit.objects.create(code="person", name="Persons")
+    population = IndicatorDefinition.objects.get_or_create(
+        code="population", defaults={"name": "Population"}
+    )[0]
+    persons = Unit.objects.get_or_create(code="person", defaults={"name": "Persons"})[0]
     france = Subject.objects.create(kind="territory", key=key, label="France")
     insee = Series.objects.create(
         indicator=population,

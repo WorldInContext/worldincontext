@@ -13,27 +13,20 @@ pub const TERRITORY: &str = "territory";
 /// The capability needed to read a profile.
 pub const OPEN_PROFILE: &str = "open_profile";
 
-/// What is available on a territory, for the domain and the day asked.
+/// What is available on a territory, for the indicator and the day asked.
 #[derive(Clone, Debug, Serialize, ToSchema)]
 pub struct Coverage {
     /// `unavailable`, `identified`, `collecting`, `stale`, `partial` or `available`.
     ///
-    /// It only describes the data: use `capabilities` to decide what can be opened.
+    /// It only describes the data: use `opens_profile` to know if the profile opens.
     #[schema(example = "available")]
     pub status: String,
     /// Allowed actions. An action that is not listed is refused, by this API too.
     #[schema(example = json!(["open_profile"]))]
     pub capabilities: Vec<String>,
-    /// Set when the data of this territory ends before the day asked: the last day with a
-    /// profile. The profile still opens and gives the figures of that day: say that they are old.
+    /// Set when the figures of this territory end before the day asked: the last day with one.
+    /// The figures given are then those of that day: say that they are old.
     pub last_day: Option<Date>,
-}
-
-impl Coverage {
-    /// Whether the profile opens, with figures of the day asked or older ones.
-    pub fn opens(&self) -> bool {
-        self.last_day.is_some() || self.capabilities.iter().any(|c| c == OPEN_PROFILE)
-    }
 }
 
 impl Default for Coverage {
@@ -70,21 +63,20 @@ pub fn now() -> String {
     now.expect("the year has four digits")
 }
 
-/// Coverage by territory, or of the only territory `key`. Those without data are absent.
+/// Coverage of an indicator by territory. Those without data are absent.
 pub async fn coverage(
     snapshot: &mut Snapshot<'_>,
-    domain: &str,
-    key: Option<&str>,
+    indicator: &str,
     day: &str,
     now: &str,
 ) -> Result<BTreeMap<String, Coverage>, Error> {
+    // The domain of the coverage is the code of the indicator.
     let mut parameters = vec![
-        ("domain", domain),
+        ("domain", indicator),
         ("subject_kind", TERRITORY),
         ("day", day),
         ("at", now),
     ];
-    parameters.extend(key.map(|key| ("subject_key", key)));
     let statuses: Vec<StatusRow> = snapshot.fetch("coverage_status", &parameters).await?;
     let mut found: BTreeMap<_, _> = statuses
         .into_iter()
@@ -108,4 +100,54 @@ pub async fn coverage(
         found.entry(row.subject_key).or_default().last_day = Some(row.day);
     }
     Ok(found)
+}
+
+#[derive(Deserialize)]
+struct OpeningRow {
+    indicator: String,
+    subject_key: String,
+    last_day: Option<Date>,
+}
+
+/// The published indicators that open the profile of each territory, or of the only one `key`.
+/// The day is set when their figures all end before the day asked.
+pub async fn openings(
+    snapshot: &mut Snapshot<'_>,
+    key: Option<&str>,
+    day: &str,
+    now: &str,
+) -> Result<BTreeMap<String, BTreeMap<String, Option<Date>>>, Error> {
+    let mut parameters = vec![
+        ("subject_kind", TERRITORY),
+        ("day", day),
+        ("at", now),
+        ("capability", OPEN_PROFILE),
+    ];
+    parameters.extend(key.map(|key| ("subject_key", key)));
+    let rows: Vec<OpeningRow> = snapshot.fetch("openings", &parameters).await?;
+    let mut found: BTreeMap<_, BTreeMap<_, _>> = BTreeMap::new();
+    for row in rows {
+        let territory = found.entry(row.subject_key).or_default();
+        territory.insert(row.indicator, row.last_day);
+    }
+    Ok(found)
+}
+
+/// Whether the territory `key` opens in a domain that is not an indicator, such as `politics`.
+pub async fn domain_opens(
+    snapshot: &mut Snapshot<'_>,
+    domain: &str,
+    key: &str,
+    day: &str,
+) -> Result<bool, Error> {
+    let now = now();
+    let parameters = [
+        ("domain", domain),
+        ("subject_kind", TERRITORY),
+        ("subject_key", key),
+        ("day", day),
+        ("at", &now),
+    ];
+    let granted: Vec<CapabilityRow> = snapshot.fetch("coverage_capabilities", &parameters).await?;
+    Ok(granted.iter().any(|row| row.capability == OPEN_PROFILE))
 }

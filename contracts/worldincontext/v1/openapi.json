@@ -408,12 +408,47 @@
         ]
       }
     },
+    "/v1/indicators": {
+      "get": {
+        "tags": [
+          "indicators"
+        ],
+        "summary": "What can be shown, and how: names, units and colours.",
+        "operationId": "indicators",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Indicators"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/v1/map": {
       "get": {
         "tags": [
           "map"
         ],
-        "summary": "The territories on a day, and which ones can be opened.",
+        "summary": "The territories on a day, their figures, and which ones can be opened.",
         "operationId": "map",
         "parameters": [
           {
@@ -438,10 +473,10 @@
             "example": "demo"
           },
           {
-            "name": "domain",
+            "name": "indicator",
             "in": "query",
-            "description": "What the user consults: it decides what can be opened.",
-            "required": true,
+            "description": "Code of the indicator to compare, from `/v1/indicators`. Without it, the map has no figure.",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -489,7 +524,7 @@
             }
           },
           "404": {
-            "description": "`unknown_perspective`",
+            "description": "`unknown_perspective` or `unknown_indicator`",
             "content": {
               "application/json": {
                 "schema": {
@@ -650,7 +685,7 @@
           "profile"
         ],
         "summary": "The profile of a territory, with its figures and their sources.",
-        "description": "It is refused unless the coverage grants `open_profile`, whatever the client shows. If the\ndata of the territory ends before the day asked, `coverage.last_day` is set and the figures are\nthose of that day. The answer is the same for a territory that does not exist, has no data, or has data that is\nnot public.",
+        "description": "It opens when the map says so with `opens_profile`: when at least one indicator has figures\nfor that day, or only older ones. The answer is the same for a territory that does not exist,\nhas no data, or has data that is not public.",
         "operationId": "profile",
         "parameters": [
           {
@@ -673,15 +708,6 @@
               "format": "date"
             },
             "example": "1980-01-01"
-          },
-          {
-            "name": "domain",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "example": "population"
           },
           {
             "name": "language",
@@ -826,7 +852,7 @@
         "tags": [
           "timeline"
         ],
-        "summary": "The period that the map covers, and when profiles can be opened.",
+        "summary": "The period that the map covers, and when the indicator has figures.",
         "operationId": "timeline",
         "parameters": [
           {
@@ -840,9 +866,10 @@
             "example": "demo"
           },
           {
-            "name": "domain",
+            "name": "indicator",
             "in": "query",
-            "required": true,
+            "description": "Code of an indicator, from `/v1/indicators`. Without it, only the borders are described.",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -880,7 +907,7 @@
             }
           },
           "404": {
-            "description": "`unknown_perspective`",
+            "description": "`unknown_perspective` or `unknown_indicator`",
             "content": {
               "application/json": {
                 "schema": {
@@ -1476,6 +1503,41 @@
           }
         }
       },
+      "ColorScale": {
+        "type": "object",
+        "description": "The colours of the figures on the map. There is one more colour than limits.",
+        "required": [
+          "limits"
+        ],
+        "properties": {
+          "high": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Colour of the highest figures, such as `#2E9E5B`. Null for that of the theme."
+          },
+          "limits": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Where each colour starts after the first one, in increasing order: a figure equal to a\nlimit is above it. Exact numbers, in strings. The same on every date.",
+            "example": [
+              "50",
+              "60",
+              "70.5"
+            ]
+          },
+          "low": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Colour of the lowest figures, for a scale with two sides. They meet at 0 if the\nlimits go around it, otherwise in the middle. Null if there is only one side: the lowest\nfigures are then the least coloured."
+          }
+        }
+      },
       "Companies": {
         "type": "object",
         "description": "The largest companies of a day, and how many there are.",
@@ -1670,7 +1732,7 @@
       },
       "Coverage": {
         "type": "object",
-        "description": "What is available on a territory, for the domain and the day asked.",
+        "description": "What is available on a territory, for the indicator and the day asked.",
         "required": [
           "status",
           "capabilities"
@@ -1692,11 +1754,11 @@
               "null"
             ],
             "format": "date",
-            "description": "Set when the data of this territory ends before the day asked: the last day with a\nprofile. The profile still opens and gives the figures of that day: say that they are old."
+            "description": "Set when the figures of this territory end before the day asked: the last day with one.\nThe figures given are then those of that day: say that they are old."
           },
           "status": {
             "type": "string",
-            "description": "`unavailable`, `identified`, `collecting`, `stale`, `partial` or `available`.\n\nIt only describes the data: use `capabilities` to decide what can be opened.",
+            "description": "`unavailable`, `identified`, `collecting`, `stale`, `partial` or `available`.\n\nIt only describes the data: use `opens_profile` to know if the profile opens.",
             "example": "available"
           }
         }
@@ -1798,6 +1860,7 @@
           "names",
           "other_names",
           "certainly_valid",
+          "opens_profile",
           "coverage"
         ],
         "properties": {
@@ -1806,7 +1869,19 @@
             "description": "False when this shape is only possible on that day."
           },
           "coverage": {
-            "$ref": "#/components/schemas/Coverage"
+            "$ref": "#/components/schemas/Coverage",
+            "description": "For the indicator asked."
+          },
+          "figure": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MapFigure",
+                "description": "In the unit of the indicator. Null if the territory has no figure to compare on that day:\nsay so, and never take it for 0."
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "names": {
             "type": "array",
@@ -1814,6 +1889,10 @@
               "type": "string"
             },
             "description": "Usually one name; several when the date of a change is uncertain; none if not known in\nthis language."
+          },
+          "opens_profile": {
+            "type": "boolean",
+            "description": "Whether the profile opens on that day, for this indicator or another one."
           },
           "other_names": {
             "type": "array",
@@ -1832,7 +1911,6 @@
       "Figure": {
         "type": "object",
         "required": [
-          "indicator",
           "status",
           "unit",
           "population",
@@ -1846,10 +1924,6 @@
           "dimensions": {
             "type": "object",
             "description": "Dimension code to value code. Empty for the total."
-          },
-          "indicator": {
-            "type": "string",
-            "example": "population"
           },
           "is_earlier": {
             "type": "boolean",
@@ -1893,8 +1967,7 @@
             "example": "reported"
           },
           "unit": {
-            "type": "string",
-            "example": "person"
+            "$ref": "#/components/schemas/Unit"
           },
           "value": {
             "type": [
@@ -1903,6 +1976,35 @@
             ],
             "description": "Exact number as published, in a string so that it is not rounded. Null if and only if\n`status` is `missing`, `not_applicable`, `not_collected` or `suppressed`: never show 0.",
             "example": "53731387"
+          }
+        }
+      },
+      "FigureSource": {
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "publisher",
+          "url",
+          "license"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "license": {
+            "type": "string",
+            "description": "Empty if it is not known."
+          },
+          "name": {
+            "type": "string"
+          },
+          "publisher": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "description": "Empty if there is none."
           }
         }
       },
@@ -1960,6 +2062,90 @@
               "null"
             ],
             "format": "int64"
+          }
+        }
+      },
+      "Indicator": {
+        "type": "object",
+        "description": "What is measured, and how to show it. Nothing here has to be known by the client: an\nadministrator adds an indicator and changes its display at any time.",
+        "required": [
+          "code",
+          "name",
+          "definition",
+          "unit",
+          "scale"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "life-expectancy"
+          },
+          "decimals": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Most decimals to show. Null to show the figures as they are."
+          },
+          "definition": {
+            "type": "string",
+            "description": "Empty if it is not given."
+          },
+          "name": {
+            "type": "string",
+            "example": "Espérance de vie"
+          },
+          "scale": {
+            "$ref": "#/components/schemas/ColorScale"
+          },
+          "unit": {
+            "$ref": "#/components/schemas/Unit",
+            "description": "The unit of the figures on the map."
+          }
+        }
+      },
+      "IndicatorFigures": {
+        "type": "object",
+        "required": [
+          "indicator",
+          "figures"
+        ],
+        "properties": {
+          "figures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Figure"
+            },
+            "description": "One per series, those of the reference first, then in the order of trust of the sources.\nSources, populations and units differ: never add or average them. Empty if there is no\nfigure on that day: say so."
+          },
+          "indicator": {
+            "type": "string",
+            "description": "Code of the indicator: see `/v1/indicators`.",
+            "example": "population"
+          },
+          "last_day": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Set when all the figures of this territory end before the day asked: the last day with\none. The figures are those of that day: say that they are old."
+          }
+        }
+      },
+      "Indicators": {
+        "type": "object",
+        "description": "The indicators to offer, in the order to show them. The first one is to show at the start.",
+        "required": [
+          "indicators"
+        ],
+        "properties": {
+          "indicators": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Indicator"
+            }
           }
         }
       },
@@ -2021,18 +2207,28 @@
         "type": "object",
         "required": [
           "at",
-          "domain",
           "language",
           "perspective",
-          "sources"
+          "sources",
+          "figure_sources"
         ],
         "properties": {
           "at": {
             "type": "string",
             "format": "date"
           },
-          "domain": {
-            "type": "string"
+          "figure_sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FigureSource"
+            },
+            "description": "The sources of the figures on this map. Always show them too."
+          },
+          "indicator": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "language": {
             "type": "string"
@@ -2050,6 +2246,41 @@
             "example": [
               "Cliopatria 0.2.1, Seshat Global History Databank, CC BY 4.0"
             ]
+          }
+        }
+      },
+      "MapFigure": {
+        "type": "object",
+        "description": "The figure to colour a territory with: the first one of its profile that can be compared with\nthose of the others.",
+        "required": [
+          "status",
+          "period",
+          "is_earlier",
+          "source"
+        ],
+        "properties": {
+          "is_earlier": {
+            "type": "boolean",
+            "description": "True when it was measured before the day asked, and is still the latest of its series."
+          },
+          "period": {
+            "$ref": "#/components/schemas/Period"
+          },
+          "source": {
+            "type": "string",
+            "description": "Code of the source, among `figure_sources`."
+          },
+          "status": {
+            "type": "string",
+            "example": "reported"
+          },
+          "value": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "As in the profile: null when there is none, and `status` says why.",
+            "example": "53731387"
           }
         }
       },
@@ -2300,30 +2531,22 @@
         "required": [
           "territory_id",
           "at",
-          "domain",
           "language",
           "names",
           "other_names",
-          "coverage",
-          "figures"
+          "indicators"
         ],
         "properties": {
           "at": {
             "type": "string",
             "format": "date"
           },
-          "coverage": {
-            "$ref": "#/components/schemas/Coverage"
-          },
-          "domain": {
-            "type": "string"
-          },
-          "figures": {
+          "indicators": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Figure"
+              "$ref": "#/components/schemas/IndicatorFigures"
             },
-            "description": "Those of `coverage.last_day` if it is set, otherwise of the day asked.\nOne per series, those of the reference first, then in the order of trust of the sources.\nSources, populations and units differ: never add or average them."
+            "description": "Every published indicator, in the order of `/v1/indicators`."
           },
           "language": {
             "type": "string"
@@ -2480,7 +2703,7 @@
               "string",
               "null"
             ],
-            "description": "For this domain and territory: `official`, `international`, `community`, or null if it was\nnot said. The reference is not always official: check before calling it so.",
+            "description": "For this indicator and territory: `official`, `international`, `community`, or null if it\nwas not said. The reference is not always official: check before calling it so.",
             "example": "official"
           },
           "code": {
@@ -2506,9 +2729,16 @@
         "type": "object",
         "description": "The days worth offering to the user.",
         "required": [
-          "profiles"
+          "figures"
         ],
         "properties": {
+          "figures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DayRange"
+            },
+            "description": "When at least one territory has a figure, from the oldest. They do not touch each other."
+          },
           "first_day": {
             "type": [
               "string",
@@ -2525,20 +2755,13 @@
             "format": "date",
             "description": "Last day with borders. Null if some are still valid."
           },
-          "profiles": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/DayRange"
-            },
-            "description": "When at least one profile can be opened, from the oldest. They do not touch each other."
-          },
           "start_day": {
             "type": [
               "string",
               "null"
             ],
             "format": "date",
-            "description": "Day to show first: the most recent one when most territories with data can be opened.\nNull if no profile can."
+            "description": "Day to show first: the most recent one when most territories with figures have one.\nNull if there are none."
           }
         }
       },
@@ -2578,6 +2801,28 @@
           "token_type": {
             "type": "string",
             "example": "Bearer"
+          }
+        }
+      },
+      "Unit": {
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "symbol"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "year"
+          },
+          "name": {
+            "type": "string",
+            "example": "ans"
+          },
+          "symbol": {
+            "type": "string",
+            "description": "To write after a figure rather than the name. Empty if there is none."
           }
         }
       },

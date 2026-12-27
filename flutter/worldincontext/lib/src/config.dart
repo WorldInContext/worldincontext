@@ -7,8 +7,7 @@ const apiUrl = String.fromEnvironment(
   defaultValue: 'http://127.0.0.1:8080',
 );
 
-/// What the map is about. There is only one domain for now.
-const domain = 'population';
+/// Of the names of the territories.
 const language = 'fr';
 
 /// Shortcuts offered when the borders cover them, besides the years with profiles.
