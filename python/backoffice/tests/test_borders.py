@@ -571,3 +571,29 @@ def test_present_states_get_their_own_wikidata_item(tmp_path):
     path.write_text(json.dumps({"type": "FeatureCollection", "features": rows}))
     items = [record.codes["wikidata"] for record in CliopatriaProvider().read(path)]
     assert items == ["Q35", "Q23666", "Q145"]
+
+
+@pytest.mark.django_db
+def test_a_state_stays_the_same_when_its_regime_changes(sources):
+    sources["cliopatria"] += [
+        polity("Republic of Brazil", 1987, 2024, box(-60, -50), Wikidata="Q155"),
+        polity("Federated Republic of Brazil", 1967, 1986, box(-60, -50), Wikidata="Q155"),
+        polity("Zaire", 1973, 1995, box(-20, -10), Wikidata="Q6500954"),
+        polity("Democratic Republic of the Congo", 1996, 2024, box(-20, -10), Wikidata="Q974"),
+        # Before the years checked by hand, the name may designate something else.
+        polity("Kingdom of Spain", 1640, 1700, box(-40, -30), Wikidata="Q29"),
+        polity("Francoist Spain", 1700, 1710, box(-40, -30), Wikidata="Q13474305"),
+    ]
+    sources["natural_earth"].append(
+        country("COD", "Congo", box(-20, -10), WIKIDATAID="Q974", NAME_FR="RDC")
+    )
+    call_command("run_pipeline", "natural-earth", "cliopatria")
+    during = date(1980, 6, 1)
+    assert ("Republic of Brazil", True) in world(during)
+    names = TerritoryName.objects.as_of(during).filter(language="en")
+    congo = Territory.objects.get(codes__code="COD")
+    assert names.get(territory=congo).name == "Zaire"
+    assert names.get(territory__label="Republic of Brazil").name == "Federated Republic of Brazil"
+    relations = TerritoryRelation.objects.current().filter(type__key="takes-over-land-of")
+    assert not relations.filter(subject__label__in=[congo.label, "Republic of Brazil"]).exists()
+    assert ("Francoist Spain", True) in world(date(1705, 6, 1))
