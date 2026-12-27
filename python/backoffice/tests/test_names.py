@@ -119,8 +119,9 @@ def test_names_fill_what_other_sources_leave(wikidata, monkeypatch):
 
     def current():
         names = TerritoryName.objects.current().filter(language="fr")
-        names = names.order_by("name", "valid_from_earliest")
-        return [(name.territory_id, name.name, str(name.valid)) for name in names]
+        rows = [(name.territory_id, name.name, str(name.valid)) for name in names]
+        # Not in the database: the order of accents depends on its collation.
+        return sorted(rows, key=lambda row: row[1:])
 
     call_command("run_pipeline", "wikidata-names")
     assert current() == [
