@@ -20,7 +20,13 @@ from django_geography_core.models import (
 from django_temporal_core import PartialDate, TemporalRange
 from providerkit.helpers import get_providers
 
-from worldincontext.borders.facts import UnusableShape, border_facts, clean_geometry, subtract
+from worldincontext.borders.facts import (
+    UnusableShape,
+    border_facts,
+    clean_geometry,
+    is_leftover,
+    subtract,
+)
 from worldincontext.borders.records import BorderRecord, OfficialOutline
 
 
@@ -266,6 +272,7 @@ def france(sources, monkeypatch):
     """The IGN gives France in two regions, wider than in Natural Earth from 2026."""
     outlines = [
         OfficialOutline(
+            country="FRA",
             valid=TemporalRange(PartialDate.day(date(2026, 1, 1)), PartialDate.open()),
             parts=(box(0, 5), box(5, 12)),
         )
@@ -328,9 +335,160 @@ def test_the_editions_of_ign_follow_each_other(tmp_path, monkeypatch):
     assert second.parts == (box(0, 2),)
 
 
+def test_years_leave_nothing_once_the_day_is_known():
+    day, year = PartialDate.day, PartialDate.year
+    assert is_leftover(TemporalRange(day(date(1990, 10, 3)), year(1991)))
+    assert is_leftover(TemporalRange(year(1949), day(date(1949, 10, 7))))
+    assert not is_leftover(TemporalRange(day(date(1990, 10, 3)), year(1992)))
+    assert not is_leftover(TemporalRange(day(date(1990, 10, 3)), day(date(1991, 1, 1))))
+    assert not is_leftover(TemporalRange(day(date(1990, 10, 3)), PartialDate.open()))
+
+
+def official(monkeypatch, provider, outlines):
+    def fetch(provider, dataset, path):
+        path.write_text("outlines")
+        return "e" * 64
+
+    monkeypatch.setattr(f"worldincontext.providers.{provider}.fetch", fetch)
+    monkeypatch.setattr(f"worldincontext.providers.{provider}.read", lambda *a: outlines)
+
+
+def days(first, following=None):
+    end = PartialDate.day(following) if following else PartialDate.open()
+    return TemporalRange(PartialDate.day(first), end)
+
+
+@pytest.mark.django_db
+def test_a_state_that_ended_gets_its_official_days(sources, monkeypatch):
+    divided, united = date(1949, 10, 7), date(1990, 10, 3)
+    west, east = box(10, 20), box(20, 30)
+    outlines = [
+        OfficialOutline(wikidata="Q713750", valid=days(divided, united), parts=(west,)),
+        OfficialOutline(wikidata="Q16957", valid=days(divided, united), parts=(east,)),
+        OfficialOutline(country="DEU", valid=days(united), parts=(west, east)),
+    ]
+    official(monkeypatch, "bkg.BkgProvider", outlines)
+    call_command("run_pipeline", "natural-earth", "cliopatria", "bkg-germany")
+    germany = Territory.objects.get(codes__code="DEU")
+    around = {(label, True) for label in ("West", "East", "French Fifth Republic", "France")}
+    assert len(world(date(1990, 10, 2))) == 3
+    assert world(date(1990, 10, 2)) <= around
+    assert {label for label, _ in world(united)} & {"West", "East"} == set()
+    assert (germany.label, True) in world(united)
+    # The only source with exact days: nothing is left of the years of the other one.
+    assert GeometryVersion.objects.current().filter(
+        perspective__key="reference", territory__label__in=["West", "East", germany.label]
+    ).count() == 3  # fmt: skip
+    names = TerritoryName.objects.as_of(united).filter(territory=germany)
+    assert set(names.values_list("name", flat=True)) == {"Reunited", "Allemagne"}
+    west_name = TerritoryName.objects.as_of(date(1949, 12, 1)).get(territory__label="West")
+    assert west_name.name == "West"
+    takeovers = TerritoryRelation.objects.current().filter(type__key="takes-over-land-of")
+    found = takeovers.filter(subject=germany)
+    assert {(t.object.label, str(t.valid.start)) for t in found} == {
+        ("West", "1990-10-03"),
+        ("East", "1990-10-03"),
+    }
+    assert SourceRule.objects.filter(dataset__code="bkg-germany").count() == 3
+
+    call_command("run_pipeline", "bkg-germany")
+    run = Run.objects.filter(pipeline__code="bkg-germany").first()
+    assert (run.created, run.updated, run.withdrawn) == (0, 0, 0)
+
+
+@pytest.mark.django_db
+def test_a_new_source_is_not_an_event(sources, monkeypatch):
+    """Cliopatria draws Puerto Rico with the United States, and does not know it otherwise."""
+    sources["cliopatria"].append(polity("USA", 1967, 2024, box(-100, -60), Wikidata="Q30"))
+    sources["natural_earth"] += [
+        country("USA", "United States", box(-100, -70), WIKIDATAID="Q30"),
+        country("PRI", "Puerto Rico", box(-65, -60), WIKIDATAID="Q1183"),
+    ]
+    since = date(1990, 1, 1)
+    outlines = [
+        OfficialOutline(country="USA", valid=days(since), parts=(box(-100, -70),)),
+        OfficialOutline(country="PRI", valid=days(since), parts=(box(-65, -60),)),
+    ]
+    official(monkeypatch, "census_borders.CensusBordersProvider", outlines)
+    call_command("run_pipeline", "natural-earth", "cliopatria", "census-united-states")
+    assert ("Puerto Rico", True) not in world(date(1989, 12, 31))
+    assert ("Puerto Rico", True) in world(since)
+    name = TerritoryName.objects.as_of(since).get(territory__label="Puerto Rico")
+    assert name.name == "Puerto Rico"
+    takeovers = TerritoryRelation.objects.current().filter(type__key="takes-over-land-of")
+    assert not takeovers.filter(subject__label="Puerto Rico").exists()
+
+
+def zipped(path, member, features, crs):
+    """GDAL recognises a format by its content: GeoJSON is enough to read these files."""
+    content = {
+        "type": "FeatureCollection",
+        "name": "vg_hist",
+        "crs": {"type": "name", "properties": {"name": crs}},
+        "features": [
+            {"type": "Feature", "properties": properties, "geometry": geometry}
+            for properties, geometry in features
+        ],
+    }
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr(member, json.dumps(content))
+    return path
+
+
+def test_the_reforms_of_districts_do_not_move_the_border_of_germany(tmp_path):
+    from worldincontext.providers.bkg import BkgProvider
+
+    def district(part, first, last, west, east):
+        values = {"STG": part, "BEG_INT": first, "END_INT": last}
+        return values, box(west * 1000, east * 1000, 0, 10_000)
+
+    always, still = 11110101, 99991231
+    path = zipped(
+        tmp_path / "a.zip",
+        "vg-hist/vg-hist.gpkg",
+        [
+            district("DEU", always, 19690630, 0, 10),
+            # A reform: the same land in two districts.
+            district("DEU", 19690701, still, 0, 4),
+            district("DEU", 19690701, still, 4, 10),
+            district("XWB", always, 19901002, 30, 31),
+            district("DEU", 19901003, still, 30, 31),
+            # The Saar comes back in 1957.
+            district("XSL", always, 19561231, -10, 0),
+            district("DEU", 19570101, still, -10, 0),
+            district("DEU", always, 19491006, 20, 30),
+            district("DDR", 19491007, 19901002, 20, 30),
+            district("DEU", 19901003, still, 20, 30),
+        ],
+        "urn:ogc:def:crs:EPSG::5243",
+    )
+    found = [
+        (outline.wikidata or outline.country, str(outline.valid))
+        for outline in BkgProvider().read(path)
+    ]
+    assert found == [
+        ("Q713750", "[1949-10-07, 1957-01-01)"),
+        ("Q713750", "[1957-01-01, 1990-10-03)"),
+        ("Q16957", "[1949-10-07, 1990-10-03)"),
+        ("DEU", "[1990-10-03, ..)"),
+    ]
+
+
+def test_the_territories_of_the_united_states_are_apart(tmp_path):
+    from worldincontext.providers.census_borders import CensusBordersProvider
+
+    states = [
+        ({"STATEFP": code}, box(west, west + 1)) for code, west in (("06", 0), ("11", 1), ("72", 5))
+    ]
+    path = zipped(tmp_path / "a.zip", "cb_2025_us_state_5m.shp", states, "EPSG:4269")
+    outlines = {outline.country: outline for outline in CensusBordersProvider().read(path)}
+    assert {code: len(outline.parts) for code, outline in outlines.items()} == {"USA": 2, "PRI": 1}
+    assert str(outlines["USA"].valid) == "[1990-01-01, ..)"
+
+
 def test_providerkit_discovers_the_providers():
     names = {provider.name for provider in get_providers(lib_name="worldincontext")}
-    assert names >= {"natural_earth", "cliopatria", "wikidata", "ign"}
+    assert names >= {"natural_earth", "cliopatria", "wikidata", "ign", "bkg", "census_borders"}
 
 
 def test_france_and_norway_have_an_iso_code_but_dependencies_do_not_borrow_one(tmp_path):

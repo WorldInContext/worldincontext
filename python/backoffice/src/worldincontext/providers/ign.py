@@ -60,6 +60,7 @@ class IgnProvider(DataProvider):
         years = sorted(map(int, editions))
         for year, following in zip(years, [*years[1:], None], strict=True):
             yield OfficialOutline(
+                country="FRA",
                 valid=TemporalRange(
                     _first_day(year),
                     _first_day(following) if following else PartialDate.open(),

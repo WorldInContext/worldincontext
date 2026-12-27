@@ -23,11 +23,16 @@ def ensure_rule(code, authority, territory_id=""):
     )
 
 
-def publish_borders(code, name, dataset):
-    """Recompute the coverage of a pipeline from the shapes it recorded."""
-    prefix = f"{GeometryVersion._meta.model_name}:"
+def recorded_by(code, model):
+    """Primary keys of the versions of ``model`` that a pipeline recorded."""
+    prefix = f"{model._meta.model_name}:"
     targets = RecordedFact.objects.filter(pipeline__code=code, target__startswith=prefix)
-    pks = [int(target.removeprefix(prefix)) for target in targets.values_list("target", flat=True)]
+    return [int(target.removeprefix(prefix)) for target in targets.values_list("target", flat=True)]
+
+
+def publish_borders(code, name, dataset):
+    """Recompute the coverage of a pipeline from its shapes, and return their territories."""
+    pks = recorded_by(code, GeometryVersion)
     periods = defaultdict(list)
     for start in range(0, len(pks), 1000):
         shapes = GeometryVersion.objects.current().filter(pk__in=pks[start : start + 1000])
@@ -57,3 +62,4 @@ def publish_borders(code, name, dataset):
         for valid, _ in merge(ranges)
         if not valid.end.earliest or valid.start.latest < valid.end.earliest
     )
+    return list(periods)
