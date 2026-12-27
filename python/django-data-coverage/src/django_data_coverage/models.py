@@ -262,3 +262,36 @@ class SourceRule(AuditedModel):
 
     def __str__(self):
         return f"{self.domain} / {self.subject_kind} {self.subject_key or '*'}: {self.dataset}"
+
+
+class CoverageGap(AuditedModel):
+    """Data that was expected and that no dataset has published. See ``gaps.missing_periods``.
+
+    It is computed, and grants nothing: it only shows what is left to find.
+    """
+
+    domain = models.CharField(max_length=100, db_comment="As in the coverage.")
+    subject_kind = models.CharField(max_length=100, db_comment="As in the coverage.")
+    subject_key = models.CharField(max_length=200, db_comment="As in the coverage.")
+    label = models.CharField(
+        max_length=300, blank=True, db_comment="Name of the subject, for the back office only."
+    )
+    valid_from = models.DateField(null=True, blank=True, db_comment="First day without data.")
+    valid_to = models.DateField(
+        null=True, blank=True, db_comment="First day with data again; NULL if still missing."
+    )
+
+    class Meta:
+        ordering = ["domain", "label", "valid_from", "id"]
+        indexes = [models.Index(fields=["domain", "subject_kind", "subject_key"])]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(valid_from=None) | Q(valid_to=None) | Q(valid_from__lt=F("valid_to")),
+                name="%(app_label)s_%(class)s_period",
+                violation_error_message="The period must end after it starts.",
+            ),
+        ]
+
+    def __str__(self):
+        start, end = self.valid_from or "", self.valid_to or ""
+        return f"{self.domain} / {self.label or self.subject_key} [{start}..{end})"

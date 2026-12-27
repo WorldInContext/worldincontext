@@ -175,10 +175,6 @@
           "type": "bigint",
           "null": false
         },
-        "known_from": {
-          "type": "timestamp with time zone",
-          "null": false
-        },
         "known_to": {
           "type": "timestamp with time zone",
           "null": true

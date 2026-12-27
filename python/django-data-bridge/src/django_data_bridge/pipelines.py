@@ -1,5 +1,6 @@
 """What a project declares: where data comes from, what it means, and where it goes."""
 
+import logging
 import pkgutil
 from collections.abc import Iterable, Iterator, Mapping
 from datetime import timedelta
@@ -12,6 +13,8 @@ from typing import Any, Protocol
 from data_bridge import Changes, DataProvider, Dataset, Fact, Rejection, fingerprint
 from django.conf import settings
 from django.utils.module_loading import import_string
+
+logger = logging.getLogger(__name__)
 
 
 class Sink(Protocol):
@@ -95,6 +98,10 @@ def get_pipelines() -> dict[str, Pipeline]:
 
     An entry is the path of a class, or a pattern such as ``"myproject.*.pipelines"``: every
     pipeline that the ``pipelines`` module of any package of ``myproject`` defines or imports.
+
+    ``DATA_BRIDGE_PIPELINE_SOURCES`` adds those that are not classes, such as pipelines described
+    in the database. Each entry is the path of a function that returns ``Pipeline`` objects. It is
+    called each time, even before the database exists.
     """
     pipelines = {}
     for path in getattr(settings, "DATA_BRIDGE_PIPELINES", []):
@@ -102,6 +109,13 @@ def get_pipelines() -> dict[str, Pipeline]:
             pipeline = pipeline_class()
             if pipeline.code in pipelines:
                 raise ValueError(f"Two pipelines have the code '{pipeline.code}'.")
+            pipelines[pipeline.code] = pipeline
+    for path in getattr(settings, "DATA_BRIDGE_PIPELINE_SOURCES", []):
+        for pipeline in import_string(path)():
+            if pipeline.code in pipelines:
+                # Data must not be able to stop the project, nor to take the place of its code.
+                logger.error("Pipeline %s of %s is ignored: known code.", pipeline.code, path)
+                continue
             pipelines[pipeline.code] = pipeline
     return pipelines
 

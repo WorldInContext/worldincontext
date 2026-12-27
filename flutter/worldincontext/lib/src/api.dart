@@ -332,6 +332,7 @@ class Figure {
       population = json['population']! as String,
       dimensions = json['dimensions']! as Json,
       period = Period.fromJson(json['period']! as Json),
+      isEarlier = json['is_earlier']! as bool,
       publishedOn = _day(json['published_on']),
       method = switch (json['method']) {
         null => null,
@@ -352,6 +353,9 @@ class Figure {
 
   final Map<String, Object?> dimensions;
   final Period period;
+
+  /// Whether it was measured before the day asked, and is still the latest one.
+  final bool isEarlier;
   final DateTime? publishedOn;
   final String? method;
 

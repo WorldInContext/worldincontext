@@ -26,8 +26,8 @@ La base démarre vide. Le bouton **Load everything** de l'[administration](http:
 
 ## Garder les données à jour
 
-- **Source vivante** (population, IGN, Wikidata, travaux, sociétés) : redemandée tous les 7 ou 30 jours. Chaque import déclare son rythme avec `refresh_every`.
-- **Édition fixe** (Natural Earth, Cliopatria, contours du BKG et du Census Bureau) : la nouvelle édition s'indique dans le code, et les bases existantes la chargent alors toutes seules.
+- **Source vivante** (population, IGN, Wikidata, travaux) : redemandée tous les 7 ou 30 jours. Chaque import déclare son rythme avec `refresh_every`.
+- **Édition fixe** (Natural Earth, Cliopatria, contours du BKG et du Census Bureau, population de l'ONU) : la nouvelle édition s'indique dans le code, et les bases existantes la chargent alors toutes seules.
 - **Calcul** : refait après les sources dont il dépend, si quelque chose a changé.
 
 Seul ce qui a changé est enregistré, et l'ancienne version est gardée. Le rythme de chaque source se change dans l'administration. Les échecs et les retards y sont signalés en haut de la liste. Voir [`django-data-bridge`](../django-data-bridge/README.md#lactualisation-automatique).
@@ -83,6 +83,7 @@ Pour ajouter une source, écrivez un fournisseur dans `src/worldincontext/provid
 | `destatis-population` | [Rapport annuel de Destatis](https://www.destatis.de/DE/Themen/Gesellschaft-Umwelt/Bevoelkerung/Bevoelkerungsstand/_inhalt.html), tableau 12411-01 | Sans compte, contrairement à son API ; [réutilisation libre](https://www.destatis.de/DE/Service/Impressum/copyright-allgemein.html) en citant la source | Allemagne depuis 1951 ; Allemagne de l'Ouest et de l'Est de 1951 à 1990, au 1er janvier | Officielle pour l'Allemagne et les deux États d'avant 1990 |
 | `census-population` | [Census Bureau](https://www.census.gov/programs-surveys/popest.html), estimations | Sans clé, contrairement à son API ; domaine public | États-Unis depuis 1900, au 1er juillet | Officielle pour les États-Unis |
 | `world-bank-population` | [Banque mondiale](https://data.worldbank.org/indicator/SP.POP.TOTL), SP.POP.TOTL | Sans compte ni clé ; CC BY 4.0 | Tous les pays depuis 1960, au milieu de l'année | Vérification ; référence là où aucune source officielle n'est importée |
+| `un-population` | [ONU](https://population.un.org/wpp/), World Population Prospects 2024 | Sans compte ni clé ; CC BY 3.0 IGO | 237 pays et territoires depuis 1950, au 1er juillet ; projections pour 2024 et 2025 | Vérification ; référence là où aucune autre source n'a de chiffre, comme à Taïwan, ou avant 1960 dans la plupart des pays |
 
 Un pays est retrouvé par son code ISO 3166-1 alpha-3, ou par sa fiche Wikidata s'il n'existe plus : importez d'abord les frontières. Pour ajouter la source officielle d'un autre pays, écrivez un fournisseur qui produit des `PopulationRecord`, puis un import de quelques lignes avec `official_for` dans `population/pipelines.py`.
 
@@ -94,8 +95,11 @@ Un pays est retrouvé par son code ISO 3166-1 alpha-3, ou par sa fiche Wikidata 
 - **Mise à jour.** Les imports allemand et américain cherchent eux-mêmes la dernière édition. Si un fichier change de forme, ils le signalent au lieu de deviner.
 - **Trous avant 2025.** Quelques territoires de la carte historique ne sont pas rattachés à un pays actuel : leur fiche ne s'ouvre pas.
 - **Année en cours.** L'Insee publie avant la Banque mondiale. L'application s'ouvre donc à la dernière date où la plupart des pays ont un chiffre ; après elle, la fiche d'un pays montre son dernier chiffre et dit qu'il est plus ancien.
-- **Mis de côté.** Les groupes de pays de la Banque mondiale (« Monde », « Zone euro ») et les pays sans code ISO sur la carte, comme le Kosovo, sont listés dans les problèmes de l'import.
+- **Mis de côté.** Les groupes de pays de la Banque mondiale (« Monde », « Zone euro ») et les pays sans code ISO sur la carte, comme les départements d'outre-mer, que l'ONU compte à part, sont listés dans les problèmes de l'import.
 - **Vérification.** Après chaque import, les chiffres officiels sont comparés à ceux de la Banque mondiale, et tout écart de plus de 1 % est signalé dans l'administration. Pour la France (depuis 2014) et l'Allemagne (depuis 1991), c'est la moyenne de deux 1er janvier qui est comparée, comme la Banque mondiale la calcule ; pour les États-Unis, le chiffre du 1er juillet (depuis 1980). Le reste est « non comparable » : la métropole seule, les années où la population comptée diffère ou n'est pas documentée. Les équivalences et leurs sources sont dans `population/comparable.py`.
+- **Croisement des sources.** Pour chaque pays et chaque date, la première source qui a un chiffre est la référence : l'officielle, puis la Banque mondiale, puis l'ONU. Les autres restent visibles à côté, chacune avec son nom. Rien n'est additionné ni calculé à partir de plusieurs sources.
+- **Toute l'année.** Un chiffre donné pour un seul jour, comme celui du 1er janvier, reste valable jusqu'au suivant, un an au plus. L'API le signale (`is_earlier`) et l'application affiche sa date.
+- **Ce qui manque.** Après chaque import, `missing-data` liste dans l'administration (« Coverage gaps ») les territoires de la carte sans aucun chiffre depuis 1950, pour les trous d'un an ou plus.
 - **Une vérification, pas une preuve.** La Banque mondiale reprend souvent les chiffres officiels : un accord montre que l'import est juste, pas que deux comptages indépendants concordent.
 - **Date de publication.** C'est celle de la dernière mise à jour de la source quand le chiffre a été importé. Le Census Bureau ne la donne pas.
 
@@ -119,29 +123,37 @@ Les travaux ne dépendent pas des frontières. L'API les donne avec `/v1/works` 
 
 Pour ajouter un pays, écrivez un fournisseur qui produit des `WorkFact`, puis un import de quelques lignes dans `works/pipelines.py`. Le modèle, l'API et la recherche ne changent pas. Voir [`django-public-works`](../django-public-works/README.md).
 
-## Les sociétés
+## Ajouter une source sans code
+
+Dans l'administration, **Configured APIs › APIs** décrit une API web et ce que sont ses chiffres : indicateur, unité, période, code des pays, autorité, rôle et rythme. La source suit ensuite le même chemin qu'une source écrite en code : même historique, mêmes problèmes, mêmes règles de sources, même publication.
+
+1. **Add from a description** accepte une description en JSON, ou remplissez la page à la main.
+2. **Try** interroge l'API et montre, pour quelques lignes, le territoire et la période trouvés, ou ce qui manque. Rien n'est enregistré. La page liste aussi tous les chemins de la réponse, à copier dans les champs.
+3. Cochez **active**, puis **Import** mène à la page de l'import.
+
+Deux sources déjà écrites en code sont aussi décrites de cette façon, dans [`configured/examples`](src/worldincontext/configured/examples/) : la Banque mondiale et l'Insee. Elles donnent exactement les mêmes chiffres. En ligne de commande :
 
 ```sh
-python manage.py run_pipeline wikidata-companies gleif-companies sirene-companies
+python manage.py configure_source src/worldincontext/configured/examples/*.json   # après les frontières
 ```
 
-`run_pipeline --all` et le bouton **Load everything** les lancent dans cet ordre : chaque source apporte des identifiants que la suivante va chercher.
+| Champ | Contenu |
+|---|---|
+| `country` | Obligatoire. Le code du pays, dans la liste de codes choisie |
+| `period` | Obligatoire. `2026`, `2026-01` ou `2026-01-31`, selon la période choisie |
+| `value` | Obligatoire. Le chiffre |
+| `population` | Qui ou quoi est compté. Deux séries d'un même pays se distinguent par ce champ |
+| `label`, `status`, `published_on` | Nom du pays ; `reported`, `provisional`, `estimated` ou `forecast` ; date de publication |
 
-| Import | Contenu | Rang |
-|---|---|---|
-| `sirene-companies` | Les sociétés françaises d'au moins 250 salariés, avec l'histoire de leurs noms, sièges, activités et formes juridiques | Officielle |
-| `gleif-companies` | L'identité mondiale (LEI) des sociétés dont le LEI est déjà connu | Internationale |
-| `wikidata-companies` | Environ 1 000 sociétés connues par pays, en France, en Allemagne et aux États-Unis, y compris disparues | Collaborative |
+À savoir :
 
-Une société est la même dans deux sources si elles partagent un identifiant : SIREN, LEI, CIK ou Wikidata. Chaque source garde ce qu'elle dit, et l'ordre des sources se change dans l'administration.
+- **Ce qui demande encore du code.** Un classeur Excel, une archive, plusieurs fichiers à assembler ou un lien à trouver dans une page (Destatis, Census Bureau), des contours (IGN, BKG, Natural Earth, Cliopatria), et une requête qui dépend de la base (Wikidata).
+- **Autre indicateur.** Il s'importe sans code, mais l'API Rust et l'application ne montrent aujourd'hui que la population.
+- **Clé.** Elle est chiffrée avec `SECRET_KEY`, qui est publique dans ces réglages de développement : n'y mettez pas une clé précieuse.
+- **Changer une description** corrige les chiffres au prochain import. L'autorité et le rôle ne servent qu'à créer la règle de source : ensuite, changez-les dans « Source rules ».
+- **Désactiver** arrête les imports et garde les chiffres déjà enregistrés.
 
-**Toutes les sociétés ne sont pas chargées.** Le registre Sirene compte environ 30 millions d'entrées. Pour en ajouter une, enregistrez son SIREN ou son LEI dans **Organizations > Wanted organizations**, puis relancez l'import. Une société demandée reste suivie à chaque actualisation.
-
-**Aucune personne n'est enregistrée.** Les entrepreneurs individuels sont écartés, même demandés. Il n'y a jamais de rue ni de nom de dirigeant, et la position d'une petite société est arrondie à un kilomètre environ, car c'est souvent un domicile.
-
-L'Allemagne n'a pas de registre officiel ouvert, et celui des sociétés cotées américaines (SEC) demande une adresse de contact à chaque visiteur : ces deux pays viennent pour l'instant de Wikidata et du GLEIF.
-
-Pour ajouter le registre d'un autre pays, écrivez un fournisseur qui donne des `CompanyRecord` et un import de quelques lignes dans [`companies/pipelines.py`](src/worldincontext/companies/pipelines.py). S'il a ses propres identifiants, ajoutez-les à `CODE_SCHEMES`. Rien d'autre ne change, ni l'API ni l'application.
+Le fonctionnement et la sécurité sont décrits dans [`django-providerkit-api`](../django-providerkit-api/).
 
 ## Ajouter un import
 
