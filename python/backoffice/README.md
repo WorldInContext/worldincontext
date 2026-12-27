@@ -89,6 +89,38 @@ Un pays est retrouvé par son code ISO 3166-1 alpha-3, ou par sa fiche Wikidata 
 - **Pas d'écart calculé pour l'instant.** Les sources ne décrivent pas la population de la même façon, et l'Insee et Destatis comptent au 1er janvier quand la Banque mondiale compte au milieu de l'année : la comparaison répond « non comparable ».
 - **Date de publication.** C'est celle de la dernière mise à jour de la source quand le chiffre a été importé. Le Census Bureau ne la donne pas.
 
+## Ajouter une source sans code
+
+Dans l'administration, **Configured APIs › APIs** décrit une API web et ce que sont ses chiffres : indicateur, unité, période, code des pays, autorité, rôle et rythme. La source suit ensuite le même chemin qu'une source écrite en code : même historique, mêmes problèmes, mêmes règles de sources, même publication.
+
+1. **Add from a description** accepte une description en JSON, ou remplissez la page à la main.
+2. **Try** interroge l'API et montre, pour quelques lignes, le territoire et la période trouvés, ou ce qui manque. Rien n'est enregistré. La page liste aussi tous les chemins de la réponse, à copier dans les champs.
+3. Cochez **active**, puis **Import** mène à la page de l'import.
+
+Deux sources déjà écrites en code sont aussi décrites de cette façon, dans [`configured/examples`](src/worldincontext/configured/examples/) : la Banque mondiale et l'Insee. Elles donnent exactement les mêmes chiffres. En ligne de commande :
+
+```sh
+python manage.py configure_source src/worldincontext/configured/examples/*.json   # après les frontières
+```
+
+| Champ | Contenu |
+|---|---|
+| `country` | Obligatoire. Le code du pays, dans la liste de codes choisie |
+| `period` | Obligatoire. `2026`, `2026-01` ou `2026-01-31`, selon la période choisie |
+| `value` | Obligatoire. Le chiffre |
+| `population` | Qui ou quoi est compté. Deux séries d'un même pays se distinguent par ce champ |
+| `label`, `status`, `published_on` | Nom du pays ; `reported`, `provisional`, `estimated` ou `forecast` ; date de publication |
+
+À savoir :
+
+- **Ce qui demande encore du code.** Un classeur Excel, une archive, plusieurs fichiers à assembler ou un lien à trouver dans une page (Destatis, Census Bureau), des contours (IGN, BKG, Natural Earth, Cliopatria), et une requête qui dépend de la base (Wikidata).
+- **Autre indicateur.** Il s'importe sans code, mais l'API Rust et l'application ne montrent aujourd'hui que la population.
+- **Clé.** Elle est chiffrée avec `SECRET_KEY`, qui est publique dans ces réglages de développement : n'y mettez pas une clé précieuse.
+- **Changer une description** corrige les chiffres au prochain import. L'autorité et le rôle ne servent qu'à créer la règle de source : ensuite, changez-les dans « Source rules ».
+- **Désactiver** arrête les imports et garde les chiffres déjà enregistrés.
+
+Le fonctionnement et la sécurité sont décrits dans [`django-providerkit-api`](../django-providerkit-api/).
+
 ## Ajouter un import
 
 Tout import défini dans le module `pipelines` d'un sous-package de `worldincontext`, comme `borders/pipelines.py`, est déclaré automatiquement. Pour un nouveau domaine, créez `src/worldincontext/<domaine>/pipelines.py` : les réglages ne changent pas.
