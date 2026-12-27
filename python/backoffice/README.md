@@ -23,7 +23,7 @@ python manage.py runserver    # http://localhost:8000
 python manage.py db_worker    # dans un autre terminal : exécute les imports demandés dans l'administration
 ```
 
-`python manage.py demo` ajoute un petit jeu d'essai, utilisé par les tests de l'API : des contours dessinés à la main, dans la perspective `demo`, et la population de la France en 1980 et 2020. Cette population vient de l'Insee et de la Banque mondiale.
+`python manage.py demo` ajoute un petit jeu d'essai, utilisé par les tests de l'API : des contours dessinés à la main, dans la perspective `demo`, la population de la France en 1980 et 2020, et des travaux inventés. Cette population vient de l'Insee et de la Banque mondiale.
 
 ## Les frontières
 
@@ -89,6 +89,30 @@ Un pays est retrouvé par son code ISO 3166-1 alpha-3, ou par sa fiche Wikidata 
 - **Vérification.** Après chaque import, les chiffres officiels sont comparés à ceux de la Banque mondiale, et tout écart de plus de 1 % est signalé dans l'administration. Pour la France (depuis 2014) et l'Allemagne (depuis 1991), c'est la moyenne de deux 1er janvier qui est comparée, comme la Banque mondiale la calcule ; pour les États-Unis, le chiffre du 1er juillet (depuis 1980). Le reste est « non comparable » : la métropole seule, les années où la population comptée diffère ou n'est pas documentée. Les équivalences et leurs sources sont dans `population/comparable.py`.
 - **Une vérification, pas une preuve.** La Banque mondiale reprend souvent les chiffres officiels : un accord montre que l'import est juste, pas que deux comptages indépendants concordent.
 - **Date de publication.** C'est celle de la dernière mise à jour de la source quand le chiffre a été importé. Le Census Bureau ne la donne pas.
+
+## Les travaux publics
+
+```sh
+python manage.py run_pipeline ign-places dgcl-works   # environ deux minutes, dans n'importe quel ordre
+```
+
+| Import | Source | Conditions | Contenu |
+|---|---|---|---|
+| `dgcl-works` | [DGCL, projets aidés par l'État](https://www.data.gouv.fr/datasets/6176785207139a929a2776fe) | Sans compte ni clé ; Licence Ouverte 2.0 | 214 000 projets des collectivités françaises, de 2018 à 2025, du rond-point au groupe scolaire : intitulé, coût hors taxe, subvention, maître d'ouvrage |
+| `ign-places` | [IGN, ADMIN EXPRESS](https://www.data.gouv.fr/datasets/admin-express/) | Sans compte ni clé ; Licence Ouverte 2.0 | Nom des communes et des départements, et point de chaque mairie |
+
+Les travaux ne dépendent pas des frontières. L'API les donne avec `/v1/works` et `/v1/works/places/{id}` ; `search=rond-point,giratoire` cherche dans les intitulés.
+
+À savoir :
+
+- **Coût prévu.** C'est celui que la collectivité a déclaré pour obtenir l'aide, pas le coût final : la source ne le donne pas. Un coût vide ou à zéro est enregistré comme absent. Les montants issus d'une division sont arrondis au centime.
+- **Pas toute la dépense publique.** Seuls les projets aidés par la DETR, la DSIL, la DPV ou la DSID y sont. Une route nationale ou un projet payé par la seule commune n'y est pas.
+- **Lieu.** C'est la commune qui porte le projet, dessinée à sa mairie, jamais l'emplacement exact. Les projets d'une intercommunalité ou d'un département (15 %) n'ont que le département : ils n'ont pas de point. Environ 1 300 projets ont un code de commune inconnu de l'IGN, donc pas de point non plus.
+- **Date.** C'est l'année de l'aide, pas celle des travaux.
+- **Ne pas additionner.** Un même projet peut avoir plusieurs lignes : une par tranche, par année ou par aide.
+- **Sans identifiant.** La source n'en donne pas. Un projet est reconnu d'une édition à l'autre par son année, son aide, son maître d'ouvrage et son intitulé : si l'intitulé change, c'est un autre projet.
+
+Pour ajouter un pays, écrivez un fournisseur qui produit des `WorkFact`, puis un import de quelques lignes dans `works/pipelines.py`. Le modèle, l'API et la recherche ne changent pas. Voir [`django-public-works`](../django-public-works/README.md).
 
 ## Ajouter un import
 
