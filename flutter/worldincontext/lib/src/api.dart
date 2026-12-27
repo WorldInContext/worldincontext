@@ -94,6 +94,7 @@ class Timeline {
   Timeline.fromJson(Json json)
     : firstDay = _day(json['first_day']),
       lastDay = _day(json['last_day']),
+      startDay = _day(json['start_day']),
       profiles = _list(
         json['profiles'],
         (range) => (from: _day(range['from']), to: _day(range['to'])),
@@ -101,6 +102,9 @@ class Timeline {
 
   /// The days with borders. No first day if there are none, no last day if some still stand.
   final DateTime? firstDay, lastDay;
+
+  /// The day to show first: a recent one with profiles for most territories. Null without any.
+  final DateTime? startDay;
 
   /// When profiles can be opened, from the oldest. `to` is not included.
   final List<({DateTime? from, DateTime? to})> profiles;
@@ -179,24 +183,30 @@ class Territory {
 class Coverage {
   Coverage.fromJson(Json json)
     : status = json['status']! as String,
-      capabilities = _strings(json['capabilities']);
+      capabilities = _strings(json['capabilities']),
+      lastDay = _day(json['last_day']);
 
   /// Only describes the data. What can be done is in [capabilities].
   final String status;
 
   final List<String> capabilities;
 
-  bool get canOpen => capabilities.contains('open_profile');
+  /// The day of the last figures, when they are all older than the day asked.
+  final DateTime? lastDay;
+
+  bool get canOpen => lastDay != null || capabilities.contains('open_profile');
 }
 
 class Profile {
   Profile.fromJson(Json json)
     : names = Names.fromJson(json),
+      coverage = Coverage.fromJson(json['coverage']! as Json),
       figures = _list(json['figures'], Figure.fromJson);
 
   final Names names;
+  final Coverage coverage;
 
-  /// One per series, the reference first: never add or average them.
+  /// Those of [Coverage.lastDay] if it is set. One per series, the reference first: never add or average them.
   final List<Figure> figures;
 }
 

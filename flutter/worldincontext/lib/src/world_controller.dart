@@ -80,15 +80,6 @@ class WorldController extends ChangeNotifier {
     }
   }
 
-  /// Where to start: the last year with profiles, or the last day with borders.
-  DateTime _startIn(DateTime first, DateTime last) {
-    final profiles = _profilesIn(first, last);
-    if (profiles.isEmpty) return last;
-    final (:from, :to) = profiles.last;
-    final year = DateTime.utc(to.year);
-    return year.isBefore(from) ? from : year;
-  }
-
   Loaded<List<Perspective>> _perspectives = const Loaded.nothing();
   Loaded<List<Perspective>> get perspectives => _perspectives;
 
@@ -199,7 +190,7 @@ class WorldController extends ChangeNotifier {
         }
         _timeline = timeline;
         if (period case (:final first, :final last)) {
-          final day = _day ?? _startIn(first, last);
+          final day = _day ?? _timeline!.startDay ?? last;
           _day = day.isBefore(first)
               ? first
               : day.isAfter(last)

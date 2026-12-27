@@ -95,7 +95,9 @@ class _Territories extends StatelessWidget {
                   : Icons.lock_outline,
             ),
             trailing: Tag(
-              coverageLabel(territory.coverage.status),
+              territory.coverage.lastDay == null
+                  ? coverageLabel(territory.coverage.status)
+                  : 'Plus ancien',
               tone: territory.coverage.canOpen ? Tone.success : Tone.neutral,
             ),
             onTap: territory.coverage.canOpen ? () => onOpen(territory) : null,
@@ -135,7 +137,7 @@ class _ProfilePanel extends StatelessWidget {
           if (profile.error case final error?)
             _Failure(error: error, onRetry: world.retry)
           else if (profile.value case final profile?)
-            ..._figures(profile.figures)
+            ..._figures(profile)
           else
             const _Waiting(),
         ],
@@ -143,7 +145,19 @@ class _ProfilePanel extends StatelessWidget {
     );
   }
 
-  List<Widget> _figures(List<Figure> figures) => [
+  List<Widget> _figures(Profile profile) => [
+    if (profile.coverage.lastDay != null && profile.figures.isNotEmpty)
+      Notice(
+        icon: Icons.history,
+        tone: Tone.warning,
+        message:
+            'Aucun chiffre à cette date. Le dernier connu est plus ancien : '
+            '${formatPeriod(profile.figures.first.period)}.',
+      ),
+    ..._cards(profile.figures),
+  ];
+
+  List<Widget> _cards(List<Figure> figures) => [
     if (figures.isEmpty) const _Empty('Aucun chiffre publié à cette date.'),
     if (figures.isNotEmpty &&
         !figures.any((figure) => figure.source.isOfficial))

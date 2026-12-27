@@ -11,7 +11,8 @@
     "status": "available",
     "capabilities": [
       "open_profile"
-    ]
+    ],
+    "last_day": null
   },
   "figures": [
     {

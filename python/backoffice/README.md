@@ -18,6 +18,7 @@ pip install -r requirements.txt
 python manage.py migrate      # crée la base worldincontext et le compte admin / admin
 python manage.py run_pipeline natural-earth cliopatria ign-france   # vraies frontières, environ deux minutes
 python manage.py run_pipeline wikidata-names             # noms français, environ cinq minutes
+python manage.py run_pipeline insee-population world-bank-population   # vraie population
 python manage.py runserver    # http://localhost:8000
 python manage.py db_worker    # dans un autre terminal : exécute les imports demandés dans l'administration
 ```
@@ -56,6 +57,28 @@ Pour ajouter une source, écrivez un fournisseur dans `src/worldincontext/provid
 Relancez `wikidata-names` après un import de frontières : il ne les suit pas tout seul, car Wikidata peut refuser de répondre. L'import respecte les attentes que demande Wikimedia. Pour un usage régulier, présentez-vous avec `DATA_BRIDGE_WIKIDATA_USER_AGENT`, par exemple `MonSite/1.0 (contact@example.org)` : les clients anonymes sont plus limités.
 
 [CShapes 2.0](https://icr.ethz.ch/data/cshapes/), plus précis depuis 1886, interdit l'usage commercial : il n'est pas utilisé.
+
+## La population
+
+```sh
+python manage.py run_pipeline insee-population world-bank-population   # après les frontières
+```
+
+| Import | Source | Conditions | Contenu | Rôle |
+|---|---|---|---|---|
+| `insee-population` | [BDM de l'Insee](https://www.insee.fr/fr/information/2862759), séries 001641586 et 000067670 | Sans compte ni clé, 30 requêtes par minute ; [réutilisation libre](https://www.insee.fr/fr/information/2381855) en citant la source | France depuis 1982 et métropole depuis 1946, au 1er janvier | Officielle pour la France |
+| `world-bank-population` | [Banque mondiale](https://data.worldbank.org/indicator/SP.POP.TOTL), SP.POP.TOTL | Sans compte ni clé ; CC BY 4.0 | Tous les pays depuis 1960, au milieu de l'année | Vérification ; référence là où aucune source officielle n'est importée |
+
+Un pays est retrouvé par son code ISO 3166-1 alpha-3 : importez d'abord les frontières actuelles. Pour ajouter la source officielle d'un autre pays, écrivez un fournisseur qui produit des `PopulationRecord`, puis un import de quelques lignes avec `official_for` dans `population/pipelines.py`.
+
+À savoir :
+
+- **Pays d'aujourd'hui.** Les chiffres vont au pays actuel. Ceux d'avant son apparition sur la carte, comme la France avant 1958 ou l'Allemagne avant 1991, sont enregistrés mais ne s'ouvrent pas.
+- **Trous avant 2025.** Quelques territoires de la carte historique ne sont pas rattachés à un pays actuel : leur fiche ne s'ouvre pas. Ils sont bien plus nombreux dans une base dont les frontières datent d'avant ce rapprochement : réimportez alors tout dans une base vide, les frontières d'abord.
+- **Année en cours.** L'Insee publie avant la Banque mondiale. L'application s'ouvre donc à la dernière date où la plupart des pays ont un chiffre ; après elle, la fiche d'un pays montre son dernier chiffre et dit qu'il est plus ancien.
+- **Mis de côté.** Les groupes de pays de la Banque mondiale (« Monde », « Zone euro ») et les pays sans code ISO sur la carte, comme le Kosovo, sont listés dans les problèmes de l'import.
+- **Pas d'écart calculé pour l'instant.** L'Insee compte au 1er janvier et la Banque mondiale au milieu de l'année : la comparaison répond « non comparable ».
+- **Date de publication.** C'est celle de la dernière mise à jour de la source quand le chiffre a été importé.
 
 ## Ajouter un import
 

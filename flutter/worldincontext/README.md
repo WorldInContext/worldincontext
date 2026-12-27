@@ -40,7 +40,9 @@ Pour compiler la version Linux, installez aussi `libsecret-1-dev`.
 
 ## Dates
 
-Le curseur va du premier au dernier jour que couvrent les frontières du point de vue choisi, d'après l'API. L'année se tape aussi au clavier. Les raccourcis mènent aux années avec des fiches et à quelques repères, à changer dans la liste `landmarks` de [`config.dart`](lib/src/config.dart). La carte s'ouvre sur la dernière année qui a des fiches, sinon sur le dernier jour connu.
+Le curseur va du premier au dernier jour que couvrent les frontières du point de vue choisi, d'après l'API. L'année se tape aussi au clavier. Les raccourcis mènent aux années avec des fiches et à quelques repères, à changer dans la liste `landmarks` de [`config.dart`](lib/src/config.dart). La carte s'ouvre à la date la plus récente où la plupart des pays ont une fiche, calculée par l'API, sinon sur le dernier jour connu.
+
+Quand tous les chiffres d'un pays sont plus anciens que la date choisie, sa fiche s'ouvre sur les derniers connus et le signale.
 
 ## Noms et sources
 
