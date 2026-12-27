@@ -57,7 +57,7 @@
         ]
       },
       "properties": {
-        "territory_id": "e5dfc894-6854-410e-9d98-1d4cb0eb41a2",
+        "territory_id": "a9ce98cc-d434-4823-be85-077b8128cd8a",
         "names": [
           "France"
         ],
@@ -69,7 +69,11 @@
             "open_profile"
           ],
           "last_day": null
-        }
+        },
+        "open_domains": [
+          "government",
+          "population"
+        ]
       }
     },
     {
@@ -119,7 +123,7 @@
         ]
       },
       "properties": {
-        "territory_id": "cdb58edd-8996-4011-b179-430fef9f5fc0",
+        "territory_id": "c33e8e1c-da18-4e4a-bfc0-8d7bed03a87d",
         "names": [
           "Allemagne de l'Ouest"
         ],
@@ -129,7 +133,8 @@
           "status": "identified",
           "capabilities": [],
           "last_day": null
-        }
+        },
+        "open_domains": []
       }
     },
     {
@@ -167,7 +172,7 @@
         ]
       },
       "properties": {
-        "territory_id": "700ddb20-de7d-43ff-a7c0-31b6db8d63d9",
+        "territory_id": "15e10376-6ba7-4f49-a580-317f4a598f85",
         "names": [
           "Allemagne de l'Est"
         ],
@@ -177,7 +182,8 @@
           "status": "unavailable",
           "capabilities": [],
           "last_day": null
-        }
+        },
+        "open_domains": []
       }
     }
   ]

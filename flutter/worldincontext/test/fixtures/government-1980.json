@@ -1,0 +1,188 @@
+{
+  "territory_id": "a9ce98cc-d434-4823-be85-077b8128cd8a",
+  "at": "1980-01-01",
+  "offices": [
+    {
+      "role": "head-of-state",
+      "role_name": "Chef de l'État",
+      "code": "",
+      "is_shared": false,
+      "holders": [
+        {
+          "person_id": "490fbb82-0a7d-4263-b6b4-2bf6c6625ffb",
+          "name": "Valéry Giscard d'Estaing",
+          "terms": [
+            {
+              "title": "",
+              "constituency": "",
+              "period": {
+                "from": {
+                  "earliest": "1974-05-27",
+                  "latest": "1974-05-27",
+                  "precision": "day"
+                },
+                "to": {
+                  "earliest": "1981-05-21",
+                  "latest": "1981-05-21",
+                  "precision": "day"
+                },
+                "certainly_valid": true
+              },
+              "end_reason": "",
+              "evidence": "",
+              "role": "reference",
+              "source": {
+                "code": "demo-decrees",
+                "name": "Décrets (démonstration)",
+                "publisher": "Décrets (démonstration)",
+                "url": "",
+                "license": "",
+                "authority": "official"
+              }
+            },
+            {
+              "title": "",
+              "constituency": "",
+              "period": {
+                "from": {
+                  "earliest": "1974-01-01",
+                  "latest": "1974-12-31",
+                  "precision": "year"
+                },
+                "to": {
+                  "earliest": "1981-01-01",
+                  "latest": "1981-12-31",
+                  "precision": "year"
+                },
+                "certainly_valid": true
+              },
+              "end_reason": "",
+              "evidence": "",
+              "role": "validation",
+              "source": {
+                "code": "demo-almanac",
+                "name": "Almanach (démonstration)",
+                "publisher": "Almanach (démonstration)",
+                "url": "",
+                "license": "",
+                "authority": "community"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "role": "head-of-government",
+      "role_name": "Chef du gouvernement",
+      "code": "",
+      "is_shared": false,
+      "holders": [
+        {
+          "person_id": "47771398-5966-469b-b726-6498d3250711",
+          "name": "Raymond Barre",
+          "terms": [
+            {
+              "title": "",
+              "constituency": "",
+              "period": {
+                "from": {
+                  "earliest": "1976-08-25",
+                  "latest": "1976-08-25",
+                  "precision": "day"
+                },
+                "to": {
+                  "earliest": "1981-05-21",
+                  "latest": "1981-05-21",
+                  "precision": "day"
+                },
+                "certainly_valid": true
+              },
+              "end_reason": "",
+              "evidence": "",
+              "role": "reference",
+              "source": {
+                "code": "demo-decrees",
+                "name": "Décrets (démonstration)",
+                "publisher": "Décrets (démonstration)",
+                "url": "",
+                "license": "",
+                "authority": "official"
+              }
+            },
+            {
+              "title": "",
+              "constituency": "",
+              "period": {
+                "from": {
+                  "earliest": "1976-01-01",
+                  "latest": "1976-12-31",
+                  "precision": "year"
+                },
+                "to": {
+                  "earliest": "1981-01-01",
+                  "latest": "1981-12-31",
+                  "precision": "year"
+                },
+                "certainly_valid": true
+              },
+              "end_reason": "",
+              "evidence": "",
+              "role": "validation",
+              "source": {
+                "code": "demo-almanac",
+                "name": "Almanach (démonstration)",
+                "publisher": "Almanach (démonstration)",
+                "url": "",
+                "license": "",
+                "authority": "community"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "role": "government-member",
+      "role_name": "Membres du gouvernement",
+      "code": "",
+      "is_shared": true,
+      "holders": [
+        {
+          "person_id": "cea197eb-bc8b-4290-85e6-21c7c250f1b9",
+          "name": "Christian Bonnet",
+          "terms": [
+            {
+              "title": "Ministre de l'Intérieur",
+              "constituency": "",
+              "period": {
+                "from": {
+                  "earliest": "1977-03-30",
+                  "latest": "1977-03-30",
+                  "precision": "day"
+                },
+                "to": {
+                  "earliest": "1981-05-22",
+                  "latest": "1981-05-22",
+                  "precision": "day"
+                },
+                "certainly_valid": true
+              },
+              "end_reason": "",
+              "evidence": "",
+              "role": "reference",
+              "source": {
+                "code": "demo-decrees",
+                "name": "Décrets (démonstration)",
+                "publisher": "Décrets (démonstration)",
+                "url": "",
+                "license": "",
+                "authority": "official"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

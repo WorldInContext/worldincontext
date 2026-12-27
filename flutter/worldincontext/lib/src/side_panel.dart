@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart';
 import 'format.dart';
+import 'government_section.dart';
 import 'world_controller.dart';
 
 /// The profile that is open, or the list of territories.
@@ -90,17 +91,13 @@ class _Territories extends StatelessWidget {
             label: formatNames(territory.names),
             detail: nameLanguageNote(territory.names),
             leading: Icon(
-              territory.coverage.canOpen
-                  ? Icons.article_outlined
-                  : Icons.lock_outline,
+              territory.canOpen ? Icons.article_outlined : Icons.lock_outline,
             ),
             trailing: Tag(
-              territory.coverage.lastDay == null
-                  ? coverageLabel(territory.coverage.status)
-                  : 'Plus ancien',
+              territoryLabel(territory),
               tone: territory.coverage.canOpen ? Tone.success : Tone.neutral,
             ),
-            onTap: territory.coverage.canOpen ? () => onOpen(territory) : null,
+            onTap: territory.canOpen ? () => onOpen(territory) : null,
           ),
       ],
     );
@@ -134,6 +131,7 @@ class _ProfilePanel extends StatelessWidget {
         children: [
           Text('Au ${formatDay(world.day)}'),
           if (nameLanguageNote(world.openNames) case final note?) Text(note),
+          ...governmentSection(world.government, onRetry: world.retry),
           if (profile.error case final error?)
             _Failure(error: error, onRetry: world.retry)
           else if (profile.value case final profile?)
@@ -257,8 +255,8 @@ class _Failure extends StatelessWidget {
     if (error case ApiErrorResponse(code: 'profile_unavailable')) {
       return const Notice(
         icon: Icons.event_busy,
-        title: 'Pas de fiche à cette date',
-        message: 'Choisissez une autre date.',
+        title: 'Pas de chiffre à cette date',
+        message: 'Choisissez une autre date pour voir la population.',
       );
     }
     return Notice(

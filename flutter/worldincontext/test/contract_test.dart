@@ -72,6 +72,8 @@ void main() {
     ('map-2020', 'Map'),
     ('france-1980', 'Profile'),
     ('france-2020', 'Profile'),
+    ('government-1980', 'Government'),
+    ('government-2020', 'Government'),
     ('unavailable', 'ErrorBody'),
     ('tokens', 'Tokens'),
   ]) {

@@ -46,6 +46,40 @@ String _bound(Bound bound) {
       : 'entre le ${formatDay(earliest)} et le ${formatDay(latest)}';
 }
 
+/// `depuis le 14 mai 2017`, `du 8 janvier 1959 au 14 avril 1962`, `de 2014 à 2020`.
+String formatTerm(Period period) {
+  final Period(:from, :to) = period;
+  final still = to.precision == 'open';
+  final start = switch (from) {
+    Bound(precision: 'day', :final earliest?) =>
+      '${still ? 'depuis le' : 'du'} ${formatDay(earliest)}',
+    Bound(precision: 'open' || 'unknown') => 'd’une date inconnue',
+    _ => '${still ? 'depuis' : 'de'} ${_roughly(from)}',
+  };
+  final end = switch (to) {
+    Bound(precision: 'open') => null,
+    Bound(precision: 'unknown') => 'à une date inconnue',
+    Bound(precision: 'day', :final earliest?) => 'au ${formatDay(earliest)}',
+    // Only the latest possible day means something to a reader.
+    Bound(precision: 'approximate', :final latest?) =>
+      'à une date inconnue, au plus tard le ${formatDay(latest)}',
+    _ => 'à ${_roughly(to)}',
+  };
+  return [start, ?end].join(' ');
+}
+
+/// `mai 2014`, `2014`, or both ends of a wider period.
+String _roughly(Bound bound) => switch (bound) {
+  Bound(precision: 'month', :final earliest?) => DateFormat(
+    'MMMM y',
+    'fr',
+  ).format(earliest),
+  Bound(precision: 'year', :final earliest?) => '${earliest.year}',
+  Bound(:final earliest?, :final latest?) =>
+    '${earliest.year}\u2013${latest.year}',
+  _ => 'une date inconnue',
+};
+
 String formatNames(Names names) => names.known.isEmpty
     ? 'Territoire sans nom connu'
     : names.known.join(' ou ');
@@ -75,6 +109,16 @@ Uri? citationLink(String citation) =>
     };
 
 final _address = RegExp(r',?\s*https?://[^\s,;)]+');
+
+/// What the list says of a territory: about its figures first, otherwise about its leaders.
+String territoryLabel(Territory territory) {
+  final Territory(:coverage, :openDomains) = territory;
+  if (coverage.lastDay != null) return 'Plus ancien';
+  if (!coverage.canOpen && openDomains.contains('government')) {
+    return 'Dirigeants';
+  }
+  return coverageLabel(coverage.status);
+}
 
 /// The words of the API, in French. A new one is shown as it is.
 String coverageLabel(String status) => switch (status) {

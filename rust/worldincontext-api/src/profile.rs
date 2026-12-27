@@ -1,5 +1,3 @@
-use std::collections::{BTreeMap, BTreeSet};
-
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
@@ -9,9 +7,10 @@ use time::Date;
 use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
-use crate::coverage::{Coverage, OPEN_PROFILE, TERRITORY, coverage, now};
+use crate::coverage::{Coverage, TERRITORY, coverage, now};
 use crate::map::parsed;
 use crate::names::{OtherName, other_names};
+use crate::sources::{Bound, Period, Source, Sources};
 
 /// Indicators shown in each domain, until configurations are published by Django.
 const INDICATORS: &[(&str, &[&str])] = &[("population", &["population"])];
@@ -75,63 +74,15 @@ struct Figure {
     source: Source,
 }
 
-/// Reference period of the figure: `from` is included, `to` is not.
-#[derive(Serialize, ToSchema)]
-struct Period {
-    from: Bound,
-    to: Bound,
-    /// False when the figure is only possibly valid on the day asked.
-    certainly_valid: bool,
-}
-
-/// A date known more or less precisely. Both dates are null if it is `open` or `unknown`.
-#[derive(Serialize, ToSchema)]
-struct Bound {
-    earliest: Option<Date>,
-    latest: Option<Date>,
-    /// `day`, `month`, `year`, `decade`, `century`, `approximate`, `open` or `unknown`.
-    precision: String,
-}
-
 #[derive(Serialize, ToSchema)]
 struct Method {
     code: String,
     version: String,
 }
 
-#[derive(Serialize, ToSchema)]
-struct Source {
-    code: String,
-    name: String,
-    publisher: String,
-    /// Empty if there is none.
-    url: String,
-    /// Empty if it is not known.
-    license: String,
-    /// For this domain and territory: `official`, `international`, `community`, or null if it was
-    /// not said. The reference is not always official: check before calling it so.
-    #[schema(example = "official")]
-    authority: Option<String>,
-}
-
 #[derive(Deserialize)]
 struct NameRow {
     name: String,
-}
-
-#[derive(Deserialize)]
-struct SourceRow {
-    code: String,
-}
-
-/// The place of a source, in the order in which sources are trusted.
-#[derive(Deserialize)]
-struct RuleRow {
-    code: String,
-    authority: String,
-    support: String,
-    position: i64,
-    authority_rank: i64,
 }
 
 #[derive(Deserialize)]
@@ -221,35 +172,7 @@ pub async fn profile(
         .await?
         .remove(&id)
         .unwrap_or_default();
-    // Another source may have figures that are recorded but not published, or reserved.
-    let sources: Vec<SourceRow> = snapshot
-        .fetch(
-            "published_sources",
-            &[
-                ("domain", &request.domain),
-                ("subject_kind", TERRITORY),
-                ("subject_key", &key),
-                ("day", &figures_day),
-                ("at", &now),
-                ("capability", OPEN_PROFILE),
-            ],
-        )
-        .await?;
-    let sources: BTreeSet<_> = sources.into_iter().map(|row| row.code).collect();
-    let rules: Vec<RuleRow> = snapshot
-        .fetch(
-            "source_rules",
-            &[
-                ("domain", &request.domain),
-                ("subject_kind", TERRITORY),
-                ("subject_key", &key),
-            ],
-        )
-        .await?;
-    let rules: BTreeMap<_, _> = rules
-        .into_iter()
-        .map(|rule| (rule.code.clone(), rule))
-        .collect();
+    let sources = Sources::fetch(&mut snapshot, &request.domain, &key, &figures_day, &now).await?;
 
     let indicators = INDICATORS
         .iter()
@@ -268,15 +191,11 @@ pub async fn profile(
                 ],
             )
             .await?;
-        let rows = rows.into_iter().filter(|row| sources.contains(&row.source));
-        figures.extend(
-            ranked(rows.collect(), &rules)
-                .into_iter()
-                .map(|(row, role)| {
-                    let authority = rules.get(&row.source).map(|rule| rule.authority.clone());
-                    figure(indicator, row, role, authority)
-                }),
-        );
+        let rows = sources.ranked(rows, |row| &row.source);
+        figures.extend(rows.into_iter().map(|(row, role)| {
+            let authority = sources.authority(&row.source);
+            figure(indicator, row, role, authority)
+        }));
     }
     Ok(Json(Profile {
         territory_id: id,
@@ -288,39 +207,6 @@ pub async fn profile(
         coverage,
         figures,
     }))
-}
-
-/// The figures of one indicator in the order of trust of their sources, with their roles.
-///
-/// The first source that has a figure is the reference. Same order as `SourceRanking` in
-/// django-data-coverage: sources without a rule come last.
-fn ranked(
-    mut rows: Vec<ObservationRow>,
-    rules: &BTreeMap<String, RuleRow>,
-) -> Vec<(ObservationRow, String)> {
-    let place = |code: &str| {
-        let rule = rules.get(code);
-        (
-            rule.is_none(),
-            rule.map(|rule| (rule.position, rule.authority_rank)),
-        )
-    };
-    // Stable, so the series of one source keep their order.
-    rows.sort_by(|a, b| (place(&a.source), &a.source).cmp(&(place(&b.source), &b.source)));
-    let reference = rows.first().map(|row| row.source.clone());
-    rows.into_iter()
-        .map(|row| {
-            let role = if Some(&row.source) == reference.as_ref() {
-                "reference"
-            } else {
-                rules
-                    .get(&row.source)
-                    .map_or("enrichment", |rule| &rule.support)
-            };
-            let role = role.to_owned();
-            (row, role)
-        })
-        .collect()
 }
 
 fn figure(indicator: &str, row: ObservationRow, role: String, authority: Option<String>) -> Figure {

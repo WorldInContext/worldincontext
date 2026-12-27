@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
@@ -10,7 +12,7 @@ use time::macros::format_description;
 use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
-use crate::coverage::{Coverage, coverage, now};
+use crate::coverage::{Coverage, OPEN_PROFILE, TERRITORY, coverage, now};
 use crate::names::{OtherName, other_names};
 
 #[derive(Deserialize, IntoParams)]
@@ -90,7 +92,18 @@ struct FeatureProperties {
     other_names: Vec<OtherName>,
     /// False when this shape is only possible on that day.
     certainly_valid: bool,
+    /// For the domain asked.
     coverage: Coverage,
+    /// Every domain with something to open on that day, such as `government`: see
+    /// `/v1/territories/{id}/government`.
+    #[schema(example = json!(["government", "population"]))]
+    open_domains: Vec<String>,
+}
+
+#[derive(Deserialize)]
+struct DomainRow {
+    subject_key: String,
+    domain: String,
 }
 
 #[derive(Deserialize)]
@@ -161,6 +174,22 @@ pub async fn map(
     let others = other_names(&mut snapshot, &request.at, &request.language, None).await?;
     let now = now();
     let covered = coverage(&mut snapshot, &request.domain, None, &request.at, &now).await?;
+    let rows: Vec<DomainRow> = snapshot
+        .fetch(
+            "open_domains",
+            &[
+                ("subject_kind", TERRITORY),
+                ("day", &request.at),
+                ("at", &now),
+                ("capability", OPEN_PROFILE),
+                ("perspective", &request.perspective),
+            ],
+        )
+        .await?;
+    let mut open: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for row in rows {
+        open.entry(row.subject_key).or_default().push(row.domain);
+    }
 
     let features = shapes
         .into_iter()
@@ -175,6 +204,10 @@ pub async fn map(
                 names: shape.names,
                 certainly_valid: shape.certainly_valid,
                 coverage: covered
+                    .get(&shape.territory_id.to_string())
+                    .cloned()
+                    .unwrap_or_default(),
+                open_domains: open
                     .get(&shape.territory_id.to_string())
                     .cloned()
                     .unwrap_or_default(),

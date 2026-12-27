@@ -18,6 +18,7 @@ INSTALLED_APPS = [
     "django_temporal_core",
     "django_geography_core",
     "django_indicators",
+    "django_mandates",
     "django_data_coverage",
     "django_rust_bridge",
     "django_providerkit",

@@ -56,6 +56,18 @@ class WorldApi {
     decode: Profile.fromJson,
     cancellation: cancellation,
   );
+
+  /// Who was in charge that day. Without any office if it is not known.
+  Future<Government> government(
+    String territoryId, {
+    required DateTime day,
+    Cancellation? cancellation,
+  }) => _client.get(
+    ['v1', 'territories', territoryId, 'government'],
+    query: {'at': isoDay(day)},
+    decode: Government.fromJson,
+    cancellation: cancellation,
+  );
 }
 
 typedef Json = Map<String, Object?>;
@@ -167,6 +179,7 @@ class Territory {
       names = Names.fromJson(properties),
       certain = properties['certainly_valid']! as bool,
       coverage = Coverage.fromJson(properties['coverage']! as Json),
+      openDomains = _strings(properties['open_domains']),
       shape = GeoShape.fromGeoJson(geometry);
 
   final String id;
@@ -177,7 +190,13 @@ class Territory {
   final bool certain;
 
   final Coverage coverage;
+
+  /// Everything that can be opened that day, such as `population` or `government`.
+  final List<String> openDomains;
+
   final GeoShape shape;
+
+  bool get canOpen => coverage.canOpen || openDomains.isNotEmpty;
 }
 
 class Coverage {
@@ -244,6 +263,58 @@ class Figure {
 
   /// `reference`, `enrichment` or `validation`, among the figures of the same indicator.
   final String role;
+  final Source source;
+}
+
+class Government {
+  Government.fromJson(Json json)
+    : offices = _list(json['offices'], Office.fromJson);
+
+  final List<Office> offices;
+}
+
+class Office {
+  Office.fromJson(Json json)
+    : role = json['role']! as String,
+      name = json['role_name']! as String,
+      isShared = json['is_shared']! as bool,
+      holders = _list(json['holders'], Holder.fromJson);
+
+  final String role, name;
+
+  /// Whether several people normally hold it together, such as a government.
+  final bool isShared;
+
+  /// Those of the most trusted source first.
+  final List<Holder> holders;
+}
+
+class Holder {
+  Holder.fromJson(Json json)
+    : id = json['person_id']! as String,
+      name = json['name']! as String,
+      terms = _list(json['terms'], Term.fromJson);
+
+  final String id, name;
+
+  /// What each source says, the most trusted one first. Never empty.
+  final List<Term> terms;
+}
+
+class Term {
+  Term.fromJson(Json json)
+    : title = json['title']! as String,
+      evidence = json['evidence']! as String,
+      period = Period.fromJson(json['period']! as Json),
+      source = Source.fromJson(json['source']! as Json);
+
+  /// In the words of the source. Empty if it adds nothing to the office.
+  final String title;
+
+  /// A web page that shows this term, or empty.
+  final String evidence;
+
+  final Period period;
   final Source source;
 }
 

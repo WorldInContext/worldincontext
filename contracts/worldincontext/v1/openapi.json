@@ -378,6 +378,75 @@
         ]
       }
     },
+    "/v1/territories/{id}/government": {
+      "get": {
+        "tags": [
+          "government"
+        ],
+        "summary": "Who was in charge of a territory on a day: a country, a region or a town.",
+        "description": "The answer is the same, without any office, for a territory that does not exist, that has no\ndata, or whose data is not public.",
+        "operationId": "government",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "`territory_id` on the map",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "description": "Day to show.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "1980-06-01"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Government"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_parameter`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/v1/timeline": {
       "get": {
         "tags": [
@@ -614,7 +683,8 @@
           "names",
           "other_names",
           "certainly_valid",
-          "coverage"
+          "coverage",
+          "open_domains"
         ],
         "properties": {
           "certainly_valid": {
@@ -622,7 +692,8 @@
             "description": "False when this shape is only possible on that day."
           },
           "coverage": {
-            "$ref": "#/components/schemas/Coverage"
+            "$ref": "#/components/schemas/Coverage",
+            "description": "For the domain asked."
           },
           "names": {
             "type": "array",
@@ -630,6 +701,17 @@
               "type": "string"
             },
             "description": "Usually one name; several when the date of a change is uncertain; none if not known in\nthis language."
+          },
+          "open_domains": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Every domain with something to open on that day, such as `government`: see\n`/v1/territories/{id}/government`.",
+            "example": [
+              "government",
+              "population"
+            ]
           },
           "other_names": {
             "type": "array",
@@ -717,6 +799,57 @@
           }
         }
       },
+      "Government": {
+        "type": "object",
+        "required": [
+          "territory_id",
+          "at",
+          "offices"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date"
+          },
+          "offices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Office"
+            },
+            "description": "In the order to show them. Empty if no source says who was in charge: it does not mean\nthat nobody was."
+          },
+          "territory_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "Holder": {
+        "type": "object",
+        "required": [
+          "person_id",
+          "name",
+          "terms"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Valéry Giscard d'Estaing"
+          },
+          "person_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The same in every office and on every day."
+          },
+          "terms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Term"
+            },
+            "description": "What each source says of this person in this office, the one trusted first at the top.\nSeveral sources for one person confirm each other."
+          }
+        }
+      },
       "Map": {
         "type": "object",
         "description": "A GeoJSON `FeatureCollection`, with the context that was used.",
@@ -792,6 +925,43 @@
           }
         }
       },
+      "Office": {
+        "type": "object",
+        "required": [
+          "role",
+          "role_name",
+          "code",
+          "is_shared",
+          "holders"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Tells apart two offices of the same role. Usually empty."
+          },
+          "holders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Holder"
+            },
+            "description": "Those of the source trusted first, then those that only other sources name."
+          },
+          "is_shared": {
+            "type": "boolean",
+            "description": "True if several people normally hold it together, such as the members of a government.\nIf it is false and there are several holders, they do not have to be right together: the\nsources disagree, or the day is in an uncertain transition."
+          },
+          "role": {
+            "type": "string",
+            "description": "Kind of office: `head-of-state`, `head-of-government`, `government-member`, `mayor`…\nNew ones can appear: show `role_name` for those that you do not know.",
+            "example": "head-of-state"
+          },
+          "role_name": {
+            "type": "string",
+            "description": "In French.",
+            "example": "Chef de l'État"
+          }
+        }
+      },
       "OtherName": {
         "type": "object",
         "description": "A name in another language than the one asked.",
@@ -813,7 +983,7 @@
       },
       "Period": {
         "type": "object",
-        "description": "Reference period of the figure: `from` is included, `to` is not.",
+        "description": "Reference period: `from` is included, `to` is not.",
         "required": [
           "from",
           "to",
@@ -822,7 +992,7 @@
         "properties": {
           "certainly_valid": {
             "type": "boolean",
-            "description": "False when the figure is only possibly valid on the day asked."
+            "description": "False when it is only possibly valid on the day asked."
           },
           "from": {
             "$ref": "#/components/schemas/Bound"
@@ -974,6 +1144,48 @@
           "url": {
             "type": "string",
             "description": "Empty if there is none."
+          }
+        }
+      },
+      "Term": {
+        "type": "object",
+        "required": [
+          "title",
+          "constituency",
+          "period",
+          "end_reason",
+          "evidence",
+          "role",
+          "source"
+        ],
+        "properties": {
+          "constituency": {
+            "type": "string",
+            "description": "Where the person was elected. Often empty."
+          },
+          "end_reason": {
+            "type": "string",
+            "description": "Why the term ended, in the words of the source. Often empty."
+          },
+          "evidence": {
+            "type": "string",
+            "description": "A web page that shows this very term. Often empty: `source.url` then helps."
+          },
+          "period": {
+            "$ref": "#/components/schemas/Period",
+            "description": "Time in office."
+          },
+          "role": {
+            "type": "string",
+            "description": "Among the sources of this office: `reference`, `enrichment` or `validation`.",
+            "example": "reference"
+          },
+          "source": {
+            "$ref": "#/components/schemas/Source"
+          },
+          "title": {
+            "type": "string",
+            "description": "Title or portfolio in the words of the source, so in its language. Often empty."
           }
         }
       },

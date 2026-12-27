@@ -39,7 +39,7 @@ class FakeClient implements ApiClient {
     Cancellation? cancellation,
   }) async {
     final day = query['at'] ?? '';
-    final kind = path[1];
+    final kind = path.last == 'government' ? 'government' : path[1];
     requests.add('$kind $day'.trim());
     await hold[day]?.future;
     if (failure case final failure?) throw failure;
@@ -48,8 +48,12 @@ class FakeClient implements ApiClient {
       'queries' => 'perspectives',
       'timeline' => 'timeline',
       'map' => year == '2020' ? 'map-2020' : 'map-1980',
+      'government' => 'government-$year',
       _ => 'france-$year',
     };
+    if (name == 'government-1995') {
+      return decode({'territory_id': '', 'at': day, 'offices': <Object?>[]});
+    }
     if (name == 'france-1995') {
       throw const ApiErrorResponse(
         status: 404,
@@ -117,6 +121,69 @@ void main() {
     expect(find.text('Population, année 1980'), findsOneWidget);
   });
 
+  testWidgets('France has its leaders in 1980 and 2020', (tester) async {
+    await start(tester);
+    await openFrance(tester);
+    expect(find.text('Emmanuel Macron'), findsOneWidget);
+    expect(find.text('depuis le 14 mai 2017'), findsOneWidget);
+
+    await tester.tap(find.text('1980'));
+    await tester.pumpAndSettle();
+    expect(find.text('Emmanuel Macron'), findsNothing);
+    expect(find.text('Valéry Giscard d\'Estaing'), findsOneWidget);
+    expect(find.text('du 27 mai 1974 au 21 mai 1981'), findsOneWidget);
+    expect(find.text('Membres du gouvernement'), findsOneWidget);
+    expect(
+      find.text('Ministre de l\'Intérieur · du 30 mars 1977 au 22 mai 1981'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('two possible leaders are explained', (tester) async {
+    await start(tester);
+    await openFrance(tester);
+    // In 2020 one source only knows the year of the change.
+    expect(find.text('Édouard Philippe'), findsOneWidget);
+    expect(find.text('de 2020 à 2022 · date incertaine'), findsOneWidget);
+    expect(find.textContaining('Plusieurs personnes'), findsOneWidget);
+  });
+
+  testWidgets('a large government is shortened', (tester) async {
+    final json = fixture('government-2020');
+    final office = (json['offices']! as List<Object?>).last! as Json;
+    final holder = (office['holders']! as List<Object?>).single! as Json;
+    office['holders'] = [
+      for (var i = 1; i <= 7; i++) {...holder, 'name': 'Ministre $i'},
+    ];
+    client.overrides['government-2020'] = json;
+    await start(tester);
+    await openFrance(tester);
+    expect(find.text('Ministre 5'), findsOneWidget);
+    expect(find.text('Ministre 6'), findsNothing);
+    final more = find.text('Afficher les 7');
+    await tester.ensureVisible(more);
+    await tester.tap(more);
+    await tester.pumpAndSettle();
+    expect(find.text('Ministre 7'), findsOneWidget);
+  });
+
+  testWidgets('a territory with leaders only opens without figures', (
+    tester,
+  ) async {
+    final map = fixture('map-2020');
+    final feature = (map['features']! as List<Object?>).first! as Json;
+    final properties = feature['properties']! as Json;
+    properties['open_domains'] = ['government'];
+    (properties['coverage']! as Json)
+      ..['status'] = 'unavailable'
+      ..['capabilities'] = <String>[];
+    client.overrides['map-2020'] = map;
+    await start(tester);
+    expect(find.text('Dirigeants'), findsOneWidget);
+    await openFrance(tester);
+    expect(find.text('Emmanuel Macron'), findsOneWidget);
+  });
+
   testWidgets('a territory without a profile cannot be opened', (tester) async {
     await start(tester);
     await tester.tap(find.widgetWithText(ListRow, 'Allemagne'));
@@ -133,7 +200,7 @@ void main() {
     world.goTo(DateTime.utc(1995));
     await tester.pumpAndSettle();
     expect(find.text('France'), findsOneWidget);
-    expect(find.text('Pas de fiche à cette date'), findsOneWidget);
+    expect(find.text('Pas de chiffre à cette date'), findsOneWidget);
     expect(find.textContaining('personnes'), findsNothing);
 
     await tester.tap(find.bySemanticsLabel('Revenir à la liste'));
@@ -166,7 +233,7 @@ void main() {
     await start(tester);
     await openFrance(tester);
     expect(find.text('Non collecté'), findsOneWidget);
-    expect(find.textContaining('personnes'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'\d personnes')), findsOneWidget);
   });
 
   testWidgets('the reference comes first and says if it is official', (
@@ -210,6 +277,7 @@ void main() {
       ..['status'] = 'unavailable'
       ..['capabilities'] = <String>[]
       ..['last_day'] = '2020-12-31';
+    (feature['properties']! as Json)['open_domains'] = ['government'];
     client.overrides['map-2020'] = map;
     await start(tester);
     expect(find.text('Plus ancien'), findsOneWidget);

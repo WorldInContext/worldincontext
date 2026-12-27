@@ -102,6 +102,11 @@ class WorldController extends ChangeNotifier {
   Loaded<Profile> get profile => _profile;
   Cancellation? _profileRequest;
 
+  /// Who governs [openId] that day. Loaded apart: one can be known without the other.
+  Loaded<Government> _government = const Loaded.nothing();
+  Loaded<Government> get government => _government;
+  Cancellation? _governmentRequest;
+
   /// Loads the perspectives, then the map. Also used to try again.
   Future<void> start() async {
     _perspectives = const Loaded.loading();
@@ -128,19 +133,20 @@ class WorldController extends ChangeNotifier {
     _day = day;
     // Otherwise the map follows the timeline.
     if (_timeline != null) _loadMap();
-    if (_openId != null) _loadProfile();
+    if (_openId != null) _loadOpened();
     _notify();
   }
 
   void open(Territory territory) {
     _openId = territory.id;
     _openNames = territory.names;
-    _loadProfile();
+    _loadOpened();
     _notify();
   }
 
   void close() {
     _profileRequest?.cancel();
+    _governmentRequest?.cancel();
     _openId = null;
     _notify();
   }
@@ -149,6 +155,7 @@ class WorldController extends ChangeNotifier {
   void clear() {
     _mapRequest?.cancel();
     _profileRequest?.cancel();
+    _governmentRequest?.cancel();
     _perspectives = const Loaded.nothing();
     _perspective = null;
     _timeline = null;
@@ -156,6 +163,7 @@ class WorldController extends ChangeNotifier {
     _openId = null;
     _openNames = const Names([]);
     _profile = const Loaded.nothing();
+    _government = const Loaded.nothing();
     _notify();
   }
 
@@ -167,6 +175,7 @@ class WorldController extends ChangeNotifier {
     }
     if (_map.error != null) _timeline == null ? _loadTimeline() : _loadMap();
     if (_openId != null && _profile.error != null) _loadProfile();
+    if (_openId != null && _government.error != null) _loadGovernment();
     _notify();
   }
 
@@ -219,6 +228,23 @@ class WorldController extends ChangeNotifier {
     );
   }
 
+  void _loadOpened() {
+    _loadProfile();
+    _loadGovernment();
+  }
+
+  void _loadGovernment() {
+    _governmentRequest?.cancel();
+    final request = _governmentRequest = Cancellation();
+    // Those of another day must not stay under the new one.
+    _government = const Loaded.loading();
+    _follow(
+      request,
+      _api.government(_openId!, day: day, cancellation: request),
+      (result) => _government = result,
+    );
+  }
+
   void _loadProfile() {
     _profileRequest?.cancel();
     final request = _profileRequest = Cancellation();
@@ -265,6 +291,7 @@ class WorldController extends ChangeNotifier {
     _disposed = true;
     _mapRequest?.cancel();
     _profileRequest?.cancel();
+    _governmentRequest?.cancel();
     super.dispose();
   }
 }

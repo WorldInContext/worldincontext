@@ -132,7 +132,7 @@ class _MapArea extends StatelessWidget {
                       id: territory.id,
                       label: formatNames(territory.names),
                       shape: territory.shape,
-                      enabled: territory.coverage.canOpen,
+                      enabled: territory.canOpen,
                       uncertain: !territory.certain,
                     ),
                 ],

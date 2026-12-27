@@ -472,3 +472,108 @@ fn the_committed_openapi_is_up_to_date() {
         "run: cargo run -p worldincontext-api -- openapi > ../contracts/worldincontext/v1/openapi.json"
     );
 }
+
+async fn government(app: &Router, id: &str, day: &str) -> Value {
+    let (status, body) = get(app, &format!("/v1/territories/{id}/government?at={day}")).await;
+    assert_eq!(status, 200, "{body}");
+    body
+}
+
+/// Role of each office, with the name of each holder and the sources that say so.
+fn offices(government: &Value) -> Vec<Value> {
+    let offices = government["offices"].as_array().unwrap().iter();
+    offices
+        .map(|office| {
+            let holders = office["holders"].as_array().unwrap().iter();
+            let holders = holders.map(|holder| {
+                let terms = holder["terms"].as_array().unwrap().iter();
+                let sources = terms.map(|term| json!([term["source"]["code"], term["role"]]));
+                json!([holder["name"], sources.collect::<Vec<_>>()])
+            });
+            json!([office["role"], holders.collect::<Vec<_>>()])
+        })
+        .collect()
+}
+
+#[tokio::test]
+async fn who_governed_a_country_on_a_day() {
+    let (app, mut database) = start("government").await;
+    let id = territory(&app, "1980-06-01", "France").await;
+    let both = json!([
+        ["demo-decrees", "reference"],
+        ["demo-almanac", "validation"]
+    ]);
+    let decrees = json!([["demo-decrees", "reference"]]);
+    let old = government(&app, &id, "1980-06-01").await;
+    assert_eq!(
+        offices(&old),
+        [
+            json!(["head-of-state", [["Valéry Giscard d'Estaing", both]]]),
+            json!(["head-of-government", [["Raymond Barre", both]]]),
+            json!(["government-member", [["Christian Bonnet", decrees]]]),
+        ]
+    );
+    let interior = &old["offices"][2];
+    assert_eq!(interior["is_shared"], true);
+    let term = &interior["holders"][0]["terms"][0];
+    assert_eq!(term["title"], "Ministre de l'Intérieur");
+    assert_eq!(term["period"]["from"]["earliest"], "1977-03-30");
+    assert_eq!(term["source"]["authority"], "official");
+
+    // The almanac only knows the year of the change: both prime ministers are possible.
+    let recent = government(&app, &id, "2020-02-01").await;
+    let almanac = json!([["demo-almanac", "validation"]]);
+    assert_eq!(
+        offices(&recent)[1],
+        json!([
+            "head-of-government",
+            [["Édouard Philippe", both], ["Jean Castex", almanac]]
+        ])
+    );
+    let castex = &recent["offices"][1]["holders"][1]["terms"][0];
+    assert_eq!(castex["period"]["certainly_valid"], false);
+
+    // Nothing is recorded for 1800, nor for a territory that does not exist.
+    let unknown = "00000000-0000-4000-8000-000000000000";
+    assert!(offices(&government(&app, &id, "1800-01-01").await).is_empty());
+    assert!(offices(&government(&app, unknown, "1980-06-01").await).is_empty());
+
+    // A source that is not published stays hidden.
+    let sql = "UPDATE django_data_coverage_coveragerecord SET audience = 'staff'
+               WHERE domain = 'government' AND dataset_id = (
+                   SELECT id FROM django_data_coverage_dataset WHERE code = 'demo-decrees')";
+    database.execute(sql).await.unwrap();
+    let old = government(&app, &id, "1980-06-01").await;
+    let almanac = json!([["demo-almanac", "reference"]]);
+    assert_eq!(
+        offices(&old),
+        [
+            json!(["head-of-state", [["Valéry Giscard d'Estaing", almanac]]]),
+            json!(["head-of-government", [["Raymond Barre", almanac]]]),
+        ]
+    );
+    let (status, _) = get(&app, &format!("/v1/territories/{id}/government?at=x")).await;
+    assert_eq!(status, 400);
+}
+
+#[tokio::test]
+async fn the_map_says_in_which_domains_a_territory_opens() {
+    let (app, _) = start("open_domains").await;
+    let domains = |map: &Value| -> Vec<Value> {
+        let features = map["features"].as_array().unwrap().iter();
+        features
+            .map(|feature| feature["properties"]["open_domains"].clone())
+            .collect()
+    };
+    let old = map(&app, "1980-06-01").await;
+    assert_eq!(
+        domains(&old),
+        [json!(["government", "population"]), json!([]), json!([])]
+    );
+    // No figure in 2000, but the leaders are not known either; in 1975 they are.
+    assert_eq!(domains(&map(&app, "2000-06-01").await)[0], json!([]));
+    assert_eq!(
+        domains(&map(&app, "1975-06-01").await)[0],
+        json!(["government"])
+    );
+}
