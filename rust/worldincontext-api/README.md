@@ -4,7 +4,7 @@ L'API que consomme le client Flutter : une carte à une date, et ce qu'on peut y
 
 ## Lancer
 
-Préparez la base avec `migrate` puis `demo`, comme dans [`python/backoffice`](../../python/backoffice/). Puis, depuis la racine du dépôt :
+Préparez la base avec `migrate`, puis `demo` ou les vraies frontières (perspective `reference`), comme dans [`python/backoffice`](../../python/backoffice/). Puis, depuis la racine du dépôt :
 
 ```sh
 export DATABASE_URL=postgres://postgres:postgres@localhost/worldincontext

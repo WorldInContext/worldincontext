@@ -1,0 +1,203 @@
+"""Turn border records into facts for django-geography-core."""
+
+import json
+from collections import defaultdict
+from datetime import date
+
+from data_bridge import Fact, Rejection
+from django.contrib.gis.gdal import GDALException
+from django.contrib.gis.geos import GEOSException, GEOSGeometry, MultiPolygon, Polygon
+from django_geography_core.loading import (
+    CodeFact,
+    NameFact,
+    RelationFact,
+    ShapeFact,
+    TerritoryFact,
+    TypeFact,
+)
+from django_temporal_core import PartialDate, TemporalRange
+
+from .setup import GROUPS, PART_OF, REFERENCE
+
+WORLD = Polygon.from_bbox((-180, -90, 180, 90))
+#: Repairing an outline may not change its area by more than this share.
+_REPAIR_TOLERANCE = 0.01
+
+
+class UnusableShape(Exception):
+    pass
+
+
+def border_facts(records, *, source, since=date.min, until=None):
+    """Yield the facts of ``records`` from ``since`` to ``until``, which is excluded.
+
+    A perspective shows one source at a time: these limits tell where each one starts and stops.
+    """
+    labels, history, shapes = {}, defaultdict(list), defaultdict(list)
+    for record in records:
+        if isinstance(record, Rejection):
+            yield record
+            continue
+        valid = clip(record.valid, since, until)
+        if valid is None:
+            continue
+        labels[record.territory] = record.label
+        perspective = GROUPS if record.is_group else REFERENCE
+        try:
+            geometry = clean_geometry(record.geometry)
+        except UnusableShape as error:
+            yield Rejection(_shape_key(record.territory, valid), str(error))
+        else:
+            shapes[record.territory, perspective].append((valid, geometry))
+        said = [("type", record.type, perspective)]
+        said += [("name", language, name) for language, name in record.names.items() if name]
+        said += [("code", scheme, code) for scheme, code in record.codes.items() if code]
+        said += [("part-of", group) for group in record.part_of]
+        for statement in said:
+            history[record.territory, statement].append((valid, record.is_group))
+
+    for (territory, perspective), versions in shapes.items():
+        # A source may start a new period without moving the border: that is not a change.
+        for valid, geometry in merge(versions):
+            yield Fact(
+                _shape_key(territory, valid),
+                ShapeFact(
+                    territory=_key(territory),
+                    perspective=perspective,
+                    geometry=geometry,
+                    valid=valid,
+                    source=source,
+                ),
+            )
+
+    codes = defaultdict(list)
+    for (territory, statement), periods in history.items():
+        is_group = periods[0][1]
+        for valid, _ in merge(periods):
+            key = "/".join((statement[0], territory, *statement[1:], str(valid.start)))
+            common = {"valid": valid, "source": source}
+            match statement:
+                case "type", kind, perspective:
+                    yield Fact(
+                        key,
+                        TypeFact(
+                            territory=_key(territory), type=kind, perspective=perspective, **common
+                        ),
+                    )
+                case "name", language, name:
+                    yield Fact(
+                        key,
+                        NameFact(territory=_key(territory), language=language, name=name, **common),
+                    )
+                case "part-of", group:
+                    yield Fact(
+                        key,
+                        RelationFact(
+                            subject=_key(territory),
+                            type=PART_OF,
+                            object=_key(group),
+                            perspective=REFERENCE,
+                            **common,
+                        ),
+                    )
+                case "code", scheme, code:
+                    codes[scheme, code].append((key, territory, valid, is_group))
+
+    kept = defaultdict(list)
+    for (scheme, code), claims in codes.items():
+        for claim in claims:
+            key, territory, valid, _ = claim
+            if rival := _rival(claim, claims):
+                yield Rejection(key, f"{scheme} {code} also designates {labels[rival]}.")
+                continue
+            kept[territory].append((scheme, code, valid))
+            yield Fact(
+                key,
+                CodeFact(
+                    territory=_key(territory), scheme=scheme, code=code, valid=valid, source=source
+                ),
+            )
+    for territory, label in labels.items():
+        yield Fact(_key(territory), TerritoryFact(label=label, codes=tuple(kept[territory])))
+
+
+def _key(territory):
+    """Key of the fact that identifies the territory: the other facts refer to it."""
+    return f"territory/{territory}"
+
+
+def _shape_key(territory, valid):
+    return f"shape/{territory}/{valid.start}"
+
+
+def _rival(claim, claims):
+    """Another territory with the same code at the same time, unless it is only its group."""
+    _, territory, valid, is_group = claim
+    for _, other, period, other_is_group in claims:
+        if other == territory or (other_is_group and not is_group):
+            continue
+        if period.start.earliest < _last(valid) and valid.start.earliest < _last(period):
+            return other
+    return None
+
+
+def _last(valid):
+    return valid.end.latest or date.max
+
+
+def clip(valid, since, until):
+    """The part of ``valid`` between two exact days, or None if nothing is left."""
+    start, end = valid.start, valid.end
+    if start.earliest is None or start.earliest < since:
+        start = PartialDate.day(since)
+    if until and (end.latest is None or end.latest > until):
+        end = PartialDate.day(until)
+    if end.latest and start.earliest >= end.latest:
+        return None
+    return TemporalRange(start, end)
+
+
+def merge(versions):
+    """Join the (period, content) pairs that follow each other with the same content."""
+    merged = []
+    for valid, content in sorted(versions, key=lambda version: version[0].start.earliest):
+        if merged and merged[-1][0].end == valid.start and merged[-1][1] == content:
+            merged[-1] = (TemporalRange(merged[-1][0].start, valid.end), content)
+        else:
+            merged.append((valid, content))
+    return merged
+
+
+def clean_geometry(geojson):
+    """Well-known binary of the polygons, repaired and limited to the world."""
+    try:
+        shape = GEOSGeometry(json.dumps(geojson))
+    except (GEOSException, GDALException, ValueError, TypeError) as error:
+        raise UnusableShape(f"Unreadable outline: {error}") from error
+    if not shape.valid:
+        repaired = _polygons(shape.make_valid())
+        if abs(repaired.area - shape.area) > _REPAIR_TOLERANCE * abs(shape.area):
+            raise UnusableShape(
+                f"Invalid outline, and repairing it changes it: {shape.valid_reason}"
+            )
+        shape = repaired
+    west, south, east, north = shape.extent if not shape.empty else (0, 0, 0, 0)
+    if west < -180 or south < -90 or east > 180 or north > 90:
+        clipped = _polygons(shape.intersection(WORLD))
+        if shape.area - clipped.area > _REPAIR_TOLERANCE * shape.area:
+            raise UnusableShape("The outline leaves the map.")
+        shape = clipped
+    if shape.empty or not shape.area:
+        raise UnusableShape("The outline is empty.")
+    return bytes(shape.wkb)
+
+
+def _polygons(shape):
+    """Only the surfaces: a repair can leave stray lines and points."""
+    if isinstance(shape, Polygon | MultiPolygon):
+        return shape
+    parts = (
+        [part for part in shape if isinstance(part, Polygon | MultiPolygon)] if len(shape) else []
+    )
+    flat = [p for part in parts for p in ([part] if isinstance(part, Polygon) else part)]
+    return MultiPolygon(flat, srid=shape.srid)
