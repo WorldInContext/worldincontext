@@ -39,10 +39,15 @@ class Changes:
     updated: dict[str, Any] = field(default_factory=dict)
     #: Keys that the source no longer mentions.
     withdrawn: list[str] = field(default_factory=list)
-    unchanged: int = 0
+    #: Facts that the source still states as they were recorded.
+    kept: dict[str, Any] = field(default_factory=dict)
     rejected: list[Rejection] = field(default_factory=list)
     #: Fingerprints of the created and updated facts.
     fingerprints: dict[str, str] = field(default_factory=dict)
+
+    @property
+    def unchanged(self) -> int:
+        return len(self.kept)
 
 
 def _plain(value):
@@ -84,7 +89,7 @@ def compare(known: Mapping[str, str], items: Iterable[Fact | Rejection]) -> Chan
         seen.add(item.key)
         digest = fingerprint(item.payload)
         if known.get(item.key) == digest:
-            changes.unchanged += 1
+            changes.kept[item.key] = item.payload
             continue
         target = changes.updated if item.key in known else changes.created
         target[item.key] = item.payload

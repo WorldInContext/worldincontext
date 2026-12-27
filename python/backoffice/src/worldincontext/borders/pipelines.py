@@ -8,7 +8,7 @@ To add a source of the whole world, write a provider that yields ``BorderRecord`
 ``OfficialOutline`` and an ``OfficialBorders``. Every pipeline of this module is declared.
 """
 
-from datetime import date
+from datetime import date, timedelta
 
 from data_bridge import Fact, Rejection
 from django_data_bridge import Pipeline
@@ -105,6 +105,9 @@ class OfficialBorders(OutlineSource):
     """
 
     authority = Authority.OFFICIAL
+    needs = (PresentBorders.code,)
+    # A source of the world that comes later would find the names already taken.
+    after = (HistoricalBorders.code, WikidataNames.code)
 
     def facts(self, records, dataset):
         versions = {}
@@ -178,6 +181,7 @@ class FranceBorders(OfficialBorders):
     name = "Frontières officielles de la France (IGN)"
     provider = IgnProvider()
     since = PRESENT
+    refresh_every = timedelta(days=30)
 
 
 class GermanyBorders(OfficialBorders):
@@ -186,6 +190,7 @@ class GermanyBorders(OfficialBorders):
     code = "bkg-germany"
     name = "Frontières officielles de l'Allemagne (BKG)"
     provider = BkgProvider()
+    needs = (PresentBorders.code, HistoricalBorders.code)  # West and East Germany
 
 
 class UnitedStatesBorders(OfficialBorders):

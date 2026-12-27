@@ -191,7 +191,8 @@ def world(day, perspective="reference"):
     "order", [["natural-earth", "cliopatria"], ["cliopatria", "natural-earth"]]
 )
 def test_the_map_at_any_date(sources, order):
-    call_command("run_pipeline", *order)
+    for code in order:
+        call_command("run_pipeline", code)
     # The same state in both sources is one territory, whatever the order of the imports.
     assert Territory.objects.count() == 7
     germany = TerritoryName.objects.get(name="Allemagne").territory
@@ -314,7 +315,7 @@ def test_the_administration_of_a_country_comes_first(france):
 
 @pytest.mark.django_db
 def test_an_official_source_needs_to_know_the_country(france):
-    with pytest.raises(CommandError, match="import the borders of the world first"):
+    with pytest.raises(CommandError, match="Needs first: natural-earth"):
         call_command("run_pipeline", "ign-france")
 
 

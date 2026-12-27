@@ -23,7 +23,7 @@ def test_only_what_changed_is_reported():
         known(same=Price(1), other=Price(2), gone=Price(3)),
         [Fact("same", Price(1)), Fact("other", Price(20)), Fact("new", Price(4))],
     )
-    assert changes.unchanged == 1
+    assert (changes.unchanged, changes.kept) == (1, {"same": Price(1)})
     assert changes.updated == {"other": Price(20)}
     assert changes.created == {"new": Price(4)}
     assert changes.withdrawn == ["gone"]
