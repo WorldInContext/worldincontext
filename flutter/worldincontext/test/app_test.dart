@@ -23,6 +23,7 @@ class FakeClient implements ApiClient {
   final hold = <String, Completer<void>>{};
   final overrides = <String, Json>{};
   ApiException? failure;
+  bool politics = false;
 
   /// This API has no users.
   @override
@@ -39,7 +40,7 @@ class FakeClient implements ApiClient {
     Cancellation? cancellation,
   }) async {
     final day = query['at'] ?? '';
-    final kind = path[1];
+    final kind = path.length > 3 ? path.last : path[1];
     requests.add('$kind $day'.trim());
     await hold[day]?.future;
     if (failure case final failure?) throw failure;
@@ -48,8 +49,16 @@ class FakeClient implements ApiClient {
       'queries' => 'perspectives',
       'timeline' => 'timeline',
       'map' => year == '2020' ? 'map-2020' : 'map-1980',
-      _ => 'france-$year',
+      'territories' => 'france-$year',
+      _ => kind,
     };
+    if (kind == 'parliament' && !politics) {
+      throw const ApiErrorResponse(
+        status: 404,
+        code: 'profile_unavailable',
+        message: '',
+      );
+    }
     if (name == 'france-1995') {
       throw const ApiErrorResponse(
         status: 404,
@@ -115,6 +124,51 @@ void main() {
     expect(find.text('Source : World Bank'), findsOneWidget);
     expect(find.text('Population, 1er janvier 1980'), findsOneWidget);
     expect(find.text('Population, année 1980'), findsOneWidget);
+  });
+
+  testWidgets('the ballots of a chamber lead to the votes of each person', (
+    tester,
+  ) async {
+    client.politics = true;
+    await start(tester);
+    await openFrance(tester);
+    expect(find.text('Demonstration council'), findsOneWidget);
+    expect(find.text('Scrutins du 10 mars 2020'), findsOneWidget);
+    // Never shown as zero.
+    expect(find.text('Décompte non publié'), findsOneWidget);
+
+    Future<void> tap(Finder finder) async {
+      await tester.ensureVisible(finder);
+      await tester.pumpAndSettle();
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    await tap(find.widgetWithText(ListRow, 'Budget 2020 (demo)'));
+    expect(find.text('Ben'), findsNothing);
+    await tap(find.widgetWithText(ListRow, 'Reds'));
+    expect(
+      find.text('A déclaré ensuite avoir voulu voter : pour'),
+      findsOneWidget,
+    );
+    await tap(find.widgetWithText(ListRow, 'Ada'));
+    expect(find.textContaining('Derniers votes jusqu’au'), findsOneWidget);
+    expect(client.requests.last, 'votes');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a sitting shows its agenda and its report', (tester) async {
+    client.politics = true;
+    await start(tester);
+    await openFrance(tester);
+    final row = find.widgetWithText(ListRow, 'First sitting (demo)');
+    await tester.ensureVisible(row);
+    await tester.pumpAndSettle();
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(find.text('• Questions'), findsOneWidget);
+    expect(find.text('I support this budget.'), findsOneWidget);
+    expect(find.text('Lire la suite'), findsNothing);
   });
 
   testWidgets('a territory without a profile cannot be opened', (tester) async {
@@ -363,6 +417,7 @@ void main() {
           tester,
         ) async {
           final semantics = tester.ensureSemantics();
+          client.politics = true;
           await start(
             tester,
             size: size,

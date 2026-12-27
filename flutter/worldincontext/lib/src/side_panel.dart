@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart';
 import 'format.dart';
+import 'politics_view.dart';
 import 'world_controller.dart';
 
 /// The profile that is open, or the list of territories.
@@ -140,6 +141,13 @@ class _ProfilePanel extends StatelessWidget {
             ..._figures(profile)
           else
             const _Waiting(),
+          if (profile.value != null)
+            PoliticsSection(
+              api: world.politics,
+              territoryId: world.openId!,
+              day: world.day,
+              onDay: world.goTo,
+            ),
         ],
       ),
     );

@@ -18,6 +18,22 @@ Iterable<String> problems(
   if (schema[r'$ref'] case final String reference) {
     schema = schemas[reference.split('/').last]! as Json;
   }
+  if (schema['allOf'] case final List<Object?> parts) {
+    final all = [
+      for (final part in parts.cast<Json>())
+        if (part[r'$ref'] case final String reference)
+          schemas[reference.split('/').last]! as Json
+        else
+          part,
+    ];
+    schema = {
+      'type': 'object',
+      'properties': {for (final part in all) ...part['properties']! as Json},
+      'required': [
+        for (final part in all) ...?part['required'] as List<Object?>?,
+      ],
+    };
+  }
   if (schema['oneOf'] case final List<Object?> options) {
     final fits = options.any(
       (option) => problems(value, option! as Json, schemas, path).isEmpty,
@@ -72,6 +88,10 @@ void main() {
     ('map-2020', 'Map'),
     ('france-1980', 'Profile'),
     ('france-2020', 'Profile'),
+    ('parliament', 'Parliament'),
+    ('ballots', 'Ballot'),
+    ('votes', 'PersonVotes'),
+    ('report', 'Report'),
     ('unavailable', 'ErrorBody'),
     ('tokens', 'Tokens'),
   ]) {
@@ -102,6 +122,17 @@ void main() {
       'language',
     });
     expect(required('/v1/queries/{id}'), {'id'});
+    expect(required('/v1/territories/{id}/parliament'), {'id', 'at'});
+    expect(required('/v1/ballots/{id}'), {'id'});
+    expect(required('/v1/people/{scheme}/{code}/votes'), {
+      'scheme',
+      'code',
+      'until',
+    });
+    expect(required('/v1/chambers/{chamber}/sittings/{sitting}/report'), {
+      'chamber',
+      'sitting',
+    });
   });
 
   test('the routes of the session are in the contract', () {

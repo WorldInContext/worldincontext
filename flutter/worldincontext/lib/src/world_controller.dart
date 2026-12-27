@@ -3,6 +3,7 @@ import 'package:flutter_api_sdk/flutter_api_sdk.dart';
 
 import 'api.dart';
 import 'config.dart';
+import 'politics_api.dart';
 
 /// Something that comes from the API: not asked yet, loading, a value or an error.
 @immutable
@@ -24,6 +25,8 @@ class WorldController extends ChangeNotifier {
   WorldController(this._api, {DateTime? today}) : today = today ?? _today();
 
   final WorldApi _api;
+
+  PoliticsApi get politics => _api.politics;
 
   static DateTime _today() {
     final now = DateTime.now();

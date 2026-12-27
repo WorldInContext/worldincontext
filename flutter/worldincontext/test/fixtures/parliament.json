@@ -1,0 +1,64 @@
+{
+    "territory_id": "d15abd1a-6799-4a71-970e-24185d4cd2f6",
+    "at": "2020-03-10",
+    "chambers": [
+        {
+            "code": "demo-council",
+            "name": "Demonstration council",
+            "timezone": "Europe/Paris",
+            "url": "",
+            "legislature": {
+                "code": "1",
+                "name": "First council (demo)",
+                "starts_on": "2020-01-01",
+                "ends_on": null
+            },
+            "ballots_on": "2020-03-10",
+            "previous_ballots_on": null,
+            "next_ballots_on": null,
+            "ballots": [
+                {
+                    "id": "e4e3732f-6528-4599-9877-b93e423d2d65",
+                    "number": 2,
+                    "title": "Amendment (demo)",
+                    "outcome": "rejected",
+                    "votes_for": null,
+                    "votes_against": null,
+                    "abstentions": null
+                },
+                {
+                    "id": "9aa9c842-fbb2-4b51-9d60-4a6df73f4c6b",
+                    "number": 1,
+                    "title": "Budget 2020 (demo)",
+                    "outcome": "adopted",
+                    "votes_for": 1,
+                    "votes_against": 1,
+                    "abstentions": 1
+                }
+            ],
+            "sittings": [
+                {
+                    "code": "s1",
+                    "kind": "plenary",
+                    "title": "First sitting (demo)",
+                    "starts_at": "2020-03-10T09:00:00+00:00",
+                    "ends_at": "2020-03-10T12:00:00+00:00",
+                    "status": "confirmed",
+                    "room": "",
+                    "url": "",
+                    "has_report": true,
+                    "agenda": [
+                        {
+                            "title": "Budget 2020 (demo)",
+                            "text_url": null
+                        },
+                        {
+                            "title": "Questions",
+                            "text_url": null
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}
