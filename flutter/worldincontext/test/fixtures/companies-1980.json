@@ -1,0 +1,38 @@
+{
+  "at": "1980-06-01",
+  "total": 2,
+  "companies": [
+    {
+      "id": "6c8b7eba-65a0-5ac7-ad4e-53ccd07a0226",
+      "name": "Moulins Durand",
+      "activity": "Meunerie",
+      "place": "Dijon",
+      "country": "FR",
+      "longitude": 5.0414,
+      "latitude": 47.3217,
+      "is_approximate": false,
+      "certainly_valid": true
+    },
+    {
+      "id": "7d9e205b-18e9-5bba-b6fe-caa4dd59f8fd",
+      "name": "Muster Werke",
+      "activity": "",
+      "place": "Francfort",
+      "country": "DE",
+      "longitude": 8.682,
+      "latitude": 50.1106,
+      "is_approximate": true,
+      "certainly_valid": false
+    }
+  ],
+  "sources": [
+    {
+      "code": "demo-companies",
+      "name": "Invented companies",
+      "publisher": "Demonstration",
+      "url": "https://example.org/",
+      "license": "CC0 1.0",
+      "authority": "community"
+    }
+  ]
+}

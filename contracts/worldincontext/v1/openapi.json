@@ -119,6 +119,165 @@
         }
       }
     },
+    "/v1/companies": {
+      "get": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "The companies that existed on a day, where their headquarters were.",
+        "description": "Only the large companies of some countries are recorded, so an empty area does not mean that\nit had none. No person is ever given.",
+        "operationId": "companies",
+        "parameters": [
+          {
+            "name": "at",
+            "in": "query",
+            "description": "Day to show.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "1980-06-01"
+          },
+          {
+            "name": "perspective",
+            "in": "query",
+            "description": "Key of the viewpoint on borders: it draws the territory of `territory_id`.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "reference"
+          },
+          {
+            "name": "territory_id",
+            "in": "query",
+            "description": "Only the companies inside this territory, as it was on that day. The whole world without it.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Number of companies, from 1 to 10,000.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 500,
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Companies"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_parameter`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`unknown_perspective`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/v1/companies/{id}": {
+      "get": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "What the sources say of a company, with its former names, activities and headquarters.",
+        "description": "The answer is the same for a company that does not exist and for one that no published source\ndescribes.",
+        "operationId": "company",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "`id` in the list of companies",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Company"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`unknown_company`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/v1/map": {
       "get": {
         "tags": [
@@ -689,6 +848,22 @@
           }
         }
       },
+      "Bounds": {
+        "type": "object",
+        "description": "`from` is included, `to` is not.",
+        "required": [
+          "from",
+          "to"
+        ],
+        "properties": {
+          "from": {
+            "$ref": "#/components/schemas/Bound"
+          },
+          "to": {
+            "$ref": "#/components/schemas/Bound"
+          }
+        }
+      },
       "Category": {
         "type": "object",
         "required": [
@@ -702,6 +877,198 @@
           "scheme": {
             "type": "string",
             "example": "cpv"
+          }
+        }
+      },
+      "Companies": {
+        "type": "object",
+        "description": "The largest companies of a day, and how many there are.",
+        "required": [
+          "at",
+          "total",
+          "companies",
+          "sources"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date"
+          },
+          "companies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CompanyPoint"
+            },
+            "description": "Those with the most employees first, then those whose number is not known."
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CompanySource"
+            },
+            "description": "Every source of companies, the most trusted first. Some licences require to show them."
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Companies known on that day. If it is more than the list, tell the user."
+          }
+        }
+      },
+      "Company": {
+        "type": "object",
+        "description": "One company, with its history.",
+        "required": [
+          "id",
+          "facts"
+        ],
+        "properties": {
+          "facts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CompanyFact"
+            },
+            "description": "Everything the sources say, over the whole history: the most recent first, then the most\ntrusted source. Sources can disagree: name the one you show."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "CompanyFact": {
+        "type": "object",
+        "required": [
+          "kind",
+          "value",
+          "label",
+          "scheme",
+          "country",
+          "period",
+          "source"
+        ],
+        "properties": {
+          "country": {
+            "type": "string",
+            "description": "For `headquarters`, ISO 3166-1 alpha-2. Empty otherwise or if it is not known."
+          },
+          "is_approximate": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "For `headquarters`, whether the position on the map is that of the town, or was rounded."
+          },
+          "kind": {
+            "type": "string",
+            "description": "`code`; `life`, from the creation to the closure; `headquarters`; `name`, `activity`,\n`legal-form`, `workforce`, and maybe others later: ignore those you do not know.",
+            "example": "name"
+          },
+          "label": {
+            "type": "string",
+            "description": "What `value` means when it is a code; the register for `code`. Empty if there is nothing\nto add."
+          },
+          "period": {
+            "$ref": "#/components/schemas/Bounds"
+          },
+          "scheme": {
+            "type": "string",
+            "description": "For `code`, the key of the register, such as `siren` or `lei`. Empty otherwise."
+          },
+          "source": {
+            "$ref": "#/components/schemas/CompanySource"
+          },
+          "value": {
+            "type": "string",
+            "description": "The town for `headquarters`, empty for `life`."
+          }
+        }
+      },
+      "CompanyPoint": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "activity",
+          "place",
+          "country",
+          "longitude",
+          "latitude",
+          "is_approximate",
+          "certainly_valid"
+        ],
+        "properties": {
+          "activity": {
+            "type": "string",
+            "description": "In the words of the source, or its code. Empty if it is not known."
+          },
+          "certainly_valid": {
+            "type": "boolean",
+            "description": "False when the company, or its headquarters there, is only possible on that day."
+          },
+          "country": {
+            "type": "string",
+            "description": "ISO 3166-1 alpha-2, today. Empty if it is not known.",
+            "example": "FR"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "is_approximate": {
+            "type": "boolean",
+            "description": "True when the position is that of the town, or was rounded: do not call it an address."
+          },
+          "latitude": {
+            "type": "number",
+            "format": "double"
+          },
+          "longitude": {
+            "type": "number",
+            "format": "double"
+          },
+          "name": {
+            "type": "string",
+            "description": "The one it had on that day. Empty if it is not known."
+          },
+          "place": {
+            "type": "string",
+            "description": "Town of the headquarters."
+          }
+        }
+      },
+      "CompanySource": {
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "publisher",
+          "url",
+          "license"
+        ],
+        "properties": {
+          "authority": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`official`, `international`, `community`, or null if it was not said.",
+            "example": "official"
+          },
+          "code": {
+            "type": "string"
+          },
+          "license": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "publisher": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
           }
         }
       },

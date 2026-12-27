@@ -77,6 +77,8 @@ void main() {
     ('france-2020', 'Profile'),
     ('works-2020', 'WorkPlaces'),
     ('works-town-2020', 'PlaceWorks'),
+    ('companies-1980', 'Companies'),
+    ('company', 'Company'),
     ('unavailable', 'ErrorBody'),
     ('tokens', 'Tokens'),
   ]) {
@@ -108,6 +110,8 @@ void main() {
     });
     expect(required('/v1/queries/{id}'), {'id'});
     expect(required('/v1/works'), {'at'});
+    expect(required('/v1/companies'), {'at', 'perspective'});
+    expect(required('/v1/companies/{id}'), {'id'});
     expect(required('/v1/works/places/{id}'), {'id', 'at'});
   });
 

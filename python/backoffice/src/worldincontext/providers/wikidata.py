@@ -13,6 +13,39 @@ _API = "https://www.wikidata.org/w/api.php"
 _BATCH = 50
 
 
+def _is_busy(answer):
+    # The search says it is busy in an answer that looks normal.
+    return (
+        answer.status_code == 429
+        or "Retry-After" in answer.headers
+        or b"too-busy" in answer.content
+    )
+
+
+def ask(session, **query):
+    """The answer of the Wikidata API, waiting as long as it asks."""
+    query |= {
+        "format": "json",
+        "formatversion": 2,
+        "maxlag": 5,  # Wikimedia asks scripts to step aside when its servers are late.
+    }
+    try:
+        response = call_with_rate_limit(
+            lambda: session.get(_API, params=query, timeout=60),
+            attempts=5,
+            max_wait=300,
+            default_wait=60,
+            limited=_is_busy,
+        )
+        response.raise_for_status()
+        answer = response.json()
+    except (requests.RequestException, RateLimitError) as error:
+        raise DownloadError(f"{_API}: {error}") from error
+    if "error" in answer:
+        raise DownloadError(f"{_API}: {answer['error'].get('info')}")
+    return answer
+
+
 class WikidataProvider(DataProvider):
     """The labels and aliases of Wikidata items.
 
@@ -47,29 +80,13 @@ class WikidataProvider(DataProvider):
         return hashlib.sha256(content).hexdigest()
 
     def _ask(self, session, items, languages):
-        query = {
-            "action": "wbgetentities",
-            "ids": "|".join(items),
-            "props": "labels|aliases",
-            "languages": "|".join(languages),
-            "format": "json",
-            "formatversion": 2,
-            "maxlag": 5,  # Wikimedia asks scripts to step aside when its servers are late.
-        }
-        try:
-            response = call_with_rate_limit(
-                lambda: session.get(_API, params=query, timeout=60),
-                attempts=5,
-                max_wait=300,
-                default_wait=60,
-                limited=lambda answer: answer.status_code == 429 or "Retry-After" in answer.headers,
-            )
-            response.raise_for_status()
-            answer = response.json()
-        except (requests.RequestException, RateLimitError) as error:
-            raise DownloadError(f"{_API}: {error}") from error
-        if "error" in answer:
-            raise DownloadError(f"{_API}: {answer['error'].get('info')}")
+        answer = ask(
+            session,
+            action="wbgetentities",
+            ids="|".join(items),
+            props="labels|aliases",
+            languages="|".join(languages),
+        )
         found = {}
         for key, entity in answer["entities"].items():
             # An item merged into another one is still known by its former identifier.
