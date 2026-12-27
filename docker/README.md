@@ -1,0 +1,78 @@
+# Lancer toute la suite avec Docker
+
+Une commande lance la base PostGIS, l'administration Django, l'API Rust et l'application Flutter web. Python, Rust et Flutter n'ont pas besoin d'être installés. Les images sont natives sur les Mac Apple Silicon et Intel.
+
+> **Pour le développement et la vérification des données uniquement.** Les mots de passe sont publics et l'API ne demande pas de connexion. Tous les ports ne sont ouverts que sur votre machine : ne changez pas `127.0.0.1` dans `compose.yaml`.
+
+## Premier démarrage sur un Mac
+
+1. Installez [Docker Desktop](https://docs.docker.com/desktop/setup/install/mac-install/), en choisissant la version Apple Silicon ou Intel, puis ouvrez-le.
+2. Dans le Terminal :
+
+   ```sh
+   git clone https://github.com/worldincontext/worldincontext.git
+   cd worldincontext
+   docker compose up --build --detach --wait
+   ```
+
+   La première fois, comptez plusieurs minutes : tout est téléchargé et compilé. Ensuite, seul ce qui a changé est refait.
+
+3. La base est vide. Pour voir quelque chose sur la carte, chargez l'exemple :
+
+   ```sh
+   docker compose exec admin python manage.py demo
+   ```
+
+   Ses contours sont dessinés à la main, ce ne sont pas de vraies frontières. Videz la base avant d'importer de vraies données.
+
+| Adresse | Contenu |
+|---|---|
+| http://localhost:8090 | L'application |
+| http://localhost:8000 | L'administration, compte `admin` / `admin` |
+| http://localhost:8080/v1/openapi.json | L'API |
+| `localhost:5433` | PostgreSQL, base `worldincontext`, compte `postgres` / `postgres` |
+
+## Vérifier les données
+
+Dans l'administration, ou directement en SQL :
+
+```sh
+docker compose exec db psql -U postgres worldincontext
+```
+
+```sql
+-- Les contours enregistrés, par point de vue et par source
+SELECT perspective.name, geometry.source, count(*)
+FROM geography_geometryversion AS geometry
+JOIN geography_perspective AS perspective ON perspective.id = geometry.perspective_id
+GROUP BY 1, 2;
+```
+
+## Au quotidien
+
+Lancez ces commandes à la racine du dépôt.
+
+| Besoin | Commande |
+|---|---|
+| Démarrer, ou appliquer une mise à jour du code | `docker compose up --build --detach --wait` |
+| Voir l'état des services | `docker compose ps --all` |
+| Lire les journaux, par exemple ceux de l'API | `docker compose logs --follow api` |
+| Lancer une commande Django | `docker compose exec admin python manage.py <commande>` |
+| Arrêter, en gardant les données | `docker compose down` |
+| **Effacer toutes les données** | `docker compose down --volumes` |
+
+Le code Python est partagé avec le conteneur : l'administration se recharge dès qu'un fichier change. Pour Rust, Flutter ou une nouvelle migration, relancez la commande de démarrage.
+
+`migrate` et `api-access` s'arrêtent une fois leur travail terminé : l'état `Exited (0)` est normal.
+
+## En cas de problème
+
+- **`port is already allocated`** : un autre programme utilise ce port. Créez un fichier `.env` à la racine avec un autre numéro, par exemple `ADMIN_PORT=8001`. Les autres variables sont `WEB_PORT`, `API_PORT` et `DB_PORT`.
+- **La construction s'arrête sans erreur claire**, souvent pendant `flutter build web` : donnez plus de mémoire à Docker Desktop, dans *Settings > Resources*.
+- **Un service ne démarre pas** : `docker compose logs <service>` donne la raison.
+
+## Fonctionnement
+
+`migrate` crée la base, ses tables et le compte `admin`. `api-access` crée ensuite le compte PostgreSQL `wic_api`, qui peut seulement lire les colonnes du [manifeste](../contracts/worldincontext/README.md). L'API utilise ce compte, et l'application ne parle qu'à l'API.
+
+Pour ajouter un service Django, comme un *worker* pour les tâches de fond, reprenez `admin` dans [`compose.yaml`](../compose.yaml) avec une autre commande et sans port.

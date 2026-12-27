@@ -6,6 +6,8 @@ Le projet Django du produit : il réunit les bibliothèques de `python/` dans un
 
 ## Lancer
 
+Pour lancer tout le produit sans rien installer d'autre que Docker, voir [`docker`](../../docker/README.md). Sinon :
+
 Il faut Python 3.12, GDAL et PostGIS ; voir [`python/dev`](../dev/README.md#bibliothèques-géographiques).
 
 ```sh

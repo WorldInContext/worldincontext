@@ -8,3 +8,4 @@ build/
 .coverage
 *.sqlite3
 target/
+.env

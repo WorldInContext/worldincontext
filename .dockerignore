@@ -1,0 +1,14 @@
+# Only what the images of docker/ need.
+*
+!contracts
+!docker
+!flutter
+!python
+!rust
+**/__pycache__
+**/*.egg-info
+**/*.sqlite3
+**/.dart_tool
+**/.venv
+**/build
+**/target
