@@ -42,6 +42,10 @@ Dans un conteneur, l'API doit écouter sur `0.0.0.0`. Utilisez alors `AUTH=off-i
 3. Faites écrire l'adresse du client par ce proxy, qui doit remplacer la valeur reçue, et indiquez l'en-tête dans `CLIENT_IP_HEADER`. Sinon tous les utilisateurs partagent la même limite d'essais.
 4. Supprimez le compte de développement `admin` / `admin`.
 
+## Ordre des chiffres
+
+Dans une fiche, les chiffres de la source de référence viennent en premier (`role` vaut `reference`), puis ceux des autres sources (`enrichment` ou `validation`). `source.authority` dit si la source est officielle pour ce territoire. L'ordre vient de l'administration de Django et change sans redémarrer l'API.
+
 ## Connexion
 
 ```sh

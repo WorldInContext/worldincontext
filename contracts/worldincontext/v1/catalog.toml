@@ -222,6 +222,30 @@ django_data_coverage_coveragepolicy = [
 django_data_coverage_dataset = ["id", "code"]
 
 [[query]]
+id = "source_rules"
+version = 1
+sql = "../../data-coverage/v1/source_rules.sql"
+parameters = [
+    { name = "domain", type = "text" },
+    { name = "subject_kind", type = "text" },
+    { name = "subject_key", type = "text" },
+]
+order_by = ["position", "authority_rank", "code"]
+max_rows = 1000
+timeout_ms = 2000
+[query.output]
+code = "text"
+authority = "text"
+support = "text"
+position = "integer"
+authority_rank = "integer"
+[query.reads]
+django_data_coverage_sourcerule = [
+    "dataset_id", "domain", "subject_kind", "subject_key", "authority", "position", "support",
+]
+django_data_coverage_dataset = ["id", "code"]
+
+[[query]]
 id = "indicator_observations"
 version = 1
 sql = "../../indicators/v1/observations.sql"

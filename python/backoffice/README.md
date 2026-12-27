@@ -57,6 +57,14 @@ publish(source, domain="population", granularity="country")
 
 Les chiffres dont la source n'est pas publiée restent invisibles dans l'API.
 
+## Quelle source passe en premier
+
+L'ordre se règle par type de donnée et par territoire, dans l'administration : « Source rules ». Pour chaque cas, la source officielle est la référence si elle a un chiffre ce jour-là ; sinon, la suivante prend sa place et l'application dit qu'elle n'est pas officielle. Les autres sources restent visibles : elles complètent la référence (`enrichment`) ou la vérifient (`validation`). Voir [`django-data-coverage`](../django-data-coverage/README.md#quelle-source-croire-dabord).
+
+Un import crée ses règles avec `get_or_create`, pour ne jamais écraser le choix d'un administrateur.
+
+`python manage.py run_pipeline source-comparison` compare les sources de vérification à la référence. Les écarts de plus de 1 % sont dans « Series comparisons », à relire. Un résultat qui change est à relire de nouveau. Lancez-le aussi après avoir changé une règle.
+
 ## Tests
 
 ```sh

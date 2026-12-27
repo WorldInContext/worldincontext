@@ -169,6 +169,34 @@ void main() {
     expect(find.textContaining('personnes'), findsOneWidget);
   });
 
+  testWidgets('the reference comes first and says if it is official', (
+    tester,
+  ) async {
+    await start(tester);
+    await openFrance(tester);
+    final reference = find.text('Référence · Source officielle');
+    final other = find.text('Vérification · Organisme international');
+    expect(
+      tester.getTopLeft(reference).dy,
+      lessThan(tester.getTopLeft(other).dy),
+    );
+    expect(find.textContaining('Aucun chiffre d’une source'), findsNothing);
+  });
+
+  testWidgets('a reference that is not official is never called so', (
+    tester,
+  ) async {
+    final json = fixture('france-2020');
+    final figures = json['figures']! as List<Object?>;
+    figures.removeAt(0);
+    (figures.single! as Json)['role'] = 'reference';
+    client.overrides['france-2020'] = json;
+    await start(tester);
+    await openFrance(tester);
+    expect(find.text('Référence · Organisme international'), findsOneWidget);
+    expect(find.textContaining('Aucun chiffre d’une source'), findsOneWidget);
+  });
+
   testWidgets('a source that is not a web page has no link', (tester) async {
     final json = fixture('france-2020');
     for (final figure in json['figures']! as List<Object?>) {

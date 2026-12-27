@@ -145,6 +145,14 @@ class _ProfilePanel extends StatelessWidget {
 
   List<Widget> _figures(List<Figure> figures) => [
     if (figures.isEmpty) const _Empty('Aucun chiffre publié à cette date.'),
+    if (figures.isNotEmpty &&
+        !figures.any((figure) => figure.source.isOfficial))
+      const Notice(
+        icon: Icons.info_outline,
+        message:
+            'Aucun chiffre d’une source officielle du pays à cette date. '
+            'La référence affichée vient d’une autre source.',
+      ),
     if (figures.length > 1)
       const Notice(
         icon: Icons.info_outline,
@@ -173,6 +181,10 @@ class _FigureCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 6,
         children: [
+          Tag(
+            '${roleLabel(figure.role)} · ${authorityLabel(source.authority)}',
+            tone: source.isOfficial ? Tone.success : Tone.neutral,
+          ),
           Text('${indicatorLabel(figure.indicator)}, ${formatPeriod(period)}'),
           Text(
             value == null

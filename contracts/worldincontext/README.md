@@ -10,6 +10,7 @@ Les deux derniers suivent les [formats du pont Django/Rust](../django-rust-bridg
 
 - **Clé d'un territoire :** dans la couverture et les indicateurs, `subject_kind` vaut `territory` et `subject_key` est l'UUID du territoire, en minuscules. Un code comme `FRA` ne convient pas, car il peut changer de territoire avec le temps.
 - **Code d'un jeu de données :** `Dataset.code` (couverture) est égal à `Source.code` (indicateurs). L'API ne montre un chiffre que si sa source est publiée pour ce domaine, ce territoire et ce jour. Un chiffre dont la source n'a pas de jeu de données de même code reste donc caché.
+- **Référence :** `SourceRule` (couverture) classe les sources par domaine et par territoire. L'API met en premier la source la mieux classée qui a un chiffre ce jour-là, avec `role` à `reference`. Elle montre toujours les autres après.
 
 La fonction `publish` de [`python/backoffice`](../../python/backoffice/) respecte ces deux règles.
 

@@ -203,3 +203,53 @@ async fn geography() {
         }
     }
 }
+
+#[tokio::test]
+async fn source_rules() {
+    let (url, mut database) = copy("wic_empty", "source_rules").await;
+    let path = contracts().join("data-coverage/v1/ranking.json");
+    let fixtures: Value = serde_json::from_str(&fs::read_to_string(path).unwrap()).unwrap();
+    for sql in [
+        "INSERT INTO django_data_coverage_dataset (code, name, source, url, license)
+         SELECT DISTINCT row->>'dataset', '', '', '', ''
+         FROM jsonb_array_elements($1->'rules') AS row",
+        "INSERT INTO django_data_coverage_sourcerule (dataset_id, domain, subject_kind,
+             subject_key, authority, position, support, note)
+         SELECT dataset.id, row->>'domain', row->>'subject_kind', row->>'subject_key',
+             row->>'authority', (row->>'position')::smallint, row->>'support', ''
+         FROM jsonb_array_elements($1->'rules') AS row
+         JOIN django_data_coverage_dataset AS dataset ON dataset.code = row->>'dataset'",
+    ] {
+        sqlx::query(sql)
+            .bind(&fixtures)
+            .execute(&mut database)
+            .await
+            .unwrap();
+    }
+    let bridge = Bridge::connect(&url, &catalog()).await.unwrap();
+    for case in fixtures["cases"].as_array().unwrap() {
+        let parameters = ["domain", "subject_kind", "subject_key"].map(|name| (name, &case[name]));
+        let mut snapshot = bridge.engine().snapshot().await.unwrap();
+        let rows: Vec<Value> = snapshot
+            .fetch("source_rules", &given(&parameters))
+            .await
+            .unwrap();
+        let codes = case["codes"].as_array().unwrap();
+        // The first source with data is the reference, and those without a rule come last.
+        let rows = rows.iter().filter(|row| codes.contains(&row["code"]));
+        let actual: Vec<_> = rows
+            .enumerate()
+            .map(|(index, row)| {
+                let role = if index == 0 {
+                    &json!("reference")
+                } else {
+                    &row["support"]
+                };
+                json!([row["code"], role, row["authority"]])
+            })
+            .collect();
+        let expected = case["expected"].as_array().unwrap().iter();
+        let expected: Vec<_> = expected.filter(|row| !row[2].is_null()).cloned().collect();
+        assert_eq!(actual, expected, "{}", case["name"]);
+    }
+}

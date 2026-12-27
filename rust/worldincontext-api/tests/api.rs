@@ -80,6 +80,19 @@ fn figures(profile: &Value) -> Vec<(&str, &str)> {
         .collect()
 }
 
+/// Role and authority of each figure.
+fn roles(profile: &Value) -> Vec<(&str, &str)> {
+    let figures = profile["figures"].as_array().unwrap().iter();
+    figures
+        .map(|f| {
+            (
+                f["role"].as_str().unwrap(),
+                f["source"]["authority"].as_str().unwrap_or_default(),
+            )
+        })
+        .collect()
+}
+
 #[tokio::test]
 async fn the_map_follows_the_date_and_only_france_opens() {
     let (app, _) = start("map").await;
@@ -132,6 +145,11 @@ async fn france_opens_with_its_population_and_sources() {
     assert_eq!(insee["period"]["from"]["earliest"], "1980-01-01");
     assert_eq!(insee["published_on"], "2024-01-16");
 
+    assert_eq!(
+        roles(&old),
+        [("reference", "official"), ("validation", "international")]
+    );
+
     let (_, recent) = profile(&app, &id, "2020-01-01").await;
     assert_eq!(
         figures(&recent),
@@ -140,6 +158,27 @@ async fn france_opens_with_its_population_and_sources() {
     // Insee gives the population on 1 January, the World Bank for the year.
     let (_, summer) = profile(&app, &id, "1980-06-01").await;
     assert_eq!(figures(&summer), [("World Bank", "55274184")]);
+    assert_eq!(roles(&summer), [("reference", "international")]);
+}
+
+#[tokio::test]
+async fn an_administrator_decides_which_source_comes_first() {
+    let (app, mut database) = start("ranking").await;
+    let id = territory(&app, "1980-01-01", "France").await;
+    let sql = "UPDATE django_data_coverage_sourcerule SET position = -1 WHERE subject_key = ''";
+    database.execute(sql).await.unwrap();
+    let (_, body) = profile(&app, &id, "1980-01-01").await;
+    assert_eq!(
+        roles(&body),
+        [("reference", "international"), ("enrichment", "official")]
+    );
+    // Without any rule, everything is still shown, without a claim about who is official.
+    database
+        .execute("DELETE FROM django_data_coverage_sourcerule")
+        .await
+        .unwrap();
+    let (_, body) = profile(&app, &id, "1980-01-01").await;
+    assert_eq!(roles(&body), [("reference", ""), ("enrichment", "")]);
 }
 
 #[tokio::test]

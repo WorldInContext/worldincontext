@@ -99,6 +99,21 @@ String figureStatusLabel(String status) => switch (status) {
   _ => status,
 };
 
+String roleLabel(String role) => switch (role) {
+  'reference' => 'Référence',
+  'enrichment' => 'Complément',
+  'validation' => 'Vérification',
+  _ => role,
+};
+
+String authorityLabel(String? authority) => switch (authority) {
+  'official' => 'Source officielle',
+  'international' => 'Organisme international',
+  'community' => 'Recherche ou projet collaboratif',
+  null => 'Source non classée',
+  _ => authority,
+};
+
 String indicatorLabel(String code) => switch (code) {
   'population' => 'Population',
   _ => code,

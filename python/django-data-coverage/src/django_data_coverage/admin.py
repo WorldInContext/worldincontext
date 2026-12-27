@@ -39,11 +39,11 @@ class SourceRuleAdmin(AdminBoostModel):
     list_display = [
         "dataset",
         "domain",
-        "subject",
         "authority",
-        "position",
         "support",
+        "position",
         "note",
+        "subject",
     ]
     list_filter = ["domain", "authority", "support", "subject_kind"]
     list_select_related = ["dataset"]

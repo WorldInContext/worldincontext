@@ -196,7 +196,7 @@ class Profile {
 
   final Names names;
 
-  /// One per series: never add or average them.
+  /// One per series, the reference first: never add or average them.
   final List<Figure> figures;
 }
 
@@ -214,6 +214,7 @@ class Figure {
         null => null,
         final method => '${(method as Json)['code']} ${method['version']}',
       },
+      role = json['role']! as String,
       source = Source.fromJson(json['source']! as Json);
 
   final String indicator;
@@ -230,6 +231,9 @@ class Figure {
   final Period period;
   final DateTime? publishedOn;
   final String? method;
+
+  /// `reference`, `enrichment` or `validation`, among the figures of the same indicator.
+  final String role;
   final Source source;
 }
 
@@ -261,8 +265,14 @@ class Source {
     : name = json['name']! as String,
       publisher = json['publisher']! as String,
       url = json['url']! as String,
-      license = json['license']! as String;
+      license = json['license']! as String,
+      authority = json['authority'] as String?;
 
   /// Empty when it is not known.
   final String name, publisher, url, license;
+
+  /// `official`, `international` or `community` for this territory. Null if it was not said.
+  final String? authority;
+
+  bool get isOfficial => authority == 'official';
 }
