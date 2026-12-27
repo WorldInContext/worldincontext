@@ -76,6 +76,8 @@ class ActionButton extends StatelessWidget {
     this.variant = Variant.filled,
     this.tone = Tone.primary,
     this.size = ControlSize.normal,
+    this.focusNode,
+    this.autofocus = false,
   }) : assert(!iconOnly || icon != null);
 
   final String label;
@@ -91,6 +93,8 @@ class ActionButton extends StatelessWidget {
   final Variant variant;
   final Tone tone;
   final ControlSize size;
+  final FocusNode? focusNode;
+  final bool autofocus;
 
   @override
   Widget build(BuildContext context) {
@@ -104,6 +108,8 @@ class ActionButton extends StatelessWidget {
     );
     final button = TextButton(
       onPressed: onPressed,
+      focusNode: focusNode,
+      autofocus: autofocus,
       style: ButtonStyle(
         backgroundColor: WidgetStateProperty.resolveWith(
           (states) =>

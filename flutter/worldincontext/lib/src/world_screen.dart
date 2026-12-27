@@ -59,52 +59,26 @@ class _Header extends StatelessWidget {
           icon: Icons.palette_outlined,
           variant: Variant.outlined,
           tone: Tone.neutral,
-          onPressed: () => showDialog<void>(
-            context: context,
-            builder: (context) => _ThemeDialog(themes: themes),
+          onPressed: () => showModal<void>(
+            context,
+            title: 'Apparence',
+            maxWidth: 460,
+            builder: (_) => ThemeSettingsView(
+              controller: themes,
+              labels: const ThemeSettingsLabels(
+                system: 'Système',
+                light: 'Clair',
+                dark: 'Sombre',
+                primary: 'Couleur primaire',
+                secondary: 'Couleur secondaire',
+                radius: 'Arrondi des angles',
+                borderWidth: 'Épaisseur des bordures',
+                reset: 'Oublier mes changements',
+              ),
+            ),
           ),
         ),
       ],
-    ),
-  );
-}
-
-class _ThemeDialog extends StatelessWidget {
-  const _ThemeDialog({required this.themes});
-
-  final ThemeController themes;
-
-  @override
-  Widget build(BuildContext context) => Dialog(
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 460),
-      child: Panel(
-        title: 'Apparence',
-        scrollable: true,
-        actions: [
-          ActionButton(
-            label: 'Fermer',
-            icon: Icons.close,
-            iconOnly: true,
-            variant: Variant.plain,
-            tone: Tone.neutral,
-            onPressed: () => Navigator.pop(context),
-          ),
-        ],
-        child: ThemeSettingsView(
-          controller: themes,
-          labels: const ThemeSettingsLabels(
-            system: 'Système',
-            light: 'Clair',
-            dark: 'Sombre',
-            primary: 'Couleur primaire',
-            secondary: 'Couleur secondaire',
-            radius: 'Arrondi des angles',
-            borderWidth: 'Épaisseur des bordures',
-            reset: 'Oublier mes changements',
-          ),
-        ),
-      ),
     ),
   );
 }

@@ -83,6 +83,9 @@ class Variant {
   /// Translucent, over a map or an image.
   static const glass = Variant(_glass);
 
+  /// The box of an input: a line strong enough to be seen on its own.
+  static const field = Variant(_field);
+
   /// A variant that changes the result of this one.
   Variant adapt(Look Function(Look look, ThemeTokens tokens) change) =>
       Variant((tokens, tone) => change(resolve(tokens, tone), tokens));
@@ -131,5 +134,13 @@ class Variant {
       background: look.background.withValues(alpha: 0.86),
       blur: 14,
     );
+  }
+
+  static Look _field(ThemeTokens tokens, Tone tone) {
+    final colors = tokens.palette;
+    final look = _outlined(tokens, tone);
+    return tone == Tone.neutral
+        ? look.copyWith(side: tokens.side(colors.outline))
+        : look;
   }
 }
