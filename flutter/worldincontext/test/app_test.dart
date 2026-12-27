@@ -81,9 +81,19 @@ class FakeClient implements ApiClient {
     Cancellation? cancellation,
   }) async {
     final day = query['at'] ?? '';
-    final kind = path.contains('places') ? 'works-town' : path[1];
+    final kind = path.contains('places')
+        ? 'works-town'
+        : path[1] == 'companies' && path.length == 3
+        ? 'company'
+        : path[1];
     requests.add(
-      [kind, day, ?query['search'], ?query['indicator']].join(' ').trim(),
+      [
+        kind,
+        day,
+        ?query['search'],
+        ?query['indicator'],
+        ?query['territory_id'],
+      ].join(' ').trim(),
     );
     await hold[day]?.future;
     if (failure case final failure?) throw failure;
@@ -94,6 +104,8 @@ class FakeClient implements ApiClient {
       'timeline' => 'timeline',
       'map' => year == '2020' ? 'map-2020' : 'map-1980',
       'works' || 'works-town' => '$kind-2020',
+      'companies' => 'companies-1980',
+      'company' => 'company',
       _ => 'france-$year',
     };
     if (name == 'france-1995') {
@@ -547,16 +559,19 @@ void main() {
       await show(tester);
       await tester.tap(find.text('Ronds-points'));
       await tester.pumpAndSettle();
-      expect(client.requests.last, 'works 2020-01-01 rond-point, giratoire');
+      expect(
+        client.requests.last,
+        'works 2020-01-01 ${workSearches.first.search}',
+      );
       await openTown(tester);
       expect(
         client.requests.last,
-        'works-town 2020-01-01 rond-point, giratoire',
+        'works-town 2020-01-01 ${workSearches.first.search}',
       );
       await tester.tap(find.bySemanticsLabel('Revenir à la liste'));
       await tester.pumpAndSettle();
-      expect(world.works.search, 'rond-point, giratoire');
-      expect(find.text('rond-point, giratoire'), findsWidgets);
+      expect(world.works.search, workSearches.first.search);
+      expect(find.text(workSearches.first.search), findsOneWidget);
     });
 
     testWidgets('a day without works leads to those of the source', (
@@ -612,6 +627,105 @@ void main() {
     });
   });
 
+  group('companies', () {
+    Future<void> show(WidgetTester tester) async {
+      await start(tester);
+      await tester.tap(find.text('Sociétés'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('replace the works, with their number and their sources', (
+      tester,
+    ) async {
+      await start(tester);
+      expect(client.requests, isNot(contains(startsWith('compan'))));
+      await tester.tap(find.text('Travaux publics'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Sociétés'));
+      await tester.pumpAndSettle();
+      expect(client.requests.last, 'companies 2020-01-01');
+      expect(world.works.shown, isFalse);
+      expect(find.text('2 sociétés connues'), findsOneWidget);
+      expect(find.textContaining('zone vide'), findsOneWidget);
+      expect(find.textContaining('Repères : Invented'), findsOneWidget);
+      expect(find.text('Source : Demonstration'), findsOneWidget);
+
+      await tester.tap(find.text('Sociétés'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(ListRow, 'France'), findsOneWidget);
+    });
+
+    testWidgets('one opens with its history', (tester) async {
+      await show(tester);
+      await tester.tap(find.widgetWithText(ListRow, 'Moulins Durand'));
+      await tester.pumpAndSettle();
+      expect(find.text('Créée : 1er mars 1962, encore active'), findsOneWidget);
+      for (final text in [
+        'Lyon (FR)',
+        'Dijon (FR)',
+        'Durand Alimentation',
+        'Meunerie',
+        '250 à 499 salariés',
+        'SIREN (France) : 000000001',
+      ]) {
+        expect(find.text(text), findsOneWidget, reason: text);
+      }
+      expect(
+        find.text('début : 1er mars 1962, fin : 31 août 2004 · Demonstration'),
+        findsOneWidget,
+      );
+      expect(find.text('en 2020 · Demonstration'), findsOneWidget);
+      expect(find.text('Source : Demonstration'), findsOneWidget);
+
+      // Its history does not depend on the day: it stays open.
+      final asked = client.requests.where((r) => r.startsWith('company'));
+      expect(asked, hasLength(1));
+      world.goTo(DateTime.utc(1980));
+      await tester.pumpAndSettle();
+      expect(asked, hasLength(1));
+      expect(find.text('Meunerie'), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('Revenir à la liste'));
+      await tester.pumpAndSettle();
+      expect(find.text('Sociétés au 1er janvier 1980'), findsOneWidget);
+    });
+
+    testWidgets('a territory of the map keeps only its own', (tester) async {
+      await show(tester);
+      // One that has no profile can be chosen too.
+      final germany = world.map.value!.territories.last;
+      final map = tester.widget<GeoMap>(find.byType(GeoMap));
+      expect(map.features.every((feature) => feature.enabled), isTrue);
+      map.onSelected(germany.id);
+      await tester.pumpAndSettle();
+      expect(client.requests.last, 'companies 2020-01-01 ${germany.id}');
+      expect(world.openId, isNull);
+      await tester.tap(find.text('Allemagne : revenir au monde'));
+      await tester.pumpAndSettle();
+      expect(client.requests.last, 'companies 2020-01-01');
+    });
+
+    testWidgets('a list that was cut is announced', (tester) async {
+      client.overrides['companies-1980'] = {
+        ...fixture('companies-1980'),
+        'total': 12000,
+      };
+      await show(tester);
+      expect(find.text('12\u00A0000 sociétés connues'), findsOneWidget);
+      expect(find.textContaining('Seules les 2 plus grandes'), findsOneWidget);
+    });
+
+    testWidgets('a failure can be retried', (tester) async {
+      await start(tester);
+      client.failure = const ApiUnreachable('test');
+      await tester.tap(find.text('Sociétés'));
+      await tester.pumpAndSettle();
+      client.failure = null;
+      await tester.tap(find.text('Réessayer'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(ListRow, 'Muster Werke'), findsOneWidget);
+    });
+  });
+
   testWidgets('the appearance changes from its dialog', (tester) async {
     await start(tester);
     await tester.tap(find.text('Apparence'));
@@ -656,6 +770,15 @@ void main() {
           await tester.ensureVisible(town);
           await tester.pumpAndSettle();
           await tester.tap(town);
+          await tester.pumpAndSettle();
+          await check();
+          await tester.tap(find.text('Sociétés'));
+          await tester.pumpAndSettle();
+          await check();
+          final company = find.widgetWithText(ListRow, 'Moulins Durand');
+          await tester.ensureVisible(company);
+          await tester.pumpAndSettle();
+          await tester.tap(company);
           await tester.pumpAndSettle();
           await check();
           semantics.dispose();

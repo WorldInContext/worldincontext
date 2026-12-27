@@ -86,6 +86,22 @@
         "id": {
           "type": "bigint",
           "null": false
+        },
+        "license": {
+          "type": "varchar(200)",
+          "null": false
+        },
+        "name": {
+          "type": "varchar(200)",
+          "null": false
+        },
+        "source": {
+          "type": "varchar(200)",
+          "null": false
+        },
+        "url": {
+          "type": "varchar(500)",
+          "null": false
         }
       }
     },
@@ -669,6 +685,290 @@
         },
         "valid_to_precision": {
           "type": "varchar(16)",
+          "null": false
+        }
+      }
+    },
+    "organizations_code": {
+      "model": "organizations.Code",
+      "columns": {
+        "code": {
+          "type": "varchar(100)",
+          "null": false
+        },
+        "id": {
+          "type": "bigint",
+          "null": false
+        },
+        "known_to": {
+          "type": "timestamp with time zone",
+          "null": true
+        },
+        "organization_id": {
+          "type": "uuid",
+          "null": false
+        },
+        "origin": {
+          "type": "varchar(100)",
+          "null": false
+        },
+        "scheme_id": {
+          "type": "bigint",
+          "null": false
+        },
+        "valid_from_earliest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_from_latest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_from_precision": {
+          "type": "varchar(16)",
+          "null": false
+        },
+        "valid_to_earliest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_to_latest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_to_precision": {
+          "type": "varchar(16)",
+          "null": false
+        }
+      }
+    },
+    "organizations_codescheme": {
+      "model": "organizations.CodeScheme",
+      "columns": {
+        "id": {
+          "type": "bigint",
+          "null": false
+        },
+        "key": {
+          "type": "varchar(100)",
+          "null": false
+        },
+        "name": {
+          "type": "varchar(200)",
+          "null": false
+        }
+      }
+    },
+    "organizations_lifespan": {
+      "model": "organizations.Lifespan",
+      "columns": {
+        "id": {
+          "type": "bigint",
+          "null": false
+        },
+        "known_to": {
+          "type": "timestamp with time zone",
+          "null": true
+        },
+        "organization_id": {
+          "type": "uuid",
+          "null": false
+        },
+        "origin": {
+          "type": "varchar(100)",
+          "null": false
+        },
+        "valid_from_earliest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_from_latest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_from_precision": {
+          "type": "varchar(16)",
+          "null": false
+        },
+        "valid_to_earliest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_to_latest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_to_precision": {
+          "type": "varchar(16)",
+          "null": false
+        }
+      }
+    },
+    "organizations_organization": {
+      "model": "organizations.Organization",
+      "columns": {
+        "id": {
+          "type": "uuid",
+          "null": false
+        },
+        "same_as_id": {
+          "type": "uuid",
+          "null": true
+        }
+      }
+    },
+    "organizations_property": {
+      "model": "organizations.Property",
+      "columns": {
+        "id": {
+          "type": "bigint",
+          "null": false
+        },
+        "key": {
+          "type": "varchar(100)",
+          "null": false
+        }
+      }
+    },
+    "organizations_site": {
+      "model": "organizations.Site",
+      "columns": {
+        "country": {
+          "type": "varchar(2)",
+          "null": false
+        },
+        "id": {
+          "type": "bigint",
+          "null": false
+        },
+        "is_approximate": {
+          "type": "boolean",
+          "null": false
+        },
+        "kind_id": {
+          "type": "bigint",
+          "null": false
+        },
+        "known_to": {
+          "type": "timestamp with time zone",
+          "null": true
+        },
+        "latitude": {
+          "type": "numeric(8, 5)",
+          "null": true
+        },
+        "longitude": {
+          "type": "numeric(8, 5)",
+          "null": true
+        },
+        "organization_id": {
+          "type": "uuid",
+          "null": false
+        },
+        "origin": {
+          "type": "varchar(100)",
+          "null": false
+        },
+        "place": {
+          "type": "varchar(300)",
+          "null": false
+        },
+        "valid_from_earliest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_from_latest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_from_precision": {
+          "type": "varchar(16)",
+          "null": false
+        },
+        "valid_to_earliest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_to_latest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_to_precision": {
+          "type": "varchar(16)",
+          "null": false
+        }
+      }
+    },
+    "organizations_sitekind": {
+      "model": "organizations.SiteKind",
+      "columns": {
+        "id": {
+          "type": "bigint",
+          "null": false
+        },
+        "key": {
+          "type": "varchar(100)",
+          "null": false
+        }
+      }
+    },
+    "organizations_statement": {
+      "model": "organizations.Statement",
+      "columns": {
+        "id": {
+          "type": "bigint",
+          "null": false
+        },
+        "known_to": {
+          "type": "timestamp with time zone",
+          "null": true
+        },
+        "label": {
+          "type": "varchar(500)",
+          "null": false
+        },
+        "number": {
+          "type": "numeric(24, 4)",
+          "null": true
+        },
+        "organization_id": {
+          "type": "uuid",
+          "null": false
+        },
+        "origin": {
+          "type": "varchar(100)",
+          "null": false
+        },
+        "property_id": {
+          "type": "bigint",
+          "null": false
+        },
+        "valid_from_earliest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_from_latest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_from_precision": {
+          "type": "varchar(16)",
+          "null": false
+        },
+        "valid_to_earliest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_to_latest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_to_precision": {
+          "type": "varchar(16)",
+          "null": false
+        },
+        "value": {
+          "type": "varchar(500)",
           "null": false
         }
       }

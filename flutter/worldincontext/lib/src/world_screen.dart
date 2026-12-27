@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart';
+import 'companies_controller.dart';
 import 'format.dart';
 import 'parts.dart';
 import 'side_panel.dart';
@@ -112,10 +113,10 @@ class _MapArea extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final territories = world.map.value?.territories ?? const <Territory>[];
-    final works = world.works;
+    final WorldController(:works, :companies) = world;
     // Those of the map that is shown, until the one of another indicator arrives.
     final indicator = world.indicatorOf(world.map.value?.indicator);
-    final scale = indicator == null || works.shown
+    final scale = indicator == null || works.shown || companies.shown
         ? null
         : _scaleOf(context, indicator);
     final land = MapStyle.of(context).land;
@@ -132,24 +133,46 @@ class _MapArea extends StatelessWidget {
                   showAll: 'Tout afficher',
                 ),
                 // The panel is about the works: the territories are only a background.
-                selectedId: works.shown ? null : world.openId,
-                marks: works.shown ? _marks(works) : const [],
-                selectedMarkId: works.open?.id.toString(),
-                onMarkSelected: (id) => works.openPlace(
-                  works.places.value!.places.firstWhere(
-                    (place) => '${place.id}' == id,
-                  ),
-                ),
-                onSelected: (id) => world.open(
-                  territories.firstWhere((territory) => territory.id == id),
-                ),
+                selectedId: works.shown
+                    ? null
+                    : companies.shown
+                    ? companies.territory?.id
+                    : world.openId,
+                marks: works.shown
+                    ? _marks(works)
+                    : companies.shown
+                    ? _companyMarks(companies)
+                    : const [],
+                selectedMarkId: works.shown
+                    ? works.open?.id.toString()
+                    : companies.open?.id,
+                onMarkSelected: (id) => works.shown
+                    ? works.openPlace(
+                        works.places.value!.places.firstWhere(
+                          (place) => '${place.id}' == id,
+                        ),
+                      )
+                    : companies.openCompany(
+                        companies.companies.value!.companies.firstWhere(
+                          (company) => company.id == id,
+                        ),
+                      ),
+                onSelected: (id) {
+                  final territory = territories.firstWhere(
+                    (territory) => territory.id == id,
+                  );
+                  companies.shown
+                      ? companies.lookIn(territory)
+                      : world.open(territory);
+                },
                 features: [
                   for (final territory in territories)
                     MapFeature(
                       id: territory.id,
                       label: formatNames(territory.names),
                       shape: territory.shape,
-                      enabled: !works.shown && territory.canOpen,
+                      enabled:
+                          companies.shown || !works.shown && territory.canOpen,
                       color: switch (territory.figure?.value) {
                         _ when scale == null => null,
                         null => land,
@@ -171,6 +194,7 @@ class _MapArea extends StatelessWidget {
                     children: [
                       if (world.indicator case final chosen?
                           when !works.shown &&
+                              !companies.shown &&
                               world.indicators.value!.length > 1)
                         ActionButton(
                           label: chosen.name,
@@ -184,16 +208,30 @@ class _MapArea extends StatelessWidget {
                             builder: (_) => _IndicatorChoice(world: world),
                           ),
                         ),
-                      Semantics(
-                        toggled: works.shown,
-                        child: ActionButton(
-                          label: 'Travaux publics',
-                          icon: Icons.construction,
-                          variant: works.shown ? Variant.filled : Variant.glass,
-                          tone: works.shown ? Tone.primary : Tone.neutral,
-                          onPressed: works.toggle,
+                      for (final (label, icon, shown, toggle) in [
+                        (
+                          'Travaux publics',
+                          Icons.construction,
+                          works.shown,
+                          world.toggleWorks,
                         ),
-                      ),
+                        (
+                          'Sociétés',
+                          Icons.business,
+                          companies.shown,
+                          world.toggleCompanies,
+                        ),
+                      ])
+                        Semantics(
+                          toggled: shown,
+                          child: ActionButton(
+                            label: label,
+                            icon: icon,
+                            variant: shown ? Variant.filled : Variant.glass,
+                            tone: shown ? Tone.primary : Tone.neutral,
+                            onPressed: toggle,
+                          ),
+                        ),
                     ],
                   ),
                 ),
@@ -205,12 +243,26 @@ class _MapArea extends StatelessWidget {
                   child: _Legend(
                     map: map,
                     indicator: indicator,
+                    counted: works.shown
+                        ? 'projets'
+                        : companies.shown
+                        ? 'sociétés'
+                        : null,
                     points: works.shown
                         ? works.places.value?.pointSources ?? const []
-                        : null,
+                        : companies.shown
+                        ? [
+                            for (final source
+                                in companies.companies.value?.sources ??
+                                    const <Source>[])
+                              source.name,
+                          ]
+                        : const [],
                   ),
                 ),
-              if (world.map.loading || works.shown && works.places.loading)
+              if (world.map.loading ||
+                  works.shown && works.places.loading ||
+                  companies.shown && companies.companies.loading)
                 const Positioned(
                   left: 0,
                   right: 0,
@@ -317,17 +369,40 @@ List<MapMark> _marks(WorksController works) {
   ];
 }
 
+final _companyMarksOf = Expando<List<MapMark>>();
+
+List<MapMark> _companyMarks(CompaniesController companies) {
+  final found = companies.companies.value;
+  if (found == null) return const [];
+  return _companyMarksOf[found] ??= [
+    for (final company in found.companies)
+      MapMark(
+        id: company.id,
+        label: formatCompany(company),
+        point: company.point,
+      ),
+  ];
+}
+
 /// The credits are always visible, cut on a phone where the page about the map has them whole. The rest leaves the map free on a phone.
 class _Legend extends StatelessWidget {
-  const _Legend({required this.map, required this.indicator, this.points});
+  const _Legend({
+    required this.map,
+    required this.indicator,
+    this.counted,
+    this.points = const [],
+  });
 
   final WorldMap map;
 
   /// What the colours are about. Null if no indicator is published.
   final Indicator? indicator;
 
-  /// The sources of the marks of the public works. Null if they are not shown.
-  final List<String>? points;
+  /// What the marks count. Null if there are none.
+  final String? counted;
+
+  /// The sources of the marks.
+  final List<String> points;
 
   @override
   Widget build(BuildContext context) {
@@ -336,10 +411,10 @@ class _Legend extends StatelessWidget {
       for (final source in map.figureSources) source.publisher,
     };
     final credits = [
-      if (points == null && publishers.isNotEmpty)
+      if (counted == null && publishers.isNotEmpty)
         'Chiffres : ${publishers.join(', ')}',
       'Frontières : ${sources.isEmpty ? map.perspective.name : sources}',
-      if (points case final points? when points.isNotEmpty)
+      if (points.isNotEmpty)
         'Repères : ${points.map(shortCitation).join(' ; ')}',
     ];
     return LayoutBuilder(
@@ -357,8 +432,8 @@ class _Legend extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: 4,
                 children: [
-                  if (points != null)
-                    const Text('Dans chaque cercle, le nombre de projets.')
+                  if (counted != null)
+                    Text('Dans chaque cercle, le nombre de $counted.')
                   else if (indicator case final indicator?)
                     _Scale(indicator: indicator, short: !wide)
                   else if (wide)

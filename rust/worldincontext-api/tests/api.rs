@@ -725,3 +725,142 @@ async fn works_are_counted_by_place_then_listed_with_their_amounts() {
     );
     assert_eq!(hidden["works_without_place"], 0);
 }
+
+/// Name, town and certainty of each company of the map.
+fn companies(body: &Value) -> Vec<Value> {
+    let companies = body["companies"].as_array().unwrap().iter();
+    companies
+        .map(|company| {
+            json!([
+                company["name"],
+                company["place"],
+                company["certainly_valid"]
+            ])
+        })
+        .collect()
+}
+
+#[tokio::test]
+async fn companies_are_shown_where_they_were_with_their_name_of_the_day() {
+    let (app, mut database) = start("companies").await;
+    let on = async |day: &str, more: &str| {
+        let uri = format!("/v1/companies?at={day}&perspective=demo{more}");
+        let (status, body) = get(&app, &uri).await;
+        assert_eq!(status, 200, "{body}");
+        body
+    };
+    let old = on("1980-06-01", "").await;
+    assert_eq!(
+        companies(&old),
+        [
+            json!(["Moulins Durand", "Dijon", true]),
+            json!(["Muster Werke", "Francfort", false]),
+        ]
+    );
+    assert_eq!(old["sources"][0]["name"], "Invented companies");
+    let first = &old["companies"][0];
+    assert_eq!(first["activity"], "Meunerie");
+    assert_eq!(first["country"], "FR");
+    assert_eq!(
+        (first["longitude"].as_f64(), first["latitude"].as_f64()),
+        (Some(5.0414), Some(47.3217))
+    );
+    let recent = on("2020-06-01", "").await;
+    assert_eq!(
+        companies(&recent),
+        [json!(["Durand Alimentation", "Lyon", true])]
+    );
+    assert_eq!(on("1949-12-31", "").await["companies"], json!([]));
+
+    // A creation without a date does not hide a company whose headquarters are known that day.
+    let sql = "UPDATE organizations_lifespan SET valid_from_earliest = NULL,
+                   valid_from_latest = NULL, valid_from_precision = 'unknown'";
+    database.execute(sql).await.unwrap();
+    let undated = on("1980-06-01", "").await;
+    assert_eq!(
+        companies(&undated),
+        [json!(["Moulins Durand", "Dijon", false])]
+    );
+    let sql = "UPDATE organizations_lifespan SET valid_from_earliest = '1950-01-01',
+                   valid_from_latest = '1950-01-01', valid_from_precision = 'day'";
+    database.execute(sql).await.unwrap();
+
+    // The largest come first, and the client knows that there are others.
+    let short = on("1980-06-01", "&limit=1").await;
+    assert_eq!((companies(&short).len(), &short["total"]), (1, &json!(2)));
+    for uri in ["&limit=0", "&limit=10001", "&country=FR"] {
+        let uri = format!("/v1/companies?at=1980-06-01&perspective=demo{uri}");
+        assert_eq!(get(&app, &uri).await.0, 400, "{uri}");
+    }
+    let (status, _) = get(&app, "/v1/companies?at=1980-06-01&perspective=x").await;
+    assert_eq!(status, 404);
+
+    // Inside a territory: both points are outside the squares drawn for the demonstration, so
+    // France is first given an outline that holds Dijon.
+    let sql = "UPDATE geography_geometryversion
+               SET geometry = ST_Multi(ST_MakeEnvelope(4, 46, 6, 48, 4326))
+               WHERE territory_id = (SELECT id FROM geography_territory WHERE label = 'France')";
+    database.execute(sql).await.unwrap();
+    let france = territory(&app, "1980-06-01", "France").await;
+    let inside = on("1980-06-01", &format!("&territory_id={france}")).await;
+    assert_eq!((companies(&inside).len(), &inside["total"]), (1, &json!(1)));
+    assert_eq!(inside["companies"][0]["place"], "Dijon");
+}
+
+#[tokio::test]
+async fn a_company_opens_with_its_history_and_sources() {
+    let (app, mut database) = start("company").await;
+    let (_, body) = get(&app, "/v1/companies?at=1980-06-01&perspective=demo").await;
+    let id = body["companies"][0]["id"].as_str().unwrap();
+    let uri = format!("/v1/companies/{id}");
+    let (status, body) = get(&app, &uri).await;
+    assert_eq!(status, 200, "{body}");
+    let facts = body["facts"].as_array().unwrap();
+    let of = |kind: &str| -> Vec<&Value> { facts.iter().filter(|f| f["kind"] == kind).collect() };
+    let towns: Vec<_> = of("headquarters").iter().map(|f| &f["value"]).collect();
+    assert_eq!(towns, ["Lyon", "Dijon"]);
+    assert_eq!(of("name")[1]["period"]["to"]["earliest"], "1995-01-01");
+    assert_eq!(of("life")[0]["period"]["from"]["earliest"], "1962-03-01");
+    assert_eq!(of("life")[0]["period"]["to"]["precision"], "open");
+    let code = of("code")[0];
+    assert_eq!(
+        (&code["scheme"], &code["value"]),
+        (&json!("siren"), &json!("000000001"))
+    );
+    assert_eq!(code["source"]["license"], "CC0 1.0");
+    assert_eq!(code["source"]["authority"], "community");
+
+    // The other one turns out to be the same: both are read as one, by either identifier.
+    let sql = "UPDATE organizations_organization SET same_as_id =
+                   (SELECT organization_id FROM organizations_code WHERE code = '000000001')
+               WHERE id = (SELECT organization_id FROM organizations_code WHERE code = 'Q0')";
+    database.execute(sql).await.unwrap();
+    let (_, map) = get(&app, "/v1/companies?at=1980-06-01&perspective=demo").await;
+    assert_eq!(
+        (&map["total"], &map["companies"][0]["id"]),
+        (&json!(1), &json!(id))
+    );
+    let other = "SELECT id::text FROM organizations_organization WHERE same_as_id IS NOT NULL";
+    let other: String = sqlx::query_scalar(other)
+        .fetch_one(&mut database)
+        .await
+        .unwrap();
+    let (_, whole) = get(&app, &uri).await;
+    assert_eq!(whole["facts"].as_array().unwrap().len(), facts.len() + 4);
+    let (_, by_other) = get(&app, &format!("/v1/companies/{other}")).await;
+    assert_eq!(by_other["facts"], whole["facts"]);
+
+    // A source that is not published any more is hidden from both routes.
+    let sql = "UPDATE django_data_coverage_coveragerecord SET audience = 'staff'
+               WHERE domain = 'companies'";
+    database.execute(sql).await.unwrap();
+    let (status, hidden) = get(&app, &uri).await;
+    assert_eq!(status, 404);
+    let unknown = "/v1/companies/00000000-0000-4000-8000-000000000000";
+    assert_eq!(get(&app, unknown).await, (404, hidden));
+    let (_, body) = get(&app, "/v1/companies?at=1980-06-01&perspective=demo").await;
+    assert_eq!(
+        (&body["companies"], &body["total"], &body["sources"]),
+        (&json!([]), &json!(0), &json!([]))
+    );
+}

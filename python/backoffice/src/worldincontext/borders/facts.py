@@ -3,6 +3,7 @@
 import json
 from collections import defaultdict
 from datetime import date, timedelta
+from uuid import UUID
 
 from data_bridge import Fact, Rejection
 from django.contrib.gis.gdal import GDALException
@@ -23,7 +24,7 @@ from django_geography_core.loading import (
 )
 from django_temporal_core import PartialDate, TemporalRange
 
-from .setup import GROUPS, PART_OF, REFERENCE
+from .setup import GROUPS, LEVELS, PART_OF, REFERENCE
 
 WORLD = Polygon.from_bbox((-180, -90, 180, 90))
 #: Repairing an outline may not change its area by more than this share.
@@ -34,10 +35,11 @@ class UnusableShape(Exception):
     pass
 
 
-def border_facts(records, *, source, outlines, since=date.min, until=None):
+def border_facts(records, *, source, outlines="", since=date.min, until=None):
     """Yield the facts of ``records`` from ``since`` to ``until``, which is excluded.
 
-    ``outlines`` is the perspective of the outlines, except those of groups.
+    ``outlines`` is the perspective of the outlines, except those of groups and of the divisions
+    of a country. A territory already recorded is given by its UUID.
     """
     labels, history, shapes = {}, defaultdict(list), defaultdict(list)
     for record in records:
@@ -48,18 +50,20 @@ def border_facts(records, *, source, outlines, since=date.min, until=None):
         if valid is None:
             continue
         labels[record.territory] = record.label
-        perspective = GROUPS if record.is_group else REFERENCE
+        perspective = GROUPS if record.is_group else LEVELS.get(record.level, REFERENCE)
         try:
             geometry = clean_geometry(record.geometry)
         except UnusableShape as error:
             yield Rejection(_shape_key(record.territory, valid), str(error))
         else:
-            drawn_in = GROUPS if record.is_group else outlines
+            drawn_in = outlines if perspective == REFERENCE else perspective
             shapes[record.territory, drawn_in].append((valid, geometry))
         said = [("type", record.type, perspective)]
         said += [("name", language, name) for language, name in record.names.items() if name]
         said += [("code", scheme, code) for scheme, code in record.codes.items() if code]
-        said += [("part-of", group) for group in record.part_of]
+        said += [
+            ("part-of", whole, LEVELS.get(record.level, REFERENCE)) for whole in record.part_of
+        ]
         for statement in said:
             history[record.territory, statement].append((valid, record.is_group))
 
@@ -69,7 +73,7 @@ def border_facts(records, *, source, outlines, since=date.min, until=None):
             yield Fact(
                 _shape_key(territory, valid),
                 ShapeFact(
-                    territory=_key(territory),
+                    territory=territory_key(territory),
                     perspective=perspective,
                     geometry=geometry,
                     valid=valid,
@@ -81,29 +85,40 @@ def border_facts(records, *, source, outlines, since=date.min, until=None):
     for (territory, statement), periods in history.items():
         is_group = periods[0][1]
         for valid, _ in merge(periods):
-            key = "/".join((statement[0], territory, *statement[1:], str(valid.start)))
+            said = [str(part) for part in (statement[0], territory, *statement[1:])]
+            if statement[0] == "part-of" and statement[2] == REFERENCE:
+                said.pop()  # The keys of facts recorded before there were levels.
+            key = "/".join((*said, str(valid.start)))
             common = {"valid": valid, "source": source}
             match statement:
                 case "type", kind, perspective:
                     yield Fact(
                         key,
                         TypeFact(
-                            territory=_key(territory), type=kind, perspective=perspective, **common
+                            territory=territory_key(territory),
+                            type=kind,
+                            perspective=perspective,
+                            **common,
                         ),
                     )
                 case "name", language, name:
                     yield Fact(
                         key,
-                        NameFact(territory=_key(territory), language=language, name=name, **common),
+                        NameFact(
+                            territory=territory_key(territory),
+                            language=language,
+                            name=name,
+                            **common,
+                        ),
                     )
-                case "part-of", group:
+                case "part-of", whole, perspective:
                     yield Fact(
                         key,
                         RelationFact(
-                            subject=_key(territory),
+                            subject=territory_key(territory),
                             type=PART_OF,
-                            object=_key(group),
-                            perspective=REFERENCE,
+                            object=territory_key(whole),
+                            perspective=perspective,
                             **common,
                         ),
                     )
@@ -121,16 +136,24 @@ def border_facts(records, *, source, outlines, since=date.min, until=None):
             yield Fact(
                 key,
                 CodeFact(
-                    territory=_key(territory), scheme=scheme, code=code, valid=valid, source=source
+                    territory=territory_key(territory),
+                    scheme=scheme,
+                    code=code,
+                    valid=valid,
+                    source=source,
                 ),
             )
     for territory, label in labels.items():
-        yield Fact(_key(territory), TerritoryFact(label=label, codes=tuple(kept[territory])))
+        if isinstance(territory, UUID):
+            continue
+        yield Fact(
+            territory_key(territory), TerritoryFact(label=label, codes=tuple(kept[territory]))
+        )
 
 
-def _key(territory):
-    """Key of the fact that identifies the territory: the other facts refer to it."""
-    return f"territory/{territory}"
+def territory_key(territory):
+    """What the other facts call the territory: the key of its own fact, or its UUID."""
+    return territory if isinstance(territory, UUID) else f"territory/{territory}"
 
 
 def _shape_key(territory, valid):

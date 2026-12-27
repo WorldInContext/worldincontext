@@ -8,6 +8,7 @@ from data_bridge import Fact, Rejection
 from django.contrib.gis.geos import GEOSGeometry
 from django.core.management import CommandError, call_command
 from django_data_bridge.models import Issue, Run
+from django_data_bridge.schedule import due_pipelines
 from django_data_coverage.models import CoverageRecord, Dataset, SourceRule
 from django_geography_core.loading import CodeFact, ShapeFact
 from django_geography_core.models import (
@@ -17,6 +18,7 @@ from django_geography_core.models import (
     TerritoryName,
     TerritoryRelation,
 )
+from django_indicators.models import IndicatorDefinition, Series, Source, Subject, Unit
 from django_temporal_core import PartialDate, TemporalRange
 from providerkit.helpers import get_providers
 
@@ -544,6 +546,7 @@ def test_the_territories_of_the_united_states_are_apart(tmp_path):
 def test_providerkit_discovers_the_providers():
     names = {provider.name for provider in get_providers(lib_name="worldincontext")}
     assert names >= {"natural_earth", "cliopatria", "wikidata", "ign", "bkg", "census_borders"}
+    assert names >= {"ign_divisions", "bkg_divisions", "census_divisions"}
 
 
 def test_france_and_norway_have_an_iso_code_but_dependencies_do_not_borrow_one(tmp_path):
@@ -572,3 +575,75 @@ def test_present_states_get_their_own_wikidata_item(tmp_path):
     path.write_text(json.dumps({"type": "FeatureCollection", "features": rows}))
     items = [record.codes["wikidata"] for record in CliopatriaProvider().read(path)]
     assert items == ["Q35", "Q23666", "Q145"]
+
+
+@pytest.mark.django_db
+def test_a_state_stays_the_same_when_its_regime_changes(sources):
+    sources["cliopatria"] += [
+        polity("Republic of Brazil", 1987, 2024, box(-60, -50), Wikidata="Q155"),
+        polity("Federated Republic of Brazil", 1967, 1986, box(-60, -50), Wikidata="Q155"),
+        polity("Zaire", 1973, 1995, box(-20, -10), Wikidata="Q6500954"),
+        polity("Democratic Republic of the Congo", 1996, 2024, box(-20, -10), Wikidata="Q974"),
+        # Before the years checked by hand, the name may designate something else.
+        polity("Kingdom of Spain", 1640, 1700, box(-40, -30), Wikidata="Q29"),
+        polity("Francoist Spain", 1700, 1710, box(-40, -30), Wikidata="Q13474305"),
+    ]
+    sources["natural_earth"].append(
+        country("COD", "Congo", box(-20, -10), WIKIDATAID="Q974", NAME_FR="RDC")
+    )
+    call_command("run_pipeline", "natural-earth", "cliopatria")
+    during = date(1980, 6, 1)
+    assert ("Republic of Brazil", True) in world(during)
+    names = TerritoryName.objects.as_of(during).filter(language="en")
+    congo = Territory.objects.get(codes__code="COD")
+    assert names.get(territory=congo).name == "Zaire"
+    assert names.get(territory__label="Republic of Brazil").name == "Federated Republic of Brazil"
+    relations = TerritoryRelation.objects.current().filter(type__key="takes-over-land-of")
+    assert not relations.filter(subject__label__in=[congo.label, "Republic of Brazil"]).exists()
+    assert ("Francoist Spain", True) in world(date(1705, 6, 1))
+
+
+@pytest.mark.django_db
+def test_an_existing_database_learns_that_a_regime_is_not_a_state(sources, monkeypatch):
+    sources["cliopatria"] += [
+        polity("Zaire", 1973, 1995, box(-20, -10), Wikidata="Q6500954"),
+        polity("Democratic Republic of the Congo", 1996, 2024, box(-20, -10), Wikidata="Q974"),
+    ]
+    sources["natural_earth"].append(country("COD", "Congo", box(-20, -10), WIKIDATAID="Q974"))
+    with monkeypatch.context() as before:
+        before.setattr("worldincontext.providers.cliopatria.EARLIER_NAMES", {})
+        before.setattr("worldincontext.borders.pipelines.EARLIER_NAMES", {})
+        before.setattr("worldincontext.borders.pipelines.HistoricalBorders.revision", 1)
+        call_command("run_pipeline", "natural-earth", "cliopatria")
+    zaire = Territory.objects.get(label="Zaire")
+    congo = Territory.objects.get(codes__code="COD")
+    # Typed in by hand, among them one that the state already has.
+    indicator = IndicatorDefinition.objects.create(code="gdp", name="GDP")
+    unit = Unit.objects.create(code="usd", name="Dollars")
+    source = Source.objects.create(code="book", name="A book", publisher="Someone")
+    subjects = [
+        Subject.objects.create(kind="territory", key=str(one.pk), label=one.label)
+        for one in (zaire, congo)
+    ]
+    for subject, population in zip([subjects[0], *subjects], ["", "all", "all"], strict=True):
+        Series.objects.create(
+            indicator=indicator, subject=subject, source=source, unit=unit, population=population
+        )
+    dataset = Dataset.objects.get(code="cliopatria")
+    rule = {"dataset": dataset, "domain": "gdp", "subject_kind": "territory"}
+    SourceRule.objects.create(**rule, subject_key=str(zaire.pk), authority="official")
+
+    # The real source loses 2% of its facts: here, the few of Zaire weigh more.
+    monkeypatch.setattr("worldincontext.borders.pipelines.HistoricalBorders.max_withdrawn_share", 1)
+    assert "cliopatria" in due_pipelines()
+    call_command("run_pipeline", "cliopatria")
+    assert "cliopatria" not in due_pipelines()
+    shapes = GeometryVersion.objects.as_of(date(1980, 6, 1)).filter(perspective__key="reference")
+    assert shapes.filter(territory=congo).exists()
+    assert not shapes.filter(territory=zaire).exists()
+    # What it was is still known.
+    assert GeometryVersion.objects.filter(territory=zaire).exists()
+    assert set(subjects[1].series.values_list("population", flat=True)) == {"", "all"}
+    # The state already had this one: nothing is lost, and nothing is chosen.
+    assert subjects[0].series.get().population == "all"
+    assert SourceRule.objects.get(**rule).subject_key == str(congo.pk)

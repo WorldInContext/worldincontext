@@ -71,8 +71,9 @@ class WikidataNames(Pipeline):
     languages = ("fr",)
     needs = ("natural-earth", "cliopatria")
     # They extend the names to the days that only they describe.
-    followed_by = ("ign-france", "bkg-germany", "census-united-states")
+    followed_by = ("border-corrections", "ign-france", "bkg-germany", "census-united-states")
     refresh_every = timedelta(days=30)
+    revision = 2  # Cliopatria gives the items of a state to one territory.
     max_duration = timedelta(hours=1)  # Wikidata makes unidentified clients wait.
 
     def fetch(self, dataset, path):

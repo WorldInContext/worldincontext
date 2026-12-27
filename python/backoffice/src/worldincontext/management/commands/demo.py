@@ -16,6 +16,7 @@ from django_geography_core.models import Territory
 from samples.data import load_population
 from townhall.data import load_works
 
+from worldincontext.companies.demo import load_companies
 from worldincontext.publication import publish
 
 
@@ -66,5 +67,6 @@ class Command(BaseCommand):
                 )
             ]
         )
+        load_companies()
         load_works()
         self.stdout.write(f"France: {france.pk}")

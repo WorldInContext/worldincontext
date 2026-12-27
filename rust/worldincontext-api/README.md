@@ -66,6 +66,8 @@ Les comptes sont ceux du back-office. Tous les comptes actifs lisent les mêmes 
 | `GET /v1/map?at&perspective&indicator&language` | Les territoires de ce jour, en GeoJSON, avec le chiffre de l'indicateur et ce qui s'ouvre |
 | `GET /v1/timeline?perspective&indicator` | La période couverte par les frontières, celles où l'indicateur a des chiffres, et le jour à montrer en premier |
 | `GET /v1/territories/{id}?at&language` | La fiche : noms, puis chiffres et sources de chaque indicateur |
+| `GET /v1/companies?at&perspective&territory_id&limit` | Les sociétés de ce jour, là où était leur siège, les plus grandes d'abord |
+| `GET /v1/companies/{id}` | Toute l'histoire d'une société, avec la source de chaque fait |
 | `GET /v1/queries/perspectives` | Les perspectives proposées pour la carte |
 | `GET /v1/openapi.json` | Le [contrat complet](../../contracts/worldincontext/v1/openapi.json) |
 | `GET /healthz` | L'état du service |

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_api_sdk/flutter_api_sdk.dart';
 
 import 'api.dart';
+import 'companies_controller.dart';
 import 'config.dart';
 import 'loaded.dart';
 import 'works_controller.dart';
@@ -11,6 +12,7 @@ import 'works_controller.dart';
 class WorldController extends LoadingController {
   WorldController(this._api, {DateTime? today}) : today = today ?? _today() {
     works.addListener(notify);
+    companies.addListener(notify);
   }
 
   final WorldApi _api;
@@ -30,6 +32,20 @@ class WorldController extends LoadingController {
 
   /// The public works, on the same day.
   late final works = WorksController(_api, day);
+
+  /// The companies, on the same day.
+  late final companies = CompaniesController(_api, day);
+
+  /// One subject is shown at a time: the panel is about it.
+  void toggleWorks() {
+    if (companies.shown) companies.toggle(_perspective!);
+    works.toggle();
+  }
+
+  void toggleCompanies() {
+    if (works.shown) works.toggle();
+    companies.toggle(_perspective!);
+  }
 
   /// The days that can be chosen, both included. Null until known, or without any border.
   ({DateTime first, DateTime last})? get period {
@@ -156,6 +172,7 @@ class WorldController extends LoadingController {
   void goTo(DateTime day) {
     if (day == this.day) return;
     works.goTo(_day = day);
+    companies.goTo(day);
     // Otherwise the map follows the timeline.
     if (!_timelineLoading) _loadMap();
     if (_openId != null) _loadProfile();
@@ -190,6 +207,7 @@ class WorldController extends LoadingController {
     _openNames = const Names([]);
     _profile = const Loaded.nothing();
     works.clear();
+    companies.clear();
     notify();
   }
 
@@ -240,6 +258,7 @@ class WorldController extends LoadingController {
               ? last
               : day;
           works.goTo(this.day);
+          companies.goTo(this.day);
         }
         _loadMap();
       },
@@ -285,6 +304,7 @@ class WorldController extends LoadingController {
     _mapRequest?.cancel();
     _profileRequest?.cancel();
     works.dispose();
+    companies.dispose();
     super.dispose();
   }
 }
