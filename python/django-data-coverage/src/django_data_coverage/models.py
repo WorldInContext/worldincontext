@@ -4,12 +4,12 @@ from functools import partial
 from django.db import models, router, transaction
 from django.db.models import F, Q
 from django.utils import timezone
-from django_boosted import AuditMixin
 
+from .audit import AuditedModel
 from .signals import coverage_replaced
 
 
-class Dataset(AuditMixin, models.Model):
+class Dataset(AuditedModel):
     """A set of data whose coverage is computed and replaced as a whole."""
 
     code = models.CharField(max_length=100, unique=True)
@@ -85,7 +85,7 @@ class CoverageQuerySet(models.QuerySet):
         return self.filter(audience__in=["", *audiences])
 
 
-class CoverageRecord(AuditMixin, models.Model):
+class CoverageRecord(AuditedModel):
     """A dataset covers a subject, in a domain, over a period.
 
     This is a projection computed from the data itself, never typed in: see
@@ -150,7 +150,7 @@ class CoverageRecord(AuditMixin, models.Model):
         return f"{self.domain} / {self.subject_kind} {self.subject_key} [{start}..{end})"
 
 
-class CoveragePolicy(AuditMixin, models.Model):
+class CoveragePolicy(AuditedModel):
     """What published data allows in a domain. Without any policy, nothing opens.
 
     Several policies may grant the same capability: one is enough.

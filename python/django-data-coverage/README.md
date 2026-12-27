@@ -105,6 +105,10 @@ Le statut ne suffit pas pour décider d'ouvrir : un sujet `available` sans règl
 
 `audience` nomme le public autorisé à savoir que la donnée existe ; vide, elle est publique. `resolve(..., audiences=["staff"])` ajoute les données de ce public. Par défaut, une donnée réservée donne le même résultat qu'une donnée absente. C'est à l'application de vérifier à quels publics appartient l'utilisateur.
 
+### Audit
+
+Tous les modèles ont l'`AuditMixin` de `django-boosted` : qui a créé ou modifié la ligne, et quand. Par défaut, seule la clé de l'utilisateur est enregistrée, pas son nom. Les réglages `DJANGO_BOOSTED_AUDIT_USER_*` restent utilisables et ne demandent jamais de nouvelle migration.
+
 ### Réagir à un changement
 
 Le signal `django_data_coverage.coverage_replaced` est envoyé après la validation de la transaction, avec `dataset` et `using`, par exemple pour vider un cache. Il ne l'est ni quand une règle change, ni quand une donnée expire. Un cache doit donc aussi tenir compte des règles et d'`expires_at`.

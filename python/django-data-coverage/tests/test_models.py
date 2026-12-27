@@ -10,6 +10,7 @@ from django.urls import reverse
 from samples.data import load_map, load_sensors
 
 from django_data_coverage import coverage_replaced
+from django_data_coverage.audit import AuditField
 from django_data_coverage.models import CoveragePolicy, CoverageRecord, Dataset, Stage
 from django_data_coverage.resolver import Availability, resolve
 
@@ -125,7 +126,22 @@ def test_admin(client):
     url = reverse("admin:django_data_coverage_coveragepolicy_add")
     assert client.post(url, form).status_code == 302
     policy = CoveragePolicy.objects.get(capability="compare")
-    assert policy.created_by == policy.updated_by == f"{user.pk}_root"
+    assert policy.created_by == policy.updated_by == str(user.pk)
+
+
+@pytest.mark.parametrize(
+    "changed",
+    [
+        {"DJANGO_BOOSTED_AUDIT_USER_FALLBACK": "robot"},
+        {"DJANGO_BOOSTED_AUDIT_USER_FORMAT_FIELDS": ("pk", "email")},
+        {"DJANGO_BOOSTED_AUDIT_USER_SEPARATOR": "-"},
+    ],
+)
+def test_audit_settings_never_require_a_migration(settings, changed):
+    default = AuditField(mode="created").deconstruct()
+    for name, value in changed.items():
+        setattr(settings, name, value)
+    assert AuditField(mode="created").deconstruct() == default
 
 
 def test_demo_runs_twice(capsys):
