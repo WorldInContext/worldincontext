@@ -135,6 +135,8 @@ class Field(_Part):
     decimal_mark: str = "."
     #: For figures given in thousands, for instance.
     multiplier: str = "1"
+    #: Round to this number of decimals, for averages given as 81.3048780487805.
+    decimals: int | None = None
     #: Whether a record without this value is a problem.
     required: bool = True
 
@@ -148,6 +150,8 @@ class Field(_Part):
         _texts(self.choices, f"{where}.choices")
         if type(self.required) is not bool:
             raise DescriptionError(f"{where}.required", "must be true or false.")
+        if self.decimals is not None and (type(self.decimals) is not int or self.decimals < 0):
+            raise DescriptionError(f"{where}.decimals", "must be a whole number, or null.")
         try:
             usable = Decimal(self.multiplier).is_finite() and Decimal(self.multiplier) != 0
         except InvalidOperation:

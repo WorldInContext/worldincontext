@@ -70,7 +70,7 @@ class FieldInline(admin.TabularInline):
     form = ApiFieldForm
     fields = [
         "name", "path", "constant", "type", "choices", "date_format", "decimal_mark",
-        "multiplier", "required",
+        "multiplier", "decimals", "required",
     ]  # fmt: skip
     extra = 0
     formfield_overrides = {

@@ -305,6 +305,9 @@ class ApiField(AuditedModel):
     multiplier = models.CharField(
         max_length=20, default="1", help_text="1000 for figures given in thousands."
     )
+    decimals = models.PositiveSmallIntegerField(
+        "round to", null=True, blank=True, help_text="Number of decimals. Empty to keep them all."
+    )
     required = models.BooleanField(
         default=True, help_text="A record without this value is set aside."
     )
@@ -330,7 +333,15 @@ class ApiField(AuditedModel):
             raise ValidationError(str(error)) from None
 
     def get_config(self):
-        names = ("path", "constant", "type", "date_format", "decimal_mark", "multiplier")
+        names = (
+            "path",
+            "constant",
+            "type",
+            "date_format",
+            "decimal_mark",
+            "multiplier",
+            "decimals",
+        )
         return {name: getattr(self, name) for name in names} | {
             "choices": _parse_choices(self.choices),
             "required": self.required,

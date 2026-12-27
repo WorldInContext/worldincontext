@@ -190,7 +190,11 @@ def _number(text, field: Field):
     if not number.is_finite() or abs(number.adjusted()) > _MAX_EXPONENT:
         raise ValueError
     multiplier = Decimal(field.multiplier)
-    return number if multiplier == 1 else number * multiplier
+    if multiplier != 1:
+        number *= multiplier
+    if field.decimals is not None and -number.as_tuple().exponent > field.decimals:
+        number = round(number, field.decimals)
+    return number
 
 
 def _date(text, field: Field):

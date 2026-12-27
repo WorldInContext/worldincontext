@@ -63,7 +63,7 @@ ProviderKit charge aussi cette description depuis un fichier JSON : `{"class": "
 | `records` | Le chemin des enregistrements dans la réponse ; vide si la réponse est la liste elle-même |
 | `pagination` | `kind` : `none`, `page`, `offset`, `cursor` ou `next` ; `param`, `start`, `size_param`, `size` ; `path` : où lire le curseur ou l'adresse suivante ; `total` : où lire le nombre de pages, ou d'enregistrements avec `offset` |
 | `pause` | Secondes entre deux requêtes |
-| `fields` | Pour chaque champ : `path` ou `constant` ; `type` : `text`, `integer`, `decimal` ou `date` ; `choices`, `date_format`, `decimal_mark`, `multiplier`, `required` |
+| `fields` | Pour chaque champ : `path` ou `constant` ; `type` : `text`, `integer`, `decimal` ou `date` ; `choices`, `date_format`, `decimal_mark`, `multiplier`, `decimals` (arrondi), `required` |
 | `rules` | Conditions pour garder un enregistrement : `path`, `test` (`filled`, `empty`, `equals`, `differs`, `one_of`), `value`, et `otherwise` : `skip` l'ignore, `reject` le signale |
 
 Un chemin est une suite de clés, ou de positions dans une liste :

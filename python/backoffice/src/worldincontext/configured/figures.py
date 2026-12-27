@@ -6,13 +6,15 @@ from decimal import Decimal, InvalidOperation
 
 from data_bridge import DataProvider, Dataset, Rejection, fingerprint
 from django.db import DatabaseError, transaction
-from django_indicators.models import ObservationStatus
+from django_indicators.models import Observation, ObservationStatus
 from django_temporal_core import TemporalRange
 from providerkit_api import Problem
 
 from worldincontext.population.pipelines import PopulationPipeline
 from worldincontext.population.records import PopulationRecord, on_first_day
 
+#: What the figures can keep.
+_DECIMALS = Observation._meta.get_field("value").decimal_places
 _MONTH = re.compile(r"(\d{4})-?M?(\d{2})")
 _STATUSES = {"reported", "provisional", "estimated", "forecast"} & set(ObservationStatus.values)
 
@@ -101,6 +103,9 @@ class ConfiguredFigures(PopulationPipeline):
             return Rejection(key, item.reason)
         if missing := [n for n in ("country", "period", "value") if values.get(n) is None]:
             return Rejection(key, f"No value for: {', '.join(missing)}.")
+        value = str(values["value"])
+        if len(value.partition(".")[2]) > _DECIMALS:
+            return Rejection(key, f"{value} has too many decimals: round the field “value”.")
         status = values.get("status") or "reported"
         if status not in _STATUSES:
             return Rejection(key, f"Unknown status '{status}'.")
@@ -114,7 +119,7 @@ class ConfiguredFigures(PopulationPipeline):
                 scheme=self.source.code_scheme.key,
                 label=str(values.get("label") or values["country"]),
                 valid=_read_period(self.source.period, str(values["period"])),
-                value=Decimal(str(values["value"])),
+                value=Decimal(value),
                 status=status,
                 population=str(values.get("population") or ""),
                 published_on=published_on,

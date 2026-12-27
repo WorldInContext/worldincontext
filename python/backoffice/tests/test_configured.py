@@ -121,6 +121,12 @@ def test_records_that_cannot_be_used_say_why(answers, countries):  # noqa: F811
     people = data["config"]["fields"]["population"]["constant"]
     assert reasons.pop(f"DEU/2021/{people}") == "value: no value at 'value'."
     assert list(reasons) == ["country/AFE"]
+    data["config"]["fields"]["value"]["multiplier"] = "1.0000000000001"
+    FigureSource.load(data, activate=True)
+    assert "round the field" in execute(create_run(data["name"])).error
+    data["config"]["fields"]["value"]["decimals"] = 0
+    FigureSource.load(data, activate=True)
+    run(data["name"])
     data["config"]["fields"]["period"] = {"path": "country.value"}
     FigureSource.load(data, activate=True)
     wrong = execute(create_run(data["name"]))
