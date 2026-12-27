@@ -63,6 +63,7 @@ Pour ajouter une source, écrivez un fournisseur dans `src/worldincontext/provid
 
 - **Dates à l'année près** dans Cliopatria. Pendant une année de changement, l'ancien contour et le nouveau sont tous deux possibles : `certainly_valid` est faux. Une source officielle datée au jour près remplace ces dates, mais pas celles des voisins : la Sarre rejoint la RFA le 1er janvier 1957, et ne quitte la France de Cliopatria qu'en 1958.
 - **Contrôle de fait.** Cliopatria dessine qui contrôle un territoire, selon ses auteurs. Ainsi, le Viêt Nam du Sud est compris dans les États-Unis de 1967 à 1972, et la Roumanie dans l'URSS en 1945 et 1946.
+- **Régimes.** Un État qui existe toujours reste un seul territoire quand son régime change : le Zaïre et la République démocratique du Congo, ou l'Iran des Pahlavi et l'Iran actuel. Seul le nom change avec le temps. Quand cette liste change, augmentez `revision` dans `HistoricalBorders` et `WikidataNames` : les bases existantes se mettent à jour, et les chiffres saisis à la main sur l'ancien territoire passent à l'État. Une correction faite à la main sur les frontières ou les noms de l'ancien territoire y reste, et l'import la liste dans ses problèmes. La liste est dans `providers/cliopatria.py` ; les États qui ont éclaté ou fusionné, comme la Tchécoslovaquie, restent à part. Cliopatria nomme parfois mal un contour : de 1947 à 1955, celui du « Qatar Protectorate » est l'Oman.
 - **Corrections.** Un État membre de l'ONU ne doit ni manquer ni être dessiné dans un autre. Trois cas sont corrigés dans `borders/corrections.py` : la Tchécoslovaquie (1969 à 1990, dans l'URSS), le Salvador (1979 à 1991, absent) et l'Irak (2006 à 2013, dans les États-Unis). Rien n'est dessiné à la main : l'État reprend le contour que Cliopatria lui donne juste avant ou après, et l'autre État est dessiné sans ces terres. La justification et sa source accompagnent chaque contour : la carte les affiche parmi ses sources. L'original reste dans la perspective `cliopatria`. Pour annuler une correction, mettez Cliopatria devant dans les règles de sources du territoire. Pour en ajouter une, ajoutez une `Correction` avec sa raison et une page qui la prouve.
 - **Lacunes.** Une zone vide n'est pas documentée par la source. Les entités disparues avant l'an 1 sont listées dans les problèmes de l'import.
 - **Voisins de sources différentes.** Leurs contours ne se touchent pas exactement : entre la France de l'IGN et ses voisins de Natural Earth, plus simplifiés, il reste de petits chevauchements et de petits vides. Les chevauchements vont de quelques centaines de km² avec Natural Earth à 2 000 km² autour de l'Allemagne et 14 000 km² entre les États-Unis et le Canada avec Cliopatria, plus grossier. Ils ne sont pas corrigés.
@@ -70,6 +71,26 @@ Pour ajouter une source, écrivez un fournisseur dans `src/worldincontext/provid
 - **Allemagne.** Le BKG ne sépare la RFA et la RDA qu'à partir du 7 octobre 1949. Berlin-Ouest est dessiné avec la RFA et Berlin-Est avec la RDA. Les changements sont ceux du BKG : retour de la Sarre (1957), des zones administrées par la Belgique (1958), le Luxembourg (1959) et les Pays-Bas (1963), échanges entre la RFA et la RDA. Les réformes d'arrondissements ne comptent pas comme des changements.
 - **États-Unis.** Le Census Bureau publie les mêmes États et territoires dans chaque édition depuis 1990 ; seul le dessin des côtes change. L'édition la plus récente sert donc pour toute la période. Aucune source officielle de contours n'a été trouvée avant 1990. La part américaine des Grands Lacs n'est pas dessinée.
 - **Noms.** Avant 2025, les noms français viennent de Wikidata. Cliopatria relie parfois un État à une mauvaise fiche, comme le Danemark à celle du roi Christophe II. Un nom n'est donc repris que si deux sources donnent la même fiche, ou si Wikidata la connaît aussi sous le nom anglais du territoire. Les autres restent sans nom français et sont listés dans les problèmes de l'import.
+
+### Régions, départements et leurs équivalents
+
+Chaque niveau a sa perspective, commune à tous les pays : `reference-level-1` et `reference-level-2`. Ces imports passent après les frontières :
+
+| Import | Source | Licence | Niveau 1 | Niveau 2 |
+|---|---|---|---|---|
+| `ign-france-divisions` | IGN, [ADMIN EXPRESS](https://www.data.gouv.fr/datasets/admin-express/) et Parcellaire Express ; changements datés par l'[API de l'Insee](https://api.insee.fr/metadonnees/geo/departements) | Licence Ouverte 2.0 | Régions depuis 1982 | Départements depuis 1943 |
+| `bkg-germany-divisions` | [BKG, VG-Hist](https://sgx.geodatenzentrum.de/web_public/gdz/dokumentation/deu/vg-hist.pdf) 2026 | CC BY 4.0 | Länder, et Bezirke de RDA, depuis mai 1945 | Kreise depuis mai 1945 |
+| `census-united-states-divisions` | [Census Bureau, Cartographic Boundary Files](https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.2025.html) de 1990 à 2025, et sa [liste des changements](https://www.census.gov/programs-surveys/geography/technical-documentation/county-changes.html) | Libre, en citant la source | États et territoires depuis 1990 | Comtés et équivalents depuis 1990 |
+
+Chaque lieu porte son code officiel, avec sa période de validité : `insee-region`, `insee-departement`, `de-ags` (depuis 1953, et depuis la réunification à l'Est) et `us-fips`. Il est relié par `part-of` à la région ou au Land qui le contient, sinon au pays. Une même terre à deux niveaux, comme Berlin ou la Martinique, fait deux territoires. Porto Rico et les autres territoires américains gardent leur fiche de pays. Les fusions et scissions sont calculées à chaque niveau.
+
+- **France.** Les limites d'hier sont celles d'aujourd'hui, où chaque commune passée d'un département à l'autre est rendue au premier. L'ancienne Seine est refaite avec ses 81 communes. Quelques échanges de parties de communes ne sont pas dessinés. Les départements d'Algérie et Saint-Pierre-et-Miquelon (département de 1976 à 1985) manquent.
+- **Allemagne.** Les limites sont simplifiées à 200 m près, ensemble : deux voisins gardent la même limite. Pour les mois qui suivent mai 1945, le BKG range déjà les Kreise dans les Länder créés ensuite.
+- **États-Unis.** Chaque édition redessine les côtes et les limites. Un comté ne change donc que les jours donnés par le Census Bureau, et garde sinon l'édition la plus récente. Les annexions par les villes indépendantes de Virginie, invisibles à cette échelle, sont ignorées. Les comtés de Porto Rico commencent en 2000.
+
+Pour ajouter un pays, écrivez un fournisseur qui produit ses `BorderRecord` avec `division_records`, puis un import `Divisions` dans `borders/pipelines.py`. Le fournisseur désigne le pays par `KnownTerritory`, et choisit pour chaque lieu un niveau de `borders/setup.py`.
+
+### Noms et autres sources
 
 `wikidata-names` passe après les sources mondiales dans un chargement complet, puis tous les 30 jours. Après un import de frontières lancé seul, relancez-le : il ne les suit pas tout seul, car Wikidata peut refuser de répondre. L'import respecte les attentes que demande Wikimedia. Pour un usage régulier, présentez-vous avec `DATA_BRIDGE_WIKIDATA_USER_AGENT`, par exemple `MonSite/1.0 (contact@example.org)` : les clients anonymes sont plus limités.
 
@@ -89,7 +110,7 @@ Un pays est retrouvé par son code ISO 3166-1 alpha-3, ou par sa fiche Wikidata 
 
 À savoir :
 
-- **Pays d'aujourd'hui.** Les chiffres vont au pays actuel. Ceux d'avant son apparition sur la carte, comme la France avant 1958 ou l'Allemagne avant 1991, sont enregistrés mais ne s'ouvrent pas.
+- **Pays d'aujourd'hui.** Les chiffres vont au pays actuel. Ceux d'avant son apparition sur la carte, comme l'Allemagne avant la réunification, sont enregistrés mais ne s'ouvrent pas.
 - **Allemagne.** Destatis compte au 31 décembre à minuit : le chiffre est enregistré au 1er janvier suivant, comme le fait Eurostat. Avant la réunification, l'Ouest et l'Est ont chacun leur fiche, avec leur partie de Berlin. Les recensements de 2011 et 2022 ont corrigé les chiffres sans réviser les années précédentes, d'où deux baisses apparentes.
 - **États-Unis.** Porto Rico et les autres territoires ne sont jamais comptés. L'Alaska et Hawaï le sont depuis 1950. De 1940 à 1979, les chiffres comprennent les forces armées à l'étranger. Chaque périmètre a sa propre série, et la fiche l'indique.
 - **Mise à jour.** Les imports allemand et américain cherchent eux-mêmes la dernière édition. Si un fichier change de forme, ils le signalent au lieu de deviner.

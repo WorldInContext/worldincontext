@@ -6,6 +6,18 @@ from django_geography_core.models import CodeScheme, Perspective, RelationType, 
 REFERENCE = "reference"
 #: Sets of territories, which overlap the ones above.
 GROUPS = "reference-groups"
+#: The divisions of the countries, by level. Each level covers the one above.
+LEVELS = {1: "reference-level-1", 2: "reference-level-2"}
+
+_FRANCE = (
+    "IGN, ADMIN EXPRESS et Parcellaire Express (Licence Ouverte 2.0), avec les changements datés "
+    "par l'Insee (Code officiel géographique)"
+)
+_GERMANY = (
+    "© BKG (2026) CC BY 4.0 (https://www.bkg.bund.de, "
+    "https://creativecommons.org/licenses/by/4.0/), VG-Hist, simplifié, Datenquellen: "
+    "https://sgx.geodatenzentrum.de/web_public/gdz/datenquellen/datenquellen_vg-hist.pdf"
+)
 
 PERSPECTIVES = {
     REFERENCE: (
@@ -33,10 +45,28 @@ PERSPECTIVES = {
         "Empires, unions et alliances, qui recouvrent plusieurs territoires. "
         "Source : Cliopatria (Seshat Global History Databank, CC BY 4.0, adapté).",
     ),
+    LEVELS[1]: (
+        "Régions, Länder et États",
+        "Premier niveau sous le pays, d'après son administration. France : régions depuis 1982, "
+        f"{_FRANCE}. Allemagne : Länder et Bezirke depuis 1945, {_GERMANY}. États-Unis : États "
+        "et territoires depuis 1990, U.S. Census Bureau, Cartographic Boundary Files. "
+        "Une zone vide n'est pas encore documentée.",
+    ),
+    LEVELS[2]: (
+        "Départements, Kreise et comtés",
+        "Deuxième niveau sous le pays, d'après son administration. France : départements depuis "
+        f"1943, {_FRANCE}. Allemagne : Kreise depuis 1945, {_GERMANY}. États-Unis : comtés et "
+        "équivalents depuis 1990, U.S. Census Bureau, Cartographic Boundary Files. "
+        "Une zone vide n'est pas encore documentée.",
+    ),
 }
 CODE_SCHEMES = {
     "wikidata": "Wikidata",
     "iso-3166-1-alpha-3": "ISO 3166-1 alpha-3",
+    "insee-region": "Insee, Code officiel géographique, régions",
+    "insee-departement": "Insee, Code officiel géographique, départements",
+    "de-ags": "Amtlicher Gemeindeschlüssel (AGS)",
+    "us-fips": "FIPS codes of the United States (states, counties, places)",
 }
 TERRITORY_TYPES = {
     "sovereign-country": "Sovereign country",
@@ -47,6 +77,14 @@ TERRITORY_TYPES = {
     "polity": "Historical polity",
     "polity-group": "Set of polities",
     "polity-relation": "Alliance, union or vassalage",
+    "region": "Region of France",
+    "departement": "Department of France",
+    "land": "Land of Germany",
+    "bezirk": "Bezirk of East Germany",
+    "kreis": "District of Germany",
+    "us-state": "State of the United States",
+    "us-territory": "Territory of the United States",
+    "us-county": "County or equivalent of the United States",
 }
 PART_OF = "part-of"
 TAKES_OVER = "takes-over-land-of"

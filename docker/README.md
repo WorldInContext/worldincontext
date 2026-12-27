@@ -30,7 +30,7 @@ Une commande lance la base PostGIS, l'administration Django, l'API Rust et l'app
 
 1. Dans l'[administration](http://localhost:8000/admin/django_data_bridge/pipelinestate/), cliquez sur **Load everything**, puis confirmez.
 2. La page des exécutions montre toutes les sources, dans l'ordre où elles passent. Le service `worker` les télécharge et les enregistre. Comptez une dizaine de minutes, ou plus si Wikidata demande d'attendre.
-3. Rechargez l'application, reconnectez-vous et choisissez *Frontières de référence*. Certains territoires anciens n'ont pas de nom français connu : l'application les affiche sans nom.
+3. Rechargez l'application, reconnectez-vous et choisissez *Frontières de référence*, *Régions, Länder et États* ou *Départements, Kreise et comtés*. Certains territoires anciens n'ont pas de nom français connu : l'application les affiche sans nom.
 
 Si une source est indisponible, les autres sont chargées quand même, et elle est réessayée plus tard.
 
