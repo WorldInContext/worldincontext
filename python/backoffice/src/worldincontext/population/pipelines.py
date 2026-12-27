@@ -13,7 +13,7 @@ from django_data_bridge import Pipeline
 from django_data_coverage.models import Authority, CoveragePolicy, Role, SourceRule
 from django_geography_core.models import TerritoryCode
 from django_indicators.loading import ObservationFact, ObservationLoader
-from django_indicators.models import IndicatorDefinition, Source, Unit
+from django_indicators.models import IndicatorDisplay, Source
 
 from worldincontext.population.divisions import CodesOfTheDay
 from worldincontext.population.records import ISO, WIKIDATA
@@ -27,7 +27,6 @@ from worldincontext.providers.united_nations import UnitedNationsPopulationProvi
 from worldincontext.providers.world_bank import WorldBankPopulationProvider
 from worldincontext.publication import publish
 
-DOMAIN = "population"
 KIND = "territory"
 LEVEL = "country"
 #: Any part of a country: a region or a county.
@@ -58,10 +57,10 @@ class PopulationPipeline(Pipeline):
     official_for: tuple[tuple[str, str], ...] = ()
     #: Page that a reader can open to find the figures.
     page: str
-    # Any other figure about territories follows the same rules.
+    # Any other figure about territories follows the same rules. Both exist from the start:
+    # see the migrations of worldincontext.configured.
     indicator = "population"
     unit = "person"
-    domain = DOMAIN
     level = LEVEL
 
     def facts(self, records, dataset):
@@ -104,10 +103,6 @@ class PopulationPipeline(Pipeline):
         return ObservationLoader(self.code)
 
     def prepare(self):
-        IndicatorDefinition.objects.get_or_create(
-            code="population", defaults={"name": "Population"}
-        )
-        Unit.objects.get_or_create(code="person", defaults={"name": "Persons"})
         self.record_source()
 
     def record_source(self):
@@ -122,12 +117,12 @@ class PopulationPipeline(Pipeline):
         )
 
     def finish(self, dataset):
-        published = publish(
-            Source.objects.get(code=self.code), domain=self.domain, granularity=self.level
-        )
+        published = publish(Source.objects.get(code=self.code), granularity=self.level)
+        for display in IndicatorDisplay.objects.filter(indicator__code=self.indicator):
+            display.refresh_limits()
         # Never overwritten: an administrator can change these rules.
         CoveragePolicy.objects.get_or_create(
-            domain=self.domain, capability="open_profile", granularity=self.level
+            domain=self.indicator, capability="open_profile", granularity=self.level
         )
         subjects = {"": ""}
         if self.official_for:
@@ -140,7 +135,7 @@ class PopulationPipeline(Pipeline):
         for subject, code in subjects.items():
             SourceRule.objects.get_or_create(
                 dataset=published,
-                domain=self.domain,
+                domain=self.indicator,
                 subject_kind=KIND,
                 subject_key=subject,
                 defaults={

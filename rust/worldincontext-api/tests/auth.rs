@@ -15,7 +15,7 @@ use sqlx::{AssertSqlSafe, Connection, Executor, PgConnection};
 use tower::ServiceExt;
 use worldincontext_api::app;
 
-const MAP: &str = "/v1/map?at=1980-06-01&perspective=demo&domain=population&language=fr";
+const MAP: &str = "/v1/map?at=1980-06-01&perspective=demo&language=fr";
 
 async fn start_with(name: &str, options: AuthOptions) -> (Router, PgConnection) {
     let (url, mut database) = copy("wic_demo", name).await;
@@ -91,12 +91,12 @@ async fn everything_but_the_contract_needs_a_token() {
         (MAP, Some("Bearer 0000"), 401),
         (MAP, Some("Basic YWRtaW46YWRtaW4="), 401),
         (
-            "/v1/territories/00000000-0000-4000-8000-000000000000?at=1980-06-01&domain=population&language=fr",
+            "/v1/territories/00000000-0000-4000-8000-000000000000?at=1980-06-01&language=fr",
             None,
             401,
         ),
         ("/v1/queries/perspectives", None, 401),
-        ("/v1/timeline?perspective=demo&domain=population", None, 401),
+        ("/v1/timeline?perspective=demo", None, 401),
         ("/v1/openapi.json", None, 200),
         ("/healthz", None, 200),
     ] {

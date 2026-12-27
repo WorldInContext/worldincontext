@@ -91,6 +91,7 @@ expect(ocean.tokens(Brightness.dark).palette.contrastProblems(), isEmpty);
 | `ActionButton` | Bouton avec texte, icône ou les deux |
 | `ListRow` | Ligne d'une liste |
 | `Tag`, `Notice` | Étiquette et message |
+| `ScaleLegend` | Légende d'une échelle de couleurs, `ColorScale` |
 | `ThemeSettingsView` | Tous les réglages d'apparence, à placer dans un panneau ou un dialogue |
 
 Ils partagent deux réglages :

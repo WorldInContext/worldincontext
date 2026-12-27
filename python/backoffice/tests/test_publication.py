@@ -21,7 +21,7 @@ def periods():
 @pytest.mark.django_db
 def test_coverage_follows_the_current_figures():
     _, series = load_population(key="some-territory")
-    publish(series.source, domain="population", granularity="country")
+    publish(series.source, granularity="country")
     assert periods() == [
         ("some-territory", date(1980, 1, 1), date(1981, 1, 1), "published"),
         ("some-territory", date(2020, 1, 1), date(2021, 1, 1), "published"),
@@ -29,7 +29,7 @@ def test_coverage_follows_the_current_figures():
     assert Dataset.objects.get().code == series.source.code
 
     series.observations.get(valid_from_earliest=date(1980, 1, 1)).retract()
-    publish(series.source, domain="population", granularity="country", stage="validated")
+    publish(series.source, granularity="country", stage="validated")
     assert periods() == [("some-territory", date(2020, 1, 1), date(2021, 1, 1), "validated")]
 
 
@@ -46,7 +46,7 @@ def test_only_the_certain_days_are_covered():
         value=2,
         valid=TemporalRange(PartialDate.year(1850), PartialDate.unknown()),
     )
-    publish(series.source, domain="population", granularity="country")
+    publish(series.source, granularity="country")
     assert periods()[0][1:3] == (date(1900, 12, 31), date(1910, 1, 1))
 
 
@@ -56,7 +56,7 @@ def test_a_figure_of_one_day_stands_until_the_next_for_a_year():
     for day in (date(1904, 2, 29), date(1950, 1, 1), date(1950, 3, 1)):
         valid = TemporalRange(day, day + timedelta(days=1))
         Observation.objects.create(series=series, value=1, valid=valid)
-    publish(series.source, domain="population", granularity="country")
+    publish(series.source, granularity="country")
     assert [period[1:3] for period in periods()][:3] == [
         (date(1904, 2, 29), date(1905, 2, 28)),
         (date(1950, 1, 1), date(1950, 3, 1)),

@@ -53,7 +53,7 @@ Les sources, leurs licences et leurs limites sont décrites dans le [back-office
 ```sh
 token=$(curl --silent --json '{"username": "admin", "password": "admin"}' http://localhost:8080/v1/auth/login \
   | sed 's/.*"access_token":"\([^"]*\)".*/\1/')
-curl --header "Authorization: Bearer $token" "http://localhost:8080/v1/map?at=1815-07-01&perspective=reference&domain=population&language=en"
+curl --header "Authorization: Bearer $token" "http://localhost:8080/v1/map?at=1815-07-01&perspective=reference&indicator=population&language=en"
 ```
 
 **En SQL :** ouvrez la base avec `docker compose exec db psql -U postgres worldincontext`.

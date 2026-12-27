@@ -192,7 +192,7 @@ Dans l'administration, **Configured APIs › APIs** décrit une API web et ce qu
 2. **Try** interroge l'API et montre, pour quelques lignes, le territoire et la période trouvés, ou ce qui manque. Rien n'est enregistré. La page liste aussi tous les chemins de la réponse, à copier dans les champs.
 3. Cochez **active**, puis **Import** mène à la page de l'import.
 
-Deux sources déjà écrites en code sont aussi décrites de cette façon, dans [`configured/examples`](src/worldincontext/configured/examples/) : la Banque mondiale et l'Insee. Elles donnent exactement les mêmes chiffres. En ligne de commande :
+Trois exemples sont dans [`configured/examples`](src/worldincontext/configured/examples/). La population de la Banque mondiale et de l'Insee existe aussi en code, et les deux façons donnent exactement les mêmes chiffres. L'espérance de vie n'existe que sans code. En ligne de commande :
 
 ```sh
 python manage.py configure_source src/worldincontext/configured/examples/*.json   # après les frontières
@@ -209,12 +209,31 @@ python manage.py configure_source src/worldincontext/configured/examples/*.json 
 À savoir :
 
 - **Ce qui demande encore du code.** Un classeur Excel, une archive, plusieurs fichiers à assembler ou un lien à trouver dans une page (Destatis, Census Bureau), des contours (IGN, BKG, Natural Earth, Cliopatria), et une requête qui dépend de la base (Wikidata).
-- **Autre indicateur.** Il s'importe sans code, mais l'API Rust et l'application ne montrent aujourd'hui que la population.
 - **Clé.** Elle est chiffrée avec `SECRET_KEY`, qui est publique dans ces réglages de développement : n'y mettez pas une clé précieuse.
 - **Changer une description** corrige les chiffres au prochain import. L'autorité et le rôle ne servent qu'à créer la règle de source : ensuite, changez-les dans « Source rules ».
 - **Désactiver** arrête les imports et garde les chiffres déjà enregistrés.
 
 Le fonctionnement et la sécurité sont décrits dans [`django-providerkit-api`](../django-providerkit-api/).
+
+## Afficher un indicateur sans code
+
+Tout indicateur importé peut s'afficher sur la carte et dans la fiche des pays, sans toucher à Rust ni à Flutter.
+
+1. Importez-le. S'il est nouveau, créez-le depuis la page de la source, avec son unité.
+2. Le bouton **Display** de la source mène à la page de l'indicateur. Vérifiez la partie **Display**, puis cochez **Published**.
+3. Rechargez l'application : l'indicateur est dans le choix en haut de la carte.
+
+| Réglage | Effet |
+|---|---|
+| Published | Tant que la case est vide, l'API répond comme si l'indicateur n'existait pas |
+| Order | Le plus petit nombre est en premier, et s'affiche à l'ouverture |
+| Label, Definition | Nom et explication pour les lecteurs, dans la langue de l'application |
+| Unit | Écrite après chaque chiffre : son symbole, sinon son nom. La carte ne compare que les chiffres dans cette unité |
+| Decimals | Arrondi à l'affichage. La fiche donne aussi la valeur publiée |
+| Scale, Number of colours, Limits | Où commence chaque couleur. Calculé d'après les chiffres de toutes les dates et après chaque import, ou saisi à la main |
+| Colour, Colour of the lowest figures | Vide pour la couleur du thème. Deux couleurs pour un indicateur qui va des deux côtés de zéro |
+
+La population est publiée dès le départ, et se règle au même endroit. Un territoire sans chiffre reste gris : il n'est jamais montré comme un zéro. `missing-data` liste les trous de chaque indicateur.
 
 ## Ajouter un import
 
@@ -229,10 +248,10 @@ Décrivez un nouveau domaine dans son propre `src/worldincontext/<domaine>/READM
 ```python
 from worldincontext.publication import publish
 
-publish(source, domain="population", granularity="country")
+publish(source, granularity="country")
 ```
 
-`publish` recalcule la couverture d'une source à partir de ses chiffres actuels. Appelez-la après chaque import ou correction. Une source appartient à un seul domaine : un second appel avec un autre domaine remplace le premier.
+`publish` recalcule la couverture d'une source à partir de ses chiffres actuels. Appelez-la après chaque import ou correction. Le domaine est le code de l'indicateur de chaque chiffre.
 
 Les chiffres dont la source n'est pas publiée restent invisibles dans l'API.
 

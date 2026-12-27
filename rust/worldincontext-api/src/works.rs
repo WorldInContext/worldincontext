@@ -10,8 +10,8 @@ use unicode_normalization::UnicodeNormalization;
 use unicode_normalization::char::is_combining_mark;
 use utoipa::{IntoParams, ToSchema};
 
+use crate::indicators::{Bound, Period};
 use crate::map::parsed;
-use crate::profile::{Bound, Period};
 
 #[derive(Deserialize, IntoParams)]
 #[serde(deny_unknown_fields)]

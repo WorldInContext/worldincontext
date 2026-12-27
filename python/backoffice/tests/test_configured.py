@@ -12,13 +12,14 @@ from django_data_bridge.engine import create_run, execute
 from django_data_bridge.models import Issue, PipelineState, Snapshot
 from django_data_coverage.models import CoverageRecord, SourceRule
 from django_data_coverage.ranking import SourceRanking
-from django_indicators.models import Observation
+from django_indicators.models import IndicatorDisplay, Observation
 from django_providerkit_api.models import ApiSource
 from providerkit_api.client import Answer, Client
 from test_population import countries, insee, world_bank  # noqa: F401 - a fixture
 
 from worldincontext import configured
 from worldincontext.configured.models import FigureSource
+from worldincontext.gaps.pipelines import _expected
 
 EXAMPLES = Path(configured.__file__).parent / "examples"
 CHANGE = "admin:django_providerkit_api_apisource_change"
@@ -177,3 +178,26 @@ def test_one_page_describes_tries_and_exports(client, answers, countries):  # no
         reverse("admin:django_providerkit_api_apisource_export_view", args=[api.pk])
     ).json()
     assert exported["figures"] == data["figures"]
+
+
+def test_another_indicator_has_its_own_days_and_gaps(answers, countries):  # noqa: F811
+    data = description("world-bank-population") | {"name": "life"}
+    data["figures"] |= {
+        "indicator": {"code": "life-expectancy", "name": "Espérance de vie"},
+        "unit": {"code": "year", "name": "ans"},
+    }
+    FigureSource.load(description("insee-population"), activate=True)
+    FigureSource.load(data, activate=True)
+    run("insee-population-configured")
+    run("life")
+
+    records = CoverageRecord.objects.filter(dataset__code="life")
+    assert set(records.values_list("domain", flat=True)) == {"life-expectancy"}
+    assert SourceRule.objects.get(dataset__code="life").domain == "life-expectancy"
+    assert {domain for domain, _, _ in _expected()} == {"life-expectancy", "population"}
+
+    # An administrator publishes it. Population already is.
+    display = IndicatorDisplay.objects.get(indicator__code="life-expectancy")
+    assert (display.is_published, display.unit.name) == (False, "ans")
+    assert display.limits == "83000000"
+    assert IndicatorDisplay.objects.get(is_published=True).indicator.code == "population"
