@@ -6,7 +6,7 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry --mount=type=cache,targe
     cargo build --release --locked -p worldincontext-api \
     && cp target/release/worldincontext-api /usr/local/bin/
 
-# Gives the API its own database account. It needs both psql and the list of columns to read.
+# Gives the API its own database accounts. It needs both psql and the list of columns to read.
 FROM postgres:17-trixie AS access
 COPY --from=build /usr/local/bin/worldincontext-api /usr/local/bin/
 COPY contracts /app/contracts

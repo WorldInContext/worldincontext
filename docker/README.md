@@ -2,7 +2,7 @@
 
 Une commande lance la base PostGIS, l'administration Django, l'API Rust et l'application Flutter web. Python, Rust et Flutter n'ont pas besoin d'être installés. Les images sont natives sur les Mac Apple Silicon et Intel.
 
-> **Pour le développement et la vérification des données uniquement.** Les mots de passe sont publics et l'API ne demande pas de connexion. Tous les ports ne sont ouverts que sur votre machine : ne changez pas `127.0.0.1` dans `compose.yaml`.
+> **Pour le développement et la vérification des données uniquement.** Les mots de passe sont publics. Tous les ports ne sont ouverts que sur votre machine : ne changez pas `127.0.0.1` dans `compose.yaml`.
 
 ## Premier démarrage sur un Mac
 
@@ -17,11 +17,11 @@ Une commande lance la base PostGIS, l'administration Django, l'API Rust et l'app
 
    La première fois, comptez plusieurs minutes : tout est téléchargé et compilé. Ensuite, seul ce qui a changé est refait.
 
-3. Ouvrez http://localhost:8090. La carte reste vide tant que les frontières ne sont pas importées, voir ci-dessous.
+3. Ouvrez http://localhost:8090 et connectez-vous avec `admin` / `admin`. La carte reste vide tant que les frontières ne sont pas importées, voir ci-dessous.
 
 | Adresse | Contenu |
 |---|---|
-| http://localhost:8090 | L'application |
+| http://localhost:8090 | L'application, compte `admin` / `admin` |
 | http://localhost:8000 | L'administration, compte `admin` / `admin` |
 | http://localhost:8080/v1/openapi.json | L'API |
 | `localhost:5433` | PostgreSQL, base `worldincontext`, compte `postgres` / `postgres` |
@@ -31,7 +31,7 @@ Une commande lance la base PostGIS, l'administration Django, l'API Rust et l'app
 1. Dans l'[administration](http://localhost:8000/admin/django_data_bridge/pipelinestate/), cochez *Frontières actuelles* et *Frontières historiques*.
 2. Choisissez l'action *Run the selected pipelines*, puis cliquez sur *Run*. Le service `worker` télécharge les sources et les enregistre en quelques minutes.
 3. Suivez l'avancement dans [*Runs*](http://localhost:8000/admin/django_data_bridge/run/). Le calcul des fusions et scissions démarre seul à la fin.
-4. Rechargez l'application et choisissez *Frontières de référence*. Placez la date en 2025 ou après pour lire les noms en français : avant, ils n'existent qu'en anglais et l'application affiche des territoires sans nom.
+4. Rechargez l'application, reconnectez-vous et choisissez *Frontières de référence*. Placez la date en 2025 ou après pour lire les noms en français : avant, ils n'existent qu'en anglais et l'application affiche des territoires sans nom.
 
 La même chose en ligne de commande :
 
@@ -48,7 +48,9 @@ Les sources, leurs licences et leurs limites sont décrites dans le [back-office
 **Sur la carte :** l'application remonte jusqu'en 1950. Pour une date plus ancienne, interrogez l'API ou la base.
 
 ```sh
-curl "http://localhost:8080/v1/map?at=1815-07-01&perspective=reference&domain=population&language=en"
+token=$(curl --silent --json '{"username": "admin", "password": "admin"}' http://localhost:8080/v1/auth/login \
+  | sed 's/.*"access_token":"\([^"]*\)".*/\1/')
+curl --header "Authorization: Bearer $token" "http://localhost:8080/v1/map?at=1815-07-01&perspective=reference&domain=population&language=en"
 ```
 
 **En SQL :** ouvrez la base avec `docker compose exec db psql -U postgres worldincontext`.
@@ -81,6 +83,10 @@ Le code Python est partagé avec le conteneur : l'administration et le `worker` 
 
 `migrate` et `api-access` s'arrêtent une fois leur travail terminé : l'état `Exited (0)` est normal.
 
+## Se passer de la connexion
+
+Sur le web, recharger la page déconnecte. Pour l'éviter pendant vos vérifications, écrivez `AUTH=off-in-container` dans un fichier `.env` à la racine, puis relancez la commande de démarrage. Les appels à l'API n'ont alors plus besoin de jeton.
+
 ## En cas de problème
 
 - **`port is already allocated`** : un autre programme utilise ce port. Créez un fichier `.env` à la racine avec un autre numéro, par exemple `ADMIN_PORT=8001`. Les autres variables sont `WEB_PORT`, `API_PORT` et `DB_PORT`.
@@ -89,6 +95,6 @@ Le code Python est partagé avec le conteneur : l'administration et le `worker` 
 
 ## Fonctionnement
 
-`migrate` crée la base, ses tables et le compte `admin`. `api-access` crée ensuite le compte PostgreSQL `wic_api`, qui peut seulement lire les colonnes du [manifeste](../contracts/worldincontext/README.md). L'API utilise ce compte, et l'application ne parle qu'à l'API.
+`migrate` crée la base, ses tables et le compte `admin`. `api-access` crée ensuite deux comptes PostgreSQL pour l'API : `wic_api`, qui lit seulement les colonnes du [manifeste](../contracts/worldincontext/README.md), et `wic_auth`, qui sert à la connexion. L'application ne parle qu'à l'API.
 
 `worker` exécute les imports demandés dans l'administration. Les fichiers téléchargés sont gardés dans `python/backoffice/media`.

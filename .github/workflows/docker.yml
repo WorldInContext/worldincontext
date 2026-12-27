@@ -30,10 +30,17 @@ jobs:
       - uses: actions/checkout@v4
       - run: docker compose up --build --detach --wait
       - run: docker compose exec -T admin python manage.py demo
+      - name: Sign in to the API
+        run: |
+          token=$(curl --fail --silent --show-error --json '{"username": "admin", "password": "admin"}' \
+            http://127.0.0.1:8080/v1/auth/login | jq --exit-status --raw-output .access_token)
+          echo "AUTHORIZATION=Authorization: Bearer $token" >> "$GITHUB_ENV"
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' \
+            http://127.0.0.1:8080/v1/queries/perspectives)" = 401
       - name: The API shows the data to the application
         run: |
           curl --fail --silent --show-error --dump-header headers --output map.json \
-            --header "Origin: http://localhost:8090" \
+            --header "Origin: http://localhost:8090" --header "$AUTHORIZATION" \
             "http://127.0.0.1:8080/v1/map?at=1980-06-01&perspective=demo&domain=population&language=fr"
           grep --ignore-case "access-control-allow-origin: http://localhost:8090" headers
           test "$(jq '.features | length' map.json)" = 3
@@ -41,7 +48,7 @@ jobs:
         run: |
           curl --fail --silent --show-error http://localhost:8090 | grep WorldInContext
           curl --fail --silent --show-error --output /dev/null http://localhost:8000/admin/login/
-      - name: The account of the API cannot read the passwords
+      - name: The account that runs the queries cannot read the passwords
         run: |
           read_passwords() {
             docker compose exec -T -e PGPASSWORD=wic_api db \
@@ -54,7 +61,7 @@ jobs:
           docker compose exec -T admin python manage.py run_pipeline natural-earth --enqueue
           url="http://127.0.0.1:8080/v1/map?at=2026-01-01&perspective=reference&domain=population&language=fr"
           for _ in {1..60}; do
-            count=$(curl --silent "$url" | jq '.features | length')
+            count=$(curl --silent --header "$AUTHORIZATION" "$url" | jq '.features | length')
             if [ "${count:-0}" -gt 200 ]; then exit 0; fi
             sleep 5
           done
@@ -63,6 +70,7 @@ jobs:
         run: |
           docker compose down
           docker compose up --detach --wait
-          curl --fail --silent --show-error http://127.0.0.1:8080/v1/queries/perspectives | grep demo
+          curl --fail --silent --show-error --header "$AUTHORIZATION" \
+            http://127.0.0.1:8080/v1/queries/perspectives | grep demo
       - if: failure()
         run: docker compose ps --all && docker compose logs

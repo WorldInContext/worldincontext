@@ -1,15 +1,22 @@
 #!/bin/sh
-# Create or update the account of the API: it can only read the columns of the manifest.
-# Uses the PG* variables of an administrator, API_DB_USER and API_DB_PASSWORD.
+# Create or update the two accounts of the API. wic_api runs the queries and only reads the columns
+# of the manifest. wic_auth signs users in, so that no query can ever read a password.
+# Uses the PG* variables of an administrator. Development only: each password is the name.
 set -eu
-grants=$(worldincontext-api grants "$API_DB_USER")
-psql --quiet --set ON_ERROR_STOP=1 --single-transaction \
-    --set role="$API_DB_USER" --set password="$API_DB_PASSWORD" <<SQL
+
+give_access() {
+    role=$1
+    grants=$(worldincontext-api "$2" "$role")
+    psql --quiet --set ON_ERROR_STOP=1 --single-transaction --set role="$role" <<SQL
 SELECT format('CREATE ROLE %I', :'role')
-WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = :'role') \gexec
-ALTER ROLE :"role" LOGIN PASSWORD :'password';
--- Forget the columns that left the manifest.
+WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = :'role') \\gexec
+ALTER ROLE :"role" LOGIN PASSWORD :'role';
+-- Forget the rights that left the manifest.
 REVOKE ALL ON ALL TABLES IN SCHEMA public FROM :"role";
 $grants
 SQL
-echo "The account $API_DB_USER can read the columns of the manifest, and nothing else."
+    echo "$role is ready."
+}
+
+give_access wic_api grants
+give_access wic_auth auth-grants

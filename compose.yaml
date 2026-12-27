@@ -57,16 +57,13 @@ services:
     depends_on:
       migrate: {condition: service_completed_successfully}
 
-  # Gives the API an account that can only read, then stops.
+  # Gives the API its two database accounts, then stops.
   api-access:
     build:
       context: .
       dockerfile: docker/api.Dockerfile
       target: access
-    environment:
-      <<: *database
-      API_DB_USER: wic_api
-      API_DB_PASSWORD: wic_api
+    environment: *database
     depends_on:
       migrate: {condition: service_completed_successfully}
 
@@ -76,9 +73,9 @@ services:
       dockerfile: docker/api.Dockerfile
       target: api
     environment:
-      # The application has no login yet. Never publish the port beyond this machine like this.
-      AUTH: off-in-container
+      AUTH: ${AUTH:-required}  # off-in-container removes the sign-in
       DATABASE_URL: postgres://wic_api:wic_api@db/worldincontext
+      AUTH_DATABASE_URL: postgres://wic_auth:wic_auth@db/worldincontext
       LISTEN: 0.0.0.0:8080  # inside the container
       ALLOWED_ORIGINS: http://localhost:${WEB_PORT:-8090},http://127.0.0.1:${WEB_PORT:-8090}
     ports: ["127.0.0.1:${API_PORT:-8080}:8080"]
