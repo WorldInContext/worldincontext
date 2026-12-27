@@ -541,6 +541,90 @@
         ]
       }
     },
+    "/v1/people/{scheme}/{code}/declaration": {
+      "get": {
+        "tags": [
+          "parliament"
+        ],
+        "summary": "The last declaration of interests of a person, that replaces the ones before.",
+        "operationId": "declaration",
+        "parameters": [
+          {
+            "name": "scheme",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "description": "Day consulted: only what was public by then.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2020-06-01"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Declaration"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_parameter`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`declaration_not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/v1/people/{scheme}/{code}/votes": {
       "get": {
         "tags": [
@@ -1888,6 +1972,56 @@
           }
         }
       },
+      "Declaration": {
+        "type": "object",
+        "description": "What a person declared of their interests. It states facts, and never that an interest\nweighed on a vote.",
+        "required": [
+          "role",
+          "filed_on",
+          "url",
+          "source_name",
+          "source_publisher",
+          "source_license",
+          "interests"
+        ],
+        "properties": {
+          "filed_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "interests": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Interest"
+            }
+          },
+          "published_on": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Null if the source does not say."
+          },
+          "role": {
+            "type": "string",
+            "description": "Office for which it was made, as published."
+          },
+          "source_license": {
+            "type": "string"
+          },
+          "source_name": {
+            "type": "string"
+          },
+          "source_publisher": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "description": "The original document. Can be empty."
+          }
+        }
+      },
       "ErrorBody": {
         "type": "object",
         "description": "Every error has this form. `code` is stable; `message` is for developers.",
@@ -2298,6 +2432,39 @@
             "items": {
               "$ref": "#/components/schemas/Indicator"
             }
+          }
+        }
+      },
+      "Interest": {
+        "type": "object",
+        "required": [
+          "kind",
+          "organization",
+          "activity",
+          "starts",
+          "ends"
+        ],
+        "properties": {
+          "activity": {
+            "type": "string"
+          },
+          "ends": {
+            "type": "string",
+            "description": "Empty if it was going on, or if the source does not say."
+          },
+          "kind": {
+            "type": "string",
+            "description": "`employment`, `consulting`, `leadership`, `shareholding`, `volunteering` or `office`.",
+            "example": "leadership"
+          },
+          "organization": {
+            "type": "string",
+            "description": "As declared. Can be empty."
+          },
+          "starts": {
+            "type": "string",
+            "description": "As precise as declared. Can be empty.",
+            "example": "2022-05"
           }
         }
       },

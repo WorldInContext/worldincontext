@@ -350,3 +350,63 @@ class Vote(AuditedModel):
 
     def __str__(self):
         return f"{self.participant}: {self.get_position_display()}"
+
+
+class Declaration(AuditedModel):
+    """What a person declared of their interests on a day. A later one replaces it entirely.
+
+    It states facts. Whether an interest weighed on a vote is for the reader to judge.
+    """
+
+    participant = models.ForeignKey(
+        Participant, on_delete=models.PROTECT, related_name="declarations"
+    )
+    source = models.ForeignKey(Source, on_delete=models.PROTECT, related_name="+")
+    code = models.CharField(max_length=200)
+    role = models.CharField(
+        max_length=300, blank=True, db_comment="Office for which it was made, as published."
+    )
+    filed_on = models.DateField()
+    published_on = models.DateField(null=True, blank=True)
+    url = models.URLField(max_length=500, blank=True)
+
+    class Meta:
+        ordering = ["-filed_on", "-pk"]
+        indexes = [models.Index(fields=["participant", "filed_on"])]
+        constraints = [models.UniqueConstraint(fields=["source", "code"], name=_UNIQUE)]
+
+    def __str__(self):
+        return f"{self.participant} ({self.filed_on})"
+
+
+class Interest(AuditedModel):
+    """One line of a declaration."""
+
+    class Kind(models.TextChoices):
+        EMPLOYMENT = "employment"
+        CONSULTING = "consulting"
+        LEADERSHIP = "leadership", "seat in a governing body"
+        SHAREHOLDING = "shareholding"
+        VOLUNTEERING = "volunteering"
+        OFFICE = "office", "elected office"
+
+    declaration = models.ForeignKey(Declaration, on_delete=models.CASCADE, related_name="interests")
+    position = models.PositiveIntegerField()
+    kind = models.CharField(max_length=16, choices=Kind)
+    organization = models.TextField(blank=True, db_comment="As declared, not matched to a company.")
+    activity = models.TextField(blank=True)
+    starts = models.CharField(
+        max_length=10, blank=True, db_comment="ISO 8601, as precise as declared, such as 2022-05."
+    )
+    ends = models.CharField(
+        max_length=10,
+        blank=True,
+        db_comment="Same format. Empty if it was going on, or if the source does not say.",
+    )
+
+    class Meta:
+        ordering = ["declaration", "position"]
+        constraints = [models.UniqueConstraint(fields=["declaration", "position"], name=_UNIQUE)]
+
+    def __str__(self):
+        return self.organization[:200] or self.activity[:200]

@@ -661,6 +661,52 @@ django_parliament_chamber = ["id", "code"]
 django_parliament_participant = ["id", "scheme", "code"]
 
 [[query]]
+id = "parliament_declaration"
+version = 1
+sql = "../../parliament/v1/declaration.sql"
+parameters = [
+    { name = "scheme", type = "text" },
+    { name = "code", type = "text" },
+    { name = "day", type = "date" },
+]
+order_by = ["version"]
+max_rows = 1
+timeout_ms = 2000
+[query.output]
+version = "integer"
+role = "text"
+filed_on = "date"
+published_on = "date"
+url = "text"
+source_name = "text"
+source_publisher = "text"
+source_license = "text"
+[query.reads]
+django_parliament_declaration = ["id", "participant_id", "source_id", "role", "filed_on", "published_on", "url"]
+django_parliament_participant = ["id", "scheme", "code"]
+django_parliament_source = ["id", "name", "publisher", "license"]
+
+[[query]]
+id = "parliament_interests"
+version = 1
+sql = "../../parliament/v1/interests.sql"
+parameters = [
+    { name = "declaration", type = "integer" },
+]
+order_by = ["position"]
+max_rows = 1000
+timeout_ms = 2000
+[query.output]
+position = "integer"
+kind = "text"
+organization = "text"
+activity = "text"
+starts = "text"
+ends = "text"
+[query.reads]
+django_parliament_interest = ["declaration_id", "position", "kind", "organization", "activity", "starts", "ends"]
+
+[[query]]
 id = "work_places"
 version = 1
 sql = "../../public-works/v1/places.sql"

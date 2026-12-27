@@ -686,6 +686,39 @@
         }
       }
     },
+    "django_parliament_declaration": {
+      "model": "django_parliament.Declaration",
+      "columns": {
+        "filed_on": {
+          "type": "date",
+          "null": false
+        },
+        "id": {
+          "type": "bigint",
+          "null": false
+        },
+        "participant_id": {
+          "type": "bigint",
+          "null": false
+        },
+        "published_on": {
+          "type": "date",
+          "null": true
+        },
+        "role": {
+          "type": "varchar(300)",
+          "null": false
+        },
+        "source_id": {
+          "type": "bigint",
+          "null": false
+        },
+        "url": {
+          "type": "varchar(500)",
+          "null": false
+        }
+      }
+    },
     "django_parliament_group": {
       "model": "django_parliament.Group",
       "columns": {
@@ -741,6 +774,39 @@
         "votes_for": {
           "type": "integer",
           "null": true
+        }
+      }
+    },
+    "django_parliament_interest": {
+      "model": "django_parliament.Interest",
+      "columns": {
+        "activity": {
+          "type": "text",
+          "null": false
+        },
+        "declaration_id": {
+          "type": "bigint",
+          "null": false
+        },
+        "ends": {
+          "type": "varchar(10)",
+          "null": false
+        },
+        "kind": {
+          "type": "varchar(16)",
+          "null": false
+        },
+        "organization": {
+          "type": "text",
+          "null": false
+        },
+        "position": {
+          "type": "integer",
+          "null": false
+        },
+        "starts": {
+          "type": "varchar(10)",
+          "null": false
         }
       }
     },

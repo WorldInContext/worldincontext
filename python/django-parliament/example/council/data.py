@@ -6,6 +6,8 @@ from types import SimpleNamespace
 from django_parliament.loading import (
     BallotFact,
     CastVote,
+    DeclarationFact,
+    DeclaredInterest,
     GroupCount,
     GroupFact,
     Item,
@@ -91,6 +93,18 @@ def facts():
             code="s2",
             title="Second sitting (demo)",
             starts_at=datetime(2020, 6, 20, 9, tzinfo=UTC),
+        ),
+        "declaration": DeclarationFact(
+            person=ADA,
+            code="d1",
+            role="Councillor (demo)",
+            filed_on=date(2020, 2, 1),
+            published_on=date(2020, 2, 20),
+            url="https://example.org/declarations/1",
+            interests=(
+                DeclaredInterest("leadership", "Demo Water Ltd", "Director", "2018-05"),
+                DeclaredInterest("shareholding", "Demo Bank"),
+            ),
         ),
         "text": TextFact(**IN_CHAMBER, code="t1", title="Budget 2020 (demo)", kind="Budget"),
         "red": GroupFact(

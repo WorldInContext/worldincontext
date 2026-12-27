@@ -11,6 +11,7 @@
 -e ../django-data-bridge
 -e ../python-providerkit-api
 -e ../django-providerkit-api
+defusedxml>=0.7.1
 openpyxl>=3.1
 pyarrow>=22
 django-tasks-db>=0.13,<0.14

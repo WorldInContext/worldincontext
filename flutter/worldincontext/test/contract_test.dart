@@ -95,6 +95,7 @@ void main() {
     ('parliament', 'Parliament'),
     ('ballots', 'Ballot'),
     ('votes', 'PersonVotes'),
+    ('declaration', 'Declaration'),
     ('report', 'Report'),
     ('government-1980', 'Government'),
     ('government-2020', 'Government'),
@@ -131,6 +132,11 @@ void main() {
     expect(required('/v1/queries/{id}'), {'id'});
     expect(required('/v1/territories/{id}/parliament'), {'id', 'at'});
     expect(required('/v1/ballots/{id}'), {'id'});
+    expect(required('/v1/people/{scheme}/{code}/declaration'), {
+      'scheme',
+      'code',
+      'at',
+    });
     expect(required('/v1/people/{scheme}/{code}/votes'), {
       'scheme',
       'code',

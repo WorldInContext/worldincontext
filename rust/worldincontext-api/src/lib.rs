@@ -31,7 +31,7 @@ use utoipa::{Modify, OpenApi, ToSchema};
     ),
     paths(
         login, refresh, logout, indicators::indicators, map::map, profile::profile, government::government, timeline::timeline,
-        parliament::parliament, parliament::ballot, parliament::votes, parliament::report,
+        parliament::parliament, parliament::ballot, parliament::votes, parliament::declaration, parliament::report,
         works::places, works::of_place, companies::companies, companies::company, run_query
     ),
     components(schemas(ErrorBody)),
@@ -181,6 +181,10 @@ pub fn app(bridge: Bridge, access: Access, allowed_origins: Vec<HeaderValue>) ->
         )
         .route("/v1/ballots/{id}", get(parliament::ballot))
         .route("/v1/people/{scheme}/{code}/votes", get(parliament::votes))
+        .route(
+            "/v1/people/{scheme}/{code}/declaration",
+            get(parliament::declaration),
+        )
         .route(
             "/v1/chambers/{chamber}/sittings/{sitting}/report",
             get(parliament::report),

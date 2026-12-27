@@ -2,9 +2,9 @@ import 'package:flutter_api_sdk/flutter_api_sdk.dart';
 import 'package:flutter_workspace_kit/flutter_workspace_kit.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import 'format.dart';
+import 'parts.dart';
 import 'politics_api.dart';
 
 /// Shows what [load] gives, and lets the user try again.
@@ -244,7 +244,6 @@ class _BallotView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final link = Uri.tryParse(ballot.url);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 12,
@@ -282,14 +281,7 @@ class _BallotView extends StatelessWidget {
           if (!ballot.groups.any((group) => group.code == vote.group))
             _PersonRow(vote: vote, onTap: () => _open(context, vote)),
         Text('Source : ${ballot.publisher}. Licence : ${ballot.license}'),
-        if (link != null && (link.isScheme('https') || link.isScheme('http')))
-          ActionButton(
-            label: 'Voir la source',
-            icon: Icons.open_in_new,
-            variant: Variant.tonal,
-            size: ControlSize.small,
-            onPressed: () => launchUrl(link),
-          ),
+        SourceLink(ballot.url),
       ],
     );
   }
@@ -298,34 +290,137 @@ class _BallotView extends StatelessWidget {
     context,
     title: person.name,
     maxWidth: 720,
-    builder: (_) => _Loader(
-      load: () => api.votes(person, until: day),
-      builder: (_, votes) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 8,
-        children: [
-          Text('Derniers votes jusqu’au ${formatDay(day)}.'),
-          const Notice(
-            icon: Icons.info_outline,
-            message:
-                'Un scrutin absent de cette liste ne dit pas pourquoi : la personne '
-                'pouvait être excusée, en mission ou en commission.',
-          ),
-          for (final vote in votes)
-            ListRow(
-              label: vote.title,
-              detail: [
-                formatDay(vote.heldOn),
-                ?vote.group,
-                if (vote.intended.isNotEmpty) _intended(vote.intended),
-              ].join(' · '),
-              trailing: _Position(vote.position),
+    builder: (_) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 8,
+      children: [
+        _Loader(
+          load: () => api.declaration(person, day: day),
+          absent: 'declaration_not_found',
+          builder: (context, declaration) => ListRow(
+            label: 'Intérêts déclarés',
+            detail:
+                '${declaration.interests.length} · déclaration du '
+                '${formatDay(declaration.filedOn)}',
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => showModal<void>(
+              context,
+              title: 'Intérêts déclarés, ${person.name}',
+              maxWidth: 720,
+              builder: (_) => _DeclarationView(declaration),
             ),
-        ],
-      ),
+          ),
+        ),
+        _votes(person),
+      ],
+    ),
+  );
+
+  Widget _votes(Vote person) => _Loader(
+    load: () => api.votes(person, until: day),
+    builder: (_, votes) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 8,
+      children: [
+        Text('Derniers votes jusqu’au ${formatDay(day)}.'),
+        const Notice(
+          icon: Icons.info_outline,
+          message:
+              'Un scrutin absent de cette liste ne dit pas pourquoi : la personne '
+              'pouvait être excusée, en mission ou en commission.',
+        ),
+        for (final vote in votes)
+          ListRow(
+            label: vote.title,
+            detail: [
+              formatDay(vote.heldOn),
+              ?vote.group,
+              if (vote.intended.isNotEmpty) _intended(vote.intended),
+            ].join(' · '),
+            trailing: _Position(vote.position),
+          ),
+      ],
     ),
   );
 }
+
+class _DeclarationView extends StatelessWidget {
+  const _DeclarationView(this.declaration);
+
+  final Declaration declaration;
+
+  static const _kinds = {
+    'employment': 'Activités professionnelles des cinq années précédentes',
+    'consulting': 'Activités de conseil',
+    'leadership': 'Participation à des organes dirigeants',
+    'shareholding': 'Participations financières',
+    'volunteering': 'Fonctions bénévoles',
+    'office': 'Mandats électifs',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final Declaration(:interests, :publishedOn) = declaration;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 8,
+      children: [
+        Text(
+          [
+            if (declaration.role.isNotEmpty) declaration.role,
+            'déposée le ${formatDay(declaration.filedOn)}',
+            if (publishedOn != null) 'publiée le ${formatDay(publishedOn)}',
+          ].join(' · '),
+        ),
+        const Notice(
+          icon: Icons.info_outline,
+          message:
+              'Ce sont les mots de la personne qui déclare. Avoir un intérêt '
+              'dans un domaine ne prouve pas qu’il a pesé sur un vote.',
+        ),
+        if (interests.isEmpty) const Text('Aucun intérêt déclaré.'),
+        // A kind that this version does not know comes last, and is not hidden.
+        for (final kind in {
+          ..._kinds.keys,
+          for (final one in interests) one.kind,
+        })
+          if (interests.where((one) => one.kind == kind).toList()
+              case final some when some.isNotEmpty) ...[
+            Text(_kinds[kind] ?? 'Autres intérêts', style: _bold),
+            for (final interest in some) _interest(interest),
+          ],
+        const Divider(),
+        Text('Source : ${declaration.publisher}', style: _bold),
+        if (declaration.license.isNotEmpty)
+          Text('Licence : ${declaration.license}'),
+        SourceLink(declaration.url),
+      ],
+    );
+  }
+
+  Widget _interest(Interest interest) {
+    final Interest(:organization, :activity, :starts, :ends) = interest;
+    final period = switch ((_month(starts), _month(ends))) {
+      ('', '') => '',
+      (final start, '') => 'depuis $start',
+      ('', final end) => 'jusqu’à $end',
+      (final start, final end) => 'de $start à $end',
+    };
+    return ListRow(
+      label: organization.isEmpty ? activity : organization,
+      detail: [
+        if (organization.isNotEmpty && activity.isNotEmpty) activity,
+        if (period.isNotEmpty) period,
+      ].join(' · '),
+    );
+  }
+}
+
+/// `2022-05` as `05/2022`. Any other precision stays as it is.
+String _month(String iso) => switch (iso.split('-')) {
+  [final year, final month] => '$month/$year',
+  _ => iso,
+};
 
 /// A group and, once unfolded, the vote of its members.
 class _GroupTile extends StatefulWidget {

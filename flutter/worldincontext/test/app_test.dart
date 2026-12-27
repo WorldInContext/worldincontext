@@ -221,6 +221,10 @@ void main() {
     await tap(find.widgetWithText(ListRow, 'Ada'));
     expect(find.textContaining('Derniers votes jusqu’au'), findsOneWidget);
     expect(client.requests.last, 'votes');
+    await tap(find.widgetWithText(ListRow, 'Intérêts déclarés'));
+    expect(find.text('Demo Water Ltd'), findsOneWidget);
+    expect(find.text('Director · depuis 05/2018'), findsOneWidget);
+    expect(find.textContaining('ne prouve pas'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

@@ -77,3 +77,15 @@ def test_a_sitting_with_its_agenda_and_its_report():
     assert len(query("agenda", "demo-council", *period)) == 2
     (speech,) = query("speeches", "demo-council", "s1", 1, 10)
     assert (speech["speaker"], speech["code"]) == ("Ada", "0")
+
+
+def test_the_declaration_known_on_a_day():
+    assert query("declaration", "demo", "0", date(2020, 2, 19)) == []  # Filed, not published.
+    (declaration,) = query("declaration", "demo", "0", DAY)
+    assert (declaration["role"], str(declaration["filed_on"])) == (
+        "Councillor (demo)",
+        "2020-02-01",
+    )
+    interests = {row["kind"]: row for row in query("interests", declaration["version"])}
+    assert interests["leadership"]["organization"] == "Demo Water Ltd"
+    assert (interests["leadership"]["starts"], interests["leadership"]["ends"]) == ("2018-05", "")

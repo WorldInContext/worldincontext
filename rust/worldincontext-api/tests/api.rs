@@ -678,6 +678,16 @@ async fn a_territory_leads_to_ballots_votes_and_debates() {
         (&json!("abstention"), &json!("for"), &json!("red"))
     );
 
+    // Filed on the 1st, but published on the 20th.
+    let interests = "/v1/people/demo/0/declaration?at=2020-02";
+    let (status, unknown) = get(&app, &format!("{interests}-19")).await;
+    assert_eq!(status, 404);
+    assert_eq!(unknown["error"]["code"], "declaration_not_found");
+    let (_, declared) = get(&app, &format!("{interests}-20")).await;
+    assert_eq!(declared["filed_on"], "2020-02-01");
+    assert_eq!(declared["interests"][0]["organization"], "Demo Water Ltd");
+    assert_eq!(declared["interests"][0]["starts"], "2018-05");
+
     let (_, votes) = get(&app, "/v1/people/demo/2/votes?until=2020-06-01").await;
     assert_eq!(votes["votes"][0]["position"], "against");
     let report = "/v1/chambers/demo-council/sittings/s1/report";

@@ -20,6 +20,14 @@ class PoliticsApi {
       _client.get(['v1', 'ballots', id], decode: Ballot.fromJson);
 
   /// The last ones until [until].
+  /// The last declaration of interests that was public on [day].
+  Future<Declaration> declaration(Vote person, {required DateTime day}) =>
+      _client.get(
+        ['v1', 'people', person.scheme, person.code, 'declaration'],
+        query: {'at': isoDay(day)},
+        decode: Declaration.fromJson,
+      );
+
   Future<List<PersonVote>> votes(Vote person, {required DateTime until}) =>
       _client.get(
         ['v1', 'people', person.scheme, person.code, 'votes'],
@@ -161,6 +169,36 @@ class Vote {
 
   /// What the person said later that they meant to vote, or empty.
   final String intended;
+}
+
+/// What someone declared of their interests. Facts only: it never says that one of them weighed
+/// on a vote, and neither must the application.
+class Declaration {
+  Declaration.fromJson(Json json)
+    : role = json['role']! as String,
+      filedOn = _day(json['filed_on'])!,
+      publishedOn = _day(json['published_on']),
+      url = json['url']! as String,
+      publisher = json['source_publisher']! as String,
+      license = json['source_license']! as String,
+      interests = _list(json['interests'], Interest.fromJson);
+
+  final String role, url, publisher, license;
+  final DateTime filedOn;
+  final DateTime? publishedOn;
+  final List<Interest> interests;
+}
+
+class Interest {
+  Interest.fromJson(Json json)
+    : kind = json['kind']! as String,
+      organization = json['organization']! as String,
+      activity = json['activity']! as String,
+      starts = json['starts']! as String,
+      ends = json['ends']! as String;
+
+  /// [starts] and [ends] are ISO 8601, as precise as declared, or empty.
+  final String kind, organization, activity, starts, ends;
 }
 
 class PersonVote {

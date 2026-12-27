@@ -15,6 +15,7 @@ from django_parliament.models import Chamber, Group, Sitting, Source, Text
 from worldincontext.politics.publication import publish_parliament
 from worldincontext.population.pipelines import find_country
 from worldincontext.providers.assemblee import CHAMBER, AssembleeProvider
+from worldincontext.providers.hatvp import HatvpProvider
 
 
 @dataclass(frozen=True)
@@ -28,10 +29,37 @@ class House:
     url: str
 
 
-class ParliamentPipeline(Pipeline):
-    house: House
+class _PoliticsPipeline(Pipeline):
     #: Page that a reader can open to find the facts.
     page: str
+
+    def get_sink(self):
+        return ParliamentLoader(self.code)
+
+    def prepare(self):
+        Source.objects.update_or_create(
+            code=self.code,
+            defaults={
+                "name": self.provider.citation,
+                "publisher": self.provider.publisher,
+                "url": self.page,
+                "license": self.provider.license,
+            },
+        )
+
+
+class DeclarationPipeline(_PoliticsPipeline):
+    """What people declare of their interests, for a provider that yields ``DeclarationFact``."""
+
+    def facts(self, records, dataset):
+        for record in records:
+            if not isinstance(record, Rejection):
+                record = Fact(f"declaration/{record.code}", record)
+            yield record
+
+
+class ParliamentPipeline(_PoliticsPipeline):
+    house: House
 
     def facts(self, records, dataset):
         """Leave out what the source refers to without giving it, such as a text yet to come.
@@ -62,19 +90,8 @@ class ParliamentPipeline(Pipeline):
         rows = model.objects.filter(**{f"{chamber}__code": self.house.code})
         return rows.values_list("code", flat=True)
 
-    def get_sink(self):
-        return ParliamentLoader(self.code)
-
     def prepare(self):
-        Source.objects.update_or_create(
-            code=self.code,
-            defaults={
-                "name": self.provider.citation,
-                "publisher": self.provider.publisher,
-                "url": self.page,
-                "license": self.provider.license,
-            },
-        )
+        super().prepare()
         chamber, _ = Chamber.objects.get_or_create(
             code=self.house.code,
             defaults={
@@ -202,3 +219,13 @@ class AssembleeReports16(AssembleePipeline):
     name = "Assemblée nationale, 2022-2024 : comptes rendus des débats"
     provider = AssembleeProvider("reports", legislature=16)
     needs = ("assemblee-16",)
+
+
+class HatvpDeclarations(DeclarationPipeline):
+    code = "hatvp-declarations"
+    name = "Intérêts déclarés par les députés (HATVP)"
+    provider = HatvpProvider()
+    page = "https://www.hatvp.fr/consulter-les-declarations/"
+    needs = ("assemblee-people",)
+    refresh_every = timedelta(days=7)
+    keep_files = 1
