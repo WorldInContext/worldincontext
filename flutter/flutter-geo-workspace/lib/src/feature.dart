@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart';
 import 'package:latlong2/latlong.dart';
 
 /// An outline and its holes.
@@ -84,6 +85,7 @@ class MapFeature {
     required this.shape,
     this.enabled = false,
     this.uncertain = false,
+    this.color,
   });
 
   /// Given back when the user chooses it. Several features can share it.
@@ -97,4 +99,7 @@ class MapFeature {
 
   /// Drawn with dashes, when the shape is only possible.
   final bool uncertain;
+
+  /// Fills it, to compare figures. Null for the colour of the theme, that says if it opens.
+  final Color? color;
 }

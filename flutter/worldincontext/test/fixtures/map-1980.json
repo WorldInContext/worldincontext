@@ -2,7 +2,7 @@
   "type": "FeatureCollection",
   "context": {
     "at": "1980-01-01",
-    "domain": "population",
+    "indicator": "population",
     "language": "fr",
     "perspective": {
       "key": "demo",
@@ -11,6 +11,15 @@
     },
     "sources": [
       "Hand-drawn demonstration outline, not a real border"
+    ],
+    "figure_sources": [
+      {
+        "code": "insee-bilan-demographique-2023",
+        "name": "Bilan démographique 2023 - Tableaux rétrospectifs",
+        "publisher": "Insee",
+        "url": "https://www.insee.fr/fr/statistiques/7746154",
+        "license": ""
+      }
     ]
   },
   "features": [
@@ -57,12 +66,16 @@
         ]
       },
       "properties": {
-        "territory_id": "a9ce98cc-d434-4823-be85-077b8128cd8a",
+        "territory_id": "851a7847-a947-4788-828a-e200b9cc543e",
         "names": [
           "France"
         ],
         "other_names": [],
         "certainly_valid": true,
+        "opens_profile": true,
+        "open_domains": [
+          "government"
+        ],
         "coverage": {
           "status": "available",
           "capabilities": [
@@ -70,10 +83,25 @@
           ],
           "last_day": null
         },
-        "open_domains": [
-          "government",
-          "population"
-        ]
+        "figure": {
+          "value": "53731387",
+          "status": "reported",
+          "period": {
+            "from": {
+              "earliest": "1980-01-01",
+              "latest": "1980-01-01",
+              "precision": "day"
+            },
+            "to": {
+              "earliest": "1980-01-02",
+              "latest": "1980-01-02",
+              "precision": "day"
+            },
+            "certainly_valid": true
+          },
+          "is_earlier": false,
+          "source": "insee-bilan-demographique-2023"
+        }
       }
     },
     {
@@ -123,18 +151,20 @@
         ]
       },
       "properties": {
-        "territory_id": "c33e8e1c-da18-4e4a-bfc0-8d7bed03a87d",
+        "territory_id": "8fafb085-b357-4a66-96c8-14c5342efccb",
         "names": [
           "Allemagne de l'Ouest"
         ],
         "other_names": [],
         "certainly_valid": true,
+        "opens_profile": false,
+        "open_domains": [],
         "coverage": {
           "status": "identified",
           "capabilities": [],
           "last_day": null
         },
-        "open_domains": []
+        "figure": null
       }
     },
     {
@@ -172,18 +202,20 @@
         ]
       },
       "properties": {
-        "territory_id": "15e10376-6ba7-4f49-a580-317f4a598f85",
+        "territory_id": "b2b59824-1e4c-40ba-9c82-5e78617df5bd",
         "names": [
           "Allemagne de l'Est"
         ],
         "other_names": [],
         "certainly_valid": true,
+        "opens_profile": false,
+        "open_domains": [],
         "coverage": {
           "status": "unavailable",
           "capabilities": [],
           "last_day": null
         },
-        "open_domains": []
+        "figure": null
       }
     }
   ]

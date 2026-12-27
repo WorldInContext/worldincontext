@@ -2,6 +2,7 @@
 
 mod coverage;
 mod government;
+mod indicators;
 mod map;
 mod names;
 mod profile;
@@ -26,7 +27,7 @@ use utoipa::{Modify, OpenApi, ToSchema};
                        A server started for local development with `AUTH=off` needs no token and \
                        has no `/v1/auth` routes."
     ),
-    paths(login, refresh, logout, map::map, profile::profile, government::government, timeline::timeline, works::places, works::of_place, run_query),
+    paths(login, refresh, logout, indicators::indicators, map::map, profile::profile, government::government, timeline::timeline, works::places, works::of_place, run_query),
     components(schemas(ErrorBody)),
     modifiers(&Bearer)
 )]
@@ -160,6 +161,7 @@ fn run_query() {}
 /// The whole API. Its contract is public; the rest follows `access`.
 pub fn app(bridge: Bridge, access: Access, allowed_origins: Vec<HeaderValue>) -> Router {
     let routes = Router::new()
+        .route("/v1/indicators", get(indicators::indicators))
         .route("/v1/map", get(map::map))
         .route("/v1/timeline", get(timeline::timeline))
         .route("/v1/territories/{id}", get(profile::profile))

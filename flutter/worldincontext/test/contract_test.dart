@@ -70,6 +70,7 @@ void main() {
 
   for (final (file, schema) in [
     ('perspectives', 'QueryResult'),
+    ('indicators', 'Indicators'),
     ('timeline', 'Timeline'),
     ('map-1980', 'Map'),
     ('map-2020', 'Map'),
@@ -95,19 +96,16 @@ void main() {
     final paths = contract['paths']! as Json;
     Set<Object?> required(String path) => {
       for (final parameter
-          in ((paths[path]! as Json)['get']! as Json)['parameters']!
-              as List<Object?>)
+          in ((paths[path]! as Json)['get']! as Json)['parameters']
+                  as List<Object?>? ??
+              const [])
         if ((parameter! as Json)['required'] == true)
           (parameter as Json)['name'],
     };
-    expect(required('/v1/map'), {'at', 'perspective', 'domain', 'language'});
-    expect(required('/v1/timeline'), {'perspective', 'domain'});
-    expect(required('/v1/territories/{id}'), {
-      'id',
-      'at',
-      'domain',
-      'language',
-    });
+    expect(required('/v1/indicators'), isEmpty);
+    expect(required('/v1/map'), {'at', 'perspective', 'language'});
+    expect(required('/v1/timeline'), {'perspective'});
+    expect(required('/v1/territories/{id}'), {'id', 'at', 'language'});
     expect(required('/v1/queries/{id}'), {'id'});
     expect(required('/v1/works'), {'at'});
     expect(required('/v1/works/places/{id}'), {'id', 'at'});

@@ -23,9 +23,6 @@ class FigureSource(AuditedModel):
     )
     indicator = models.ForeignKey(IndicatorDefinition, on_delete=models.PROTECT, related_name="+")
     unit = models.ForeignKey(Unit, on_delete=models.PROTECT, related_name="+")
-    domain = models.CharField(
-        max_length=100, default="population", help_text="Type of data, as in the source rules."
-    )
     period = models.CharField(
         max_length=10,
         choices=Period,
@@ -77,7 +74,7 @@ class FigureSource(AuditedModel):
         return [code.strip() for code in self.official_for.split(",") if code.strip()]
 
     def export(self):
-        names = ("domain", "period", "authority", "support", "refresh_days")
+        names = ("period", "authority", "support", "refresh_days")
         return {
             "indicator": {"code": self.indicator.code, "name": self.indicator.name},
             "unit": {"code": self.unit.code, "name": self.unit.name},
@@ -113,7 +110,6 @@ class FigureSource(AuditedModel):
             ) from None
         source = cls.objects.filter(api=api).first() or cls(api=api)
         source.is_active = activate
-        source.domain = figures.get("domain", "population")
         source.refresh_days = figures.get("refresh_days")
         source.code_scheme, source.official_for = scheme, ", ".join(codes)
         for name, value in values.items():

@@ -17,6 +17,48 @@ typedef Json = Map<String, Object?>;
 Json fixture(String name) =>
     jsonDecode(File('test/fixtures/$name.json').readAsStringSync()) as Json;
 
+/// The figures of the only indicator of a profile.
+Json population(Json profile) =>
+    (profile['indicators']! as List<Object?>).single! as Json;
+
+/// The answers when an administrator has added life expectancy, that Germany does not have.
+void addLifeExpectancy(FakeClient client) {
+  final indicators = fixture('indicators');
+  (indicators['indicators']! as List<Object?>).add({
+    'code': 'life',
+    'name': 'Espérance de vie',
+    'definition': 'À la naissance.',
+    'unit': {'code': 'year', 'name': 'années', 'symbol': 'ans'},
+    'decimals': 1,
+    'scale': {
+      'limits': ['60', '70.5'],
+      'high': '#2E9E5B',
+      'low': null,
+    },
+  });
+  client.overrides['indicators'] = indicators;
+
+  final profile = fixture('france-2020');
+  final figure = {
+    ...(population(profile)['figures']! as List<Object?>).last! as Json,
+    'value': '82.26',
+    'unit': {'code': 'year', 'name': 'années', 'symbol': 'ans'},
+    'role': 'reference',
+  };
+  (profile['indicators']! as List<Object?>).add({
+    'indicator': 'life',
+    'last_day': null,
+    'figures': [figure],
+  });
+  client.overrides['france-2020'] = profile;
+
+  final map = fixture('map-2020');
+  (map['context']! as Json)['indicator'] = 'life';
+  final france = (map['features']! as List<Object?>).first! as Json;
+  ((france['properties']! as Json)['figure']! as Json)['value'] = '82.26';
+  client.overrides['map-2020 life'] = map;
+}
+
 /// Answers with the fixtures. [hold] keeps the answers for a day until it completes.
 class FakeClient implements ApiClient {
   final requests = <String>[];
@@ -44,12 +86,15 @@ class FakeClient implements ApiClient {
       _ when path.contains('places') => 'works-town',
       _ => path[1],
     };
-    requests.add([kind, day, ?query['search']].join(' ').trim());
+    requests.add(
+      [kind, day, ?query['search'], ?query['indicator']].join(' ').trim(),
+    );
     await hold[day]?.future;
     if (failure case final failure?) throw failure;
     final year = day.split('-').first;
     final name = switch (kind) {
       'queries' => 'perspectives',
+      'indicators' => 'indicators',
       'timeline' => 'timeline',
       'map' => year == '2020' ? 'map-2020' : 'map-1980',
       'government' => 'government-$year',
@@ -66,7 +111,11 @@ class FakeClient implements ApiClient {
         message: '',
       );
     }
-    return decode(overrides[name] ?? fixture(name));
+    return decode(
+      overrides['$name ${query['indicator']}'] ??
+          overrides[name] ??
+          fixture(name),
+    );
   }
 
   @override
@@ -112,14 +161,14 @@ void main() {
   ) async {
     await start(tester);
     await openFrance(tester);
-    expect(find.text('65\u00A0269\u00A0154 personnes'), findsOneWidget);
-    expect(find.text('67\u00A0601\u00A0110 personnes'), findsOneWidget);
+    expect(find.text('65\u00A0269\u00A0154\u00A0personnes'), findsOneWidget);
+    expect(find.text('67\u00A0601\u00A0110\u00A0personnes'), findsOneWidget);
 
     await tester.tap(find.text('1980'));
     await tester.pumpAndSettle();
-    expect(find.text('53\u00A0731\u00A0387 personnes'), findsOneWidget);
-    expect(find.text('55\u00A0274\u00A0184 personnes'), findsOneWidget);
-    expect(find.text('65\u00A0269\u00A0154 personnes'), findsNothing);
+    expect(find.text('53\u00A0731\u00A0387\u00A0personnes'), findsOneWidget);
+    expect(find.text('55\u00A0274\u00A0184\u00A0personnes'), findsOneWidget);
+    expect(find.text('65\u00A0269\u00A0154\u00A0personnes'), findsNothing);
     expect(find.text('Source : Insee'), findsOneWidget);
     expect(find.text('Source : World Bank'), findsOneWidget);
     expect(find.text('Population, 1er janvier 1980'), findsOneWidget);
@@ -179,14 +228,101 @@ void main() {
     final feature = (map['features']! as List<Object?>).first! as Json;
     final properties = feature['properties']! as Json;
     properties['open_domains'] = ['government'];
+    properties['opens_profile'] = false;
+    properties['figure'] = null;
     (properties['coverage']! as Json)
       ..['status'] = 'unavailable'
       ..['capabilities'] = <String>[];
     client.overrides['map-2020'] = map;
     await start(tester);
-    expect(find.text('Dirigeants'), findsOneWidget);
+    expect(find.textContaining('Dirigeants connus'), findsOneWidget);
     await openFrance(tester);
     expect(find.text('Emmanuel Macron'), findsOneWidget);
+  });
+
+  testWidgets(
+    'an indicator added in the back office is shown like the others',
+    (tester) async {
+      addLifeExpectancy(client);
+      await start(tester);
+      Color? fill(String label) => tester
+          .widget<GeoMap>(find.byType(GeoMap))
+          .features
+          .firstWhere((feature) => feature.label == label)
+          .color;
+      final before = fill('France');
+      await tester.tap(find.widgetWithText(ActionButton, 'Population'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ListRow, 'Espérance de vie (ans)'));
+      await tester.pumpAndSettle();
+      expect(client.requests.last, 'map 2020-01-01 life');
+      expect(world.day, DateTime.utc(2020));
+
+      // The scale of the administrator, and a gap that is not a low figure.
+      expect(find.text('60'), findsOneWidget);
+      expect(find.text('70,5'), findsOneWidget);
+      expect(find.text('82,3'), findsOneWidget);
+      final tokens = ThemeTokens.of(tester.element(find.byType(GeoMap)));
+      final scale = ColorScale(
+        tokens.palette,
+        limits: [60, 70.5],
+        high: const Color(0xFF2E9E5B),
+      );
+      expect(fill('France'), scale.colors.last);
+      expect(fill('France'), isNot(before));
+      expect(fill('Allemagne'), MapStyle.from(tokens).land);
+      expect(find.textContaining('1 territoire sans chiffre'), findsOneWidget);
+
+      await openFrance(tester);
+      expect(find.text('82,3\u00A0ans'), findsOneWidget);
+      expect(find.text('Valeur publiée : 82,26'), findsOneWidget);
+      expect(find.text('À la naissance.'), findsOneWidget);
+      // The others are one line each, and lead to their details.
+      final other = find.widgetWithText(ListRow, 'Population');
+      await tester.ensureVisible(other);
+      await tester.pumpAndSettle();
+      await tester.tap(other);
+      await tester.pumpAndSettle();
+      expect(world.indicator!.code, 'population');
+      expect(find.text('Référence · Source officielle'), findsOneWidget);
+      expect(find.widgetWithText(ListRow, 'Espérance de vie'), findsOneWidget);
+    },
+  );
+
+  testWidgets('without any published indicator the borders stay', (
+    tester,
+  ) async {
+    client.overrides['indicators'] = {'indicators': <Object?>[]};
+    final map = fixture('map-2020');
+    (map['context']! as Json)
+      ..['indicator'] = null
+      ..['figure_sources'] = <Object?>[];
+    client.overrides['map-2020'] = map;
+    await start(tester);
+    expect(client.requests.last, 'map 2020-01-01');
+    expect(find.widgetWithText(ListRow, 'France'), findsOneWidget);
+    expect(find.text('Fiche à ouvrir'), findsOneWidget);
+  });
+
+  testWidgets('an indicator that is no longer published is replaced', (
+    tester,
+  ) async {
+    addLifeExpectancy(client);
+    await start(tester);
+    client.failure = const ApiErrorResponse(
+      status: 404,
+      code: 'unknown_indicator',
+      message: '',
+    );
+    world.chooseIndicator(world.indicators.value!.last);
+    await tester.pumpAndSettle();
+    client
+      ..failure = null
+      ..overrides.clear();
+    await tester.tap(find.text('Réessayer'));
+    await tester.pumpAndSettle();
+    expect(world.indicator!.code, 'population');
+    expect(find.widgetWithText(ListRow, 'France'), findsOneWidget);
   });
 
   testWidgets('a territory without a profile cannot be opened', (tester) async {
@@ -194,7 +330,12 @@ void main() {
     await tester.tap(find.widgetWithText(ListRow, 'Allemagne'));
     await tester.pumpAndSettle();
     expect(world.openId, isNull);
-    expect(client.requests, ['queries', 'timeline', 'map 2020-01-01']);
+    expect(client.requests, [
+      'queries',
+      'indicators',
+      'timeline  population',
+      'map 2020-01-01 population',
+    ]);
   });
 
   testWidgets('a profile refused after a change of date is explained', (
@@ -206,7 +347,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('France'), findsOneWidget);
     expect(find.text('Pas de chiffre à cette date'), findsOneWidget);
-    expect(find.textContaining('personnes'), findsNothing);
+    expect(find.textContaining('\u00A0personnes'), findsNothing);
 
     await tester.tap(find.bySemanticsLabel('Revenir à la liste'));
     await tester.pumpAndSettle();
@@ -230,7 +371,8 @@ void main() {
     tester,
   ) async {
     final json = fixture('france-2020');
-    final figure = (json['figures']! as List<Object?>).first! as Json;
+    final figure =
+        (population(json)['figures']! as List<Object?>).first! as Json;
     figure
       ..['value'] = null
       ..['status'] = 'not_collected';
@@ -238,7 +380,7 @@ void main() {
     await start(tester);
     await openFrance(tester);
     expect(find.text('Non collecté'), findsOneWidget);
-    expect(find.textContaining(RegExp(r'\d personnes')), findsOneWidget);
+    expect(find.textContaining('\u00A0personnes'), findsOneWidget);
   });
 
   testWidgets('the reference comes first and says if it is official', (
@@ -259,7 +401,7 @@ void main() {
     tester,
   ) async {
     final json = fixture('france-2020');
-    final figures = json['figures']! as List<Object?>;
+    final figures = population(json)['figures']! as List<Object?>;
     figures.removeAt(0);
     (figures.single! as Json)['role'] = 'reference';
     client.overrides['france-2020'] = json;
@@ -271,10 +413,8 @@ void main() {
 
   testWidgets('figures older than the date are announced', (tester) async {
     final json = fixture('france-2020');
-    (json['figures']! as List<Object?>).removeAt(0);
-    (json['coverage']! as Json)
-      ..['capabilities'] = <String>[]
-      ..['last_day'] = '2020-12-31';
+    (population(json)['figures']! as List<Object?>).removeAt(0);
+    population(json)['last_day'] = '2020-12-31';
     client.overrides['france-2020'] = json;
     final map = fixture('map-2020');
     final feature = (map['features']! as List<Object?>).first! as Json;
@@ -285,7 +425,7 @@ void main() {
     (feature['properties']! as Json)['open_domains'] = ['government'];
     client.overrides['map-2020'] = map;
     await start(tester);
-    expect(find.text('Plus ancien'), findsOneWidget);
+    expect(find.text('Chiffre plus ancien'), findsOneWidget);
     await openFrance(tester);
     expect(
       find.text(
@@ -307,7 +447,7 @@ void main() {
 
   testWidgets('a source that is not a web page has no link', (tester) async {
     final json = fixture('france-2020');
-    for (final figure in json['figures']! as List<Object?>) {
+    for (final figure in population(json)['figures']! as List<Object?>) {
       ((figure! as Json)['source']! as Json)['url'] = 'javascript:alert(1)';
     }
     client.overrides['france-2020'] = json;
@@ -345,7 +485,7 @@ void main() {
       'first_day': '0001-01-01',
       'last_day': '2024-12-31',
       'start_day': null,
-      'profiles': <Object?>[],
+      'figures': <Object?>[],
     };
     await start(tester);
     expect(world.day, DateTime.utc(2024, 12, 31));
@@ -354,7 +494,7 @@ void main() {
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
     expect(find.text('Territoires au 1er janvier 117'), findsOneWidget);
-    expect(client.requests.last, 'map 0117-01-01');
+    expect(client.requests.last, 'map 0117-01-01 population');
   });
 
   testWidgets('without borders there is no cursor', (tester) async {
@@ -362,14 +502,14 @@ void main() {
       'first_day': null,
       'last_day': null,
       'start_day': null,
-      'profiles': <Object?>[],
+      'figures': <Object?>[],
     };
     await start(tester);
     expect(find.byType(TimeCursor), findsNothing);
     expect(world.day, DateTime.utc(2026, 12, 27));
   });
 
-  testWidgets('the shortcuts lead to the profiles', (tester) async {
+  testWidgets('the shortcuts lead to the figures', (tester) async {
     await start(tester);
     expect(world.shortcuts, [1980, 2020, 2026]);
     expect(world.day, DateTime.utc(2020));
@@ -385,13 +525,16 @@ void main() {
     client.overrides['map-2020'] = json;
     await start(tester);
     expect(
-      find.text('Frontières : Old Atlas 1.2, CC BY 4.0 (repaired)'),
+      find.text(
+        'Chiffres : Insee. Frontières : Old Atlas 1.2, CC BY 4.0 (repaired)',
+      ),
       findsOneWidget,
     );
     await tester.tap(find.bySemanticsLabel('À propos de la carte'));
     await tester.pumpAndSettle();
     expect(find.textContaining('https://example.org/atlas'), findsOneWidget);
-    expect(find.text('Voir la source'), findsOneWidget);
+    // That of the figures too.
+    expect(find.text('Voir la source'), findsNWidgets(2));
   });
 
   testWidgets('the user chooses between several perspectives', (tester) async {
@@ -400,10 +543,15 @@ void main() {
       'rows': [row('A'), row('B')],
     };
     await start(tester);
-    expect(client.requests, ['queries']);
+    expect(client.requests, ['queries', 'indicators']);
     await tester.tap(find.text('B'));
     await tester.pumpAndSettle();
-    expect(client.requests, ['queries', 'timeline', 'map 2020-01-01']);
+    expect(client.requests, [
+      'queries',
+      'indicators',
+      'timeline  population',
+      'map 2020-01-01 population',
+    ]);
     expect(find.widgetWithText(ListRow, 'France'), findsOneWidget);
   });
 
@@ -557,6 +705,7 @@ void main() {
           tester,
         ) async {
           final semantics = tester.ensureSemantics();
+          addLifeExpectancy(client);
           await start(
             tester,
             size: size,

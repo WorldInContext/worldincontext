@@ -37,7 +37,7 @@ class Failure extends StatelessWidget {
       return const Notice(
         icon: Icons.event_busy,
         title: 'Pas de chiffre à cette date',
-        message: 'Choisissez une autre date pour voir la population.',
+        message: 'Choisissez une autre date.',
       );
     }
     return Notice(

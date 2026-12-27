@@ -3,44 +3,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use django_rust_bridge::query_engine::{Error, Snapshot};
-use serde::{Deserialize, Serialize};
-use time::Date;
-use utoipa::ToSchema;
+use serde::Deserialize;
 
 use crate::coverage::{OPEN_PROFILE, TERRITORY};
-
-/// Period of a figure, a term of office or works: `from` is included, `to` is not.
-#[derive(Serialize, ToSchema)]
-pub struct Period {
-    pub from: Bound,
-    pub to: Bound,
-    /// False when it is only possibly valid on the day asked.
-    pub certainly_valid: bool,
-}
-
-/// A date known more or less precisely. Both dates are null if it is `open` or `unknown`.
-#[derive(Serialize, ToSchema)]
-pub struct Bound {
-    pub earliest: Option<Date>,
-    pub latest: Option<Date>,
-    /// `day`, `month`, `year`, `decade`, `century`, `approximate`, `open` or `unknown`.
-    pub precision: String,
-}
-
-#[derive(Serialize, ToSchema)]
-pub struct Source {
-    pub code: String,
-    pub name: String,
-    pub publisher: String,
-    /// Empty if there is none.
-    pub url: String,
-    /// Empty if it is not known.
-    pub license: String,
-    /// For this domain and territory: `official`, `international`, `community`, or null if it was
-    /// not said. The reference is not always official: check before calling it so.
-    #[schema(example = "official")]
-    pub authority: Option<String>,
-}
 
 #[derive(Deserialize)]
 struct SourceRow {

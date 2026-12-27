@@ -41,7 +41,8 @@ def test_what_is_missing_is_listed_until_a_source_has_it(world_loaded):
         rows = CoverageGap.objects.order_by("label", "valid_from")
         return list(rows.values_list("label", "valid_from", "valid_to"))
 
-    west = ("Allemagne de l'Ouest", date(1950, 1, 1), date(1990, 10, 3))
+    # The first figure of all is from 1980.
+    west = ("Allemagne de l'Ouest", date(1980, 1, 1), date(1990, 10, 3))
     before = listed()
     assert west in before
     assert ("France", date(1981, 1, 1), date(2020, 1, 1)) in before

@@ -7,8 +7,9 @@ use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
 use crate::coverage::{TERRITORY, now};
+use crate::indicators::{Bound, Period, Source};
 use crate::map::parsed;
-use crate::sources::{Bound, Period, Source, Sources};
+use crate::sources::Sources;
 
 /// The domain of the coverage and of the rules that rank the sources.
 const DOMAIN: &str = "government";

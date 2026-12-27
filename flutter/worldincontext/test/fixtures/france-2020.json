@@ -1,85 +1,89 @@
 {
-  "territory_id": "a9ce98cc-d434-4823-be85-077b8128cd8a",
+  "territory_id": "851a7847-a947-4788-828a-e200b9cc543e",
   "at": "2020-01-01",
-  "domain": "population",
   "language": "fr",
   "names": [
     "France"
   ],
   "other_names": [],
-  "coverage": {
-    "status": "available",
-    "capabilities": [
-      "open_profile"
-    ],
-    "last_day": null
-  },
-  "figures": [
+  "indicators": [
     {
       "indicator": "population",
-      "value": "65269154",
-      "status": "reported",
-      "unit": "person",
-      "population": "Population au 1er janvier, France métropolitaine",
-      "dimensions": {},
-      "period": {
-        "from": {
-          "earliest": "2020-01-01",
-          "latest": "2020-01-01",
-          "precision": "day"
+      "last_day": null,
+      "figures": [
+        {
+          "value": "65269154",
+          "status": "reported",
+          "unit": {
+            "code": "person",
+            "name": "personnes",
+            "symbol": ""
+          },
+          "population": "Population au 1er janvier, France métropolitaine",
+          "dimensions": {},
+          "period": {
+            "from": {
+              "earliest": "2020-01-01",
+              "latest": "2020-01-01",
+              "precision": "day"
+            },
+            "to": {
+              "earliest": "2020-01-02",
+              "latest": "2020-01-02",
+              "precision": "day"
+            },
+            "certainly_valid": true
+          },
+          "is_earlier": false,
+          "published_on": "2024-01-16",
+          "method": null,
+          "role": "reference",
+          "source": {
+            "code": "insee-bilan-demographique-2023",
+            "name": "Bilan démographique 2023 - Tableaux rétrospectifs",
+            "publisher": "Insee",
+            "url": "https://www.insee.fr/fr/statistiques/7746154",
+            "license": "",
+            "authority": "official"
+          }
         },
-        "to": {
-          "earliest": "2020-01-02",
-          "latest": "2020-01-02",
-          "precision": "day"
-        },
-        "certainly_valid": true
-      },
-      "is_earlier": false,
-      "published_on": "2024-01-16",
-      "method": null,
-      "role": "reference",
-      "source": {
-        "code": "insee-bilan-demographique-2023",
-        "name": "Bilan démographique 2023 - Tableaux rétrospectifs",
-        "publisher": "Insee",
-        "url": "https://www.insee.fr/fr/statistiques/7746154",
-        "license": "",
-        "authority": "official"
-      }
-    },
-    {
-      "indicator": "population",
-      "value": "67601110",
-      "status": "reported",
-      "unit": "person",
-      "population": "",
-      "dimensions": {},
-      "period": {
-        "from": {
-          "earliest": "2020-01-01",
-          "latest": "2020-01-01",
-          "precision": "day"
-        },
-        "to": {
-          "earliest": "2021-01-01",
-          "latest": "2021-01-01",
-          "precision": "day"
-        },
-        "certainly_valid": true
-      },
-      "is_earlier": false,
-      "published_on": null,
-      "method": null,
-      "role": "validation",
-      "source": {
-        "code": "world-bank-sp.pop.totl",
-        "name": "World Development Indicators, SP.POP.TOTL",
-        "publisher": "World Bank",
-        "url": "https://fred.stlouisfed.org/data/POPTOTFRA647NWDB",
-        "license": "",
-        "authority": "international"
-      }
+        {
+          "value": "67601110",
+          "status": "reported",
+          "unit": {
+            "code": "person",
+            "name": "personnes",
+            "symbol": ""
+          },
+          "population": "",
+          "dimensions": {},
+          "period": {
+            "from": {
+              "earliest": "2020-01-01",
+              "latest": "2020-01-01",
+              "precision": "day"
+            },
+            "to": {
+              "earliest": "2021-01-01",
+              "latest": "2021-01-01",
+              "precision": "day"
+            },
+            "certainly_valid": true
+          },
+          "is_earlier": false,
+          "published_on": null,
+          "method": null,
+          "role": "validation",
+          "source": {
+            "code": "world-bank-sp.pop.totl",
+            "name": "World Development Indicators, SP.POP.TOTL",
+            "publisher": "World Bank",
+            "url": "https://fred.stlouisfed.org/data/POPTOTFRA647NWDB",
+            "license": "",
+            "authority": "international"
+          }
+        }
+      ]
     }
   ]
 }

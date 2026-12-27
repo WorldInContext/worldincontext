@@ -1,5 +1,5 @@
 {
-  "territory_id": "a9ce98cc-d434-4823-be85-077b8128cd8a",
+  "territory_id": "851a7847-a947-4788-828a-e200b9cc543e",
   "at": "1980-01-01",
   "offices": [
     {
@@ -9,7 +9,7 @@
       "is_shared": false,
       "holders": [
         {
-          "person_id": "490fbb82-0a7d-4263-b6b4-2bf6c6625ffb",
+          "person_id": "4175e060-c072-454a-8d71-43d85058f872",
           "name": "Valéry Giscard d'Estaing",
           "terms": [
             {
@@ -79,7 +79,7 @@
       "is_shared": false,
       "holders": [
         {
-          "person_id": "47771398-5966-469b-b726-6498d3250711",
+          "person_id": "700fce3a-9380-47d3-aab6-19c37ec1b433",
           "name": "Raymond Barre",
           "terms": [
             {
@@ -149,7 +149,7 @@
       "is_shared": true,
       "holders": [
         {
-          "person_id": "cea197eb-bc8b-4290-85e6-21c7c250f1b9",
+          "person_id": "abb45dc2-3378-4774-9234-cf2ccd60e71d",
           "name": "Christian Bonnet",
           "terms": [
             {

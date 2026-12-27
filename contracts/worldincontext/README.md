@@ -9,8 +9,10 @@ Les deux derniers suivent les [formats du pont Django/Rust](../django-rust-bridg
 ## Conventions entre Django et Rust
 
 - **Clé d'un territoire :** dans la couverture, les indicateurs et les mandats, `subject_kind` vaut `territory` et `subject_key` est l'UUID du territoire, en minuscules. Un code comme `FRA` ne convient pas, car il peut changer de territoire avec le temps.
+- **Domaine d'un chiffre :** dans la couverture et les règles de sources, `domain` est le code de l'indicateur, ou `government` pour les mandats. Chaque indicateur a donc ses propres jours, ses propres trous et son propre ordre des sources.
+- **Indicateur publié :** l'API ne connaît que ceux dont l'affichage (`IndicatorDisplay`) est publié, et donne leur nom, leur unité et leurs couleurs. Ni Rust ni Flutter ne contiennent le code d'un indicateur.
 - **Code d'un jeu de données :** `Dataset.code` (couverture) est égal à `Source.code` (indicateurs ou mandats). L'API ne montre un chiffre ou un dirigeant que si sa source est publiée pour ce domaine, ce territoire et ce jour. Un chiffre dont la source n'a pas de jeu de données de même code reste donc caché.
-- **Référence :** `SourceRule` (couverture) classe les sources par domaine et par territoire. L'API met en premier la source la mieux classée qui a un chiffre ce jour-là, avec `role` à `reference`. Elle montre toujours les autres après.
+- **Référence :** `SourceRule` (couverture) classe les sources par domaine et par territoire. L'API met en premier la source la mieux classée qui a un chiffre ce jour-là, avec `role` à `reference`. Elle montre toujours les autres après. La carte colore un territoire avec ce premier chiffre, s'il est un total dans l'unité choisie pour l'indicateur.
 - **Chiffre d'un seul jour :** une population au 1er janvier reste montrée jusqu'au chiffre suivant de sa série, un an au plus, avec `is_earlier`. `publish` déclare les mêmes jours comme couverts ; [`v1/figures.sql`](v1/figures.sql) applique la même règle.
 
 La fonction `publish` de [`python/backoffice`](../../python/backoffice/) respecte ces règles.

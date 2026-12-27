@@ -64,9 +64,14 @@ class MapStyle extends ThemeExtension<MapStyle> {
 
   final double borderWidth;
 
-  /// The fill and the outline of a territory.
-  (Color, Color) colorsOf({required bool enabled, required bool selected}) =>
-      selected
+  /// The fill and the outline of a territory. A [color] of its own is never hidden.
+  (Color, Color) colorsOf({
+    required bool enabled,
+    required bool selected,
+    Color? color,
+  }) => color != null
+      ? (color, selected ? selectedBorder : landBorder)
+      : selected
       ? (this.selected, selectedBorder)
       : enabled
       ? (open, openBorder)

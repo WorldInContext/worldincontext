@@ -13,7 +13,7 @@ from .models import FigureSource
 class FigureSourceInline(admin.StackedInline):
     model = FigureSource
     fields = [
-        "is_active", ("indicator", "unit"), "domain", ("period", "code_scheme"),
+        "is_active", ("indicator", "unit"), ("period", "code_scheme"),
         ("authority", "support"), "official_for", "refresh_days",
     ]  # fmt: skip
 
@@ -67,6 +67,14 @@ class ConfiguredSourceAdmin(ApiSourceAdmin):
                 }
             )
         return explained
+
+    @admin_boost_link("Display", permission="django_indicators.change_indicatordefinition")
+    def display_link(self, request, obj):
+        """The page of the indicator, to publish it and choose how it is shown."""
+        if not hasattr(obj, "figures"):
+            return None
+        name = "admin:django_indicators_indicatordefinition_change"
+        return reverse(name, args=[obj.figures.indicator_id], current_app=self.admin_site.name)
 
     @admin_boost_link("Import", permission="django_data_bridge.run_pipeline")
     def import_link(self, request, obj):

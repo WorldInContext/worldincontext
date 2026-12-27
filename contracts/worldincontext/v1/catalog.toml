@@ -251,69 +251,78 @@ django_data_coverage_coveragepolicy = [
 ]
 
 [[query]]
-id = "published_sources"
+id = "indicators"
 version = 1
-sql = "published_sources.sql"
-parameters = [
-    { name = "domain", type = "text" },
-    { name = "subject_kind", type = "text" },
-    { name = "subject_key", type = "text" },
-    { name = "day", type = "date" },
-    { name = "at", type = "timestamp" },
-    { name = "capability", type = "text" },
-]
-order_by = ["code"]
-max_rows = 1000
-timeout_ms = 2000
-output = { code = "text" }
-[query.reads]
-django_data_coverage_coveragerecord = [
-    "dataset_id", "domain", "subject_kind", "subject_key", "granularity",
-    "valid_from", "valid_to", "stage", "is_complete", "expires_at", "audience",
-]
-django_data_coverage_coveragepolicy = [
-    "domain", "capability", "granularity", "accepts_partial", "accepts_stale",
-]
-django_data_coverage_dataset = ["id", "code"]
-
-[[query]]
-id = "source_rules"
-version = 1
-sql = "../../data-coverage/v1/source_rules.sql"
-parameters = [
-    { name = "domain", type = "text" },
-    { name = "subject_kind", type = "text" },
-    { name = "subject_key", type = "text" },
-]
-order_by = ["position", "authority_rank", "code"]
+sql = "indicators.sql"
+order_by = ["position", "code"]
 max_rows = 1000
 timeout_ms = 2000
 [query.output]
 code = "text"
-authority = "text"
-support = "text"
-position = "integer"
-authority_rank = "integer"
+name = "text"
+definition = "text"
+decimals = "integer"
+limits = "text"
+color = "text"
+low_color = "text"
+unit = "text"
+unit_name = "text"
+unit_symbol = "text"
 [query.reads]
-django_data_coverage_sourcerule = [
-    "dataset_id", "domain", "subject_kind", "subject_key", "authority", "position", "support",
+django_indicators_indicatordisplay = [
+    "indicator_id", "is_published", "position", "label", "unit_id", "decimals", "limits",
+    "color", "low_color",
 ]
-django_data_coverage_dataset = ["id", "code"]
+django_indicators_indicatordefinition = ["id", "code", "name", "definition"]
+django_indicators_unit = ["id", "code", "name", "symbol"]
+
+[[query]]
+id = "openings"
+version = 1
+sql = "openings.sql"
+parameters = [
+    { name = "subject_kind", type = "text" },
+    { name = "subject_key", type = "text", required = false },
+    { name = "day", type = "date" },
+    { name = "at", type = "timestamp" },
+    { name = "capability", type = "text" },
+]
+order_by = ["subject_key", "indicator"]
+max_rows = 200000
+timeout_ms = 10000
+output = { indicator = "text", subject_key = "text", last_day = "date" }
+[query.reads]
+django_data_coverage_coveragerecord = [
+    "domain", "subject_kind", "subject_key", "granularity", "valid_from", "valid_to",
+    "stage", "is_complete", "expires_at", "audience",
+]
+django_data_coverage_coveragepolicy = [
+    "domain", "capability", "granularity", "accepts_partial", "accepts_stale",
+]
+django_indicators_indicatordefinition = ["id", "code"]
+django_indicators_indicatordisplay = ["indicator_id", "is_published"]
 
 [[query]]
 id = "figures"
-version = 1
+version = 2
 sql = "figures.sql"
 parameters = [
-    { name = "indicator", type = "text" },
+    { name = "indicator", type = "text", required = false },
     { name = "subject_kind", type = "text" },
-    { name = "subject_key", type = "text" },
+    { name = "subject_key", type = "text", required = false },
     { name = "day", type = "date" },
+    { name = "at", type = "timestamp" },
+    { name = "capability", type = "text" },
 ]
-order_by = ["series_id", "id"]
-max_rows = 1000
-timeout_ms = 5000
+order_by = [
+    "indicator", "subject_key", "is_unranked", "position", "authority_rank", "source",
+    "series_id", "id",
+]
+max_rows = 50000
+timeout_ms = 10000
 [query.output]
+indicator = "text"
+subject_key = "text"
 value = "decimal"
 status = "text"
 value_decimals = "integer"
@@ -327,6 +336,8 @@ certainly_valid = "boolean"
 is_earlier = "boolean"
 published_on = "date"
 unit = "text"
+unit_name = "text"
+unit_symbol = "text"
 population = "text"
 dimensions = "json"
 method = "text"
@@ -336,6 +347,8 @@ source_name = "text"
 source_publisher = "text"
 source_url = "text"
 source_license = "text"
+authority = "text"
+support = "text"
 [query.reads]
 django_indicators_observation = [
     "id", "series_id", "method_id", "value", "value_decimals", "status", "published_on",
@@ -348,9 +361,21 @@ django_indicators_series = [
 ]
 django_indicators_indicatordefinition = ["id", "code"]
 django_indicators_subject = ["id", "kind", "key"]
-django_indicators_unit = ["id", "code"]
+django_indicators_unit = ["id", "code", "name", "symbol"]
 django_indicators_methodversion = ["id", "code", "version"]
 django_indicators_source = ["id", "code", "name", "publisher", "url", "license"]
+django_indicators_indicatordisplay = ["indicator_id", "is_published", "unit_id"]
+django_data_coverage_coveragerecord = [
+    "dataset_id", "domain", "subject_kind", "subject_key", "granularity",
+    "valid_from", "valid_to", "stage", "is_complete", "expires_at", "audience",
+]
+django_data_coverage_coveragepolicy = [
+    "domain", "capability", "granularity", "accepts_partial", "accepts_stale",
+]
+django_data_coverage_dataset = ["id", "code"]
+django_data_coverage_sourcerule = [
+    "dataset_id", "domain", "subject_kind", "subject_key", "authority", "position", "support",
+]
 
 [[query]]
 id = "work_places"
@@ -455,6 +480,56 @@ output = { code = "text", name = "text", description = "text", is_cost = "boolea
 django_public_works_amountkind = ["code", "name", "description", "is_cost", "position"]
 
 [[query]]
+id = "published_sources"
+version = 1
+sql = "published_sources.sql"
+parameters = [
+    { name = "domain", type = "text" },
+    { name = "subject_kind", type = "text" },
+    { name = "subject_key", type = "text" },
+    { name = "day", type = "date" },
+    { name = "at", type = "timestamp" },
+    { name = "capability", type = "text" },
+]
+order_by = ["code"]
+max_rows = 1000
+timeout_ms = 2000
+output = { code = "text" }
+[query.reads]
+django_data_coverage_coveragerecord = [
+    "dataset_id", "domain", "subject_kind", "subject_key", "granularity",
+    "valid_from", "valid_to", "stage", "is_complete", "expires_at", "audience",
+]
+django_data_coverage_coveragepolicy = [
+    "domain", "capability", "granularity", "accepts_partial", "accepts_stale",
+]
+django_data_coverage_dataset = ["id", "code"]
+
+[[query]]
+id = "source_rules"
+version = 1
+sql = "../../data-coverage/v1/source_rules.sql"
+parameters = [
+    { name = "domain", type = "text" },
+    { name = "subject_kind", type = "text" },
+    { name = "subject_key", type = "text" },
+]
+order_by = ["position", "authority_rank", "code"]
+max_rows = 1000
+timeout_ms = 2000
+[query.output]
+code = "text"
+authority = "text"
+support = "text"
+position = "integer"
+authority_rank = "integer"
+[query.reads]
+django_data_coverage_sourcerule = [
+    "dataset_id", "domain", "subject_kind", "subject_key", "authority", "position", "support",
+]
+django_data_coverage_dataset = ["id", "code"]
+
+[[query]]
 id = "open_domains"
 version = 1
 sql = "open_domains.sql"
@@ -477,6 +552,7 @@ django_data_coverage_coveragerecord = [
 django_data_coverage_coveragepolicy = [
     "domain", "capability", "granularity", "accepts_partial", "accepts_stale",
 ]
+django_indicators_indicatordefinition = ["code"]
 geography_perspective = ["id", "key"]
 geography_geometryversion = [
     "perspective_id", "territory_id", "valid_from_earliest", "valid_to_latest", "known_to",

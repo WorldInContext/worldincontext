@@ -1,3 +1,4 @@
+import 'package:flutter/painting.dart';
 import 'package:flutter_api_sdk/flutter_api_sdk.dart';
 import 'package:flutter_geo_workspace/flutter_geo_workspace.dart';
 
@@ -14,13 +15,20 @@ class WorldApi {
     'perspectives',
   ], decode: (json) => _list(json['rows'], Perspective.fromJson));
 
+  /// What can be shown, in the order to offer it.
+  Future<List<Indicator>> indicators() => _client.get([
+    'v1',
+    'indicators',
+  ], decode: (json) => _list(json['indicators'], Indicator.fromJson));
+
+  /// [indicator] is null when none is published.
   Future<Timeline> timeline({
     required String perspective,
-    required String domain,
+    required String? indicator,
     Cancellation? cancellation,
   }) => _client.get(
     ['v1', 'timeline'],
-    query: {'perspective': perspective, 'domain': domain},
+    query: {'perspective': perspective, 'indicator': ?indicator},
     decode: Timeline.fromJson,
     cancellation: cancellation,
   );
@@ -28,7 +36,7 @@ class WorldApi {
   Future<WorldMap> map({
     required DateTime day,
     required String perspective,
-    required String domain,
+    required String? indicator,
     required String language,
     Cancellation? cancellation,
   }) => _client.get(
@@ -36,7 +44,7 @@ class WorldApi {
     query: {
       'at': isoDay(day),
       'perspective': perspective,
-      'domain': domain,
+      'indicator': ?indicator,
       'language': language,
     },
     decode: WorldMap.fromJson,
@@ -47,12 +55,11 @@ class WorldApi {
   Future<Profile> profile(
     String territoryId, {
     required DateTime day,
-    required String domain,
     required String language,
     Cancellation? cancellation,
   }) => _client.get(
     ['v1', 'territories', territoryId],
-    query: {'at': isoDay(day), 'domain': domain, 'language': language},
+    query: {'at': isoDay(day), 'language': language},
     decode: Profile.fromJson,
     cancellation: cancellation,
   );
@@ -125,25 +132,82 @@ class Perspective {
   final String key, name, description;
 }
 
+/// What is measured, and how to show it. An administrator adds one and changes it at any time:
+/// nothing in this application may depend on its code.
+class Indicator {
+  Indicator.fromJson(Json json) : this._(json, json['scale']! as Json);
+
+  Indicator._(Json json, Json scale)
+    : code = json['code']! as String,
+      name = json['name']! as String,
+      definition = json['definition']! as String,
+      unit = Unit.fromJson(json['unit']! as Json),
+      decimals = json['decimals'] as int?,
+      limits = [
+        for (final limit in _strings(scale['limits'])) num.parse(limit),
+      ],
+      high = _color(scale['high']),
+      low = _color(scale['low']);
+
+  final String code, name;
+
+  /// Empty if it is not given.
+  final String definition;
+
+  /// The unit of the figures on the map.
+  final Unit unit;
+
+  /// Most decimals to show. Null for those of the source.
+  final int? decimals;
+
+  /// Where each colour of the map starts after the first one.
+  final List<num> limits;
+
+  /// The colours of the highest and lowest figures. See [ColorScale].
+  final Color? high, low;
+}
+
+Color? _color(Object? json) => switch (json) {
+  null => null,
+  final String color => Color(
+    0xFF000000 | int.parse(color.substring(1), radix: 16),
+  ),
+  _ => throw FormatException('Not a colour: $json'),
+};
+
+class Unit {
+  Unit.fromJson(Json json)
+    : name = json['name']! as String,
+      symbol = json['symbol']! as String;
+
+  final String name;
+
+  /// Empty if there is none.
+  final String symbol;
+
+  /// What to write after a figure.
+  String get label => symbol.isEmpty ? name : symbol;
+}
+
 /// The days worth offering to the user.
 class Timeline {
   Timeline.fromJson(Json json)
     : firstDay = _day(json['first_day']),
       lastDay = _day(json['last_day']),
       startDay = _day(json['start_day']),
-      profiles = _list(
-        json['profiles'],
+      figures = _list(
+        json['figures'],
         (range) => (from: _day(range['from']), to: _day(range['to'])),
       );
 
   /// The days with borders. No first day if there are none, no last day if some still stand.
   final DateTime? firstDay, lastDay;
 
-  /// The day to show first: a recent one with profiles for most territories. Null without any.
+  /// The day to show first: a recent one with figures for most territories. Null without any.
   final DateTime? startDay;
 
-  /// When profiles can be opened, from the oldest. `to` is not included.
-  final List<({DateTime? from, DateTime? to})> profiles;
+  /// When the indicator has figures, from the oldest. `to` is not included.
+  final List<({DateTime? from, DateTime? to})> figures;
 }
 
 class WorldMap {
@@ -155,9 +219,17 @@ class WorldMap {
 
   WorldMap._(Json context, this.territories)
     : perspective = Perspective.fromJson(context['perspective']! as Json),
-      sources = _strings(context['sources']);
+      indicator = context['indicator'] as String?,
+      sources = _strings(context['sources']),
+      figureSources = _list(context['figure_sources'], Source.fromJson);
 
   final Perspective perspective;
+
+  /// The code of the indicator that [Territory.figure] is about.
+  final String? indicator;
+
+  /// The sources of the figures. Some licences require to show them.
+  final List<Source> figureSources;
 
   /// Citations of the sources of the borders. Some licences require to show them.
   final List<String> sources;
@@ -202,6 +274,11 @@ class Territory {
     : id = properties['territory_id']! as String,
       names = Names.fromJson(properties),
       certain = properties['certainly_valid']! as bool,
+      hasFigures = properties['opens_profile']! as bool,
+      figure = switch (properties['figure']) {
+        null => null,
+        final figure => MapFigure.fromJson(figure as Json),
+      },
       coverage = Coverage.fromJson(properties['coverage']! as Json),
       openDomains = _strings(properties['open_domains']),
       shape = GeoShape.fromGeoJson(geometry);
@@ -213,52 +290,78 @@ class Territory {
   /// False if this shape is only possible on that day.
   final bool certain;
 
+  /// Whether any indicator has figures to open, even older ones.
+  final bool hasFigures;
+
+  /// For the indicator of the map. Null if there is none to compare.
+  final MapFigure? figure;
+
+  /// For the indicator of the map.
   final Coverage coverage;
 
-  /// Everything that can be opened that day, such as `population` or `government`.
+  /// What can be opened besides the indicators, such as `government`.
   final List<String> openDomains;
 
   final GeoShape shape;
 
-  bool get canOpen => coverage.canOpen || openDomains.isNotEmpty;
+  bool get canOpen => hasFigures || openDomains.isNotEmpty;
+}
+
+/// The figure that a territory is coloured with: the first one of its profile.
+class MapFigure {
+  MapFigure.fromJson(Json json)
+    : value = json['value'] as String?,
+      status = json['status']! as String;
+
+  /// The exact number. Null if there is none: [status] says why.
+  final String? value;
+  final String status;
 }
 
 class Coverage {
   Coverage.fromJson(Json json)
     : status = json['status']! as String,
-      capabilities = _strings(json['capabilities']),
       lastDay = _day(json['last_day']);
 
-  /// Only describes the data. What can be done is in [capabilities].
+  /// Only describes the data. What can be done is in [Territory.canOpen].
   final String status;
-
-  final List<String> capabilities;
 
   /// The day of the last figures, when they are all older than the day asked.
   final DateTime? lastDay;
-
-  bool get canOpen => lastDay != null || capabilities.contains('open_profile');
 }
 
 class Profile {
   Profile.fromJson(Json json)
     : names = Names.fromJson(json),
-      coverage = Coverage.fromJson(json['coverage']! as Json),
-      figures = _list(json['figures'], Figure.fromJson);
+      indicators = _list(json['indicators'], IndicatorFigures.fromJson);
 
   final Names names;
-  final Coverage coverage;
 
-  /// Those of [Coverage.lastDay] if it is set. One per series, the reference first: never add or average them.
+  /// Every published one, in the order to show them.
+  final List<IndicatorFigures> indicators;
+}
+
+class IndicatorFigures {
+  IndicatorFigures.fromJson(Json json)
+    : indicator = json['indicator']! as String,
+      lastDay = _day(json['last_day']),
+      figures = _list(json['figures'], Figure.fromJson);
+
+  /// The code of an [Indicator].
+  final String indicator;
+
+  /// The day of [figures], when they are all older than the day asked.
+  final DateTime? lastDay;
+
+  /// One per series, the reference first: never add or average them. Empty if there is none.
   final List<Figure> figures;
 }
 
 class Figure {
   Figure.fromJson(Json json)
-    : indicator = json['indicator']! as String,
-      value = json['value'] as String?,
+    : value = json['value'] as String?,
       status = json['status']! as String,
-      unit = json['unit']! as String,
+      unit = Unit.fromJson(json['unit']! as Json),
       population = json['population']! as String,
       dimensions = json['dimensions']! as Json,
       period = Period.fromJson(json['period']! as Json),
@@ -271,12 +374,11 @@ class Figure {
       role = json['role']! as String,
       source = Source.fromJson(json['source']! as Json);
 
-  final String indicator;
-
   /// The exact number, never rounded. Null if there is none: [status] says why.
   final String? value;
 
-  final String status, unit;
+  final String status;
+  final Unit unit;
 
   /// Who is counted. Empty if the source does not say.
   final String population;

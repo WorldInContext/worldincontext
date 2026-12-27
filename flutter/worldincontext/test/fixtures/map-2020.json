@@ -2,7 +2,7 @@
   "type": "FeatureCollection",
   "context": {
     "at": "2020-01-01",
-    "domain": "population",
+    "indicator": "population",
     "language": "fr",
     "perspective": {
       "key": "demo",
@@ -11,6 +11,15 @@
     },
     "sources": [
       "Hand-drawn demonstration outline, not a real border"
+    ],
+    "figure_sources": [
+      {
+        "code": "insee-bilan-demographique-2023",
+        "name": "Bilan démographique 2023 - Tableaux rétrospectifs",
+        "publisher": "Insee",
+        "url": "https://www.insee.fr/fr/statistiques/7746154",
+        "license": ""
+      }
     ]
   },
   "features": [
@@ -57,12 +66,16 @@
         ]
       },
       "properties": {
-        "territory_id": "a9ce98cc-d434-4823-be85-077b8128cd8a",
+        "territory_id": "851a7847-a947-4788-828a-e200b9cc543e",
         "names": [
           "France"
         ],
         "other_names": [],
         "certainly_valid": true,
+        "opens_profile": true,
+        "open_domains": [
+          "government"
+        ],
         "coverage": {
           "status": "available",
           "capabilities": [
@@ -70,10 +83,25 @@
           ],
           "last_day": null
         },
-        "open_domains": [
-          "government",
-          "population"
-        ]
+        "figure": {
+          "value": "65269154",
+          "status": "reported",
+          "period": {
+            "from": {
+              "earliest": "2020-01-01",
+              "latest": "2020-01-01",
+              "precision": "day"
+            },
+            "to": {
+              "earliest": "2020-01-02",
+              "latest": "2020-01-02",
+              "precision": "day"
+            },
+            "certainly_valid": true
+          },
+          "is_earlier": false,
+          "source": "insee-bilan-demographique-2023"
+        }
       }
     },
     {
@@ -127,18 +155,20 @@
         ]
       },
       "properties": {
-        "territory_id": "951b28e9-76ee-4ae7-bad8-1a6af5b52b2f",
+        "territory_id": "8da78177-801e-4019-89c0-44533c391119",
         "names": [
           "Allemagne"
         ],
         "other_names": [],
         "certainly_valid": true,
+        "opens_profile": false,
+        "open_domains": [],
         "coverage": {
           "status": "unavailable",
           "capabilities": [],
           "last_day": null
         },
-        "open_domains": []
+        "figure": null
       }
     }
   ]

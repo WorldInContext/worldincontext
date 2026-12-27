@@ -79,6 +79,31 @@ void main() {
     );
   });
 
+  test('a number is rounded without being converted', () {
+    for (final (number, decimals, expected) in [
+      ('82.26', 1, '82.3'),
+      ('82.26', null, '82.26'),
+      ('82.2', 3, '82.2'),
+      ('82', 1, '82'),
+      ('9.96', 1, '10.0'),
+      ('0.05', 1, '0.1'),
+      ('-0.04', 1, '0.0'),
+      ('-1.25', 1, '-1.3'),
+      ('1.5', 0, '2'),
+      ('12345678901234567890.15', 1, '12345678901234567890.2'),
+    ]) {
+      expect(roundNumber(number, decimals), expected, reason: number);
+    }
+  });
+
+  test('a limit is short, and exact when it is small', () {
+    expect(formatShort(1200000), '1,2\u00A0M');
+    expect(formatShort(110000), '110\u00A0k');
+    expect(formatShort(2500), '2\u00A0500');
+    expect(formatShort(-0.5), '\u22120,5');
+    expect(formatShort(70.0), '70');
+  });
+
   test('a citation is shortened, and its address kept apart', () {
     const citation =
         'Atlas 0.2, Some Lab, CC BY 4.0, https://doi.org/10.1/s4-0 (repaired)';
