@@ -80,6 +80,7 @@ python manage.py runserver    # http://localhost:8000
 |---|---|
 | `Dataset` | Un jeu de données, avec sa source et sa licence. `replace_coverage` remplace toute sa couverture |
 | `CoverageRecord` | Ce jeu couvre ce sujet, dans ce domaine, sur cette période. Calculé, donc en lecture seule dans l'administration |
+| `CoverageGap` | Une période attendue qu'aucun jeu n'a publiée. Calculé, donc en lecture seule dans l'administration |
 | `SourceRule` | La place d'un jeu de données parmi les autres, pour un domaine et un sujet. Modifiable dans l'administration |
 | `CoveragePolicy` | Ce qu'une donnée publiée permet dans un domaine. Modifiable dans l'administration, avec effet immédiat |
 
@@ -128,6 +129,18 @@ ranking.rank("DEU", ["world-bank"])[0].is_official  # False : référence faute 
 - Une règle pour un sujet remplace la règle générale du même jeu de données.
 
 Le classement ne supprime, ne mélange et ne cache aucune donnée.
+
+### Ce qui manque encore
+
+```python
+from django_data_coverage.gaps import missing_periods
+
+expected = [("FRA", date(1950, 1, 1), None), ("DEU", date(1950, 1, 1), None)]
+for key, start, end in missing_periods("population", "territory", expected):
+    ...  # aucun jeu de données n'a publié de données complètes sur cette période
+```
+
+L'application dit ce qui est attendu, et pour quand. Elle peut enregistrer le résultat dans `CoverageGap`, que l'administration affiche.
 
 ### Données réservées
 

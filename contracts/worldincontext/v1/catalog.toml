@@ -301,15 +301,14 @@ django_data_coverage_sourcerule = [
 django_data_coverage_dataset = ["id", "code"]
 
 [[query]]
-id = "indicator_observations"
+id = "figures"
 version = 1
-sql = "../../indicators/v1/observations.sql"
+sql = "figures.sql"
 parameters = [
     { name = "indicator", type = "text" },
     { name = "subject_kind", type = "text" },
     { name = "subject_key", type = "text" },
-    { name = "valid_at", type = "date" },
-    { name = "known_at", type = "timestamp", required = false },
+    { name = "day", type = "date" },
 ]
 order_by = ["series_id", "id"]
 max_rows = 1000
@@ -325,6 +324,7 @@ valid_to_earliest = "date"
 valid_to_latest = "date"
 valid_to_precision = "text"
 certainly_valid = "boolean"
+is_earlier = "boolean"
 published_on = "date"
 unit = "text"
 population = "text"
@@ -341,7 +341,7 @@ django_indicators_observation = [
     "id", "series_id", "method_id", "value", "value_decimals", "status", "published_on",
     "valid_from_earliest", "valid_from_latest", "valid_from_precision",
     "valid_to_earliest", "valid_to_latest", "valid_to_precision",
-    "known_from", "known_to",
+    "known_to",
 ]
 django_indicators_series = [
     "id", "indicator_id", "subject_id", "source_id", "unit_id", "population", "dimensions",

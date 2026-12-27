@@ -27,7 +27,7 @@ La base démarre vide. Le bouton **Load everything** de l'[administration](http:
 ## Garder les données à jour
 
 - **Source vivante** (population, IGN, Wikidata, travaux) : redemandée tous les 7 ou 30 jours. Chaque import déclare son rythme avec `refresh_every`.
-- **Édition fixe** (Natural Earth, Cliopatria, contours du BKG et du Census Bureau) : la nouvelle édition s'indique dans le code, et les bases existantes la chargent alors toutes seules.
+- **Édition fixe** (Natural Earth, Cliopatria, contours du BKG et du Census Bureau, population de l'ONU) : la nouvelle édition s'indique dans le code, et les bases existantes la chargent alors toutes seules.
 - **Calcul** : refait après les sources dont il dépend, si quelque chose a changé.
 
 Seul ce qui a changé est enregistré, et l'ancienne version est gardée. Le rythme de chaque source se change dans l'administration. Les échecs et les retards y sont signalés en haut de la liste. Voir [`django-data-bridge`](../django-data-bridge/README.md#lactualisation-automatique).
@@ -83,6 +83,7 @@ Pour ajouter une source, écrivez un fournisseur dans `src/worldincontext/provid
 | `destatis-population` | [Rapport annuel de Destatis](https://www.destatis.de/DE/Themen/Gesellschaft-Umwelt/Bevoelkerung/Bevoelkerungsstand/_inhalt.html), tableau 12411-01 | Sans compte, contrairement à son API ; [réutilisation libre](https://www.destatis.de/DE/Service/Impressum/copyright-allgemein.html) en citant la source | Allemagne depuis 1951 ; Allemagne de l'Ouest et de l'Est de 1951 à 1990, au 1er janvier | Officielle pour l'Allemagne et les deux États d'avant 1990 |
 | `census-population` | [Census Bureau](https://www.census.gov/programs-surveys/popest.html), estimations | Sans clé, contrairement à son API ; domaine public | États-Unis depuis 1900, au 1er juillet | Officielle pour les États-Unis |
 | `world-bank-population` | [Banque mondiale](https://data.worldbank.org/indicator/SP.POP.TOTL), SP.POP.TOTL | Sans compte ni clé ; CC BY 4.0 | Tous les pays depuis 1960, au milieu de l'année | Vérification ; référence là où aucune source officielle n'est importée |
+| `un-population` | [ONU](https://population.un.org/wpp/), World Population Prospects 2024 | Sans compte ni clé ; CC BY 3.0 IGO | 237 pays et territoires depuis 1950, au 1er juillet ; projections pour 2024 et 2025 | Vérification ; référence là où aucune autre source n'a de chiffre, comme à Taïwan, ou avant 1960 dans la plupart des pays |
 
 Un pays est retrouvé par son code ISO 3166-1 alpha-3, ou par sa fiche Wikidata s'il n'existe plus : importez d'abord les frontières. Pour ajouter la source officielle d'un autre pays, écrivez un fournisseur qui produit des `PopulationRecord`, puis un import de quelques lignes avec `official_for` dans `population/pipelines.py`.
 
@@ -94,8 +95,11 @@ Un pays est retrouvé par son code ISO 3166-1 alpha-3, ou par sa fiche Wikidata 
 - **Mise à jour.** Les imports allemand et américain cherchent eux-mêmes la dernière édition. Si un fichier change de forme, ils le signalent au lieu de deviner.
 - **Trous avant 2025.** Quelques territoires de la carte historique ne sont pas rattachés à un pays actuel : leur fiche ne s'ouvre pas.
 - **Année en cours.** L'Insee publie avant la Banque mondiale. L'application s'ouvre donc à la dernière date où la plupart des pays ont un chiffre ; après elle, la fiche d'un pays montre son dernier chiffre et dit qu'il est plus ancien.
-- **Mis de côté.** Les groupes de pays de la Banque mondiale (« Monde », « Zone euro ») et les pays sans code ISO sur la carte, comme le Kosovo, sont listés dans les problèmes de l'import.
+- **Mis de côté.** Les groupes de pays de la Banque mondiale (« Monde », « Zone euro ») et les pays sans code ISO sur la carte, comme les départements d'outre-mer, que l'ONU compte à part, sont listés dans les problèmes de l'import.
 - **Vérification.** Après chaque import, les chiffres officiels sont comparés à ceux de la Banque mondiale, et tout écart de plus de 1 % est signalé dans l'administration. Pour la France (depuis 2014) et l'Allemagne (depuis 1991), c'est la moyenne de deux 1er janvier qui est comparée, comme la Banque mondiale la calcule ; pour les États-Unis, le chiffre du 1er juillet (depuis 1980). Le reste est « non comparable » : la métropole seule, les années où la population comptée diffère ou n'est pas documentée. Les équivalences et leurs sources sont dans `population/comparable.py`.
+- **Croisement des sources.** Pour chaque pays et chaque date, la première source qui a un chiffre est la référence : l'officielle, puis la Banque mondiale, puis l'ONU. Les autres restent visibles à côté, chacune avec son nom. Rien n'est additionné ni calculé à partir de plusieurs sources.
+- **Toute l'année.** Un chiffre donné pour un seul jour, comme celui du 1er janvier, reste valable jusqu'au suivant, un an au plus. L'API le signale (`is_earlier`) et l'application affiche sa date.
+- **Ce qui manque.** Après chaque import, `missing-data` liste dans l'administration (« Coverage gaps ») les territoires de la carte sans aucun chiffre depuis 1950, pour les trous d'un an ou plus.
 - **Une vérification, pas une preuve.** La Banque mondiale reprend souvent les chiffres officiels : un accord montre que l'import est juste, pas que deux comptages indépendants concordent.
 - **Date de publication.** C'est celle de la dernière mise à jour de la source quand le chiffre a été importé. Le Census Bureau ne la donne pas.
 

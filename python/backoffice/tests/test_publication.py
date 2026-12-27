@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
@@ -48,6 +48,20 @@ def test_only_the_certain_days_are_covered():
     )
     publish(series.source, domain="population", granularity="country")
     assert periods()[0][1:3] == (date(1900, 12, 31), date(1910, 1, 1))
+
+
+@pytest.mark.django_db
+def test_a_figure_of_one_day_stands_until_the_next_for_a_year():
+    series, _ = load_population()
+    for day in (date(1904, 2, 29), date(1950, 1, 1), date(1950, 3, 1)):
+        valid = TemporalRange(day, day + timedelta(days=1))
+        Observation.objects.create(series=series, value=1, valid=valid)
+    publish(series.source, domain="population", granularity="country")
+    assert [period[1:3] for period in periods()][:3] == [
+        (date(1904, 2, 29), date(1905, 2, 28)),
+        (date(1950, 1, 1), date(1950, 3, 1)),
+        (date(1950, 3, 1), date(1951, 3, 1)),
+    ]
 
 
 def test_the_manifest_is_up_to_date():
