@@ -112,8 +112,9 @@ def refresh(now=None) -> Batch | None:
 
 
 def _give_up_lost_runs(now):
+    """Fail the runs whose worker died, and go on with the rest of their batch."""
     pipelines = get_pipelines()
-    for run in Run.objects.filter(status=Run.Status.RUNNING).select_related("pipeline"):
+    for run in Run.objects.filter(status=Run.Status.RUNNING).select_related("pipeline", "batch"):
         limit = pipelines.get(run.pipeline.code, Pipeline).max_duration
         if run.started_at < now - limit:
             Run.objects.filter(pk=run.pk, status=Run.Status.RUNNING).update(
@@ -121,6 +122,8 @@ def _give_up_lost_runs(now):
                 error=f"No news after {limit}: the worker probably stopped.",
                 finished_at=now,
             )
+            if run.batch:
+                hand_over(run.batch)
 
 
 def _resume_stalled_batches(now):

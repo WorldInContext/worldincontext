@@ -43,6 +43,7 @@ class WikidataNames(Pipeline):
     # They extend the names to the days that only they describe.
     followed_by = ("ign-france", "bkg-germany", "census-united-states")
     refresh_every = timedelta(days=30)
+    max_duration = timedelta(hours=1)  # Wikidata makes unidentified clients wait.
 
     def fetch(self, dataset, path):
         items = {code.code for code in self._codes() if _ITEM.fullmatch(code.code)}

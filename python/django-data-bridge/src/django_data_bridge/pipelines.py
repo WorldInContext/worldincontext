@@ -55,8 +55,8 @@ class Pipeline:
     #: Increase it when the facts would be different from the same source: databases that
     #: already have them are then brought up to date.
     revision: int = 1
-    #: A run that lasts longer is considered lost, for instance after a power cut.
-    max_duration: timedelta = timedelta(hours=2)
+    #: A run that lasts longer is considered lost, because its worker was killed or restarted.
+    max_duration: timedelta = timedelta(minutes=30)
     #: Refuse a run that would withdraw more than this share of the facts. A source that
     #: suddenly loses half of its content is more often broken than right.
     max_withdrawn_share: float = 0.1

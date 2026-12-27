@@ -187,11 +187,18 @@ def test_a_lost_run_does_not_block_the_others(declare):
     Run.objects.filter(pk=next_run(batch).pk).update(status="running", started_at=now)
     refresh(now + HOUR / 2)
     assert runs() == [("map", "running"), ("other", "queued")]
-    # The worker died: the run is given up, then the batch goes on.
+    # The worker died: the run is given up, and the batch goes on.
     refresh(now + 1.1 * HOUR)
-    assert runs() == [("map", "failed"), ("other", "queued")]
-    refresh(now + 2.2 * HOUR)
     assert runs() == [("map", "failed"), ("other", "succeeded")]
+
+
+def test_a_batch_that_lost_its_task_is_resumed(declare):
+    declare(fake("map"))
+    create_batch(["map"])
+    refresh(timezone.now() + HOUR / 2)
+    assert runs() == [("map", "queued")]
+    refresh(timezone.now() + 1.1 * HOUR)
+    assert runs() == [("map", "succeeded")]
 
 
 def test_a_source_that_is_not_refreshed_is_late(declare):

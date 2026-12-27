@@ -80,7 +80,7 @@ Tous ces attributs sont facultatifs :
 | `followed_by` | Imports à relancer après chaque succès. L'actualisation automatique s'en passe si rien n'a changé |
 | `refresh_every` | Rythme de l'actualisation. `None` pour une édition fixe ou un calcul |
 | `revision` | À augmenter quand le code tire d'autres faits de la même source : les bases existantes se mettent alors à jour |
-| `max_duration` | Durée après laquelle une exécution est considérée comme perdue, 2 heures par défaut |
+| `max_duration` | Durée après laquelle une exécution est considérée comme perdue, 30 minutes par défaut |
 
 ## Lancer un import
 
@@ -136,7 +136,7 @@ Les seuils se règlent par import : `max_withdrawn_share` et `max_set_aside_shar
 - Chaque import relit le fichier entier : pas de curseur ni de flux continu.
 - Tous les faits d'un import tiennent en mémoire.
 - L'import et ses modèles doivent être dans la base par défaut.
-- Une exécution interrompue brutalement (coupure de courant) reste affichée « running » jusqu'à `max_duration`, et retarde d'autant l'actualisation automatique.
+- Une exécution interrompue brutalement (worker arrêté ou rechargé, coupure de courant) reste affichée « running » jusqu'à `max_duration`. `refresh_pipelines` la déclare alors en échec et reprend la suite.
 - Les alertes sont dans l'administration : aucun e-mail n'est envoyé.
 - Il n'y a pas d'étape de relecture avant publication.
 
