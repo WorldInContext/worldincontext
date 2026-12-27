@@ -2,7 +2,7 @@
 
 La carte du monde à une date. Seuls les territoires que l'API autorise s'ouvrent ; leur fiche donne chaque chiffre avec sa source. L'application ne parle qu'à [l'API Rust](../../rust/worldincontext-api/), jamais à Django.
 
-> **L'API n'a pas encore d'authentification.** Utilisez l'application sur votre machine uniquement.
+> **L'application n'a pas encore d'écran de connexion.** Utilisez-la sur votre machine uniquement, avec une API sans authentification (`AUTH=off`).
 
 ## Lancer
 
@@ -13,7 +13,7 @@ Préparez la base de démonstration comme dans [`python/backoffice`](../../pytho
 ```sh
 export DATABASE_URL=postgres://postgres:postgres@localhost/worldincontext
 export ALLOWED_ORIGINS=http://localhost:8090    # nécessaire pour la version web
-cargo run --manifest-path rust/Cargo.toml -p worldincontext-api
+AUTH=off cargo run --manifest-path rust/Cargo.toml -p worldincontext-api
 ```
 
 Dans un autre terminal :

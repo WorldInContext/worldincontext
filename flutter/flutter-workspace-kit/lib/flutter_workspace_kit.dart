@@ -3,7 +3,10 @@ library;
 
 export 'src/colors.dart';
 export 'src/controller.dart';
+export 'src/fields.dart';
+export 'src/form.dart';
 export 'src/layouts.dart';
+export 'src/overlays.dart' hide focusMenuLine, focusNextFrame;
 export 'src/palette.dart';
 export 'src/theme.dart';
 export 'src/theme_settings_view.dart';
