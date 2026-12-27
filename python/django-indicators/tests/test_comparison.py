@@ -7,7 +7,7 @@ from django.urls import reverse
 from django_temporal_core import TemporalRange
 from samples.data import load_population
 
-from django_indicators.comparison import compare_series
+from django_indicators.comparison import SamePopulation, compare_series
 from django_indicators.models import Observation, Series, SeriesComparison, Source, Unit
 
 pytestmark = pytest.mark.django_db
@@ -49,6 +49,22 @@ def test_a_difference_of_scope_or_date_is_not_a_gap(insee):
     thousands = twin(insee, unit=Unit.objects.create(code="thousand", name="Thousands"))
     assert "units" in compare_series(insee, thousands, tolerance=TOLERANCE).detail
     assert "same period" in compare_series(insee, twin(insee), tolerance=TOLERANCE).detail
+
+
+def test_populations_declared_the_same_are_compared_by_the_mean_of_januaries(insee):
+    january = twin(insee, [(2012, 50), (2013, 100), (2014, 200), (2015, 300), (2017, 400)])
+    source = Source.objects.create(code="yearly", name="Yearly", publisher="Yearly")
+    yearly = twin(insee, population="Residents", source=source)
+    for year in range(2012, 2018):
+        Observation.objects.create(
+            series=yearly, valid=TemporalRange.whole_year(year), value=250 if year == 2014 else 1
+        )
+    assert "populations" in compare_series(january, yearly, tolerance=TOLERANCE).detail
+    same = SamePopulation(reason="Checked.", since=2014, mean_of_januaries=True)
+    result = compare_series(january, yearly, tolerance=TOLERANCE, same_population=same)
+    # 2015 and 2017 lack a neighbour, and the years before 2014 are left out.
+    assert (result.outcome, result.compared, result.largest_gap) == ("agreement", 1, 0)
+    assert result.detail == "Checked."
 
 
 def test_a_reference_of_zero_does_not_fail(insee):

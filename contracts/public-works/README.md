@@ -1,0 +1,37 @@
+# Contrat SQL de `public-works`
+
+Ce contrat décrit les tables de `django-public-works` que Rust lit directement dans la base. Il est versionné séparément du package Python : tout changement de sens ou de nom crée un dossier `v2`. Les tests Python exécutent les requêtes de `v1` sur PostgreSQL.
+
+## Requêtes (version 1)
+
+| Fichier | Rôle |
+|---|---|
+| [`places.sql`](v1/places.sql) | Les lieux qui ont des travaux un jour donné, et leur nombre |
+| [`works.sql`](v1/works.sql) | Les travaux d'un lieu |
+| [`sources.sql`](v1/sources.sql) | Les sources à citer et la période qu'elles couvrent |
+| [`amount_kinds.sql`](v1/amount_kinds.sql) | Le sens de chaque montant |
+| [`searchable.json`](v1/searchable.json) | Les cas communs de la recherche dans les titres : Python et Rust doivent donner le même résultat |
+
+## Tables
+
+Toutes portent le préfixe `django_public_works_`.
+
+| Table | Colonnes utiles |
+|---|---|
+| `work` | `source_id`, `reference`, `title`, `title_search`, `place_id`, `owner_name`, `owner_scheme`, `owner_code`, `program`, `category_scheme`, `category_code`, `amounts`, et les colonnes du [contrat temporel](../temporal-core/README.md) version 1 |
+| `place` | `scheme`, `code`, `name`, `level`, `latitude`, `longitude`, `citation` |
+| `source` | `code`, `name`, `publisher`, `url`, `license`, `note`, `is_published` |
+| `amountkind` | `code`, `name`, `description`, `is_cost`, `position` |
+
+## Règles
+
+- `amounts` est une liste de `{"kind", "value", "currency", "with_tax"}`, avec au plus un montant par `kind`. `value` est un décimal exact, dans une chaîne. `with_tax` est nul si la source ne dit pas si les taxes sont comprises.
+- **Un montant absent n'a pas été donné par la source.** Un client ne doit jamais afficher zéro à sa place, ni le calculer.
+- Un coût prévu, un marché signé et un coût final sont trois `kind` différents : ne pas les comparer ni les additionner. Deux lignes peuvent aussi décrire les mêmes travaux, par exemple deux tranches ou deux aides : ne pas additionner les lignes.
+- Le point d'un lieu sert à placer un repère. `level` dit à quelle précision : un point de niveau `municipality` n'est pas l'emplacement des travaux. Sans point, le lieu est connu mais ne se dessine pas.
+- Ne jamais montrer les travaux d'une source dont `is_published` est faux.
+- `scheme` et `code` relient un lieu à un territoire d'une autre application, et `owner_scheme` et `owner_code` un maître d'ouvrage à une organisation. Ce package ne résout ni l'un ni l'autre.
+
+## Colonnes d'audit
+
+`created_by`, `created_at`, `updated_by` et `updated_at` servent au suivi interne et ne font pas partie du contrat. Un lecteur ne doit ni les utiliser ni les publier.

@@ -121,3 +121,20 @@ def test_a_series_that_changed_meaning_is_refused(tmp_path):
     assert [item.key for item in found] == ["001641586", "000067670"]
     path.write_text(insee([(2020, 67441850, "?")], mainland=[(2020, "abc", "A")]))
     assert all("Unreadable" in item.reason for item in InseePopulationProvider().read(path))
+
+
+def test_the_mean_of_two_januaries_is_checked_against_the_world_bank(files, countries):
+    files["insee"] = insee(
+        [(2013, 60000000, "A"), (2014, 60000000, "A"), (2020, 67441850, "A"),
+         (2021, 67697091, "A"), (2022, 67957053, "A")]
+    )  # fmt: skip
+    files["worldbank"] = world_bank(
+        ("FRA", "2013", 1), ("FRA", "2020", 67601110), ("FRA", "2021", 70000000)
+    )
+    call_command("run_pipeline", "insee-population", "world-bank-population")
+    whole = SeriesComparison.objects.get(reference__population__contains="Mayotte")
+    assert (whole.outcome, whole.compared, whole.gaps) == ("gap", 2, 1)
+    assert "Saint-Martin" in whole.detail
+    assert "[2021-01-01, 2022-01-01): 67827072 / 70000000 (3.20%)" in whole.detail
+    mainland = SeriesComparison.objects.get(reference__population__contains="métropolitaine")
+    assert mainland.outcome == "not_comparable"

@@ -11,6 +11,8 @@ from django_data_coverage.ranking import SourceRanking
 from django_indicators.comparison import Comparison, compare_series
 from django_indicators.models import Series, SeriesComparison
 
+from worldincontext.population.comparable import SAME_POPULATION
+
 #: Differences up to this share of the reference are not reported.
 TOLERANCE = Decimal("0.01")
 
@@ -78,6 +80,13 @@ def _compare(references, others):
                     ComparisonFact(
                         reference=reference.pk,
                         other=other.pk,
-                        result=compare_series(reference, other, tolerance=TOLERANCE),
+                        result=compare_series(
+                            reference,
+                            other,
+                            tolerance=TOLERANCE,
+                            same_population=SAME_POPULATION.get(
+                                (reference.population, other.population)
+                            ),
+                        ),
                     ),
                 )

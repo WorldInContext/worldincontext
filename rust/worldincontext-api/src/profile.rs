@@ -75,22 +75,22 @@ struct Figure {
     source: Source,
 }
 
-/// Reference period of the figure: `from` is included, `to` is not.
+/// Reference period of a figure, or period of works: `from` is included, `to` is not.
 #[derive(Serialize, ToSchema)]
-struct Period {
-    from: Bound,
-    to: Bound,
-    /// False when the figure is only possibly valid on the day asked.
-    certainly_valid: bool,
+pub struct Period {
+    pub from: Bound,
+    pub to: Bound,
+    /// False when it is only possibly valid on the day asked.
+    pub certainly_valid: bool,
 }
 
 /// A date known more or less precisely. Both dates are null if it is `open` or `unknown`.
 #[derive(Serialize, ToSchema)]
-struct Bound {
-    earliest: Option<Date>,
-    latest: Option<Date>,
+pub struct Bound {
+    pub earliest: Option<Date>,
+    pub latest: Option<Date>,
     /// `day`, `month`, `year`, `decade`, `century`, `approximate`, `open` or `unknown`.
-    precision: String,
+    pub precision: String,
 }
 
 #[derive(Serialize, ToSchema)]

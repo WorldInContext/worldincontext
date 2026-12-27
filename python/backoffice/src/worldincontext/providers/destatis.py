@@ -17,11 +17,12 @@ _COLUMNS = (
 )  # fmt: skip
 _REUNIFICATION = 1990
 _WHEN = "Population au 1er janvier (31 décembre à minuit)"
+WHOLE_GERMANY = f"{_WHEN}, Allemagne dans ses frontières actuelles"
 #: For each area of the report: the territory, its label, who is counted, and the last report
 #: year to use. After the reunification, West and East are parts of Germany, not countries.
 _AREAS = {
     "Insgesamt": (
-        {"country": "DEU"}, "Allemagne", f"{_WHEN}, Allemagne dans ses frontières actuelles", None,
+        {"country": "DEU"}, "Allemagne", WHOLE_GERMANY, None,
     ),
     "Westdeutschland": (
         {"country": "Q713750", "scheme": WIKIDATA}, "Allemagne de l'Ouest",
