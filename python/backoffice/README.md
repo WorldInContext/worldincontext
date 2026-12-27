@@ -142,6 +142,7 @@ Les sources se complètent. Si deux d'entre elles donnent la même personne pour
 - **Allemagne et États-Unis.** Aucune liste officielle et réutilisable de tous les maires n'a été trouvée : ils viennent de Wikidata, avec des trous.
 - **Gouvernements français.** Le fichier s'arrête en 2024. Les fonctions encore en cours à cette date sont mises de côté, faute de savoir quand elles ont fini ; Wikidata prend la suite.
 - **Fins manquantes.** Quand une source oublie la fin d'un mandat, elle est placée entre son début et l'arrivée du suivant, et `certainly_valid` est faux. Un ancien mandat que rien ne borne est mis de côté.
+- **Erreurs de Wikidata.** Tout le monde peut y écrire : quelques ministres d'un Land y sont rangés avec ceux de l'Allemagne, et environ 7 000 mandats sans date de début sont mis de côté. Chaque mandat garde le lien vers la page qui le dit.
 - **Pays d'alors.** Un dirigeant va au territoire que Wikidata indique. Ceux d'un État disparu sont sur sa fiche, pas sur celle du pays actuel.
 
 Pour ajouter une source ou un pays, écrivez un fournisseur qui produit des `OfficeRecord`, puis un import de quelques lignes dans `government/pipelines.py`. Une nouvelle fonction s'ajoute dans `government/setup.py`. Le modèle, l'API et l'application ne changent pas. Voir [`django-mandates`](../django-mandates/README.md).
