@@ -6,6 +6,7 @@ import 'api.dart';
 import 'companies_controller.dart';
 import 'config.dart';
 import 'loaded.dart';
+import 'politics_api.dart';
 import 'works_controller.dart';
 
 /// What the screen shows: a day, the map of that day, and the territory that is open.
@@ -16,6 +17,8 @@ class WorldController extends LoadingController {
   }
 
   final WorldApi _api;
+
+  PoliticsApi get politics => _api.politics;
 
   static DateTime _today() {
     final now = DateTime.now();

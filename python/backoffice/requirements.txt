@@ -2,6 +2,7 @@
 -e ../django-geography-core
 -e ../django-indicators
 -e ../django-mandates
+-e ../django-parliament
 -e ../django-public-works
 -e ../django-data-coverage
 -e ../django-organizations

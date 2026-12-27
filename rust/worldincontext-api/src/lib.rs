@@ -6,6 +6,7 @@ mod government;
 mod indicators;
 mod map;
 mod names;
+mod parliament;
 mod profile;
 mod sources;
 mod timeline;
@@ -28,7 +29,11 @@ use utoipa::{Modify, OpenApi, ToSchema};
                        A server started for local development with `AUTH=off` needs no token and \
                        has no `/v1/auth` routes."
     ),
-    paths(login, refresh, logout, indicators::indicators, map::map, profile::profile, government::government, timeline::timeline, works::places, works::of_place, companies::companies, companies::company, run_query),
+    paths(
+        login, refresh, logout, indicators::indicators, map::map, profile::profile, government::government, timeline::timeline,
+        parliament::parliament, parliament::ballot, parliament::votes, parliament::report,
+        works::places, works::of_place, companies::companies, companies::company, run_query
+    ),
     components(schemas(ErrorBody)),
     modifiers(&Bearer)
 )]
@@ -169,6 +174,16 @@ pub fn app(bridge: Bridge, access: Access, allowed_origins: Vec<HeaderValue>) ->
         .route(
             "/v1/territories/{id}/government",
             get(government::government),
+        )
+        .route(
+            "/v1/territories/{id}/parliament",
+            get(parliament::parliament),
+        )
+        .route("/v1/ballots/{id}", get(parliament::ballot))
+        .route("/v1/people/{scheme}/{code}/votes", get(parliament::votes))
+        .route(
+            "/v1/chambers/{chamber}/sittings/{sitting}/report",
+            get(parliament::report),
         )
         .route("/v1/companies", get(companies::companies))
         .route("/v1/companies/{id}", get(companies::company))

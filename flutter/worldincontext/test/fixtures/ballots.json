@@ -1,0 +1,82 @@
+{
+    "id": "9aa9c842-fbb2-4b51-9d60-4a6df73f4c6b",
+    "number": 1,
+    "held_on": "2020-03-10",
+    "title": "Budget 2020 (demo)",
+    "kind": "",
+    "outcome": "adopted",
+    "detail": "full",
+    "votes_for": 1,
+    "votes_against": 1,
+    "abstentions": 1,
+    "required": null,
+    "url": "",
+    "recorded_at": "2026-12-27T21:45:03.971608+00:00",
+    "chamber": "demo-council",
+    "chamber_name": "Demonstration council",
+    "legislature": "First council (demo)",
+    "sitting": "s1",
+    "text_title": "Budget 2020 (demo)",
+    "text_url": "",
+    "source": "demo-minutes",
+    "source_name": "Invented minutes",
+    "source_publisher": "Demonstration",
+    "source_url": "",
+    "source_license": "",
+    "groups": [
+        {
+            "code": "red",
+            "name": "Reds",
+            "short_name": "R",
+            "color": "#cc0000",
+            "position": "for",
+            "members": 2,
+            "votes_for": 1,
+            "votes_against": 0,
+            "abstentions": 1
+        },
+        {
+            "code": "blue",
+            "name": "Blues",
+            "short_name": "",
+            "color": "",
+            "position": "against",
+            "members": 1,
+            "votes_for": 0,
+            "votes_against": 1,
+            "abstentions": 0
+        }
+    ],
+    "votes": [
+        {
+            "scheme": "demo",
+            "code": "0",
+            "name": "Ada",
+            "group_code": "red",
+            "position": "for",
+            "by_proxy": false,
+            "intended": "",
+            "reason": ""
+        },
+        {
+            "scheme": "demo",
+            "code": "1",
+            "name": "Ben",
+            "group_code": "red",
+            "position": "abstention",
+            "by_proxy": false,
+            "intended": "for",
+            "reason": ""
+        },
+        {
+            "scheme": "demo",
+            "code": "2",
+            "name": "Cleo",
+            "group_code": "blue",
+            "position": "against",
+            "by_proxy": true,
+            "intended": "",
+            "reason": ""
+        }
+    ]
+}

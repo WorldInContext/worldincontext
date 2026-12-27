@@ -1,6 +1,7 @@
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from io import StringIO
+from pathlib import Path
 
 import pytest
 from catalogue.models import Part, PriceSummary
@@ -76,6 +77,21 @@ def test_the_file_is_kept_with_its_license(supplier):
     assert (snapshot.license, snapshot.version) == ("CC0", "1")
     assert snapshot.file.read().decode() == CATALOGUE
     assert run().snapshot == snapshot
+
+
+@pytest.mark.django_db
+def test_only_the_last_files_of_a_large_source_are_kept(supplier, monkeypatch):
+    monkeypatch.setattr(Parts, "keep_files", 1)
+    first = run().snapshot
+    path = first.file.path
+    supplier["text"] = CATALOGUE.replace("1.50", "1.75")
+    second = run().snapshot
+    first.refresh_from_db()
+    assert not first.file and first.sha256 and not Path(path).exists()
+    assert second.file.storage.exists(second.file.name)
+    supplier["text"] = CATALOGUE  # The source goes back: its file is there again.
+    assert run().snapshot == first
+    assert [bool(one.file) for one in Snapshot.objects.order_by("pk")] == [True, False]
 
 
 @pytest.mark.django_db

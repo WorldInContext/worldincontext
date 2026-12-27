@@ -6,6 +6,7 @@ import 'companies_panel.dart';
 import 'format.dart';
 import 'government_section.dart';
 import 'parts.dart';
+import 'politics_view.dart';
 import 'works_panel.dart';
 import 'world_controller.dart';
 
@@ -185,6 +186,14 @@ class _ProfilePanel extends StatelessWidget {
             ..._figures(profile)
           else
             const Waiting(),
+          if (profile.value != null)
+            PoliticsSection(
+              api: world.politics,
+              territoryId: world.openId!,
+              day: world.day,
+              lastDay: world.period?.last ?? world.today,
+              onDay: world.goTo,
+            ),
         ],
       ),
     );

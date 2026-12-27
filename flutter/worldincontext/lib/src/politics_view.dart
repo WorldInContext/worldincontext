@@ -1,0 +1,522 @@
+import 'package:flutter_api_sdk/flutter_api_sdk.dart';
+import 'package:flutter_workspace_kit/flutter_workspace_kit.dart';
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import 'format.dart';
+import 'politics_api.dart';
+
+/// Shows what [load] gives, and lets the user try again.
+class _Loader<T> extends StatefulWidget {
+  const _Loader({
+    super.key,
+    required this.load,
+    required this.builder,
+    this.absent,
+  });
+
+  final Future<T> Function() load;
+  final Widget Function(BuildContext context, T value) builder;
+
+  /// Code of the error that means that there is nothing to show.
+  final String? absent;
+
+  @override
+  State<_Loader<T>> createState() => _LoaderState<T>();
+}
+
+class _LoaderState<T> extends State<_Loader<T>> {
+  late Future<T> _answer = widget.load();
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder(
+    future: _answer,
+    builder: (context, answer) {
+      if (answer.connectionState != ConnectionState.done) {
+        return const Center(
+          child: Padding(
+            padding: EdgeInsets.all(24),
+            child: CircularProgressIndicator(semanticsLabel: 'Chargement'),
+          ),
+        );
+      }
+      if (answer.error case ApiErrorResponse(:final code)
+          when code == widget.absent) {
+        return const SizedBox.shrink();
+      }
+      if (answer.hasError) {
+        return Notice(
+          icon: Icons.error_outline,
+          tone: Tone.danger,
+          message: 'Ces données politiques n’ont pas pu être chargées.',
+          action: ActionButton(
+            label: 'Réessayer',
+            variant: Variant.outlined,
+            tone: Tone.danger,
+            size: ControlSize.small,
+            onPressed: () => setState(() => _answer = widget.load()),
+          ),
+        );
+      }
+      return widget.builder(context, answer.data as T);
+    },
+  );
+}
+
+/// The chambers of a territory: their last ballots and their sittings. Nothing without any.
+class PoliticsSection extends StatelessWidget {
+  PoliticsSection({
+    required this.api,
+    required this.territoryId,
+    required this.day,
+    required this.lastDay,
+    required this.onDay,
+  }) : super(key: ValueKey((territoryId, day)));
+
+  final PoliticsApi api;
+  final String territoryId;
+  final DateTime day;
+
+  /// The latest day that can be consulted.
+  final DateTime lastDay;
+  final ValueChanged<DateTime> onDay;
+
+  @override
+  Widget build(BuildContext context) => _Loader(
+    load: () => api.chambers(territoryId, day: day),
+    absent: 'profile_unavailable',
+    builder: (context, chambers) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 12,
+      children: [
+        for (final chamber in chambers)
+          _ChamberCard(
+            api: api,
+            chamber: chamber,
+            day: day,
+            lastDay: lastDay,
+            onDay: onDay,
+          ),
+      ],
+    ),
+  );
+}
+
+class _ChamberCard extends StatelessWidget {
+  const _ChamberCard({
+    required this.api,
+    required this.chamber,
+    required this.day,
+    required this.lastDay,
+    required this.onDay,
+  });
+
+  final PoliticsApi api;
+  final Chamber chamber;
+  final DateTime day;
+
+  /// The latest day that can be consulted.
+  final DateTime lastDay;
+  final ValueChanged<DateTime> onDay;
+
+  Widget _sitting(BuildContext context, Sitting sitting) => ListRow(
+    label: sitting.title.isEmpty ? _kind(sitting.kind) : sitting.title,
+    detail:
+        '${DateFormat('EEEE d MMMM, HH:mm', 'fr').format(sitting.startsAt.toLocal())}'
+        ' · ${_status(sitting.status)}',
+    trailing: const Icon(Icons.chevron_right),
+    onTap: () => showModal<void>(
+      context,
+      title: _kind(sitting.kind),
+      maxWidth: 720,
+      builder: (_) => _SittingView(api: api, chamber: chamber, of: sitting),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final Chamber(:ballots, :ballotsOn, :sittings) = chamber;
+    final others = [
+      for (final sitting in sittings)
+        if (sitting.kind != 'plenary') sitting,
+    ];
+    Widget step(String label, IconData icon, DateTime? target) => ActionButton(
+      label: label,
+      icon: icon,
+      iconOnly: true,
+      variant: Variant.plain,
+      tone: Tone.neutral,
+      onPressed: target == null ? null : () => onDay(target),
+    );
+    return Surface(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 8,
+        children: [
+          Text(chamber.name, style: _bold),
+          if (chamber.legislature case final legislature?) Text(legislature),
+          if (sittings.isNotEmpty) ...[
+            const Text('Séances à partir de cette date', style: _bold),
+            const Text('Heures de votre appareil.'),
+            for (final sitting in sittings)
+              if (sitting.kind == 'plenary') _sitting(context, sitting),
+            if (others.isNotEmpty)
+              ListRow(
+                label: 'Commissions et autres réunions',
+                detail: '${others.length} à cette période',
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => showModal<void>(
+                  context,
+                  title: 'Commissions et autres réunions',
+                  maxWidth: 720,
+                  builder: (context) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: 8,
+                    children: [
+                      for (final sitting in others) _sitting(context, sitting),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  ballotsOn == null
+                      ? 'Aucun scrutin connu à cette date'
+                      : 'Scrutins du ${formatDay(ballotsOn)}',
+                  style: _bold,
+                ),
+              ),
+              step(
+                'Scrutins précédents',
+                Icons.chevron_left,
+                chamber.previousBallotsOn,
+              ),
+              step(
+                'Scrutins suivants',
+                Icons.chevron_right,
+                chamber.nextBallotsOn,
+              ),
+              step(
+                'Derniers scrutins',
+                Icons.last_page,
+                chamber.nextBallotsOn == null ? null : lastDay,
+              ),
+            ],
+          ),
+          for (final ballot in ballots)
+            ListRow(
+              label: ballot.title,
+              detail: _tally(ballot.tally),
+              trailing: _Outcome(ballot.outcome),
+              onTap: () => showModal<void>(
+                context,
+                title: ballot.number == null
+                    ? 'Scrutin'
+                    : 'Scrutin n° ${ballot.number}',
+                maxWidth: 720,
+                builder: (_) => _Loader(
+                  load: () => api.ballot(ballot.id),
+                  builder: (_, ballot) =>
+                      _BallotView(api: api, ballot: ballot, day: day),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BallotView extends StatelessWidget {
+  const _BallotView({
+    required this.api,
+    required this.ballot,
+    required this.day,
+  });
+
+  final PoliticsApi api;
+  final Ballot ballot;
+  final DateTime day;
+
+  @override
+  Widget build(BuildContext context) {
+    final link = Uri.tryParse(ballot.url);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 12,
+      children: [
+        Text(ballot.summary.title, style: _bold),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            _Outcome(ballot.summary.outcome),
+            Tag(formatDay(ballot.heldOn)),
+            if (ballot.kind.isNotEmpty) Tag(ballot.kind),
+          ],
+        ),
+        Text(_tally(ballot.summary.tally)),
+        if (ballot.required case final votes?)
+          Text('Voix nécessaires pour adopter : $votes'),
+        if (ballot.detail != 'full')
+          Notice(
+            icon: Icons.info_outline,
+            message: ballot.detail == 'dissenters'
+                ? 'La source ne liste que les personnes qui n’ont pas suivi leur groupe.'
+                : 'La source ne publie pas le vote de chaque personne.',
+          ),
+        for (final group in ballot.groups)
+          _GroupTile(
+            group: group,
+            votes: [
+              for (final vote in ballot.votes)
+                if (vote.group == group.code) vote,
+            ],
+            onPerson: (vote) => _open(context, vote),
+          ),
+        for (final vote in ballot.votes)
+          if (!ballot.groups.any((group) => group.code == vote.group))
+            _PersonRow(vote: vote, onTap: () => _open(context, vote)),
+        Text('Source : ${ballot.publisher}. Licence : ${ballot.license}'),
+        if (link != null && (link.isScheme('https') || link.isScheme('http')))
+          ActionButton(
+            label: 'Voir la source',
+            icon: Icons.open_in_new,
+            variant: Variant.tonal,
+            size: ControlSize.small,
+            onPressed: () => launchUrl(link),
+          ),
+      ],
+    );
+  }
+
+  void _open(BuildContext context, Vote person) => showModal<void>(
+    context,
+    title: person.name,
+    maxWidth: 720,
+    builder: (_) => _Loader(
+      load: () => api.votes(person, until: day),
+      builder: (_, votes) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 8,
+        children: [
+          Text('Derniers votes jusqu’au ${formatDay(day)}.'),
+          const Notice(
+            icon: Icons.info_outline,
+            message:
+                'Un scrutin absent de cette liste ne dit pas pourquoi : la personne '
+                'pouvait être excusée, en mission ou en commission.',
+          ),
+          for (final vote in votes)
+            ListRow(
+              label: vote.title,
+              detail: [
+                formatDay(vote.heldOn),
+                ?vote.group,
+                if (vote.intended.isNotEmpty) _intended(vote.intended),
+              ].join(' · '),
+              trailing: _Position(vote.position),
+            ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// A group and, once unfolded, the vote of its members.
+class _GroupTile extends StatefulWidget {
+  const _GroupTile({
+    required this.group,
+    required this.votes,
+    required this.onPerson,
+  });
+
+  final GroupResult group;
+  final List<Vote> votes;
+  final ValueChanged<Vote> onPerson;
+
+  @override
+  State<_GroupTile> createState() => _GroupTileState();
+}
+
+class _GroupTileState extends State<_GroupTile> {
+  bool _unfolded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final _GroupTile(:group, :votes, :onPerson) = widget;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ListRow(
+          label: group.name,
+          detail: _tally(group.tally),
+          leading: votes.isEmpty
+              ? null
+              : Icon(_unfolded ? Icons.expand_less : Icons.expand_more),
+          trailing: group.position.isEmpty ? null : _Position(group.position),
+          onTap: votes.isEmpty
+              ? null
+              : () => setState(() => _unfolded = !_unfolded),
+        ),
+        if (_unfolded)
+          Padding(
+            padding: const EdgeInsets.only(left: 16),
+            child: Column(
+              children: [
+                for (final vote in votes)
+                  _PersonRow(vote: vote, onTap: () => onPerson(vote)),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _PersonRow extends StatelessWidget {
+  const _PersonRow({required this.vote, required this.onTap});
+
+  final Vote vote;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final notes = [
+      if (vote.byProxy) 'Par délégation',
+      if (vote.intended.isNotEmpty) _intended(vote.intended),
+    ];
+    return ListRow(
+      label: vote.name,
+      detail: notes.isEmpty ? null : notes.join(' · '),
+      trailing: _Position(vote.position),
+      onTap: onTap,
+    );
+  }
+}
+
+class _SittingView extends StatefulWidget {
+  const _SittingView({
+    required this.api,
+    required this.chamber,
+    required this.of,
+  });
+
+  final PoliticsApi api;
+  final Chamber chamber;
+  final Sitting of;
+
+  @override
+  State<_SittingView> createState() => _SittingViewState();
+}
+
+class _SittingViewState extends State<_SittingView> {
+  /// Where each part of the report that is shown starts.
+  final _parts = [0];
+
+  @override
+  Widget build(BuildContext context) {
+    final _SittingView(:api, :chamber, of: sitting) = widget;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 12,
+      children: [
+        if (sitting.title.isNotEmpty) Text(sitting.title),
+        if (sitting.agenda.isNotEmpty) ...[
+          const Text('Ordre du jour', style: _bold),
+          for (final item in sitting.agenda) Text('• $item'),
+        ],
+        if (sitting.hasReport)
+          const Text('Compte rendu', style: _bold)
+        else
+          const Text('Le compte rendu n’est pas encore publié ou importé.'),
+        if (sitting.hasReport)
+          for (final after in _parts)
+            _Loader(
+              key: ValueKey(after),
+              load: () => api.report(chamber.code, sitting.code, after: after),
+              builder: (_, report) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 8,
+                children: [
+                  for (final passage in report.passages) ...[
+                    if (passage.speaker.isNotEmpty)
+                      Text(passage.speaker, style: _bold),
+                    Text(passage.content),
+                  ],
+                  if (report.next case final next? when after == _parts.last)
+                    ActionButton(
+                      label: 'Lire la suite',
+                      variant: Variant.tonal,
+                      onPressed: () => setState(() => _parts.add(next)),
+                    ),
+                ],
+              ),
+            ),
+      ],
+    );
+  }
+}
+
+class _Outcome extends StatelessWidget {
+  const _Outcome(this.outcome);
+
+  final String outcome;
+
+  @override
+  Widget build(BuildContext context) => switch (outcome) {
+    'adopted' => const Tag('Adopté', tone: Tone.success),
+    'rejected' => const Tag('Rejeté', tone: Tone.danger),
+    _ => const Tag('Résultat inconnu'),
+  };
+}
+
+/// Neutral on purpose: no vote is better than another.
+class _Position extends StatelessWidget {
+  const _Position(this.position);
+
+  final String position;
+
+  @override
+  Widget build(BuildContext context) => Tag(_position(position));
+}
+
+const _bold = TextStyle(fontWeight: FontWeight.w700);
+
+String _position(String position) => switch (position) {
+  'for' => 'Pour',
+  'against' => 'Contre',
+  'abstention' => 'Abstention',
+  'not_voting' => 'Non-votant',
+  _ => position,
+};
+
+String _intended(String position) =>
+    'A déclaré ensuite avoir voulu voter : ${_position(position).toLowerCase()}';
+
+String _tally(Tally tally) {
+  final counts = [
+    if (tally.votesFor case final count?) '$count pour',
+    if (tally.against case final count?) '$count contre',
+    if (tally.abstentions case final count?)
+      count > 1 ? '$count abstentions' : '$count abstention',
+  ];
+  return counts.isEmpty ? 'Décompte non publié' : counts.join(' · ');
+}
+
+String _kind(String kind) => switch (kind) {
+  'plenary' => 'Séance publique',
+  'committee' => 'Commission',
+  _ => 'Réunion',
+};
+
+String _status(String status) => switch (status) {
+  'planned' => 'Prévue',
+  'confirmed' => 'Confirmée',
+  'cancelled' => 'Annulée',
+  _ => status,
+};

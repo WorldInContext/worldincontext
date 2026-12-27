@@ -3,9 +3,14 @@
 import hashlib
 import tempfile
 import zipfile
+from functools import partial
 from pathlib import Path
 
-from data_bridge import download
+import data_bridge
+
+#: Some sites cut the transfer of a large file that nobody asked for lately, until their cache has
+#: the whole file. That takes a few minutes at most.
+download = partial(data_bridge.download, attempts=10)
 
 _NO_DATE = (1980, 1, 1, 0, 0, 0)
 

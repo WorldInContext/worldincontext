@@ -2,11 +2,15 @@ import 'package:flutter/painting.dart';
 import 'package:flutter_api_sdk/flutter_api_sdk.dart';
 import 'package:flutter_geo_workspace/flutter_geo_workspace.dart';
 
+import 'politics_api.dart';
+
 /// The Rust API of the product: `contracts/worldincontext/v1/openapi.json`.
 class WorldApi {
   WorldApi(this._client);
 
   final ApiClient _client;
+
+  late final politics = PoliticsApi(_client);
 
   /// The viewpoints that borders can be drawn from.
   Future<List<Perspective>> perspectives() => _client.get([

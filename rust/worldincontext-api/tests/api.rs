@@ -642,6 +642,70 @@ async fn an_account_limited_to_the_manifest_is_enough() {
     );
 }
 
+#[tokio::test]
+async fn a_territory_leads_to_ballots_votes_and_debates() {
+    let (app, _) = start("parliament").await;
+    let id = territory(&app, "2020-06-01", "France").await;
+    let (status, body) = get(
+        &app,
+        &format!("/v1/territories/{id}/parliament?at=2020-06-01"),
+    )
+    .await;
+    assert_eq!(status, 200, "{body}");
+    let chamber = &body["chambers"][0];
+    assert_eq!(chamber["legislature"]["name"], "First council (demo)");
+    // The last day with ballots, even if it is older than the day asked.
+    assert_eq!(chamber["ballots_on"], "2020-03-10");
+    assert_eq!(chamber["ballots"][0]["votes_for"], Value::Null);
+    assert_eq!(chamber["ballots"][1]["outcome"], "adopted");
+    // Nothing in the coming week: the next sitting, three weeks later.
+    assert_eq!(chamber["sittings"][0]["code"], "s2");
+    assert_eq!(chamber["sittings"].as_array().unwrap().len(), 1);
+
+    let uri = format!("/v1/territories/{id}/parliament?at=2020-03-10");
+    let (_, that_day) = get(&app, &uri).await;
+    let sitting = &that_day["chambers"][0]["sittings"][0];
+    assert_eq!(sitting["agenda"][0]["title"], "Budget 2020 (demo)");
+    assert_eq!(sitting["has_report"], true);
+
+    let ballot = chamber["ballots"][1]["id"].as_str().unwrap();
+    let (status, ballot) = get(&app, &format!("/v1/ballots/{ballot}")).await;
+    assert_eq!(status, 200, "{ballot}");
+    assert_eq!(ballot["groups"][0]["name"], "Reds");
+    let ben = &ballot["votes"][1];
+    assert_eq!(
+        (&ben["position"], &ben["intended"], &ben["group_code"]),
+        (&json!("abstention"), &json!("for"), &json!("red"))
+    );
+
+    let (_, votes) = get(&app, "/v1/people/demo/2/votes?until=2020-06-01").await;
+    assert_eq!(votes["votes"][0]["position"], "against");
+    let report = "/v1/chambers/demo-council/sittings/s1/report";
+    let (_, first) = get(&app, report).await;
+    assert_eq!(
+        (&first["passages"][1]["code"], &first["next"]),
+        (&json!("0"), &Value::Null)
+    );
+    let (_, rest) = get(&app, &format!("{report}?after=1")).await;
+    assert_eq!(rest["passages"].as_array().unwrap().len(), 1);
+
+    // Before the first ballot, and for a ballot that does not exist.
+    for (uri, code) in [
+        (
+            format!("/v1/territories/{id}/parliament?at=2019-06-01"),
+            "profile_unavailable",
+        ),
+        (format!("/v1/ballots/{id}"), "unknown_ballot"),
+    ] {
+        let (status, body) = get(&app, &uri).await;
+        assert_eq!(
+            (status, &body["error"]["code"]),
+            (404, &json!(code)),
+            "{uri}"
+        );
+    }
+}
+
 #[test]
 fn the_committed_openapi_is_up_to_date() {
     let path = contracts().join("worldincontext/v1/openapi.json");

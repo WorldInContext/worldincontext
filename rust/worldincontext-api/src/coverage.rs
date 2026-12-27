@@ -132,3 +132,22 @@ pub async fn openings(
     }
     Ok(found)
 }
+
+/// Whether the territory `key` opens in a domain that is not an indicator, such as `politics`.
+pub async fn domain_opens(
+    snapshot: &mut Snapshot<'_>,
+    domain: &str,
+    key: &str,
+    day: &str,
+) -> Result<bool, Error> {
+    let now = now();
+    let parameters = [
+        ("domain", domain),
+        ("subject_kind", TERRITORY),
+        ("subject_key", key),
+        ("day", day),
+        ("at", &now),
+    ];
+    let granted: Vec<CapabilityRow> = snapshot.fetch("coverage_capabilities", &parameters).await?;
+    Ok(granted.iter().any(|row| row.capability == OPEN_PROFILE))
+}

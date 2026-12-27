@@ -58,6 +58,9 @@ class Pipeline:
     #: Increase it when the facts would be different from the same source: databases that
     #: already have them are then brought up to date.
     revision: int = 1
+    #: How many files of the source to keep, the latest first. None for all: too much for a large
+    #: file that changes every day. What was recorded from the others stays.
+    keep_files: int | None = None
     #: A run that lasts longer is considered lost, because its worker was killed or restarted.
     max_duration: timedelta = timedelta(minutes=30)
     #: Refuse a run that would withdraw more than this share of the facts. A source that

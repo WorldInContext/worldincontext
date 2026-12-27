@@ -1,0 +1,21 @@
+{
+    "passages": [
+        {
+            "position": 1,
+            "speaker": "The chair",
+            "heading": "",
+            "content": "The sitting is open.",
+            "scheme": null,
+            "code": null
+        },
+        {
+            "position": 2,
+            "speaker": "Ada",
+            "heading": "Budget 2020 (demo)",
+            "content": "I support this budget.",
+            "scheme": "demo",
+            "code": "0"
+        }
+    ],
+    "next": null
+}

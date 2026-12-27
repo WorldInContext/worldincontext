@@ -7,7 +7,8 @@ from pathlib import Path
 import requests
 from providerkit.kit.retry import RateLimitError, call_with_rate_limit
 
-_CHUNK = 1 << 20
+_CHUNK = 1 << 16
+_LONGEST_WAIT = 30
 _FAILURES = (requests.ConnectionError, requests.Timeout, requests.exceptions.ChunkedEncodingError)
 
 
@@ -27,18 +28,23 @@ def download(
     """Write ``url`` to ``path`` and return its SHA-256.
 
     Network failures and server errors are retried with a growing delay, and rate limits as
-    the server asks. Any other refusal is final.
+    the server asks. Any other refusal is final. A transfer that was cut goes on from where it
+    stopped if the server allows it, and only the ``attempts`` that bring nothing count.
     """
-    for attempt in range(1, attempts + 1):
+    transfer, attempt = _Transfer(path, max_bytes), 1
+    while True:
+        received = transfer.size
         try:
-            found = _fetch(url, path, max_bytes, timeout)
+            transfer.run(url, timeout)
             break
         except (*_FAILURES, _ServerError) as error:
-            if attempt == attempts:
+            attempt = 1 if transfer.size > received else attempt + 1
+            if attempt > attempts:
                 raise DownloadError(f"{url}: {error}") from error
-            time.sleep(2**attempt)
+            time.sleep(min(2**attempt, _LONGEST_WAIT))
         except (requests.RequestException, RateLimitError) as error:
             raise DownloadError(f"{url}: {error}") from error
+    found = transfer.digest.hexdigest()
     if sha256 and found != sha256.lower():
         raise DownloadError(f"{url}: expected SHA-256 {sha256}, found {found}.")
     return found
@@ -48,20 +54,46 @@ class _ServerError(Exception):
     pass
 
 
-def _fetch(url, path, max_bytes, timeout):
-    digest, size = hashlib.sha256(), 0
-    response = call_with_rate_limit(
-        lambda: requests.get(url, stream=True, timeout=timeout), default_wait=5
-    )
-    with response:
-        if response.status_code >= 500:
-            raise _ServerError(f"HTTP {response.status_code}")
-        response.raise_for_status()
-        with path.open("wb") as file:
-            for chunk in response.iter_content(_CHUNK):
-                size += len(chunk)
-                if size > max_bytes:
-                    raise DownloadError(f"{url}: larger than {max_bytes} bytes.")
-                digest.update(chunk)
-                file.write(chunk)
-    return digest.hexdigest()
+class _Transfer:
+    """What was received of a file, over one or several requests."""
+
+    def __init__(self, path, max_bytes):
+        self.path, self.max_bytes = path, max_bytes
+        self._restart()
+
+    def _restart(self):
+        self.digest, self.size = hashlib.sha256(), 0
+        #: Tells the server which version of the file the received part comes from.
+        self.validator = None
+
+    def run(self, url, timeout):
+        headers = {}
+        if self.size and self.validator:
+            headers = {"Range": f"bytes={self.size}-", "If-Range": self.validator}
+        response = call_with_rate_limit(
+            lambda: requests.get(url, headers=headers, stream=True, timeout=timeout),
+            default_wait=5,
+        )
+        with response:
+            if response.status_code >= 500:
+                raise _ServerError(f"HTTP {response.status_code}")
+            response.raise_for_status()
+            part = response.headers.get("Content-Range", "")
+            if response.status_code != 206 or not part.startswith(f"bytes {self.size}-"):
+                self._restart()
+                self.validator = _get_validator(response)
+            with self.path.open("ab" if self.size else "wb") as file:
+                for chunk in response.iter_content(_CHUNK):
+                    self.size += len(chunk)
+                    if self.size > self.max_bytes:
+                        raise DownloadError(f"{url}: larger than {self.max_bytes} bytes.")
+                    self.digest.update(chunk)
+                    file.write(chunk)
+
+
+def _get_validator(response):
+    """A compressed answer cannot be resumed: its positions are not those of the file."""
+    if response.headers.get("Content-Encoding"):
+        return None
+    tag = response.headers.get("ETag", "")
+    return tag if tag.startswith('"') else response.headers.get("Last-Modified")

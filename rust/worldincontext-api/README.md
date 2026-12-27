@@ -67,6 +67,10 @@ Les comptes sont ceux du back-office. Tous les comptes actifs lisent les mêmes 
 | `GET /v1/timeline?perspective&indicator` | La période couverte par les frontières, celles où l'indicateur a des chiffres, et le jour à montrer en premier |
 | `GET /v1/territories/{id}?at&language` | La fiche : noms, puis chiffres et sources de chaque indicateur |
 | `GET /v1/territories/{id}/government?at` | Qui gouverne ce jour-là : les fonctions, leurs titulaires et les sources qui le disent |
+| `GET /v1/territories/{id}/parliament?at` | Les assemblées du territoire : derniers scrutins et séances autour de ce jour |
+| `GET /v1/ballots/{id}` | Un scrutin : résultat, position des groupes et vote de chacun |
+| `GET /v1/people/{scheme}/{code}/votes?until` | Les 100 derniers votes d'une personne |
+| `GET /v1/chambers/{chamber}/sittings/{sitting}/report?after` | Le compte rendu d'une séance, par pages |
 | `GET /v1/companies?at&perspective&territory_id&limit` | Les sociétés de ce jour, là où était leur siège, les plus grandes d'abord |
 | `GET /v1/companies/{id}` | Toute l'histoire d'une société, avec la source de chaque fait |
 | `GET /v1/queries/perspectives` | Les perspectives proposées pour la carte |

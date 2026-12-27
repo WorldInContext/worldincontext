@@ -159,6 +159,16 @@ def _execute(run, pipeline):
     _step(run, f"Recording what changed among {len(facts)} facts")
     with transaction.atomic():
         _publish(run, pipeline, dataset, facts)
+    if run.snapshot and pipeline.keep_files:
+        _delete_former_files(run.snapshot, pipeline.keep_files)
+
+
+def _delete_former_files(current, keep):
+    """Only once the current one is recorded: until then, the former one may still be needed."""
+    others = Snapshot.objects.filter(provider=current.provider).exclude(pk=current.pk)
+    for snapshot in others.exclude(file="").order_by("-pk")[keep - 1 :]:
+        snapshot.file.delete(save=False)
+        snapshot.save()
 
 
 def _fetch(pipeline, dataset, path):
@@ -166,7 +176,7 @@ def _fetch(pipeline, dataset, path):
     provider = pipeline.provider
     if dataset.sha256:
         kept = Snapshot.objects.filter(provider=provider.name, sha256=dataset.sha256).first()
-        if kept and kept.file.storage.exists(kept.file.name):
+        if kept and kept.file and kept.file.storage.exists(kept.file.name):
             with kept.file.open("rb") as source, path.open("wb") as copy:
                 shutil.copyfileobj(source, copy)
             return kept
