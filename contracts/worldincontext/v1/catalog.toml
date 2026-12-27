@@ -371,13 +371,16 @@ name = "text"
 level = "text"
 latitude = "decimal"
 longitude = "decimal"
+citation = "text"
 works = "integer"
 [query.reads]
 django_public_works_work = [
     "source_id", "place_id", "title_search", "valid_from_earliest", "valid_to_latest", "known_to",
 ]
 django_public_works_source = ["id", "is_published"]
-django_public_works_place = ["id", "scheme", "code", "name", "level", "latitude", "longitude"]
+django_public_works_place = [
+    "id", "scheme", "code", "name", "level", "latitude", "longitude", "citation",
+]
 
 [[query]]
 id = "works_of_place"

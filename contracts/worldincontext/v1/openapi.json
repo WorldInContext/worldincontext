@@ -1788,6 +1788,7 @@
         "required": [
           "at",
           "sources",
+          "point_sources",
           "places",
           "works_without_place"
         ],
@@ -1801,6 +1802,14 @@
             "items": {
               "$ref": "#/components/schemas/WorkPlace"
             }
+          },
+          "point_sources": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Citations of the sources of the points. Always show them with the marks: some licences\nrequire it.",
+            "uniqueItems": true
           },
           "sources": {
             "type": "array",
