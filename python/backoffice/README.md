@@ -26,7 +26,7 @@ La base démarre vide. Le bouton **Load everything** de l'[administration](http:
 
 ## Garder les données à jour
 
-- **Source vivante** (population, IGN, Wikidata, travaux) : redemandée tous les 7 ou 30 jours. Chaque import déclare son rythme avec `refresh_every`.
+- **Source vivante** (population, IGN, Wikidata, travaux, sociétés) : redemandée tous les 7 ou 30 jours. Chaque import déclare son rythme avec `refresh_every`.
 - **Édition fixe** (Natural Earth, Cliopatria, contours du BKG et du Census Bureau) : la nouvelle édition s'indique dans le code, et les bases existantes la chargent alors toutes seules.
 - **Calcul** : refait après les sources dont il dépend, si quelque chose a changé.
 
@@ -125,7 +125,7 @@ Pour ajouter un pays, écrivez un fournisseur qui produit des `WorkFact`, puis u
 python manage.py run_pipeline wikidata-companies gleif-companies sirene-companies
 ```
 
-Le même bouton que pour les autres imports existe dans l'administration. L'ordre compte : chaque source apporte des identifiants que la suivante va chercher.
+`run_pipeline --all` et le bouton **Load everything** les lancent dans cet ordre : chaque source apporte des identifiants que la suivante va chercher.
 
 | Import | Contenu | Rang |
 |---|---|---|

@@ -4,6 +4,8 @@ To add the register of another country, write a provider that yields ``CompanyRe
 pipeline of a few lines. If it has its own identifiers, add them to ``CODE_SCHEMES``.
 """
 
+from datetime import timedelta
+
 from data_bridge import Fact, Rejection
 from django_data_bridge import Pipeline
 from django_data_coverage.models import (
@@ -50,6 +52,7 @@ def wanted_codes(scheme):
 class CompanyPipeline(Pipeline):
     authority: Authority
     support = Role.ENRICHMENT
+    refresh_every = timedelta(days=30)
 
     def facts(self, records, dataset):
         source = dataset.citation
@@ -137,6 +140,7 @@ class GleifCompanies(CompanyPipeline):
     provider = GleifProvider()
     authority = Authority.INTERNATIONAL
     support = Role.VALIDATION
+    after = (WikidataCompanies.code,)  # It gives most of the LEI to look for.
 
     def fetch(self, dataset, path):
         leis = known_codes("lei") | wanted_codes("lei")
@@ -147,6 +151,8 @@ class SireneCompanies(CompanyPipeline):
     code = "sirene-companies"
     name = "Sociétés françaises et leur historique (Insee, Sirene)"
     provider = SireneProvider()
+    # They give the SIREN of companies that are too small to be found otherwise.
+    after = (WikidataCompanies.code, GleifCompanies.code)
     authority = Authority.OFFICIAL
 
     def fetch(self, dataset, path):
