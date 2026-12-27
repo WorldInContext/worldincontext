@@ -1,6 +1,7 @@
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
+use django_rust_bridge::query_engine::Snapshot;
 use django_rust_bridge::{ApiError, ApiQuery, Bridge};
 use serde::{Deserialize, Serialize};
 use serde_json::value::RawValue;
@@ -10,6 +11,7 @@ use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
 use crate::coverage::{Coverage, coverage, now};
+use crate::names::{OtherName, other_names};
 
 #[derive(Deserialize, IntoParams)]
 #[serde(deny_unknown_fields)]
@@ -46,10 +48,19 @@ struct MapContext {
     language: String,
     /// Tell the user which viewpoint the borders come from.
     perspective: Perspective,
+    /// Citations of the sources of the shapes on this map. Always show them: some licences
+    /// require it.
+    #[schema(example = json!(["Cliopatria 0.2.1, Seshat Global History Databank, CC BY 4.0"]))]
+    sources: Vec<String>,
+}
+
+#[derive(Deserialize)]
+struct MapSource {
+    source: String,
 }
 
 #[derive(Deserialize, Serialize, ToSchema)]
-struct Perspective {
+pub struct Perspective {
     key: String,
     name: String,
     description: String,
@@ -75,6 +86,8 @@ struct FeatureProperties {
     /// Usually one name; several when the date of a change is uncertain; none if not known in
     /// this language.
     names: Vec<String>,
+    /// Only when `names` is empty: the names known in other languages. Show the language too.
+    other_names: Vec<OtherName>,
     /// False when this shape is only possible on that day.
     certainly_valid: bool,
     coverage: Coverage,
@@ -87,6 +100,24 @@ struct ShapeRow {
     certainly_valid: bool,
     names: Vec<String>,
     geometry: Box<RawValue>,
+}
+
+/// The perspective of this key, or the error to answer.
+pub async fn known_perspective(
+    snapshot: &mut Snapshot<'_>,
+    key: &str,
+) -> Result<Perspective, ApiError> {
+    let perspectives: Vec<Perspective> = snapshot.fetch("perspectives", &[]).await?;
+    perspectives
+        .into_iter()
+        .find(|perspective| perspective.key == key)
+        .ok_or_else(|| {
+            ApiError::new(
+                StatusCode::NOT_FOUND,
+                "unknown_perspective",
+                "This perspective does not exist.",
+            )
+        })
 }
 
 /// The territories on a day, and which ones can be opened.
@@ -117,17 +148,17 @@ pub async fn map(
             ],
         )
         .await?;
-    let perspectives: Vec<Perspective> = snapshot.fetch("perspectives", &[]).await?;
-    let perspective = perspectives
-        .into_iter()
-        .find(|perspective| perspective.key == request.perspective)
-        .ok_or_else(|| {
-            ApiError::new(
-                StatusCode::NOT_FOUND,
-                "unknown_perspective",
-                "This perspective does not exist.",
-            )
-        })?;
+    let perspective = known_perspective(&mut snapshot, &request.perspective).await?;
+    let sources: Vec<MapSource> = snapshot
+        .fetch(
+            "map_sources",
+            &[
+                ("valid_at", &request.at),
+                ("perspective", &request.perspective),
+            ],
+        )
+        .await?;
+    let others = other_names(&mut snapshot, &request.at, &request.language, None).await?;
     let now = now();
     let covered = coverage(&mut snapshot, &request.domain, None, &request.at, &now).await?;
 
@@ -139,6 +170,8 @@ pub async fn map(
             geometry: shape.geometry,
             properties: FeatureProperties {
                 territory_id: shape.territory_id,
+                // A territory can have several shapes on that day.
+                other_names: others.get(&shape.territory_id).cloned().unwrap_or_default(),
                 names: shape.names,
                 certainly_valid: shape.certainly_valid,
                 coverage: covered
@@ -155,6 +188,7 @@ pub async fn map(
             domain: request.domain,
             language: request.language,
             perspective,
+            sources: sources.into_iter().map(|row| row.source).collect(),
         },
         features,
     }))

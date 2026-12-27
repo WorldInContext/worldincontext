@@ -27,10 +27,7 @@ Future<void> main() async {
   final url = Uri.parse(apiUrl);
   final session = ApiSession(ApiClient(url), store: deviceTokenStore());
   await session.restore();
-  final world = WorldController(
-    WorldApi(ApiClient(url, session: session)),
-    day: DateTime.utc(bookmarks.last),
-  );
+  final world = WorldController(WorldApi(ApiClient(url, session: session)));
   runApp(WorldApp(themes: themeController, session: session, world: world));
 }
 

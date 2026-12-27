@@ -11,6 +11,7 @@ use uuid::Uuid;
 
 use crate::coverage::{Coverage, OPEN_PROFILE, TERRITORY, coverage, now};
 use crate::map::parsed;
+use crate::names::{OtherName, other_names};
 
 /// Indicators shown in each domain, until configurations are published by Django.
 const INDICATORS: &[(&str, &[&str])] = &[("population", &["population"])];
@@ -37,6 +38,8 @@ pub struct Profile {
     language: String,
     /// See the names of the map.
     names: Vec<String>,
+    /// See the other names of the map.
+    other_names: Vec<OtherName>,
     coverage: Coverage,
     /// One per series. Sources, populations and units differ: never add or average them.
     figures: Vec<Figure>,
@@ -189,6 +192,10 @@ pub async fn profile(
             ],
         )
         .await?;
+    let other_names = other_names(&mut snapshot, &request.at, &request.language, Some(&key))
+        .await?
+        .remove(&id)
+        .unwrap_or_default();
     // Another source may have figures that are recorded but not published, or reserved.
     let sources: Vec<SourceRow> = snapshot
         .fetch(
@@ -234,6 +241,7 @@ pub async fn profile(
         domain: request.domain,
         language: request.language,
         names: names.into_iter().map(|row| row.name).collect(),
+        other_names,
         coverage,
         figures,
     }))

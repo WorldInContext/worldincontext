@@ -143,6 +143,91 @@ async fn france_opens_with_its_population_and_sources() {
 }
 
 #[tokio::test]
+async fn a_name_in_another_language_replaces_a_missing_one() {
+    let (app, mut database) = start("other_names").await;
+    let old = map(&app, "1980-06-01").await;
+    let id = territory(&app, "1980-06-01", "France").await;
+    for feature in old["features"].as_array().unwrap() {
+        assert_eq!(feature["properties"]["other_names"], json!([]));
+    }
+    let sql = "UPDATE geography_territoryname SET language = 'en' WHERE name = 'France'";
+    database.execute(sql).await.unwrap();
+    let expected = json!([{"language": "en", "name": "France"}]);
+    let properties = map(&app, "1980-06-01").await["features"][0]["properties"].clone();
+    assert_eq!(properties["names"], json!([]));
+    assert_eq!(properties["other_names"], expected);
+    let (_, body) = profile(&app, &id, "1980-06-01").await;
+    assert_eq!(
+        (&body["names"], &body["other_names"]),
+        (&json!([]), &expected)
+    );
+}
+
+#[tokio::test]
+async fn the_map_cites_the_sources_of_its_shapes_only() {
+    let (app, mut database) = start("map_sources").await;
+    let sql = "UPDATE geography_geometryversion SET source = 'Old atlas, CC BY 4.0'
+               WHERE valid_to_latest IS NOT NULL";
+    database.execute(sql).await.unwrap();
+    let old = map(&app, "1980-06-01").await;
+    let sources = old["context"]["sources"].as_array().unwrap();
+    assert!(
+        sources.contains(&json!("Old atlas, CC BY 4.0")),
+        "{sources:?}"
+    );
+    let recent = map(&app, "2020-06-01").await;
+    let sources = recent["context"]["sources"].as_array().unwrap();
+    assert!(!sources.is_empty());
+    assert!(
+        !sources.contains(&json!("Old atlas, CC BY 4.0")),
+        "{sources:?}"
+    );
+}
+
+#[tokio::test]
+async fn the_timeline_gives_the_days_with_data() {
+    let (app, mut database) = start("timeline").await;
+    let uri = "/v1/timeline?perspective=demo&domain=population";
+    let year =
+        |year: u32| json!({"from": format!("{year}-01-01"), "to": format!("{}-01-01", year + 1)});
+    let (status, body) = get(&app, uri).await;
+    assert_eq!(status, 200);
+    assert_eq!(
+        body,
+        json!({
+            "first_day": "1949-05-23", "last_day": null, "profiles": [year(1980), year(2020)]
+        })
+    );
+    let sql = "UPDATE django_data_coverage_coveragerecord SET audience = 'staff'
+               WHERE valid_from < '2000-01-01'";
+    database.execute(sql).await.unwrap();
+    let (_, body) = get(&app, uri).await;
+    assert_eq!(body["profiles"], json!([year(2020)]));
+
+    // France is no longer on the map, so its profile cannot be reached.
+    let sql = "DELETE FROM geography_geometryversion WHERE valid_to_latest IS NULL";
+    database.execute(sql).await.unwrap();
+    let (_, body) = get(&app, uri).await;
+    assert_eq!(
+        body,
+        json!({"first_day": "1949-05-23", "last_day": "1990-10-02", "profiles": []})
+    );
+    let sql = "DELETE FROM geography_geometryversion";
+    database.execute(sql).await.unwrap();
+    let (_, body) = get(&app, uri).await;
+    assert_eq!(
+        body,
+        json!({"first_day": null, "last_day": null, "profiles": []})
+    );
+
+    let (status, body) = get(&app, "/v1/timeline?perspective=none&domain=population").await;
+    assert_eq!(
+        (status, &body["error"]["code"]),
+        (404, &json!("unknown_perspective"))
+    );
+}
+
+#[tokio::test]
 async fn a_closed_profile_does_not_say_why() {
     let (app, _) = start("closed").await;
     let france = territory(&app, "1980-06-01", "France").await;

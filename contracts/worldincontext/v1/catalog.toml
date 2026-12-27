@@ -70,6 +70,87 @@ geography_territoryname = [
 ]
 
 [[query]]
+id = "territory_other_names"
+version = 1
+sql = "territory_other_names.sql"
+parameters = [
+    { name = "valid_at", type = "date" },
+    { name = "language", type = "text" },
+    { name = "territory_id", type = "uuid", required = false },
+]
+order_by = ["territory_id", "language", "certainly_valid desc", "id"]
+max_rows = 50000
+timeout_ms = 5000
+output = { territory_id = "uuid", language = "text", name = "text" }
+[query.reads]
+geography_territoryname = [
+    "id", "territory_id", "language", "name",
+    "valid_from_earliest", "valid_from_latest", "valid_from_precision",
+    "valid_to_earliest", "valid_to_latest", "valid_to_precision",
+    "known_to",
+]
+
+[[query]]
+id = "map_sources"
+version = 1
+sql = "map_sources.sql"
+parameters = [
+    { name = "valid_at", type = "date" },
+    { name = "perspective", type = "text" },
+]
+order_by = ["source"]
+max_rows = 1000
+timeout_ms = 5000
+output = { source = "text" }
+[query.reads]
+geography_perspective = ["id", "key"]
+geography_geometryversion = [
+    "perspective_id", "source",
+    "valid_from_earliest", "valid_to_latest", "known_to",
+]
+
+[[query]]
+id = "border_period"
+version = 1
+sql = "border_period.sql"
+parameters = [{ name = "perspective", type = "text" }]
+order_by = ["first_day"]
+max_rows = 1
+timeout_ms = 5000
+output = { first_day = "date", last_day = "date" }
+[query.reads]
+geography_perspective = ["id", "key"]
+geography_geometryversion = [
+    "perspective_id", "valid_from_earliest", "valid_to_latest", "known_to",
+]
+
+[[query]]
+id = "profile_periods"
+version = 1
+sql = "profile_periods.sql"
+parameters = [
+    { name = "domain", type = "text" },
+    { name = "subject_kind", type = "text" },
+    { name = "capability", type = "text" },
+    { name = "at", type = "timestamp" },
+    { name = "perspective", type = "text" },
+]
+order_by = ["valid_from", "valid_to"]
+max_rows = 10000
+timeout_ms = 5000
+output = { valid_from = "date", valid_to = "date" }
+[query.reads]
+django_data_coverage_coveragerecord = [
+    "domain", "subject_kind", "subject_key", "granularity", "valid_from", "valid_to",
+    "stage", "is_complete", "expires_at", "audience",
+]
+geography_perspective = ["id", "key"]
+geography_geometryversion = ["perspective_id", "territory_id", "known_to"]
+django_data_coverage_coveragepolicy = [
+    "domain", "capability", "granularity", "accepts_partial", "accepts_stale",
+]
+
+[[query]]
 id = "coverage_status"
 version = 1
 sql = "../../data-coverage/v1/status.sql"

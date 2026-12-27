@@ -8,7 +8,10 @@
       "key": "demo",
       "name": "Demonstration",
       "description": ""
-    }
+    },
+    "sources": [
+      "Hand-drawn demonstration outline, not a real border"
+    ]
   },
   "features": [
     {
@@ -58,6 +61,7 @@
         "names": [
           "France"
         ],
+        "other_names": [],
         "certainly_valid": true,
         "coverage": {
           "status": "available",
@@ -122,6 +126,7 @@
         "names": [
           "Allemagne"
         ],
+        "other_names": [],
         "certainly_valid": true,
         "coverage": {
           "status": "unavailable",

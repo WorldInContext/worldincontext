@@ -11,11 +11,8 @@ const apiUrl = String.fromEnvironment(
 const domain = 'population';
 const language = 'fr';
 
-/// The range of the time cursor.
-const firstYear = 1950;
-
-/// The years of the demonstration data. The API does not say yet which dates have data.
-const bookmarks = [1980, 2020];
+/// Shortcuts offered when the borders cover them, besides the years with profiles.
+const landmarks = [1, 500, 1000, 1500, 1800, 1900];
 
 /// The themes offered. Add one here, and nothing else has to change.
 final themes = [

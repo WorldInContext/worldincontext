@@ -299,6 +299,10 @@
           "type": "bigint",
           "null": false
         },
+        "source": {
+          "type": "text",
+          "null": false
+        },
         "territory_id": {
           "type": "uuid",
           "null": false

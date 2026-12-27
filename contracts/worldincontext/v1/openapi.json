@@ -377,6 +377,82 @@
           }
         ]
       }
+    },
+    "/v1/timeline": {
+      "get": {
+        "tags": [
+          "timeline"
+        ],
+        "summary": "The period that the map covers, and when profiles can be opened.",
+        "operationId": "timeline",
+        "parameters": [
+          {
+            "name": "perspective",
+            "in": "query",
+            "description": "Key of the viewpoint on borders: see the query `perspectives`.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "demo"
+          },
+          {
+            "name": "domain",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "population"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Timeline"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_parameter`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`unknown_perspective`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -448,6 +524,26 @@
           }
         }
       },
+      "DayRange": {
+        "type": "object",
+        "description": "`from` is included, `to` is not. Null if there is no limit on that side.",
+        "properties": {
+          "from": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "to": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          }
+        }
+      },
       "ErrorBody": {
         "type": "object",
         "description": "Every error has this form. `code` is stable; `message` is for developers.",
@@ -508,6 +604,7 @@
         "required": [
           "territory_id",
           "names",
+          "other_names",
           "certainly_valid",
           "coverage"
         ],
@@ -525,6 +622,13 @@
               "type": "string"
             },
             "description": "Usually one name; several when the date of a change is uncertain; none if not known in\nthis language."
+          },
+          "other_names": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OtherName"
+            },
+            "description": "Only when `names` is empty: the names known in other languages. Show the language too."
           },
           "territory_id": {
             "type": "string",
@@ -629,7 +733,8 @@
           "at",
           "domain",
           "language",
-          "perspective"
+          "perspective",
+          "sources"
         ],
         "properties": {
           "at": {
@@ -645,6 +750,16 @@
           "perspective": {
             "$ref": "#/components/schemas/Perspective",
             "description": "Tell the user which viewpoint the borders come from."
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Citations of the sources of the shapes on this map. Always show them: some licences\nrequire it.",
+            "example": [
+              "Cliopatria 0.2.1, Seshat Global History Databank, CC BY 4.0"
+            ]
           }
         }
       },
@@ -660,6 +775,25 @@
           },
           "version": {
             "type": "string"
+          }
+        }
+      },
+      "OtherName": {
+        "type": "object",
+        "description": "A name in another language than the one asked.",
+        "required": [
+          "language",
+          "name"
+        ],
+        "properties": {
+          "language": {
+            "type": "string",
+            "description": "BCP 47 tag.",
+            "example": "en"
+          },
+          "name": {
+            "type": "string",
+            "example": "Kingdom of France"
           }
         }
       },
@@ -711,6 +845,7 @@
           "domain",
           "language",
           "names",
+          "other_names",
           "coverage",
           "figures"
         ],
@@ -741,6 +876,13 @@
               "type": "string"
             },
             "description": "See the names of the map."
+          },
+          "other_names": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OtherName"
+            },
+            "description": "See the other names of the map."
           },
           "territory_id": {
             "type": "string",
@@ -810,6 +952,38 @@
           "url": {
             "type": "string",
             "description": "Empty if there is none."
+          }
+        }
+      },
+      "Timeline": {
+        "type": "object",
+        "description": "The days worth offering to the user.",
+        "required": [
+          "profiles"
+        ],
+        "properties": {
+          "first_day": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "First day with borders. Null if the perspective has none."
+          },
+          "last_day": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Last day with borders. Null if some are still valid."
+          },
+          "profiles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DayRange"
+            },
+            "description": "When at least one profile can be opened, from the oldest. They do not touch each other."
           }
         }
       },
