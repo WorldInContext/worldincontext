@@ -97,6 +97,8 @@ void main() {
     ('report', 'Report'),
     ('works-2020', 'WorkPlaces'),
     ('works-town-2020', 'PlaceWorks'),
+    ('companies-1980', 'Companies'),
+    ('company', 'Company'),
     ('unavailable', 'ErrorBody'),
     ('tokens', 'Tokens'),
   ]) {
@@ -139,6 +141,8 @@ void main() {
       'sitting',
     });
     expect(required('/v1/works'), {'at'});
+    expect(required('/v1/companies'), {'at', 'perspective'});
+    expect(required('/v1/companies/{id}'), {'id'});
     expect(required('/v1/works/places/{id}'), {'id', 'at'});
   });
 

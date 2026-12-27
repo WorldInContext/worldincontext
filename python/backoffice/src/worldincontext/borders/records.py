@@ -7,6 +7,16 @@ from django_temporal_core import TemporalRange
 
 
 @dataclass(frozen=True, kw_only=True)
+class KnownTerritory:
+    """A territory that a source of the whole world has already recorded, by one of its codes."""
+
+    #: ISO 3166-1 alpha-3 code of a country of today.
+    country: str = ""
+    #: Wikidata item of a territory that no longer exists.
+    wikidata: str = ""
+
+
+@dataclass(frozen=True, kw_only=True)
 class OfficialOutline:
     """The outline of a country according to its own administration, in one or several parts.
 
@@ -27,7 +37,7 @@ class BorderRecord:
     """A territory over a period during which nothing said here changes."""
 
     #: Identity of the territory in the source, the same from one period to the next.
-    territory: str
+    territory: str | KnownTerritory
     label: str
     valid: TemporalRange
     #: A GeoJSON geometry in WGS 84.
@@ -41,5 +51,8 @@ class BorderRecord:
     #: True for a set of territories, such as an empire with its colonies. It covers others,
     #: so it is not drawn with them.
     is_group: bool = False
-    #: Groups this territory belongs to.
-    part_of: tuple[str, ...] = ()
+    #: Groups, divisions or countries this territory belongs to.
+    part_of: tuple[str | KnownTerritory, ...] = ()
+    #: 0 for a country, otherwise its level among the divisions of a country: see
+    #: ``setup.LEVELS``.
+    level: int = 0

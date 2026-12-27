@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart';
+import 'companies_controller.dart';
 import 'format.dart';
 import 'side_panel.dart';
 import 'works_controller.dart';
@@ -111,7 +112,7 @@ class _MapArea extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final territories = world.map.value?.territories ?? const <Territory>[];
-    final works = world.works;
+    final WorldController(:works, :companies) = world;
     return Column(
       children: [
         Expanded(
@@ -125,24 +126,47 @@ class _MapArea extends StatelessWidget {
                   showAll: 'Tout afficher',
                 ),
                 // The panel is about the works: the territories are only a background.
-                selectedId: works.shown ? null : world.openId,
-                marks: works.shown ? _marks(works) : const [],
-                selectedMarkId: works.open?.id.toString(),
-                onMarkSelected: (id) => works.openPlace(
-                  works.places.value!.places.firstWhere(
-                    (place) => '${place.id}' == id,
-                  ),
-                ),
-                onSelected: (id) => world.open(
-                  territories.firstWhere((territory) => territory.id == id),
-                ),
+                selectedId: works.shown
+                    ? null
+                    : companies.shown
+                    ? companies.territory?.id
+                    : world.openId,
+                marks: works.shown
+                    ? _marks(works)
+                    : companies.shown
+                    ? _companyMarks(companies)
+                    : const [],
+                selectedMarkId: works.shown
+                    ? works.open?.id.toString()
+                    : companies.open?.id,
+                onMarkSelected: (id) => works.shown
+                    ? works.openPlace(
+                        works.places.value!.places.firstWhere(
+                          (place) => '${place.id}' == id,
+                        ),
+                      )
+                    : companies.openCompany(
+                        companies.companies.value!.companies.firstWhere(
+                          (company) => company.id == id,
+                        ),
+                      ),
+                onSelected: (id) {
+                  final territory = territories.firstWhere(
+                    (territory) => territory.id == id,
+                  );
+                  companies.shown
+                      ? companies.lookIn(territory)
+                      : world.open(territory);
+                },
                 features: [
                   for (final territory in territories)
                     MapFeature(
                       id: territory.id,
                       label: formatNames(territory.names),
                       shape: territory.shape,
-                      enabled: !works.shown && territory.coverage.canOpen,
+                      enabled:
+                          companies.shown ||
+                          !works.shown && territory.coverage.canOpen,
                       uncertain: !territory.certain,
                     ),
                 ],
@@ -152,15 +176,36 @@ class _MapArea extends StatelessWidget {
                 Positioned(
                   left: 16,
                   top: 16,
-                  child: Semantics(
-                    toggled: works.shown,
-                    child: ActionButton(
-                      label: 'Travaux publics',
-                      icon: Icons.construction,
-                      variant: works.shown ? Variant.filled : Variant.glass,
-                      tone: works.shown ? Tone.primary : Tone.neutral,
-                      onPressed: works.toggle,
-                    ),
+                  right: 72, // the buttons of the map
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final (label, icon, shown, toggle) in [
+                        (
+                          'Travaux publics',
+                          Icons.construction,
+                          works.shown,
+                          world.toggleWorks,
+                        ),
+                        (
+                          'Sociétés',
+                          Icons.business,
+                          companies.shown,
+                          world.toggleCompanies,
+                        ),
+                      ])
+                        Semantics(
+                          toggled: shown,
+                          child: ActionButton(
+                            label: label,
+                            icon: icon,
+                            variant: shown ? Variant.filled : Variant.glass,
+                            tone: shown ? Tone.primary : Tone.neutral,
+                            onPressed: toggle,
+                          ),
+                        ),
+                    ],
                   ),
                 ),
               if (world.map.value case final map?)
@@ -170,12 +215,26 @@ class _MapArea extends StatelessWidget {
                   bottom: 16,
                   child: _Legend(
                     map: map,
+                    counted: works.shown
+                        ? 'projets'
+                        : companies.shown
+                        ? 'sociétés'
+                        : null,
                     points: works.shown
                         ? works.places.value?.pointSources ?? const []
-                        : null,
+                        : companies.shown
+                        ? [
+                            for (final source
+                                in companies.companies.value?.sources ??
+                                    const <Source>[])
+                              source.name,
+                          ]
+                        : const [],
                   ),
                 ),
-              if (world.map.loading || works.shown && works.places.loading)
+              if (world.map.loading ||
+                  works.shown && works.places.loading ||
+                  companies.shown && companies.companies.loading)
                 const Positioned(
                   left: 0,
                   right: 0,
@@ -228,14 +287,32 @@ List<MapMark> _marks(WorksController works) {
   ];
 }
 
+final _companyMarksOf = Expando<List<MapMark>>();
+
+List<MapMark> _companyMarks(CompaniesController companies) {
+  final found = companies.companies.value;
+  if (found == null) return const [];
+  return _companyMarksOf[found] ??= [
+    for (final company in found.companies)
+      MapMark(
+        id: company.id,
+        label: formatCompany(company),
+        point: company.point,
+      ),
+  ];
+}
+
 /// The credit of the borders is always visible. The rest leaves the map free on a phone.
 class _Legend extends StatelessWidget {
-  const _Legend({required this.map, this.points});
+  const _Legend({required this.map, this.counted, this.points = const []});
 
   final WorldMap map;
 
-  /// The sources of the marks of the public works. Null if they are not shown.
-  final List<String>? points;
+  /// What the marks count. Null if there are none.
+  final String? counted;
+
+  /// The sources of the marks.
+  final List<String> points;
 
   @override
   Widget build(BuildContext context) {
@@ -253,8 +330,8 @@ class _Legend extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: 4,
               children: [
-                if (points != null)
-                  const Text('Dans chaque cercle, le nombre de projets.')
+                if (counted != null)
+                  Text('Dans chaque cercle, le nombre de $counted.')
                 else if (constraints.maxWidth >= 500)
                   _Key(map: map),
                 Row(
@@ -265,7 +342,7 @@ class _Legend extends StatelessWidget {
                       child: Text(
                         'Frontières : '
                         '${sources.isEmpty ? map.perspective.name : sources}'
-                        '${points == null || points!.isEmpty ? '' : '. Repères : ${points!.map(shortCitation).join(' ; ')}'}',
+                        '${points.isEmpty ? '' : '. Repères : ${points.map(shortCitation).join(' ; ')}'}',
                       ),
                     ),
                     ActionButton(

@@ -4,12 +4,14 @@
 -e ../django-parliament
 -e ../django-public-works
 -e ../django-data-coverage
+-e ../django-organizations
 -e ../django-rust-bridge
 -e ../python-data-bridge
 -e ../django-data-bridge
 -e ../python-providerkit-api
 -e ../django-providerkit-api
 openpyxl>=3.1
+pyarrow>=22
 django-tasks-db>=0.13,<0.14
 psycopg[binary]
 pytest>=8

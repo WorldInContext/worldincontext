@@ -46,7 +46,7 @@ class IgnPlacesProvider(DataProvider):
 
     def fetch(self, dataset, path):
         layers = {
-            layer: sorted(_features(dataset.url, layer, with_point))
+            layer: sorted(features_of(dataset.url, layer, with_point))
             for layer, _, _, with_point in _LAYERS
         }
         content = json.dumps(layers, ensure_ascii=False).encode()
@@ -80,7 +80,7 @@ class IgnPlacesProvider(DataProvider):
                 )
 
 
-def _features(url, layer, with_point):
+def features_of(url, layer, with_point):
     """Code, name and point of each feature. The rest changes from one answer to the next."""
     found, total = [], 1
     with tempfile.TemporaryDirectory() as folder:

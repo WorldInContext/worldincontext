@@ -31,7 +31,7 @@ class _State:
 #: The file does not separate the two states before the foundation of the second one. The other
 #: values of STG are districts under Belgian, Dutch, Luxembourg or Saar administration: Germany
 #: only had them back on the day they become DEU.
-_STATES = (
+STATES = (
     # With West Berlin.
     _State(frozenset({"DEU", "XWB"}), _SEPARATION, _REUNIFICATION, {"wikidata": "Q713750"}),
     # With East Berlin.
@@ -68,13 +68,13 @@ class BkgProvider(DataProvider):
     def read(self, path):
         with zipped_layer(path, "vg-hist/vg-hist.gpkg", "vg_hist") as districts:
             rows = [
-                (district.get("STG"), *_period(district), surface(district))
+                (district.get("STG"), *period(district), surface(district))
                 for district in districts
                 if district.get("END_INT") >= int(f"{_SEPARATION:%Y%m%d}")
             ]
-        for state in _STATES:
+        for state in STATES:
             districts = [row[1:] for row in rows if row[0] in state.parts]
-            for start, end, outline in _outlines(districts, state.since, state.until):
+            for start, end, outline in outlines(districts, state.since, state.until):
                 outline.transform(4326)
                 yield OfficialOutline(
                     **state.identity,
@@ -85,7 +85,7 @@ class BkgProvider(DataProvider):
                 )
 
 
-def _period(district):
+def period(district):
     """First day, and first day after the last one: the file gives the last day."""
     # 1111-01-01 means "before 1945".
     last = district.get("END_INT")
@@ -97,7 +97,7 @@ def _day(number):
     return date(number // 10000, number // 100 % 100, number % 100)
 
 
-def _outlines(districts, since, until):
+def outlines(districts, since, until):
     """(start, end, outline) each time the land covered by the districts changes.
 
     Most reforms only move the limits between districts: comparing the land that the changed
@@ -106,15 +106,15 @@ def _outlines(districts, since, until):
     days = {day for start, end, _ in districts for day in (start, end) if day}
     starts = [since]
     for day in sorted(day for day in days if day > since and (until is None or day < until)):
-        after = _unite(shape for start, _, shape in districts if start == day)
-        before = _unite(shape for _, end, shape in districts if end == day)
+        after = unite_all(shape for start, _, shape in districts if start == day)
+        before = unite_all(shape for _, end, shape in districts if end == day)
         if after.sym_difference(before).area > _SAME_LAND:
             starts.append(day)
     for start, end in zip(starts, [*starts[1:], until], strict=True):
         yield (
             start,
             end,
-            _unite(
+            unite_all(
                 shape
                 for first, following, shape in districts
                 if first <= start and (following is None or following > start)
@@ -122,7 +122,7 @@ def _outlines(districts, since, until):
         )
 
 
-def _unite(shapes):
+def unite_all(shapes):
     shapes = list(shapes)
     if not shapes:
         return Polygon()

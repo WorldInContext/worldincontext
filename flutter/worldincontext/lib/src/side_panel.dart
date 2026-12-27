@@ -2,13 +2,14 @@ import 'package:flutter_workspace_kit/flutter_workspace_kit.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'api.dart';
+import 'companies_panel.dart';
 import 'format.dart';
 import 'parts.dart';
 import 'politics_view.dart';
 import 'works_panel.dart';
 import 'world_controller.dart';
 
-/// The public works if they are shown, the profile that is open, or the list of territories.
+/// The public works or the companies if they are shown, the profile that is open, or the list of territories.
 class SidePanel extends StatelessWidget {
   const SidePanel({super.key, required this.world});
 
@@ -18,6 +19,9 @@ class SidePanel extends StatelessWidget {
   Widget build(BuildContext context) {
     if (world.works.shown) {
       return WorksPanel(works: world.works, onDay: world.goTo);
+    }
+    if (world.companies.shown) {
+      return CompaniesPanel(companies: world.companies);
     }
     if (world.openId != null) return _ProfilePanel(world: world);
     final perspectives = world.perspectives;

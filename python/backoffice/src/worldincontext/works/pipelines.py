@@ -10,8 +10,12 @@ from django_data_bridge import Pipeline
 from django_public_works.loading import PlaceLoader, WorkLoader
 from django_public_works.models import AmountKind, Source
 
+from worldincontext.providers.bkg_places import BkgPlacesProvider
+from worldincontext.providers.census_places import CensusPlacesProvider
 from worldincontext.providers.dgcl import DgclProvider
 from worldincontext.providers.ign_places import IgnPlacesProvider
+from worldincontext.providers.oeffentliche_vergabe import OeffentlicheVergabeProvider
+from worldincontext.providers.usaspending import UsaSpendingProvider
 
 #: What the amounts of the sources mean: code, name, description, whether it is a cost.
 _KINDS = (
@@ -19,6 +23,19 @@ _KINDS = (
         "planned_cost",
         "Coût prévu",
         "Coût du projet déclaré quand l'aide a été accordée. Le coût final peut être différent.",
+        True,
+    ),
+    (
+        "contract",
+        "Montant du marché",
+        "Montant de l'offre retenue, publié à l'attribution. Le coût final peut être différent.",
+        True,
+    ),
+    (
+        "funding",
+        "Financement prévu",
+        "Part de l'État fédéral et part des autres financeurs, réunies par la source. "
+        "Le coût final peut être différent.",
         True,
     ),
     (
@@ -44,14 +61,14 @@ class WorkPipeline(Pipeline):
 
     def prepare(self):
         # Never overwritten: an administrator can change these words.
-        for position, (code, name, description, is_cost) in enumerate(_KINDS):
+        for code, name, description, is_cost in _KINDS:
             AmountKind.objects.get_or_create(
                 code=code,
                 defaults={
                     "name": name,
                     "description": description,
                     "is_cost": is_cost,
-                    "position": position,
+                    "position": 0 if is_cost else 1,
                 },
             )
         Source.objects.update_or_create(
@@ -78,6 +95,31 @@ class FranceGrantedWorks(WorkPipeline):
     )
 
 
+class GermanyAwardedWorks(WorkPipeline):
+    code = "oeffentliche-vergabe-works"
+    name = "Marchés publics de travaux attribués en Allemagne"
+    provider = OeffentlicheVergabeProvider()
+    page = OeffentlicheVergabeProvider.site_url
+    note = (
+        "Seulement les marchés de travaux dont l'attribution est publiée sur ce portail, depuis "
+        "décembre 2022. Une ligne est un lot, souvent un seul corps de métier d'un chantier. Les "
+        "dates sont celles prévues au marché ; sans elles, l'année est celle du marché."
+    )
+
+
+class UnitedStatesHighwayWorks(WorkPipeline):
+    code = "usaspending-highway-works"
+    name = "Travaux routiers aidés par l'État fédéral aux États-Unis"
+    provider = UsaSpendingProvider()
+    page = UsaSpendingProvider.site_url
+    note = (
+        "Seulement les routes aidées par le programme fédéral des autoroutes, depuis octobre "
+        "2017. La source ne donne que le comté. L'année est celle de l'aide quand les dates des "
+        "travaux manquent. Des études et de l'entretien y sont aussi. Peu d'aides nouvelles sont "
+        "publiées depuis octobre 2025."
+    )
+
+
 class PlacePipeline(Pipeline):
     """Names and points of the places of a register."""
 
@@ -91,3 +133,17 @@ class FrancePlaces(PlacePipeline):
     code = "ign-places"
     name = "Communes et départements de France (IGN)"
     provider = IgnPlacesProvider()
+
+
+class GermanyPlaces(PlacePipeline):
+    code = "bkg-places"
+    name = "Communes et arrondissements d'Allemagne (BKG)"
+    provider = BkgPlacesProvider()
+    refresh_every = None  # A fixed edition: the next one is another address.
+
+
+class UnitedStatesPlaces(PlacePipeline):
+    code = "census-places"
+    name = "Comtés des États-Unis (Census Bureau)"
+    provider = CensusPlacesProvider()
+    refresh_every = None  # A fixed edition: the next one is another address.

@@ -1,0 +1,229 @@
+{
+  "id": "6c8b7eba-65a0-5ac7-ad4e-53ccd07a0226",
+  "facts": [
+    {
+      "kind": "activity",
+      "value": "NAFRev2 10.61A",
+      "label": "Meunerie",
+      "scheme": "",
+      "country": "",
+      "is_approximate": null,
+      "period": {
+        "from": {
+          "earliest": "1962-03-01",
+          "latest": "1962-03-01",
+          "precision": "day"
+        },
+        "to": {
+          "earliest": null,
+          "latest": null,
+          "precision": "open"
+        }
+      },
+      "source": {
+        "code": "demo-companies",
+        "name": "Invented companies",
+        "publisher": "Demonstration",
+        "url": "https://example.org/",
+        "license": "CC0 1.0",
+        "authority": "community"
+      }
+    },
+    {
+      "kind": "code",
+      "value": "000000001",
+      "label": "SIREN (France)",
+      "scheme": "siren",
+      "country": "",
+      "is_approximate": null,
+      "period": {
+        "from": {
+          "earliest": null,
+          "latest": null,
+          "precision": "open"
+        },
+        "to": {
+          "earliest": null,
+          "latest": null,
+          "precision": "open"
+        }
+      },
+      "source": {
+        "code": "demo-companies",
+        "name": "Invented companies",
+        "publisher": "Demonstration",
+        "url": "https://example.org/",
+        "license": "CC0 1.0",
+        "authority": "community"
+      }
+    },
+    {
+      "kind": "headquarters",
+      "value": "Lyon",
+      "label": "",
+      "scheme": "",
+      "country": "FR",
+      "is_approximate": false,
+      "period": {
+        "from": {
+          "earliest": "2004-09-01",
+          "latest": "2004-09-01",
+          "precision": "day"
+        },
+        "to": {
+          "earliest": null,
+          "latest": null,
+          "precision": "open"
+        }
+      },
+      "source": {
+        "code": "demo-companies",
+        "name": "Invented companies",
+        "publisher": "Demonstration",
+        "url": "https://example.org/",
+        "license": "CC0 1.0",
+        "authority": "community"
+      }
+    },
+    {
+      "kind": "headquarters",
+      "value": "Dijon",
+      "label": "",
+      "scheme": "",
+      "country": "FR",
+      "is_approximate": false,
+      "period": {
+        "from": {
+          "earliest": "1962-03-01",
+          "latest": "1962-03-01",
+          "precision": "day"
+        },
+        "to": {
+          "earliest": "2004-09-01",
+          "latest": "2004-09-01",
+          "precision": "day"
+        }
+      },
+      "source": {
+        "code": "demo-companies",
+        "name": "Invented companies",
+        "publisher": "Demonstration",
+        "url": "https://example.org/",
+        "license": "CC0 1.0",
+        "authority": "community"
+      }
+    },
+    {
+      "kind": "life",
+      "value": "",
+      "label": "",
+      "scheme": "",
+      "country": "",
+      "is_approximate": null,
+      "period": {
+        "from": {
+          "earliest": "1962-03-01",
+          "latest": "1962-03-01",
+          "precision": "day"
+        },
+        "to": {
+          "earliest": null,
+          "latest": null,
+          "precision": "open"
+        }
+      },
+      "source": {
+        "code": "demo-companies",
+        "name": "Invented companies",
+        "publisher": "Demonstration",
+        "url": "https://example.org/",
+        "license": "CC0 1.0",
+        "authority": "community"
+      }
+    },
+    {
+      "kind": "name",
+      "value": "Durand Alimentation",
+      "label": "",
+      "scheme": "",
+      "country": "",
+      "is_approximate": null,
+      "period": {
+        "from": {
+          "earliest": "1995-01-01",
+          "latest": "1995-01-01",
+          "precision": "day"
+        },
+        "to": {
+          "earliest": null,
+          "latest": null,
+          "precision": "open"
+        }
+      },
+      "source": {
+        "code": "demo-companies",
+        "name": "Invented companies",
+        "publisher": "Demonstration",
+        "url": "https://example.org/",
+        "license": "CC0 1.0",
+        "authority": "community"
+      }
+    },
+    {
+      "kind": "name",
+      "value": "Moulins Durand",
+      "label": "",
+      "scheme": "",
+      "country": "",
+      "is_approximate": null,
+      "period": {
+        "from": {
+          "earliest": "1962-03-01",
+          "latest": "1962-03-01",
+          "precision": "day"
+        },
+        "to": {
+          "earliest": "1995-01-01",
+          "latest": "1995-01-01",
+          "precision": "day"
+        }
+      },
+      "source": {
+        "code": "demo-companies",
+        "name": "Invented companies",
+        "publisher": "Demonstration",
+        "url": "https://example.org/",
+        "license": "CC0 1.0",
+        "authority": "community"
+      }
+    },
+    {
+      "kind": "workforce",
+      "value": "250 à 499",
+      "label": "",
+      "scheme": "",
+      "country": "",
+      "is_approximate": null,
+      "period": {
+        "from": {
+          "earliest": "2020-01-01",
+          "latest": "2020-01-01",
+          "precision": "day"
+        },
+        "to": {
+          "earliest": "2021-01-01",
+          "latest": "2021-01-01",
+          "precision": "day"
+        }
+      },
+      "source": {
+        "code": "demo-companies",
+        "name": "Invented companies",
+        "publisher": "Demonstration",
+        "url": "https://example.org/",
+        "license": "CC0 1.0",
+        "authority": "community"
+      }
+    }
+  ]
+}
