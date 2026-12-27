@@ -41,7 +41,7 @@ jobs:
         run: |
           curl --fail --silent --show-error --dump-header headers --output map.json \
             --header "Origin: http://localhost:8090" --header "$AUTHORIZATION" \
-            "http://127.0.0.1:8080/v1/map?at=1980-06-01&perspective=demo&domain=population&language=fr"
+            "http://127.0.0.1:8080/v1/map?at=1980-06-01&perspective=demo&indicator=population&language=fr"
           grep --ignore-case "access-control-allow-origin: http://localhost:8090" headers
           test "$(jq '.features | length' map.json)" = 3
       - name: The application and the admin answer
@@ -59,7 +59,7 @@ jobs:
       - name: The worker imports real borders
         run: |
           docker compose exec -T admin python manage.py run_pipeline natural-earth --enqueue
-          url="http://127.0.0.1:8080/v1/map?at=2026-01-01&perspective=reference&domain=population&language=fr"
+          url="http://127.0.0.1:8080/v1/map?at=2026-01-01&perspective=reference&indicator=population&language=fr"
           for _ in {1..60}; do
             count=$(curl --silent --header "$AUTHORIZATION" "$url" | jq '.features | length')
             if [ "${count:-0}" -gt 200 ]; then exit 0; fi

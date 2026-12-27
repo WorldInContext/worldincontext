@@ -7,7 +7,7 @@ from pathlib import Path
 
 from data_bridge import download
 
-NO_DATE = (1980, 1, 1, 0, 0, 0)
+_NO_DATE = (1980, 1, 1, 0, 0, 0)
 
 
 def download_all(urls, path):
@@ -19,7 +19,7 @@ def download_all(urls, path):
         file = Path(folder) / "file"
         for name, url in urls.items():
             download(url, file)
-            archive.writestr(zipfile.ZipInfo(name, NO_DATE), file.read_bytes())
+            archive.writestr(zipfile.ZipInfo(name, _NO_DATE), file.read_bytes())
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 

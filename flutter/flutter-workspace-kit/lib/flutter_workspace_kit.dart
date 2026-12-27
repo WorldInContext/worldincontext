@@ -1,6 +1,7 @@
 /// Themes computed from two colours, and widgets with variants that follow them.
 library;
 
+export 'src/color_scale.dart';
 export 'src/colors.dart';
 export 'src/controller.dart';
 export 'src/fields.dart';

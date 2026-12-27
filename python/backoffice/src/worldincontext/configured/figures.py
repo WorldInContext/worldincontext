@@ -6,7 +6,7 @@ from decimal import Decimal, InvalidOperation
 
 from data_bridge import DataProvider, Dataset, Rejection, fingerprint
 from django.db import DatabaseError, transaction
-from django_indicators.models import Observation, ObservationStatus
+from django_indicators.models import IndicatorDisplay, Observation, ObservationStatus
 from django_temporal_core import TemporalRange
 from providerkit_api import Problem
 
@@ -50,7 +50,7 @@ class ConfiguredProvider(DataProvider):
         # Nothing comes from the environment here, unlike for a provider written in code.
         api, source = self.source.api, self.source
         meaning = [
-            api.get_digest(), source.indicator.code, source.unit.code, source.domain,
+            api.get_digest(), source.indicator.code, source.unit.code,
             source.period, source.code_scheme.key, source.official_for,
         ]  # fmt: skip
         return Dataset(
@@ -79,7 +79,6 @@ class ConfiguredFigures(PopulationPipeline):
         self.authority, self.support = source.authority, source.support
         self.page = source.api.site_url
         self.indicator, self.unit = source.indicator.code, source.unit.code
-        self.domain = source.domain
         scheme = source.code_scheme.key
         self.official_for = tuple((code, scheme) for code in source.country_codes)
         days = source.refresh_days
@@ -87,6 +86,10 @@ class ConfiguredFigures(PopulationPipeline):
 
     def prepare(self):
         self.record_source()
+        # Shown to the readers once an administrator publishes it.
+        IndicatorDisplay.objects.get_or_create(
+            indicator=self.source.indicator, defaults={"unit": self.source.unit}
+        )
 
     def facts(self, records, dataset):
         return super().facts(map(self.to_record, records), dataset)

@@ -20,7 +20,7 @@ from django_public_works.contractors import Contractor
 from django_public_works.loading import AwardedWorkFact, PlaceRef
 from django_temporal_core import TemporalRange
 
-from worldincontext.providers.files import NO_DATE, download_text
+from worldincontext.providers.files import download_text
 from worldincontext.providers.ign_places import (
     COMMUNE,
     DEPARTMENT,
@@ -130,12 +130,13 @@ class DecpProvider(DataProvider):
             "towns": sorted([code, postal] for code, postal, _ in towns),
             "companies": companies,
         }
+        # ZipInfo has a fixed date, so the same content always gives the same SHA-256.
         with tempfile.TemporaryDirectory() as folder, zipfile.ZipFile(path, "w") as archive:
             file = Path(folder) / _CONTRACTS
             pq.write_table(contracts, file, compression="zstd")
-            archive.writestr(zipfile.ZipInfo(_CONTRACTS, NO_DATE), file.read_bytes())
+            archive.writestr(zipfile.ZipInfo(_CONTRACTS), file.read_bytes())
             text = json.dumps(registers, ensure_ascii=False, sort_keys=True)
-            archive.writestr(zipfile.ZipInfo(_REGISTERS, NO_DATE), text)
+            archive.writestr(zipfile.ZipInfo(_REGISTERS), text)
         with path.open("rb") as file:
             return hashlib.file_digest(file, "sha256").hexdigest()
 

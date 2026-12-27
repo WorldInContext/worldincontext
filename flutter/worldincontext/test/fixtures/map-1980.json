@@ -2,7 +2,7 @@
   "type": "FeatureCollection",
   "context": {
     "at": "1980-01-01",
-    "domain": "population",
+    "indicator": "population",
     "language": "fr",
     "perspective": {
       "key": "demo",
@@ -11,6 +11,15 @@
     },
     "sources": [
       "Hand-drawn demonstration outline, not a real border"
+    ],
+    "figure_sources": [
+      {
+        "code": "insee-bilan-demographique-2023",
+        "name": "Bilan démographique 2023 - Tableaux rétrospectifs",
+        "publisher": "Insee",
+        "url": "https://www.insee.fr/fr/statistiques/7746154",
+        "license": ""
+      }
     ]
   },
   "features": [
@@ -57,18 +66,38 @@
         ]
       },
       "properties": {
-        "territory_id": "e5dfc894-6854-410e-9d98-1d4cb0eb41a2",
+        "territory_id": "56392f00-a756-47a2-a2e5-a83ba2799069",
         "names": [
           "France"
         ],
         "other_names": [],
         "certainly_valid": true,
+        "opens_profile": true,
         "coverage": {
           "status": "available",
           "capabilities": [
             "open_profile"
           ],
           "last_day": null
+        },
+        "figure": {
+          "value": "53731387",
+          "status": "reported",
+          "period": {
+            "from": {
+              "earliest": "1980-01-01",
+              "latest": "1980-01-01",
+              "precision": "day"
+            },
+            "to": {
+              "earliest": "1980-01-02",
+              "latest": "1980-01-02",
+              "precision": "day"
+            },
+            "certainly_valid": true
+          },
+          "is_earlier": false,
+          "source": "insee-bilan-demographique-2023"
         }
       }
     },
@@ -119,17 +148,19 @@
         ]
       },
       "properties": {
-        "territory_id": "cdb58edd-8996-4011-b179-430fef9f5fc0",
+        "territory_id": "83b12441-efed-471f-905e-26a7db59e712",
         "names": [
           "Allemagne de l'Ouest"
         ],
         "other_names": [],
         "certainly_valid": true,
+        "opens_profile": false,
         "coverage": {
           "status": "identified",
           "capabilities": [],
           "last_day": null
-        }
+        },
+        "figure": null
       }
     },
     {
@@ -167,17 +198,19 @@
         ]
       },
       "properties": {
-        "territory_id": "700ddb20-de7d-43ff-a7c0-31b6db8d63d9",
+        "territory_id": "c67d074c-9c9b-4976-90b9-c6707921b9ea",
         "names": [
           "Allemagne de l'Est"
         ],
         "other_names": [],
         "certainly_valid": true,
+        "opens_profile": false,
         "coverage": {
           "status": "unavailable",
           "capabilities": [],
           "last_day": null
-        }
+        },
+        "figure": null
       }
     }
   ]

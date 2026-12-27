@@ -51,6 +51,7 @@ class FakeApi {
     return _ok(
       fixture(switch (route) {
         '/v1/queries/perspectives' => 'perspectives',
+        '/v1/indicators' => 'indicators',
         '/v1/timeline' => 'timeline',
         '/v1/map' => 'map-2020',
         _ => 'france-2020',

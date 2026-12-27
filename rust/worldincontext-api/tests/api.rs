@@ -28,7 +28,7 @@ async fn get(app: &Router, uri: &str) -> (u16, Value) {
 }
 
 async fn map(app: &Router, day: &str) -> Value {
-    let uri = format!("/v1/map?at={day}&perspective=demo&domain=population&language=fr");
+    let uri = format!("/v1/map?at={day}&perspective=demo&indicator=population&language=fr");
     let (status, body) = get(app, &uri).await;
     assert_eq!(status, 200, "{body}");
     body
@@ -60,16 +60,15 @@ async fn territory(app: &Router, day: &str, name: &str) -> String {
 }
 
 async fn profile(app: &Router, id: &str, day: &str) -> (u16, Value) {
-    get(
-        app,
-        &format!("/v1/territories/{id}?at={day}&domain=population&language=fr"),
-    )
-    .await
+    get(app, &format!("/v1/territories/{id}?at={day}&language=fr")).await
 }
 
 /// Source and value of each figure.
 fn figures(profile: &Value) -> Vec<(&str, &str)> {
-    let figures = profile["figures"].as_array().unwrap().iter();
+    let figures = profile["indicators"][0]["figures"]
+        .as_array()
+        .unwrap()
+        .iter();
     figures
         .map(|f| {
             (
@@ -82,7 +81,10 @@ fn figures(profile: &Value) -> Vec<(&str, &str)> {
 
 /// Role and authority of each figure.
 fn roles(profile: &Value) -> Vec<(&str, &str)> {
-    let figures = profile["figures"].as_array().unwrap().iter();
+    let figures = profile["indicators"][0]["figures"]
+        .as_array()
+        .unwrap()
+        .iter();
     figures
         .map(|f| {
             (
@@ -133,7 +135,7 @@ async fn france_opens_with_its_population_and_sources() {
         figures(&old),
         [("Insee", "53731387"), ("World Bank", "55274184")]
     );
-    let insee = &old["figures"][0];
+    let insee = &old["indicators"][0]["figures"][0];
     assert_eq!(
         insee["source"]["url"],
         "https://www.insee.fr/fr/statistiques/7746154"
@@ -160,9 +162,170 @@ async fn france_opens_with_its_population_and_sources() {
     assert_eq!(figures(&summer), figures(&old));
     assert_eq!(roles(&summer), roles(&old));
     let earlier = |figure: &Value| figure["is_earlier"].clone();
-    assert_eq!(earlier(&summer["figures"][0]), json!(true));
-    assert_eq!(earlier(&summer["figures"][1]), json!(false));
-    assert_eq!(earlier(&old["figures"][0]), json!(false));
+    assert_eq!(earlier(&summer["indicators"][0]["figures"][0]), json!(true));
+    assert_eq!(
+        earlier(&summer["indicators"][0]["figures"][1]),
+        json!(false)
+    );
+    assert_eq!(earlier(&old["indicators"][0]["figures"][0]), json!(false));
+}
+
+/// Copies the population as another indicator, as an administrator could add one.
+async fn add_indicator(database: &mut PgConnection, code: &str, display: &str) {
+    for sql in [
+        "INSERT INTO django_indicators_indicatordefinition (code, name, definition)
+         VALUES ($1, 'Technical name', 'What it means')",
+        "INSERT INTO django_indicators_unit (code, name, symbol) VALUES ($1, 'years', 'y')",
+        "INSERT INTO django_indicators_series (indicator_id, subject_id, source_id, unit_id,
+             population, dimensions, dimensions_key)
+         SELECT added.id, subject_id, source_id, unit.id, population, dimensions, dimensions_key
+         FROM django_indicators_series, django_indicators_indicatordefinition AS added,
+             django_indicators_unit AS unit
+         WHERE added.code = $1 AND unit.code = $1 AND source_id =
+             (SELECT id FROM django_indicators_source WHERE code LIKE 'world-bank%')",
+        "INSERT INTO django_indicators_observation (series_id, value, value_decimals, status,
+             record_id, known_from, valid_from_earliest, valid_from_latest, valid_from_precision,
+             valid_to_earliest, valid_to_latest, valid_to_precision)
+         SELECT series.id, 74.25, 2, 'reported', gen_random_uuid(), now(),
+             '1980-01-01', '1980-01-01', 'day', '1981-01-01', '1981-01-01', 'day'
+         FROM django_indicators_series AS series
+         JOIN django_indicators_indicatordefinition AS added ON added.id = series.indicator_id
+         WHERE added.code = $1",
+        "INSERT INTO django_data_coverage_coveragepolicy
+             (domain, capability, granularity, accepts_partial, accepts_stale)
+         VALUES ($1, 'open_profile', 'country', false, false)",
+        "INSERT INTO django_data_coverage_coveragerecord (dataset_id, domain, subject_kind,
+             subject_key, granularity, valid_from, valid_to, stage, is_complete, audience)
+         SELECT dataset_id, $1, subject_kind, subject_key, granularity, valid_from, valid_to,
+             stage, is_complete, audience
+         FROM django_data_coverage_coveragerecord AS record
+         JOIN django_data_coverage_dataset AS dataset ON dataset.id = record.dataset_id
+         WHERE dataset.code LIKE 'world-bank%' AND valid_from = '1980-01-01'",
+    ] {
+        let query = sqlx::query(sql).bind(code);
+        query.execute(&mut *database).await.unwrap();
+    }
+    let sql = format!(
+        "INSERT INTO django_indicators_indicatordisplay (indicator_id, unit_id, is_published,
+             position, label, decimals, scale, classes, limits, color, low_color)
+         SELECT indicator.id, unit.id, {display}
+         FROM django_indicators_indicatordefinition AS indicator, django_indicators_unit AS unit
+         WHERE indicator.code = '{code}' AND unit.code = '{code}'"
+    );
+    database.execute(AssertSqlSafe(sql)).await.unwrap();
+}
+
+#[tokio::test]
+async fn an_indicator_added_by_an_administrator_is_shown_without_code() {
+    let (app, mut database) = start("indicators").await;
+    let (_, before) = get(&app, "/v1/indicators").await;
+    assert_eq!(before["indicators"].as_array().unwrap().len(), 1);
+    assert_eq!(before["indicators"][0]["code"], "population");
+
+    let display = "false, 5, 'Life', 1, 'manual', 6, '60 70.5', '#2E9E5B', ''";
+    add_indicator(&mut database, "life", display).await;
+    let map = "/v1/map?at=1980-06-01&perspective=demo&indicator=life&language=fr";
+    // Until it is published, it does not exist.
+    assert_eq!(get(&app, "/v1/indicators").await.1, before);
+    assert_eq!(get(&app, map).await.0, 404);
+    let id = territory(&app, "1980-06-01", "France").await;
+    assert!(
+        !profile(&app, &id, "1980-06-01")
+            .await
+            .1
+            .to_string()
+            .contains("life")
+    );
+
+    let publish = "UPDATE django_indicators_indicatordisplay SET is_published = true";
+    database.execute(publish).await.unwrap();
+    let (_, body) = get(&app, "/v1/indicators").await;
+    assert_eq!(
+        body["indicators"][1],
+        json!({
+            "code": "life", "name": "Life", "definition": "What it means",
+            "unit": {"code": "life", "name": "years", "symbol": "y"}, "decimals": 1,
+            "scale": {"limits": ["60", "70.5"], "high": "#2E9E5B", "low": null}
+        })
+    );
+    let (_, body) = get(&app, map).await;
+    let france = &body["features"][0]["properties"];
+    assert_eq!(france["figure"]["value"], "74.25");
+    assert_eq!(france["opens_profile"], true);
+    assert_eq!(body["context"]["indicator"], "life");
+    let sources = body["context"]["figure_sources"].as_array().unwrap();
+    assert_eq!(sources.len(), 1);
+    assert_eq!(sources[0]["publisher"], "World Bank");
+    assert_eq!(sources[0]["code"], france["figure"]["source"]);
+    // A gap is null, never 0.
+    let west = &body["features"][1]["properties"];
+    assert_eq!(
+        (&west["figure"], &west["opens_profile"]),
+        (&Value::Null, &json!(false))
+    );
+
+    let (_, body) = profile(&app, &id, "1980-06-01").await;
+    let life = &body["indicators"][1];
+    assert_eq!(
+        (&life["indicator"], &life["last_day"]),
+        (&json!("life"), &Value::Null)
+    );
+    assert_eq!(life["figures"][0]["value"], "74.25");
+    assert_eq!(life["figures"][0]["unit"]["symbol"], "y");
+    assert_eq!(life["figures"][0]["role"], "reference");
+    // Each indicator has its own days: the last life is from 1980, the population is current.
+    let (_, body) = profile(&app, &id, "2020-06-01").await;
+    let [people, life] = [&body["indicators"][0], &body["indicators"][1]];
+    assert_eq!(
+        (&people["last_day"], &life["last_day"]),
+        (&Value::Null, &json!("1980-12-31"))
+    );
+    assert_eq!(life["figures"].as_array().unwrap().len(), 1);
+    // And in 1970, nothing at all.
+    assert_eq!(profile(&app, &id, "1970-06-01").await.0, 404);
+    let (_, body) = get(&app, "/v1/timeline?perspective=demo&indicator=life").await;
+    assert_eq!(body["start_day"], "1980-01-01");
+
+    // The order is a choice too. So is the unit: figures in another one are not compared.
+    let sql = "UPDATE django_indicators_indicatordisplay SET position = 0,
+                   unit_id = (SELECT id FROM django_indicators_unit WHERE code = 'person')
+               WHERE limits = '60 70.5'";
+    let first = "UPDATE django_indicators_indicatordisplay SET position = 9
+                 WHERE limits <> '60 70.5'";
+    database.execute(sql).await.unwrap();
+    database.execute(first).await.unwrap();
+    let (_, body) = get(&app, "/v1/indicators").await;
+    assert_eq!(body["indicators"][0]["code"], "life");
+    let (_, body) = get(&app, map).await;
+    assert_eq!(body["features"][0]["properties"]["figure"], Value::Null);
+}
+
+#[tokio::test]
+async fn the_map_shows_the_first_figure_of_each_profile() {
+    let (app, _) = start("map_figures").await;
+    for day in ["1980-01-01", "1980-06-01", "2020-06-01", "2026-01-01"] {
+        let map = map(&app, day).await;
+        let france = &map["features"][0]["properties"];
+        let id = france["territory_id"].as_str().unwrap();
+        let (_, body) = profile(&app, id, day).await;
+        let first = &body["indicators"][0]["figures"][0];
+        for field in ["value", "status", "period"] {
+            assert_eq!(france["figure"][field], first[field], "{day}");
+        }
+        assert_eq!(france["figure"]["source"], first["source"]["code"]);
+        assert_eq!(map["context"]["figure_sources"][0]["publisher"], "Insee");
+    }
+    // Without an indicator, the borders and what opens stay.
+    let uri = "/v1/map?at=1980-06-01&perspective=demo&language=fr";
+    let (status, body) = get(&app, uri).await;
+    let france = &body["features"][0]["properties"];
+    assert_eq!((status, &france["figure"]), (200, &Value::Null));
+    assert_eq!(france["opens_profile"], true);
+    let (_, body) = get(&app, "/v1/timeline?perspective=demo").await;
+    assert_eq!(
+        (&body["start_day"], &body["figures"]),
+        (&Value::Null, &json!([]))
+    );
 }
 
 #[tokio::test]
@@ -230,7 +393,7 @@ async fn the_map_cites_the_sources_of_its_shapes_only() {
 #[tokio::test]
 async fn the_timeline_gives_the_days_with_data() {
     let (app, mut database) = start("timeline").await;
-    let uri = "/v1/timeline?perspective=demo&domain=population";
+    let uri = "/v1/timeline?perspective=demo&indicator=population";
     let year =
         |year: u32| json!({"from": format!("{year}-01-01"), "to": format!("{}-01-01", year + 1)});
     let (status, body) = get(&app, uri).await;
@@ -239,7 +402,7 @@ async fn the_timeline_gives_the_days_with_data() {
         body,
         json!({
             "first_day": "1949-05-23", "last_day": null, "start_day": "2020-01-01",
-            "profiles": [year(1980), year(2020)]
+            "figures": [year(1980), year(2020)]
         })
     );
     // Figures from before the territory was on the map cannot be opened.
@@ -248,7 +411,7 @@ async fn the_timeline_gives_the_days_with_data() {
                WHERE territory_id = (SELECT id FROM geography_territory WHERE label = 'France')";
     database.execute(sql).await.unwrap();
     let (_, body) = get(&app, uri).await;
-    assert_eq!(body["profiles"], json!([year(2020)]));
+    assert_eq!(body["figures"], json!([year(2020)]));
     let sql = "UPDATE geography_geometryversion SET valid_from_earliest = '1958-01-01',
                    valid_from_latest = '1958-01-01'
                WHERE valid_from_earliest = '1990-01-01'";
@@ -257,7 +420,7 @@ async fn the_timeline_gives_the_days_with_data() {
                WHERE valid_from < '2000-01-01'";
     database.execute(sql).await.unwrap();
     let (_, body) = get(&app, uri).await;
-    assert_eq!(body["profiles"], json!([year(2020)]));
+    assert_eq!(body["figures"], json!([year(2020)]));
 
     // France is no longer on the map, so its profile cannot be reached.
     let sql = "DELETE FROM geography_geometryversion WHERE valid_to_latest IS NULL";
@@ -265,17 +428,17 @@ async fn the_timeline_gives_the_days_with_data() {
     let (_, body) = get(&app, uri).await;
     assert_eq!(
         body,
-        json!({"first_day": "1949-05-23", "last_day": "1990-10-02", "start_day": null, "profiles": []})
+        json!({"first_day": "1949-05-23", "last_day": "1990-10-02", "start_day": null, "figures": []})
     );
     let sql = "DELETE FROM geography_geometryversion";
     database.execute(sql).await.unwrap();
     let (_, body) = get(&app, uri).await;
     assert_eq!(
         body,
-        json!({"first_day": null, "last_day": null, "start_day": null, "profiles": []})
+        json!({"first_day": null, "last_day": null, "start_day": null, "figures": []})
     );
 
-    let (status, body) = get(&app, "/v1/timeline?perspective=none&domain=population").await;
+    let (status, body) = get(&app, "/v1/timeline?perspective=none&indicator=population").await;
     assert_eq!(
         (status, &body["error"]["code"]),
         (404, &json!("unknown_perspective"))
@@ -285,7 +448,7 @@ async fn the_timeline_gives_the_days_with_data() {
 #[tokio::test]
 async fn the_start_day_is_when_most_territories_open() {
     let (app, mut database) = start("start_day").await;
-    let uri = "/v1/timeline?perspective=demo&domain=population";
+    let uri = "/v1/timeline?perspective=demo&indicator=population";
     // The two Germanies have data in 1980, France alone in 2020: 1 of 3 is not most of them.
     let sql = "INSERT INTO django_data_coverage_coveragerecord (dataset_id, domain, subject_kind,
                    subject_key, granularity, valid_from, valid_to, stage, is_complete, audience)
@@ -321,14 +484,14 @@ async fn after_the_end_of_its_data_a_territory_opens_on_its_last_figures() {
     let id = france["territory_id"].as_str().unwrap();
     let (status, body) = profile(&app, id, "2026-01-01").await;
     assert_eq!((status, &body["at"]), (200, &json!("2026-01-01")));
-    assert_eq!(body["coverage"]["last_day"], "2020-12-31");
+    assert_eq!(body["indicators"][0]["last_day"], "2020-12-31");
     assert_eq!(
         figures(&body),
         [("Insee", "65269154"), ("World Bank", "67601110")]
     );
 
     let (_, body) = profile(&app, id, "2020-06-01").await;
-    assert_eq!(body["coverage"]["last_day"], json!(null));
+    assert_eq!(body["indicators"][0]["last_day"], json!(null));
     // 2000 is a gap: there are newer figures. Before the first figures there is nothing either.
     for day in ["2000-06-01", "1970-01-01"] {
         assert_eq!(profile(&app, id, day).await.0, 404, "{day}");
@@ -384,29 +547,39 @@ async fn mistakes_are_explained() {
     let id = "00000000-0000-4000-8000-000000000000";
     for (uri, status, code) in [
         (
-            "/v1/map?perspective=demo&domain=population&language=fr",
+            "/v1/map?perspective=demo&indicator=population&language=fr",
             400,
             "invalid_parameter",
         ),
         (
-            "/v1/map?at=1980&perspective=demo&domain=population&language=fr",
+            "/v1/map?at=1980&perspective=demo&indicator=population&language=fr",
             400,
             "invalid_parameter",
         ),
         (
-            "/v1/map?at=1980-06-01&perspective=x&domain=population&language=fr",
+            "/v1/map?at=1980-06-01&perspective=x&indicator=population&language=fr",
             404,
             "unknown_perspective",
         ),
         (
-            "/v1/territories/FRA?at=1980-06-01&domain=population&language=fr",
+            "/v1/territories/FRA?at=1980-06-01&language=fr",
             400,
             "invalid_parameter",
         ),
         (
-            &format!("/v1/territories/{id}?at=x&domain=population&language=fr"),
+            &format!("/v1/territories/{id}?at=x&language=fr"),
             400,
             "invalid_parameter",
+        ),
+        (
+            "/v1/map?at=1980-06-01&perspective=demo&indicator=x&language=fr",
+            404,
+            "unknown_indicator",
+        ),
+        (
+            "/v1/timeline?perspective=demo&indicator=x",
+            404,
+            "unknown_indicator",
         ),
         // Not exposed: it would show figures without checking what is published.
         ("/v1/queries/figures", 404, "not_found"),

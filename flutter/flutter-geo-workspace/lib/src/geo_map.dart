@@ -239,6 +239,7 @@ class _GeoMapState extends State<GeoMap> {
     final (fill, line) = style.colorsOf(
       enabled: feature.enabled,
       selected: selected,
+      color: feature.color,
     );
     return Polygon(
       points: rings.outline,
@@ -267,6 +268,7 @@ class _GeoMapState extends State<GeoMap> {
     final (fill, line) = style.colorsOf(
       enabled: feature.enabled,
       selected: feature.id == widget.selectedId,
+      color: feature.color,
     );
     return CircleMarker(
       point: point,

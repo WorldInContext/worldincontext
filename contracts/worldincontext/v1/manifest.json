@@ -145,7 +145,56 @@
           "type": "varchar(100)",
           "null": false
         },
+        "definition": {
+          "type": "text",
+          "null": false
+        },
         "id": {
+          "type": "bigint",
+          "null": false
+        },
+        "name": {
+          "type": "varchar(200)",
+          "null": false
+        }
+      }
+    },
+    "django_indicators_indicatordisplay": {
+      "model": "django_indicators.IndicatorDisplay",
+      "columns": {
+        "color": {
+          "type": "varchar(7)",
+          "null": false
+        },
+        "decimals": {
+          "type": "smallint",
+          "null": true
+        },
+        "indicator_id": {
+          "type": "bigint",
+          "null": false
+        },
+        "is_published": {
+          "type": "boolean",
+          "null": false
+        },
+        "label": {
+          "type": "varchar(200)",
+          "null": false
+        },
+        "limits": {
+          "type": "varchar(300)",
+          "null": false
+        },
+        "low_color": {
+          "type": "varchar(7)",
+          "null": false
+        },
+        "position": {
+          "type": "smallint",
+          "null": false
+        },
+        "unit_id": {
           "type": "bigint",
           "null": false
         }
@@ -317,6 +366,14 @@
         },
         "id": {
           "type": "bigint",
+          "null": false
+        },
+        "name": {
+          "type": "varchar(200)",
+          "null": false
+        },
+        "symbol": {
+          "type": "varchar(20)",
           "null": false
         }
       }
