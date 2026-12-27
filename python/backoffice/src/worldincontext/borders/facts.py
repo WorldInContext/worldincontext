@@ -6,7 +6,13 @@ from datetime import date
 
 from data_bridge import Fact, Rejection
 from django.contrib.gis.gdal import GDALException
-from django.contrib.gis.geos import GEOSException, GEOSGeometry, MultiPolygon, Polygon
+from django.contrib.gis.geos import (
+    GeometryCollection,
+    GEOSException,
+    GEOSGeometry,
+    MultiPolygon,
+    Polygon,
+)
 from django_geography_core.loading import (
     CodeFact,
     NameFact,
@@ -28,10 +34,10 @@ class UnusableShape(Exception):
     pass
 
 
-def border_facts(records, *, source, since=date.min, until=None):
+def border_facts(records, *, source, outlines, since=date.min, until=None):
     """Yield the facts of ``records`` from ``since`` to ``until``, which is excluded.
 
-    A perspective shows one source at a time: these limits tell where each one starts and stops.
+    ``outlines`` is the perspective of the outlines, except those of groups.
     """
     labels, history, shapes = {}, defaultdict(list), defaultdict(list)
     for record in records:
@@ -48,7 +54,8 @@ def border_facts(records, *, source, since=date.min, until=None):
         except UnusableShape as error:
             yield Rejection(_shape_key(record.territory, valid), str(error))
         else:
-            shapes[record.territory, perspective].append((valid, geometry))
+            drawn_in = GROUPS if record.is_group else outlines
+            shapes[record.territory, drawn_in].append((valid, geometry))
         said = [("type", record.type, perspective)]
         said += [("name", language, name) for language, name in record.names.items() if name]
         said += [("code", scheme, code) for scheme, code in record.codes.items() if code]
@@ -172,6 +179,41 @@ def merge(versions):
         else:
             merged.append((valid, content))
     return merged
+
+
+def subtract(valid, periods):
+    """The parts of ``valid`` that none of ``periods`` covers."""
+    left = [valid]
+    for period in periods:
+        left = [part for whole in left for part in _outside(whole, period)]
+    return left
+
+
+def _outside(whole, period):
+    if not _possibly_overlap(whole, period):
+        return [whole]
+    parts = []
+    if (whole.start.earliest or date.min) < (period.start.earliest or date.min):
+        parts.append(TemporalRange(whole.start, period.start))
+    if period.end.latest and (whole.end.latest or date.max) > period.end.latest:
+        parts.append(TemporalRange(period.end, whole.end))
+    return parts
+
+
+def _possibly_overlap(one, other):
+    starts = (period.start.earliest or date.min for period in (one, other))
+    ends = (period.end.latest or date.max for period in (one, other))
+    return max(starts) < min(ends)
+
+
+def unite(parts):
+    """Well-known binary of the surface made by GeoJSON geometries, such as regions."""
+    try:
+        shapes = [GEOSGeometry(json.dumps(part)) for part in parts]
+        whole = GeometryCollection(*shapes).unary_union
+    except (GEOSException, GDALException, ValueError, TypeError) as error:
+        raise UnusableShape(f"Unreadable outline: {error}") from error
+    return clean_geometry(json.loads(whole.geojson))
 
 
 def clean_geometry(geojson):

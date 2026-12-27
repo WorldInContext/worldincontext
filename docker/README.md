@@ -28,15 +28,15 @@ Une commande lance la base PostGIS, l'administration Django, l'API Rust et l'app
 
 ## Importer les frontières
 
-1. Dans l'[administration](http://localhost:8000/admin/django_data_bridge/pipelinestate/), cochez *Frontières actuelles* et *Frontières historiques*.
+1. Dans l'[administration](http://localhost:8000/admin/django_data_bridge/pipelinestate/), cochez *Frontières actuelles* et *Frontières historiques*. Une fois ces imports finis, lancez de même *Frontières officielles de la France* puis *Noms français*.
 2. Choisissez l'action *Run the selected pipelines*, puis cliquez sur *Run*. Le service `worker` télécharge les sources et les enregistre en quelques minutes.
-3. Suivez l'avancement dans [*Runs*](http://localhost:8000/admin/django_data_bridge/run/). Le calcul des fusions et scissions démarre seul à la fin.
-4. Rechargez l'application, reconnectez-vous et choisissez *Frontières de référence*. Placez la date en 2025 ou après pour lire les noms en français : avant, ils n'existent qu'en anglais et l'application affiche des territoires sans nom.
+3. Suivez l'avancement dans [*Runs*](http://localhost:8000/admin/django_data_bridge/run/). Le choix de la meilleure source et le calcul des fusions et scissions démarrent seuls à la fin.
+4. Rechargez l'application, reconnectez-vous et choisissez *Frontières de référence*. Certains territoires anciens n'ont pas de nom français connu : l'application les affiche sans nom.
 
 La même chose en ligne de commande :
 
 ```sh
-docker compose exec admin python manage.py run_pipeline natural-earth cliopatria
+docker compose exec admin python manage.py run_pipeline natural-earth cliopatria ign-france wikidata-names
 docker compose exec admin python manage.py run_pipeline insee-population world-bank-population
 ```
 

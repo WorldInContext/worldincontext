@@ -3,12 +3,24 @@
 from collections import defaultdict
 
 from django_data_bridge.models import RecordedFact
-from django_data_coverage.models import CoverageRecord, Dataset, Stage
+from django_data_coverage.models import CoverageRecord, Dataset, SourceRule, Stage
 from django_geography_core.models import GeometryVersion
 
 from .facts import merge
 
 DOMAIN = "borders"
+SUBJECT = "territory"
+
+
+def ensure_rule(code, authority, territory_id=""):
+    """Give a source its first place. What an administrator changes afterwards is kept."""
+    SourceRule.objects.get_or_create(
+        dataset=Dataset.objects.get(code=code),
+        domain=DOMAIN,
+        subject_kind=SUBJECT,
+        subject_key=str(territory_id),
+        defaults={"authority": authority},
+    )
 
 
 def publish_borders(code, name, dataset):
@@ -33,7 +45,7 @@ def publish_borders(code, name, dataset):
     covered.replace_coverage(
         CoverageRecord(
             domain=DOMAIN,
-            subject_kind="territory",
+            subject_kind=SUBJECT,
             subject_key=str(territory_id),
             granularity="outline",
             # Only the days on which the territory certainly has this outline.

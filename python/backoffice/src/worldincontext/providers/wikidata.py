@@ -40,7 +40,7 @@ class WikidataProvider(DataProvider):
                 self._get_config_or_env("user_agent") or "python-data-bridge"
             )
             # One request after the other, as Wikimedia asks.
-            for batch in batched(sorted(set(items)), _BATCH, strict=False):
+            for batch in batched(sorted(set(items)), _BATCH):
                 found |= self._ask(session, batch, languages)
         content = json.dumps(found, ensure_ascii=False, sort_keys=True, indent=0).encode()
         path.write_bytes(content)

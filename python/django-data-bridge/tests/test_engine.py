@@ -264,6 +264,30 @@ def test_mistakes_in_the_settings_are_reported():
             get_pipelines()
 
 
+def test_a_pattern_finds_the_pipelines_of_every_package(tmp_path, monkeypatch):
+    files = {
+        "shop/__init__.py": "",
+        "shop/pipelines.py": "raise ImportError('Not in a package: never read.')",
+        "shop/empty/__init__.py": "",
+        "shop/stock/__init__.py": "",
+        "shop/stock/pipelines.py": "from catalogue.pipelines import Parts, PriceList",
+        "shop/sales/__init__.py": "",
+        "shop/sales/pipelines.py": "from django_data_bridge import Pipeline\n"
+        "class Base(Pipeline): pass\n"
+        "class Sales(Base): code = name = 'sales'\n",
+    }
+    for name, content in files.items():
+        path = tmp_path / name
+        path.parent.mkdir(exist_ok=True)
+        path.write_text(content)
+    monkeypatch.syspath_prepend(tmp_path)
+    with override_settings(DATA_BRIDGE_PIPELINES=["shop.*.pipelines"]):
+        assert set(get_pipelines()) == {"parts", "price-list", "sales"}
+    with override_settings(DATA_BRIDGE_PIPELINES=["shop.*"]):
+        with pytest.raises(ValueError, match="must look like"):
+            get_pipelines()
+
+
 def test_every_model_is_audited():
     from django.apps import apps
     from django_boosted.models import AuditMixin
