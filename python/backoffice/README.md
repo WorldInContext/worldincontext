@@ -131,7 +131,7 @@ python manage.py run_pipeline wikidata-heads wikidata-ministers   # l'un après 
 | `wikidata-heads` | [Wikidata](https://www.wikidata.org/) | CC0 | Chefs d'État et de gouvernement, gouverneurs, présidents de région et maires, de tous les territoires connus | Communautaire |
 | `wikidata-ministers` | La même | CC0 | Les ministres de tous les pays et régions | Communautaire |
 
-Importez d'abord les frontières. Un maire est rattaché à sa commune par le code Insee, l'Ags ou le Fips qu'elle avait pendant le mandat : les lieux dont le code est inconnu sont listés dans les problèmes de l'import. **Sans contours de communes, `france-mayors` échoue et le dit.**
+Importez d'abord les frontières. Un maire est rattaché à sa commune par le code Insee, l'Ags ou le Fips qu'elle avait pendant le mandat : les problèmes de l'import disent combien de lieux ont un code inconnu, avec des exemples. **Sans contours de communes, `france-mayors` échoue et le dit.**
 
 Les sources se complètent. Si deux d'entre elles donnent la même personne pour la même fonction, elle n'apparaît qu'une fois, avec ses deux sources. Si elles se contredisent, les deux réponses restent visibles et la source officielle passe devant. L'API les donne avec `/v1/territories/{id}/government?at=`.
 

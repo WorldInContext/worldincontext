@@ -3,6 +3,7 @@
 import hashlib
 import json
 import tempfile
+from collections import Counter
 from datetime import date
 from pathlib import Path
 
@@ -40,17 +41,28 @@ class UsExecutivesProvider(DataProvider):
             file = Path(folder) / "file"
             download(dataset.url, file)
             people = yaml.safe_load(file.read_bytes())
+        names = [person["name"] for person in people]
+        given = [name.get("nickname") or name["first"] for name in names]
+        same = Counter((first, name["last"]) for first, name in zip(given, names, strict=True))
+        for index, name in enumerate(names):
+            # Two presidents are called George Bush.
+            if same[given[index], name["last"]] > 1 and "middle" in name:
+                given[index] += f" {name['middle']}"
         kept = [
             {
-                "given": person["name"].get("nickname") or person["name"]["first"],
+                "given": first,
                 "family": person["name"]["last"],
-                "wikidata": person["id"].get("wikidata", ""),
+                "codes": [
+                    [scheme, str(person["id"][scheme])]
+                    for scheme in ("govtrack", "wikidata")
+                    if scheme in person["id"]
+                ],
                 "terms": [
                     {name: str(term[name]) for name in ("type", "start", "end")}
                     for term in person["terms"]
                 ],
             }
-            for person in people
+            for first, person in zip(given, people, strict=True)
         ]
         content = json.dumps(kept, ensure_ascii=False, indent=0).encode()
         path.write_bytes(content)
@@ -59,7 +71,7 @@ class UsExecutivesProvider(DataProvider):
     def read(self, path):
         for person in json.loads(path.read_bytes()):
             name = f"{person['given']} {person['family']}"
-            codes = (("wikidata", person["wikidata"]),) if person["wikidata"] else ()
+            codes = tuple((scheme, code) for scheme, code in person["codes"])
             for term in person["terms"]:
                 key = f"{name}/{term['type']}/{term['start']}"
                 if term["type"] not in _ROLES:

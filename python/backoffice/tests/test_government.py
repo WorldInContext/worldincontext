@@ -201,12 +201,16 @@ def test_french_governments(places, monkeypatch, settings, tmp_path):
 def test_presidents_of_the_united_states(places, monkeypatch, settings, tmp_path):
     settings.MEDIA_ROOT = tmp_path / "media"
     text = """
-- id: {wikidata: Q1}
+- id: {govtrack: 400002, wikidata: Q1}
   name: {first: Ada, last: Stone}
   bio: {birthday: '1950-01-02', gender: F}
   terms:
   - {type: viceprez, start: '2009-01-20', end: '2017-01-20'}
   - {type: prez, start: '2021-01-20', end: '2999-01-20'}
+- id: {govtrack: 400001}
+  name: {first: Ada, middle: Mary, last: Stone}
+  terms:
+  - {type: prez, start: '1901-01-20', end: '1905-01-20'}
 """
     monkeypatch.setattr(
         "worldincontext.providers.us_executives.download",
@@ -217,7 +221,7 @@ def test_presidents_of_the_united_states(places, monkeypatch, settings, tmp_path
     assert who(places["USA"], date(2010, 1, 1)) == [("deputy-head-of-state", "Ada Stone", source)]
     assert [role for role, *_ in who(places["USA"])] == ["head-of-government", "head-of-state"]
     assert Term.objects.filter(valid_to_latest__year=2999).count() == 0
-    assert Person.objects.count() == 1
+    assert sorted(Person.objects.values_list("name", flat=True)) == ["Ada Mary Stone", "Ada Stone"]
     assert "1950" not in next((tmp_path / "media").rglob("*.yaml")).read_text()
 
 

@@ -31,6 +31,8 @@ from .setup import ROLES, ensure_vocabulary
 from .timeline import between, settle
 
 _BATCH = 500
+#: How many unknown places a problem names.
+_EXAMPLES = 20
 
 
 class GovernmentPipeline(Pipeline):
@@ -46,19 +48,22 @@ class GovernmentPipeline(Pipeline):
 
     def facts(self, records, dataset):
         places, usable = Places(), []
-        lost, today = set(), timezone.localdate()
+        lost, today = {}, timezone.localdate()
         for record in records:
             if isinstance(record, Rejection):
                 yield record
             elif places.having(record.scheme, record.code):
                 usable.append(record)
-            elif (record.scheme, record.code) not in lost:
-                lost.add((record.scheme, record.code))
-                yield Rejection(
-                    f"place/{record.scheme}/{record.code}",
-                    f"No territory has the code {record.code} ({record.label}) of "
-                    f"{record.scheme}: import its borders first.",
-                )
+            else:
+                lost.setdefault(record.scheme, {})[record.code] = record.label
+        # One problem for all of them: the towns of a country are often not imported yet.
+        for scheme, names in lost.items():
+            some = ", ".join(f"{code} ({names[code]})" for code in sorted(names)[:_EXAMPLES])
+            yield Rejection(
+                f"place/{scheme}",
+                f"No territory has these {len(names)} codes of {scheme}: import their borders "
+                f"first. For example: {some}.",
+            )
         said = set()
         for settled in settle(usable, today=today):
             if isinstance(settled, Rejection):
