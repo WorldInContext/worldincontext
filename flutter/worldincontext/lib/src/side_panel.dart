@@ -1,13 +1,13 @@
-import 'package:flutter_api_sdk/flutter_api_sdk.dart';
 import 'package:flutter_workspace_kit/flutter_workspace_kit.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart';
 import 'format.dart';
+import 'parts.dart';
+import 'works_panel.dart';
 import 'world_controller.dart';
 
-/// The profile that is open, or the list of territories.
+/// The public works if they are shown, the profile that is open, or the list of territories.
 class SidePanel extends StatelessWidget {
   const SidePanel({super.key, required this.world});
 
@@ -15,6 +15,9 @@ class SidePanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (world.works.shown) {
+      return WorksPanel(works: world.works, onDay: world.goTo);
+    }
     if (world.openId != null) return _ProfilePanel(world: world);
     final perspectives = world.perspectives;
     if (world.perspective == null && perspectives.value != null) {
@@ -26,9 +29,9 @@ class SidePanel extends StatelessWidget {
       scrollable: true,
       padding: const EdgeInsets.all(8),
       child: switch (world.map.value) {
-        _ when error != null => _Failure(error: error, onRetry: world.retry),
-        null => const _Waiting(),
-        final map when map.territories.isEmpty => const _Empty(
+        _ when error != null => Failure(error: error, onRetry: world.retry),
+        null => const Waiting(),
+        final map when map.territories.isEmpty => const Empty(
           'Aucun territoire connu à cette date.',
         ),
         final map => _Territories(map: map, onOpen: world.open),
@@ -49,7 +52,7 @@ class _PerspectivePanel extends StatelessWidget {
       title: 'Choisir un point de vue',
       scrollable: true,
       child: perspectives.isEmpty
-          ? const _Empty('Aucune carte n’est publiée.')
+          ? const Empty('Aucune carte n’est publiée.')
           : Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -135,11 +138,11 @@ class _ProfilePanel extends StatelessWidget {
           Text('Au ${formatDay(world.day)}'),
           if (nameLanguageNote(world.openNames) case final note?) Text(note),
           if (profile.error case final error?)
-            _Failure(error: error, onRetry: world.retry)
+            Failure(error: error, onRetry: world.retry)
           else if (profile.value case final profile?)
             ..._figures(profile)
           else
-            const _Waiting(),
+            const Waiting(),
         ],
       ),
     );
@@ -158,7 +161,7 @@ class _ProfilePanel extends StatelessWidget {
   ];
 
   List<Widget> _cards(List<Figure> figures) => [
-    if (figures.isEmpty) const _Empty('Aucun chiffre publié à cette date.'),
+    if (figures.isEmpty) const Empty('Aucun chiffre publié à cette date.'),
     if (figures.isNotEmpty &&
         !figures.any((figure) => figure.source.isOfficial))
       const Notice(
@@ -187,7 +190,6 @@ class _FigureCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final muted = ThemeTokens.of(context).palette.mutedText;
     final Figure(:value, :source, :period) = figure;
-    final link = Uri.tryParse(source.url);
     Widget detail(String text) =>
         Text(text, style: TextStyle(fontSize: 12, color: muted));
     return Surface(
@@ -231,75 +233,9 @@ class _FigureCard extends StatelessWidget {
                 ? 'Licence non renseignée'
                 : 'Licence : ${source.license}',
           ),
-          // The address comes from data: only open web pages.
-          if (link != null && (link.isScheme('https') || link.isScheme('http')))
-            ActionButton(
-              label: 'Voir la source',
-              icon: Icons.open_in_new,
-              variant: Variant.tonal,
-              size: ControlSize.small,
-              onPressed: () => launchUrl(link),
-            ),
+          SourceLink(source.url),
         ],
       ),
     );
   }
-}
-
-class _Failure extends StatelessWidget {
-  const _Failure({required this.error, required this.onRetry});
-
-  final ApiException error;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    if (error case ApiErrorResponse(code: 'profile_unavailable')) {
-      return const Notice(
-        icon: Icons.event_busy,
-        title: 'Pas de fiche à cette date',
-        message: 'Choisissez une autre date.',
-      );
-    }
-    return Notice(
-      icon: Icons.error_outline,
-      tone: Tone.danger,
-      title: 'Chargement impossible',
-      message: switch (error) {
-        ApiUnreachable() => 'Le serveur ne répond pas.',
-        ApiInvalidAnswer() => 'La réponse du serveur n’est pas comprise. L’application est peut-être à mettre à jour.',
-        ApiErrorResponse(:final code) => 'Le serveur a refusé ($code).',
-        ApiCancelled() => 'La demande a été annulée.',
-      },
-      action: ActionButton(
-        label: 'Réessayer',
-        variant: Variant.outlined,
-        tone: Tone.danger,
-        size: ControlSize.small,
-        onPressed: onRetry,
-      ),
-    );
-  }
-}
-
-class _Waiting extends StatelessWidget {
-  const _Waiting();
-
-  @override
-  Widget build(BuildContext context) => const Center(
-    child: Padding(
-      padding: EdgeInsets.all(24),
-      child: CircularProgressIndicator(semanticsLabel: 'Chargement'),
-    ),
-  );
-}
-
-class _Empty extends StatelessWidget {
-  const _Empty(this.message);
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) =>
-      Padding(padding: const EdgeInsets.all(8), child: Text(message));
 }

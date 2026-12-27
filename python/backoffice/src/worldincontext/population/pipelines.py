@@ -4,6 +4,8 @@ To add the official source of another country, write a provider that yields
 ``PopulationRecord`` and a pipeline with ``official_for``.
 """
 
+from datetime import timedelta
+
 from data_bridge import Fact, Rejection
 from django_data_bridge import Pipeline
 from django_data_coverage.models import Authority, CoveragePolicy, Role, SourceRule
@@ -36,6 +38,10 @@ def find_country(code, scheme=ISO):
 
 class PopulationPipeline(Pipeline):
     followed_by = ("source-comparison", "missing-data")
+    needs = ("natural-earth",)
+    after = ("cliopatria",)  # It knows the countries of the past.
+    refresh_every = timedelta(days=7)
+    revision = 2  # A figure of 1 January covers the days until the next one.
     authority: Authority
     support = Role.ENRICHMENT
     #: Moves the source after those with a smaller one, whatever their authority.
@@ -165,6 +171,7 @@ class UnitedNationsPopulation(PopulationPipeline):
     code = "un-population"
     name = "Population de tous les pays et territoires (ONU)"
     provider = UnitedNationsPopulationProvider()
+    refresh_every = None  # The edition is chosen in the provider.
     authority = Authority.INTERNATIONAL
     support = Role.VALIDATION
     # After the World Bank, which prefers the figures of the national offices when it can.

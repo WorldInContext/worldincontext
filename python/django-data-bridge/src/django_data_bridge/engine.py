@@ -12,8 +12,8 @@ from django.core.files import File
 from django.db import transaction
 from django.utils import timezone
 
-from .models import Issue, PipelineState, RecordedFact, Run, Snapshot
-from .pipelines import get_pipeline
+from .models import Batch, Issue, PipelineState, RecordedFact, Run, Snapshot
+from .pipelines import get_pipeline, get_pipelines, in_order
 
 logger = logging.getLogger(__name__)
 _BATCH = 500
@@ -27,20 +27,92 @@ class TooManyIssues(Exception):
     """So many facts cannot be used that the source or the pipeline is probably wrong."""
 
 
-def create_run(code, *, allow_withdrawals=False):
+def create_run(code, *, allow_withdrawals=False, batch=None, is_requested=True):
     """A queued run, for ``execute()``."""
     pipeline = get_pipeline(code)
     state, _ = PipelineState.objects.get_or_create(code=code, defaults={"name": pipeline.name})
-    return Run.objects.create(pipeline=state, allow_withdrawals=allow_withdrawals)
+    return Run.objects.create(
+        pipeline=state, allow_withdrawals=allow_withdrawals, batch=batch, is_requested=is_requested
+    )
 
 
-def start(code, *, allow_withdrawals=False):
-    """Ask the task worker to run a pipeline, once the current transaction is committed."""
+@transaction.atomic
+def create_batch(codes, *, allow_withdrawals=False, reason=Batch.Reason.SELECTION):
+    """Queue pipelines and all that follows them, in the right order. See ``next_run()``.
+
+    ``allow_withdrawals`` only applies to ``codes``, not to what follows them.
+    """
+    batch = Batch.objects.create(reason=reason)
+    for code in in_order(codes):
+        requested = code in codes
+        create_run(
+            code,
+            allow_withdrawals=allow_withdrawals and requested,
+            batch=batch,
+            is_requested=requested,
+        )
+    return batch
+
+
+def start(*codes, **options):
+    """Ask the task worker to run pipelines, once the current transaction is committed.
+
+    The options are those of ``create_batch()``.
+    """
+    batch = create_batch(codes, **options)
+    transaction.on_commit(partial(hand_over, batch))
+    return batch
+
+
+def start_everything():
+    """Load every source, and keep them up to date from then on. None if imports are pending."""
+    if Run.objects.pending().exists():
+        return None
+    return start(*get_pipelines(), reason=Batch.Reason.EVERYTHING)
+
+
+def hand_over(batch):
+    """Give the next run of a batch to the task worker. It asks for the following one itself."""
     from .tasks import run_pipeline
 
-    run = create_run(code, allow_withdrawals=allow_withdrawals)
-    transaction.on_commit(partial(run_pipeline.enqueue, run.pk))
-    return run
+    if run := next_run(batch):
+        run_pipeline.enqueue(run.pk)
+
+
+def next_run(batch):
+    """The next run of a batch, or None at the end. Those that would be useless are skipped."""
+    for run in batch.runs.filter(status=Run.Status.QUEUED).order_by("pk"):
+        reason = _reason_to_skip(run)
+        if not reason:
+            return run
+        Run.objects.filter(pk=run.pk, status=Run.Status.QUEUED).update(
+            status=Run.Status.SKIPPED, step=reason[:200], finished_at=timezone.now()
+        )
+    return None
+
+
+def _reason_to_skip(run):
+    pipelines = get_pipelines()
+    code = run.pipeline.code
+    if code not in pipelines:
+        return "No longer in DATA_BRIDGE_PIPELINES."
+    needs = pipelines[code].needs
+    loaded = PipelineState.objects.filter(code__in=needs).exclude(published_at=None)
+    if missing := set(needs) - set(loaded.values_list("code", flat=True)):
+        return f"Needs first: {', '.join(sorted(missing))}"
+    if run.is_requested:
+        return None
+    causes = [one.code for one in pipelines.values() if code in one.followed_by]
+    succeeded = run.batch.runs.filter(pipeline__code__in=causes, status=Run.Status.SUCCEEDED)
+    if not succeeded.exists():
+        return "What it follows did not succeed."
+    # Someone who runs a pipeline may have changed what its followers depend on, such as an order
+    # of preference: only the automatic refresh saves their work.
+    if run.batch.reason != Batch.Reason.REFRESH or run.pipeline.published_at is None:
+        return None
+    if succeeded.exclude(created=0, updated=0, withdrawn=0).exists():
+        return None
+    return "Nothing changed in what it follows."
 
 
 def execute(run):
@@ -115,7 +187,9 @@ def _fetch(pipeline, dataset, path):
 
 def _publish(run, pipeline, dataset, facts):
     # Writing first locks the row on every database, so that concurrent runs take turns.
-    PipelineState.objects.filter(pk=run.pipeline_id).update(published_at=timezone.now())
+    PipelineState.objects.filter(pk=run.pipeline_id).update(
+        published_at=timezone.now(), signature=pipeline.signature()
+    )
     recorded = {fact.key: fact for fact in RecordedFact.objects.filter(pipeline=run.pipeline_id)}
     changes = compare({key: fact.fingerprint for key, fact in recorded.items()}, facts)
 
@@ -142,7 +216,9 @@ def _publish(run, pipeline, dataset, facts):
     )
     for name in ("created", "updated", "withdrawn"):
         setattr(run, name, sum(key not in failures for key in getattr(changes, name)))
-    run.unchanged = changes.unchanged
+    moved = sum(key in targets and key not in failures for key in changes.kept)
+    run.updated += moved
+    run.unchanged = changes.unchanged - moved
     run.set_aside = len(issues)
     run.status = Run.Status.SUCCEEDED
     run.step = ""
@@ -167,8 +243,11 @@ def _remember(run, recorded, changes, targets, failures):
         batch_size=_BATCH,
     )
     updated = [recorded[key] for key in changes.updated if key not in failures or key in targets]
+    updated += [recorded[key] for key in changes.kept if key in targets]
     for fact in updated:
-        if fact.key not in failures:  # Otherwise the next run tries again.
+        if fact.key in changes.kept:
+            fact.run = run
+        elif fact.key not in failures:  # Otherwise the next run tries again.
             fact.fingerprint = changes.fingerprints[fact.key]
             fact.run = run
         fact.target = targets.get(fact.key, fact.target)

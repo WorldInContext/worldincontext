@@ -1,3 +1,5 @@
+use std::collections::BTreeSet;
+
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
@@ -31,6 +33,9 @@ pub struct WorkPlaces {
     /// Every published source, even without works on that day. Always show those of the works:
     /// some licences require it.
     sources: Vec<WorkSource>,
+    /// Citations of the sources of the points. Always show them with the marks: some licences
+    /// require it.
+    point_sources: BTreeSet<String>,
     places: Vec<WorkPlace>,
     /// Works whose source gives no place at all.
     works_without_place: i64,
@@ -82,6 +87,7 @@ struct PlaceRow {
     level: Option<String>,
     latitude: Option<String>,
     longitude: Option<String>,
+    citation: Option<String>,
     works: i64,
 }
 
@@ -194,8 +200,15 @@ pub async fn places(
     let rows: Vec<PlaceRow> = snapshot.fetch("work_places", &parameters).await?;
     let sources = snapshot.fetch("work_sources", &[]).await?;
     let mut works_without_place = 0;
+    let mut point_sources = BTreeSet::new();
     let mut places = Vec::with_capacity(rows.len());
     for row in rows {
+        let point = point(row.longitude.as_deref(), row.latitude.as_deref());
+        if let (Some(_), Some(citation)) = (point, row.citation)
+            && !citation.is_empty()
+        {
+            point_sources.insert(citation);
+        }
         match row.id {
             None => works_without_place += row.works,
             Some(id) => places.push(WorkPlace {
@@ -204,7 +217,7 @@ pub async fn places(
                 code: row.code.unwrap_or_default(),
                 name: row.name.unwrap_or_default(),
                 level: row.level.unwrap_or_default(),
-                point: point(row.longitude.as_deref(), row.latitude.as_deref()),
+                point,
                 works: row.works,
             }),
         }
@@ -212,6 +225,7 @@ pub async fn places(
     Ok(Json(WorkPlaces {
         at: parsed(&request.at)?,
         sources,
+        point_sources,
         places,
         works_without_place,
     }))

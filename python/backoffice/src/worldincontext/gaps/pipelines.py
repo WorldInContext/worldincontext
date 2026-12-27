@@ -48,6 +48,7 @@ class GapSink:
 class MissingData(Pipeline):
     code = "missing-data"
     name = "Données manquantes (calculées)"
+    needs = ("natural-earth",)
     # Everything can be found at once.
     max_withdrawn_share = 1
 

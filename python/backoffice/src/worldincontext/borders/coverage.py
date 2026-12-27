@@ -12,14 +12,14 @@ DOMAIN = "borders"
 SUBJECT = "territory"
 
 
-def ensure_rule(code, authority, territory_id=""):
+def ensure_rule(code, authority, territory_id="", position=0):
     """Give a source its first place. What an administrator changes afterwards is kept."""
     SourceRule.objects.get_or_create(
         dataset=Dataset.objects.get(code=code),
         domain=DOMAIN,
         subject_kind=SUBJECT,
         subject_key=str(territory_id),
-        defaults={"authority": authority},
+        defaults={"authority": authority, "position": position},
     )
 
 

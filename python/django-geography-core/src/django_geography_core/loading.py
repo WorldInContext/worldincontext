@@ -9,7 +9,6 @@ from dataclasses import dataclass, field
 
 from django.contrib.gis.geos import GEOSGeometry
 from django.db import DatabaseError, transaction
-from django.db.models import Q
 from django_temporal_core import TemporalError, TemporalRange
 
 from . import models
@@ -106,6 +105,10 @@ class _Unknown(Exception):
     """The fact refers to something that does not exist."""
 
 
+def _refers_to(fact, keys):
+    return any(getattr(fact, name, None) in keys for name in ("territory", "subject", "object"))
+
+
 class TerritoryLoader:
     """Writes the facts of one source. ``namespace`` identifies the source for good."""
 
@@ -121,10 +124,57 @@ class TerritoryLoader:
             for key, target in targets.items()
             if target.startswith(f"{_TERRITORY}:")
         }
+        self.rivals = self._codes_of_others(changes, targets)
+        moved = self._reunite(changes)
         self._add_territories(changes)
-        former = self._close(changes, targets)
-        self._add_versions(changes, former)
+        updated = changes.updated | {
+            key: fact for key, fact in changes.kept.items() if _refers_to(fact, moved)
+        }
+        former = self._close([*updated, *changes.withdrawn], targets)
+        self._add_versions(changes.created | updated, former)
         return self.written, self.failures
+
+    def _codes_of_others(self, changes, targets):
+        """The current codes that other sources give, with their territory and validity."""
+        facts = (*changes.created.values(), *changes.updated.values(), *changes.kept.values())
+        if not any(isinstance(fact, TerritoryFact) and fact.codes for fact in facts):
+            return {}
+        prefix = f"{models.TerritoryCode._meta.model_name}:"
+        mine = {
+            int(target.removeprefix(prefix))
+            for target in targets.values()
+            if target.startswith(prefix)
+        }
+        rivals = {}
+        codes = models.TerritoryCode.objects.current().values_list(
+            "pk", "scheme__key", "code", "territory_id", "valid_from_earliest", "valid_to_latest"
+        )
+        for pk, scheme, code, territory_id, start, end in codes:
+            if pk not in mine:
+                rivals.setdefault((scheme, code), []).append((territory_id, start, end))
+        return rivals
+
+    def _reunite(self, changes):
+        """Move to the territory of another source those that turn out to be the same.
+
+        Two sources were loaded apart if they shared no code at that time. Return the keys of
+        the territories that moved.
+        """
+        mine = set(self.territories.values())
+        candidates = {}
+        for key, fact in [*changes.updated.items(), *changes.kept.items()]:
+            if not isinstance(fact, TerritoryFact):
+                continue
+            sharing = self._sharing(fact)
+            if len(sharing - mine) == 1 and self.territories[key] not in sharing:
+                candidates.setdefault((sharing - mine).pop(), []).append(key)
+        moved = set()
+        for territory_id, keys in candidates.items():
+            if len(keys) == 1:  # Otherwise nothing says which one it is.
+                self.territories[keys[0]] = territory_id
+                self.written[keys[0]] = f"{_TERRITORY}:{territory_id}"
+                moved.add(keys[0])
+        return moved
 
     def _add_territories(self, changes):
         mine = set(self.territories.values())
@@ -133,36 +183,29 @@ class TerritoryLoader:
                 continue
             territory_id = uuid.uuid5(self.namespace, key)
             if not models.Territory.objects.filter(pk=territory_id).exists():
-                twin = self._twin(fact, mine)
-                if twin:
-                    territory_id = twin
+                twins = self._sharing(fact) - mine
+                if len(twins) == 1:
+                    territory_id = twins.pop()
                 else:
                     models.Territory.objects.create(pk=territory_id, label=fact.label[:200])
             mine.add(territory_id)
             self.territories[key] = territory_id
             self.written[key] = f"{_TERRITORY}:{territory_id}"
 
-    def _twin(self, fact, mine):
-        """The only territory of other sources that shares a code, or None."""
-        found = set()
-        for scheme, code, valid in fact.codes:
-            rivals = models.TerritoryCode.objects.current().filter(scheme__key=scheme, code=code)
-            if valid.end.latest:
-                rivals = rivals.filter(
-                    Q(valid_from_earliest=None) | Q(valid_from_earliest__lte=valid.end.latest)
-                )
-            if valid.start.earliest:
-                rivals = rivals.filter(
-                    Q(valid_to_latest=None) | Q(valid_to_latest__gte=valid.start.earliest)
-                )
-            found.update(rivals.values_list("territory_id", flat=True))
-        found -= mine
-        return found.pop() if len(found) == 1 else None
+    def _sharing(self, fact):
+        """The territories to which other sources give one of the codes of ``fact``."""
+        return {
+            territory_id
+            for scheme, code, valid in fact.codes
+            for territory_id, start, end in self.rivals.get((scheme, code), ())
+            if (start is None or valid.end.latest is None or start <= valid.end.latest)
+            and (end is None or valid.start.earliest is None or end >= valid.start.earliest)
+        }
 
-    def _close(self, changes, targets):
-        """Close the versions that are replaced or withdrawn, and return the replaced ones."""
+    def _close(self, keys, targets):
+        """Close the versions that are replaced or withdrawn, and return them."""
         former, by_model = {}, {}
-        for key in [*changes.updated, *changes.withdrawn]:
+        for key in keys:
             name, _, pk = targets[key].partition(":")
             if name != _TERRITORY:  # The identity of a territory outlives its facts.
                 by_model.setdefault(name, {})[int(pk)] = key
@@ -180,9 +223,9 @@ class TerritoryLoader:
                 former[key] = version
         return former
 
-    def _add_versions(self, changes, former):
+    def _add_versions(self, facts, former):
         by_model = {}
-        for key, fact in [*changes.created.items(), *changes.updated.items()]:
+        for key, fact in facts.items():
             if key in self.failures or isinstance(fact, TerritoryFact):
                 continue
             try:

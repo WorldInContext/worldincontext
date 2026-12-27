@@ -3,7 +3,6 @@
 import gzip
 from datetime import date
 
-import pytest
 from data_bridge import Rejection
 from django.core.management import call_command
 from django_data_coverage.models import CoverageGap, CoverageRecord, Dataset
@@ -32,8 +31,7 @@ def test_the_united_nations_give_estimates_then_projections(tmp_path):
     assert isinstance(unreadable, Rejection)
 
 
-@pytest.mark.django_db
-def test_what_is_missing_is_listed_until_a_source_has_it():
+def test_what_is_missing_is_listed_until_a_source_has_it(world_loaded):
     call_command("demo")
     Perspective.objects.update(key="reference")
     assert find_country("XKX") == []

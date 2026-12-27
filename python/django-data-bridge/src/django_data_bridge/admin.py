@@ -1,21 +1,42 @@
+from collections import defaultdict
+
 from django.contrib import admin, messages
 from django.core.exceptions import PermissionDenied
-from django.db.models import OuterRef, Subquery
+from django.db.models import Count, Q
 from django.http import HttpResponseRedirect
 from django.urls import reverse
+from django.utils import timezone
 from django_boosted import AdminBoostModel, admin_boost_link, admin_boost_view
 
-from .engine import start
-from .models import Issue, PipelineState, Run, Snapshot
+from .engine import start, start_everything
+from .models import Batch, Issue, PipelineState, Run, Snapshot
 from .pipelines import get_pipelines
+from .schedule import Level, freshness, interval
 
 _COLORS = {
     Run.Status.QUEUED: "secondary",
     Run.Status.RUNNING: "info",
     Run.Status.SUCCEEDED: "success",
     Run.Status.FAILED: "danger",
+    Run.Status.SKIPPED: "secondary",
+}
+_FRESHNESS_COLORS = {
+    Level.NEVER: "secondary",
+    Level.WAITING: "secondary",
+    Level.RUNNING: "info",
+    Level.FRESH: "success",
+    Level.LATE: "warning",
+    Level.FAILING: "danger",
+    Level.REMOVED: "secondary",
 }
 _RUN = "django_data_bridge.run_pipeline"
+
+
+def _declared(state):
+    """The pipeline of a row, looked up once for all its columns."""
+    if not hasattr(state, "declared"):
+        state.declared = get_pipelines().get(state.code)
+    return state.declared
 
 
 class ReadOnlyAdmin(AdminBoostModel):
@@ -40,37 +61,137 @@ class ReadOnlyAdmin(AdminBoostModel):
 
 @admin.register(PipelineState)
 class PipelineAdmin(ReadOnlyAdmin):
-    list_display = ["name", "code", "last_status", "published_at", "license"]
+    """The sources and how fresh they are. Only the rhythm of the refresh can be changed."""
+
+    list_display = [
+        "name",
+        "freshness_label",
+        "last_update",
+        "next_refresh",
+        "rhythm",
+        "license",
+        "code",
+    ]
     actions = ["run_selected"]
+    fields = [
+        "name",
+        "code",
+        "freshness_label",
+        "last_update",
+        "next_refresh",
+        "rhythm",
+        "refresh_days",
+        "license",
+    ]
+    readonly_fields = [name for name in fields if name != "refresh_days"]
+
+    def has_change_permission(self, request, obj=None):
+        return AdminBoostModel.has_change_permission(self, request, obj)
 
     def get_queryset(self, request):
-        last = Run.objects.filter(pipeline=OuterRef("pk")).order_by("-id")
-        return super().get_queryset(request).annotate(last=Subquery(last.values("status")[:1]))
+        return super().get_queryset(request).with_activity()
 
-    @admin.display(description="last run")
-    def last_status(self, obj):
-        return self._status(obj.last) if obj.last else "-"
+    @admin.display(description="state")
+    def freshness_label(self, obj):
+        level = freshness(obj, _declared(obj)).level
+        return self.format_label(level.label, _FRESHNESS_COLORS[level], size="small")
+
+    @admin.display(description="last update", ordering="published_at")
+    def last_update(self, obj):
+        return obj.published_at
+
+    @admin.display(description="next refresh")
+    def next_refresh(self, obj):
+        if obj.running or obj.queued:
+            return "-"
+        when = freshness(obj, _declared(obj)).next_refresh
+        if when is None:
+            return "-"
+        return when if when > timezone.now() else "as soon as possible"
+
+    @admin.display(description="refresh")
+    def rhythm(self, obj):
+        pipeline = _declared(obj)
+        if pipeline is None or obj.refresh_days == 0:
+            return "stopped"
+        if every := interval(obj, pipeline):
+            return "every day" if every.days == 1 else f"every {every.days} days"
+        return "fixed edition" if pipeline.provider else "after its sources"
 
     @admin.display(description="license")
     def license(self, obj):
-        pipeline = get_pipelines().get(obj.code)
+        pipeline = _declared(obj)
         return pipeline.provider.describe().license if pipeline and pipeline.provider else "-"
+
+    def changelist_view(self, request, extra_context=None):
+        if request.method == "GET":
+            self._warn(request)
+        return super().changelist_view(request, extra_context)
+
+    def _warn(self, request):
+        """Say at the top of the list what needs attention."""
+        pipelines = get_pipelines()
+        names = defaultdict(list)
+        for state in PipelineState.objects.with_activity():
+            names[freshness(state, pipelines.get(state.code)).level].append(state.name)
+        if names[Level.FAILING]:
+            messages.error(
+                request,
+                f"The last import failed: {', '.join(names[Level.FAILING])}. The last valid data "
+                "is still in place. The reason is in the runs.",
+            )
+        if names[Level.LATE]:
+            messages.warning(
+                request,
+                f"Late: {', '.join(names[Level.LATE])}. Check that refresh_pipelines and the "
+                "task worker are running.",
+            )
+        if len(names[Level.NEVER]) == sum(map(len, names.values())):
+            messages.info(request, "There is no data yet: start with “Load everything”.")
+        if pending := len(names[Level.RUNNING]) + len(names[Level.WAITING]):
+            messages.info(request, f"Imports in progress: {pending} left.")
 
     def has_run_permission(self, request):
         return request.user.has_perm(_RUN)
 
     @admin.action(description="Run the selected pipelines", permissions=["run"])
     def run_selected(self, request, queryset):
-        self._start(request, queryset)
+        return self._start(request, queryset)
 
     def _start(self, request, states, **options):
         known = get_pipelines()
+        codes = []
         for state in states:
-            if state.code not in known:
+            if state.code in known:
+                codes.append(state.code)
+            else:
                 messages.error(request, f"{state} is no longer in DATA_BRIDGE_PIPELINES.")
-                continue
-            start(state.code, **options)
-            messages.success(request, f"{state}: import requested. Follow it in its runs.")
+        if not codes:
+            return HttpResponseRedirect(self._list_url("pipelinestate"))
+        batch = start(*codes, **options)
+        messages.success(request, "Import requested. Follow it here.")
+        return self._follow(batch)
+
+    def _follow(self, batch):
+        return HttpResponseRedirect(self._list_url("run", batch__id__exact=batch.pk))
+
+    @admin_boost_view("confirm", "Load everything", requires_object=False, permission=_RUN)
+    def load_everything_view(self, request, confirmed=False):
+        if not self.has_run_permission(request):
+            raise PermissionDenied
+        if not confirmed:
+            return {
+                "confirm": f"Import the {len(get_pipelines())} pipelines now, in the right order? "
+                "It runs in the background and only records what changed. From then on, each "
+                "source is refreshed at its own rhythm.",
+                "choices": ["Load everything", "Cancel"],
+            }
+        batch = start_everything()
+        if batch is None:
+            messages.warning(request, "Imports are already in progress: wait for their end.")
+            return HttpResponseRedirect(self._list_url("run"))
+        messages.success(request, "Everything is being loaded, one source after the other.")
+        return self._follow(batch)
 
     @admin_boost_view("confirm", "Run", requires_object=True, permission=_RUN)
     def run_view(self, request, obj, confirmed=False):
@@ -82,8 +203,7 @@ class PipelineAdmin(ReadOnlyAdmin):
                 "what changed.",
                 "choices": ["Run", "Cancel"],
             }
-        self._start(request, [obj])
-        return HttpResponseRedirect(self._list_url("run", pipeline__id__exact=obj.pk))
+        return self._start(request, [obj])
 
     @admin_boost_view(
         "confirm",
@@ -102,12 +222,41 @@ class PipelineAdmin(ReadOnlyAdmin):
                 "choices": ["Run", "Cancel"],
                 "confirm_class": "danger",
             }
-        self._start(request, [obj], allow_withdrawals=True)
-        return HttpResponseRedirect(self._list_url("run", pipeline__id__exact=obj.pk))
+        return self._start(request, [obj], allow_withdrawals=True)
 
     @admin_boost_link("Runs", permission="django_data_bridge.view_run")
     def runs_link(self, request, obj):
         return self._list_url("run", pipeline__id__exact=obj.pk)
+
+
+@admin.register(Batch)
+class BatchAdmin(ReadOnlyAdmin):
+    list_display = ["__str__", "created_at", "progress", "failed"]
+    list_filter = ["reason"]
+
+    def get_queryset(self, request):
+        pending = Q(runs__status__in=[Run.Status.QUEUED, Run.Status.RUNNING])
+        return (
+            super()
+            .get_queryset(request)
+            .annotate(
+                total=Count("runs"),
+                done=Count("runs", filter=~pending),
+                failed=Count("runs", filter=Q(runs__status=Run.Status.FAILED)),
+            )
+        )
+
+    @admin.display(description="done")
+    def progress(self, obj):
+        return f"{obj.done} of {obj.total}"
+
+    @admin.display(description="failed", ordering="failed")
+    def failed(self, obj):
+        return obj.failed
+
+    @admin_boost_link("Runs", permission="django_data_bridge.view_run")
+    def runs_link(self, request, obj):
+        return self._list_url("run", batch__id__exact=obj.pk)
 
 
 @admin.register(Run)
@@ -126,6 +275,9 @@ class RunAdmin(ReadOnlyAdmin):
     ]
     list_filter = ["status", "pipeline"]
     list_select_related = ["pipeline"]
+
+    def lookup_allowed(self, lookup, value, request=None):
+        return lookup == "batch__id__exact" or super().lookup_allowed(lookup, value, request)
 
     @admin.display(description="status", ordering="status")
     def status_label(self, obj):

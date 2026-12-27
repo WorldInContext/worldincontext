@@ -22,6 +22,7 @@ def load_works():
     town = Place.objects.create(
         scheme="sample", code="1", name="Ville-Exemple", level="municipality",
         latitude=Decimal("47.2"), longitude=Decimal("6.03"),
+        citation="Sample points, CC0",
     )  # fmt: skip
     county = Place.objects.create(scheme="sample", code="A", name="Comté", level="county")
 

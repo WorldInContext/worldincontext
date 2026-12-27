@@ -11,6 +11,7 @@ SELECT
     place.level,
     place.latitude,
     place.longitude,
+    place.citation,
     count(*) AS works
 FROM django_public_works_work AS work
 JOIN django_public_works_source AS source ON source.id = work.source_id
