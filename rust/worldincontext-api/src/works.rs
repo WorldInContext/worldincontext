@@ -128,6 +128,8 @@ struct Work {
     /// Only what the source gives, one amount of each kind at most. When there is no cost, say
     /// so: never show 0.
     amounts: Vec<Amount>,
+    /// The companies chosen for the works. Empty if the source gives none.
+    contractors: Vec<Contractor>,
     period: Period,
     published_on: Option<Date>,
     /// Code of the source, among those of the places.
@@ -156,6 +158,15 @@ struct Amount {
     with_tax: Option<bool>,
 }
 
+#[derive(Deserialize, Serialize, ToSchema)]
+struct Contractor {
+    name: String,
+    /// Register of the code, as in the codes of a company. Empty if the code is not known.
+    #[schema(example = "siren")]
+    scheme: String,
+    code: String,
+}
+
 #[derive(Deserialize)]
 struct WorkRow {
     id: i64,
@@ -166,6 +177,7 @@ struct WorkRow {
     category_scheme: String,
     category_code: String,
     amounts: Vec<Amount>,
+    contractors: Vec<Contractor>,
     valid_from_earliest: Option<Date>,
     valid_from_latest: Option<Date>,
     valid_from_precision: String,
@@ -276,6 +288,7 @@ fn work(row: WorkRow) -> Work {
             code: row.category_code,
         }),
         amounts: row.amounts,
+        contractors: row.contractors,
         period: Period {
             from: Bound {
                 earliest: row.valid_from_earliest,

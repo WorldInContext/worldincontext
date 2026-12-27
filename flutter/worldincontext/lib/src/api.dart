@@ -687,6 +687,7 @@ class Work {
       program = json['program']! as String,
       reference = json['reference']! as String,
       amounts = _list(json['amounts'], Amount.fromJson),
+      contractors = _list(json['contractors'], Contractor.fromJson),
       period = Period.fromJson(json['period']! as Json),
       source = json['source']! as String;
 
@@ -696,10 +697,23 @@ class Work {
   /// One of each kind at most, only those that the source gives.
   final List<Amount> amounts;
 
+  /// The companies chosen for the works. Empty if the source gives none.
+  final List<Contractor> contractors;
+
   final Period period;
 
   /// The code of a [WorkSource].
   final String source;
+}
+
+class Contractor {
+  Contractor.fromJson(Json json)
+    : name = json['name']! as String,
+      scheme = json['scheme']! as String,
+      code = json['code']! as String;
+
+  /// [scheme] is the register of the [code]. Both are empty if it is not known.
+  final String name, scheme, code;
 }
 
 class Amount {

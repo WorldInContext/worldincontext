@@ -1,8 +1,6 @@
 import csv
 import hashlib
 import json
-from concurrent.futures import ThreadPoolExecutor
-from contextlib import closing
 from datetime import date, timedelta
 from decimal import Decimal
 from functools import cache
@@ -10,7 +8,6 @@ from importlib.resources import files
 
 import pyarrow as pa
 import pyarrow.compute as pc
-import pyarrow.parquet as pq
 import requests
 from data_bridge import DataProvider, DownloadError, Rejection
 from django.contrib.gis.gdal import CoordTransform, SpatialReference
@@ -19,7 +16,7 @@ from django_temporal_core import PartialDate, TemporalRange
 
 from worldincontext.companies.records import CompanyRecord, Headquarters, Said
 from worldincontext.providers.ign_places import IgnPlacesProvider, features_of
-from worldincontext.providers.remote import RemoteFile
+from worldincontext.providers.remote import tables_of
 
 #: Brackets of employees from 250, the threshold of a large company in Europe: code of the
 #: source, and lower and upper bounds.
@@ -46,9 +43,6 @@ _SMALLER = {
 #: First digit of the legal form: foreign companies, public companies, commercial companies, and
 #: the other bodies of the trade register. Not public bodies nor associations.
 _COMPANY_FORMS = [3, 4, 5, 6]
-
-#: Parts of a file read at the same time.
-_READERS = 8
 
 _UNITS = "StockUniteLegale"
 _PERIODS = "StockUniteLegaleHistorique"
@@ -170,6 +164,14 @@ def _file_urls(url):
     return found
 
 
+def _can_be_shown(rows):
+    # Never a person (forms in 1000), even asked for, nor who refused to be published.
+    return pc.and_(
+        pc.greater_equal(rows["categorieJuridiqueUniteLegale"], 2000),
+        pc.equal(rows["statutDiffusionUniteLegale"], "O"),
+    )
+
+
 def _kept(sirens):
     wanted = pa.array(sorted(sirens), pa.string())
     brackets = pa.array(_BRACKETS)
@@ -180,36 +182,32 @@ def _kept(sirens):
             pc.is_in(rows["trancheEffectifsUniteLegale"], brackets),
             pc.is_in(pc.divide(form, 1000), pa.array(_COMPANY_FORMS, form.type)),
         )
-        # Never a person (forms in 1000), even asked for, nor who refused to be published.
-        public = pc.and_(
-            pc.greater_equal(form, 2000), pc.equal(rows["statutDiffusionUniteLegale"], "O")
-        )
-        return pc.and_(pc.or_(large, pc.is_in(rows["siren"], wanted)), public)
+        return pc.and_(pc.or_(large, pc.is_in(rows["siren"], wanted)), _can_be_shown(rows))
 
     return kept
 
 
 def _rows(url, kept, columns, also=()):
     """The rows of a Parquet file that pass a test, with these columns, as JSON can hold them."""
-    with closing(RemoteFile(url)) as file, pq.ParquetFile(file) as table:
-        metadata = table.metadata
+    for rows in tables_of(url, kept, columns, also):
+        for row in rows.to_pylist():
+            yield {
+                name: value.isoformat() if isinstance(value, date) else value
+                for name, value in row.items()
+            }
 
-    def read(group):
-        with (
-            closing(RemoteFile(url)) as file,
-            pq.ParquetFile(file, metadata=metadata, pre_buffer=True) as table,
-        ):
-            rows = table.read_row_group(group, columns=[*columns, *also])
-        return rows.filter(kept(rows)).select(columns).to_pylist()
 
-    # Most of the time is spent waiting for the server.
-    with ThreadPoolExecutor(_READERS) as readers:
-        for rows in readers.map(read, range(metadata.num_row_groups)):
-            for row in rows:
-                yield {
-                    name: value.isoformat() if isinstance(value, date) else value
-                    for name, value in row.items()
-                }
+def published_companies(sirens):
+    """The names of those of these SIRENs that can be shown: neither a person nor hidden."""
+    url = _file_urls(SireneProvider.dataset_url)[_UNITS]
+    wanted = pa.array(sorted(sirens), pa.string())
+    rows = _rows(
+        url,
+        lambda rows: pc.and_(pc.is_in(rows["siren"], wanted), _can_be_shown(rows)),
+        ["siren", "denominationUniteLegale"],
+        also=["statutDiffusionUniteLegale", "categorieJuridiqueUniteLegale"],
+    )
+    return {row["siren"]: _known(row["denominationUniteLegale"]) or "" for row in rows}
 
 
 def _towns(sites):

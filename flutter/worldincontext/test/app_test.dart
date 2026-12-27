@@ -665,6 +665,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('271\u00A0336,50\u00A0€ HT'), findsOneWidget);
       expect(find.text('90\u00A0000\u00A0€ HT'), findsOneWidget);
+      expect(
+        find.text('Entreprise : Travaux Exemple (SIREN 000000000)'),
+        findsOneWidget,
+      );
       expect(find.text('Source : Nobody'), findsOneWidget);
       expect(find.text('Made up.'), findsOneWidget);
     });
@@ -678,6 +682,24 @@ void main() {
       await openTown(tester);
       expect(find.text('Coût non communiqué'), findsOneWidget);
       expect(find.text('52\u00A0567\u00A0€ HT'), findsOneWidget);
+    });
+
+    testWidgets('many works are shown little by little', (tester) async {
+      final json = fixture('works-town-2020');
+      final work = (json['works']! as List<Object?>).first! as Json;
+      json['works'] = [
+        for (var id = 0; id < 150; id++) {...work, 'id': id, 'title': 'N° $id'},
+      ];
+      client.overrides['works-town-2020'] = json;
+      await show(tester);
+      await openTown(tester);
+      expect(find.text('N° 99'), findsOneWidget);
+      expect(find.text('N° 100'), findsNothing);
+      await tester.ensureVisible(find.text('Afficher la suite'));
+      await tester.tap(find.text('Afficher la suite'));
+      await tester.pumpAndSettle();
+      expect(find.text('N° 149'), findsOneWidget);
+      expect(find.text('Afficher la suite'), findsNothing);
     });
 
     testWidgets('the search is kept for the works of a place', (tester) async {

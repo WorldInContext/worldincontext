@@ -10,6 +10,7 @@ SELECT
     work.category_scheme,
     work.category_code,
     work.amounts,
+    work.contractors,
     work.valid_from_earliest,
     work.valid_from_latest,
     work.valid_from_precision,

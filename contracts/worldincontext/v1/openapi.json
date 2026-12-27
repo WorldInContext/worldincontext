@@ -1799,6 +1799,27 @@
           }
         }
       },
+      "Contractor": {
+        "type": "object",
+        "required": [
+          "name",
+          "scheme",
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "scheme": {
+            "type": "string",
+            "description": "Register of the code, as in the codes of a company. Empty if the code is not known.",
+            "example": "siren"
+          }
+        }
+      },
       "Coverage": {
         "type": "object",
         "description": "What is available on a territory, for the indicator and the day asked.",
@@ -3093,6 +3114,7 @@
           "owner",
           "program",
           "amounts",
+          "contractors",
           "period",
           "source"
         ],
@@ -3114,6 +3136,13 @@
                 "type": "null"
               }
             ]
+          },
+          "contractors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Contractor"
+            },
+            "description": "The companies chosen for the works. Empty if the source gives none."
           },
           "id": {
             "type": "integer",

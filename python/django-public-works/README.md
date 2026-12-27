@@ -63,7 +63,7 @@ work.correct(title="Création d'un giratoire")  # l'ancien titre reste dans l'hi
 
 `WorkLoader` et `PlaceLoader` sont des destinations pour [`django-data-bridge`](../django-data-bridge/), sans en dépendre :
 
-- `WorkLoader("grants")` enregistre des `WorkFact`, révise ceux qui changent et retire ceux qui disparaissent. Une correction faite à la main n'est jamais écrasée.
+- `WorkLoader("grants")` enregistre des `WorkFact`, révise ceux qui changent et retire ceux qui disparaissent. Une correction faite à la main n'est jamais écrasée. `AwardedWorkFact` y ajoute les entreprises retenues.
 - `PlaceLoader()` donne un nom et un point aux lieux, à partir de `PlaceFact`. Il peut passer avant ou après les travaux : un lieu inconnu est créé sans point.
 
 Pour un nouveau pays, choisissez un `scheme` pour ses lieux, tel que `insee-commune`, et déclarez les `AmountKind` que sa source donne.

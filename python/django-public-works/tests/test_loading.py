@@ -6,7 +6,15 @@ import pytest
 from django_temporal_core import TemporalRange
 
 from django_public_works.amounts import Amount
-from django_public_works.loading import PlaceFact, PlaceLoader, PlaceRef, WorkFact, WorkLoader
+from django_public_works.contractors import Contractor
+from django_public_works.loading import (
+    AwardedWorkFact,
+    PlaceFact,
+    PlaceLoader,
+    PlaceRef,
+    WorkFact,
+    WorkLoader,
+)
 from django_public_works.models import AmountKind, Place, Source, Work
 
 pytestmark = pytest.mark.django_db
@@ -107,3 +115,22 @@ def test_places_are_filled_before_or_after_the_works():
     # Works still refer to a place that has left the register.
     run(PlaceLoader(), targets, withdrawn=["25318"])
     assert Place.objects.get().name == "Jougne"
+
+
+def test_the_companies_chosen_for_the_works_are_kept_from_one_version_to_the_next():
+    def awarded(*contractors):
+        return AwardedWorkFact(**vars(fact()) | {"contractors": contractors})
+
+    company = Contractor(name="Routes", scheme="siren", code="1")
+    targets, failures = load(
+        created={
+            "a": awarded(company, Contractor(name="Unknown")),
+            "unnamed": awarded(Contractor(name=" ")),
+            "code": awarded(Contractor(name="Routes", code="1")),
+        }
+    )
+    assert failures.keys() == {"unnamed", "code"}
+    work = Work.objects.get()
+    assert work.contractors[0] == {"name": "Routes", "scheme": "siren", "code": "1"}
+    work.correct(title="By hand")
+    assert Work.objects.current().get().contractors == work.contractors

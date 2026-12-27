@@ -863,6 +863,7 @@ async fn works_are_counted_by_place_then_listed_with_their_amounts() {
     assert_eq!(works.len(), 1);
     assert_eq!(works[0]["title"], "Création d'un rond-point");
     assert_eq!(works[0]["category"], Value::Null);
+    assert_eq!(works[0]["contractors"][0]["name"], "Travaux Exemple");
     assert_eq!(works[0]["period"]["to"]["earliest"], "2021-01-01");
     assert_eq!(
         works[0]["amounts"][0],

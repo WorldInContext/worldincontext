@@ -4,6 +4,7 @@ from django.db.models import Q
 from django_temporal_core.audit import AuditedModel
 from django_temporal_core.models import VersionedRecord
 
+from . import contractors
 from .amounts import problem
 from .text import SearchableField
 
@@ -139,6 +140,12 @@ class Work(VersionedRecord):
         db_comment="List of {kind, value, currency, with_tax}. A missing kind was not given: "
         "never show 0 for it.",
     )
+    contractors = models.JSONField(
+        default=list,
+        blank=True,
+        db_comment="List of {name, scheme, code} of the companies chosen for the works. Empty if "
+        "the source gives none.",
+    )
 
     class Meta(VersionedRecord.Meta):
         constraints = [
@@ -164,3 +171,5 @@ class Work(VersionedRecord):
         kinds = set(AmountKind.objects.values_list("code", flat=True))
         if reason := problem(self.amounts, kinds):
             raise ValidationError({"amounts": reason})
+        if reason := contractors.problem(self.contractors):
+            raise ValidationError({"contractors": reason})
