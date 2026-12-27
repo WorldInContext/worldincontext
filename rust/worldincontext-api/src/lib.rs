@@ -1,5 +1,6 @@
 //! The read API of WorldInContext: a map on a date, and what can be opened on it.
 
+mod companies;
 mod coverage;
 mod map;
 mod names;
@@ -23,7 +24,7 @@ use utoipa::{Modify, OpenApi, ToSchema};
                        A server started for local development with `AUTH=off` needs no token and \
                        has no `/v1/auth` routes."
     ),
-    paths(login, refresh, logout, map::map, profile::profile, timeline::timeline, run_query),
+    paths(login, refresh, logout, map::map, profile::profile, timeline::timeline, companies::companies, companies::company, run_query),
     components(schemas(ErrorBody)),
     modifiers(&Bearer)
 )]
@@ -159,7 +160,9 @@ pub fn app(bridge: Bridge, access: Access, allowed_origins: Vec<HeaderValue>) ->
     let routes = Router::new()
         .route("/v1/map", get(map::map))
         .route("/v1/timeline", get(timeline::timeline))
-        .route("/v1/territories/{id}", get(profile::profile));
+        .route("/v1/territories/{id}", get(profile::profile))
+        .route("/v1/companies", get(companies::companies))
+        .route("/v1/companies/{id}", get(companies::company));
     let public = Router::new().route("/v1/openapi.json", get(async || Json(ApiDoc::openapi())));
     bridge.serve(routes, public, access, allowed_origins)
 }

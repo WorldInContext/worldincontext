@@ -86,11 +86,11 @@ struct Period {
 
 /// A date known more or less precisely. Both dates are null if it is `open` or `unknown`.
 #[derive(Serialize, ToSchema)]
-struct Bound {
-    earliest: Option<Date>,
-    latest: Option<Date>,
+pub struct Bound {
+    pub earliest: Option<Date>,
+    pub latest: Option<Date>,
     /// `day`, `month`, `year`, `decade`, `century`, `approximate`, `open` or `unknown`.
-    precision: String,
+    pub precision: String,
 }
 
 #[derive(Serialize, ToSchema)]
