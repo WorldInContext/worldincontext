@@ -428,6 +428,7 @@ program = "text"
 category_scheme = "text"
 category_code = "text"
 amounts = "json"
+contractors = "json"
 valid_from_earliest = "date"
 valid_from_latest = "date"
 valid_from_precision = "text"
@@ -440,7 +441,7 @@ source = "text"
 [query.reads]
 django_public_works_work = [
     "id", "source_id", "place_id", "reference", "title", "title_search", "owner_name", "program",
-    "category_scheme", "category_code", "amounts", "published_on",
+    "category_scheme", "category_code", "amounts", "contractors", "published_on",
     "valid_from_earliest", "valid_from_latest", "valid_from_precision",
     "valid_to_earliest", "valid_to_latest", "valid_to_precision", "known_to",
 ]

@@ -171,6 +171,11 @@ String authorityLabel(String? authority) => switch (authority) {
   _ => authority,
 };
 
+/// The name of a company, with its code when it is known.
+String contractorLabel(Contractor contractor) => contractor.code.isEmpty
+    ? contractor.name
+    : '${contractor.name} (${contractor.scheme.toUpperCase()} ${contractor.code})';
+
 /// `271 336,50 € HT`. The cents are left out when there are none.
 String formatAmount(Amount amount) {
   final number = formatNumber(amount.value.replaceFirst(RegExp(r'\.0+$'), ''));

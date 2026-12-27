@@ -665,6 +665,10 @@
           "type": "varchar(50)",
           "null": false
         },
+        "contractors": {
+          "type": "jsonb",
+          "null": false
+        },
         "id": {
           "type": "bigint",
           "null": false
