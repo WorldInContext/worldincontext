@@ -9,6 +9,8 @@ on:
   push:
     branches: [main]
     paths: *paths
+  # Also builds for Windows, macOS and iOS.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -57,10 +59,7 @@ jobs:
           - {target: web, os: ubuntu-latest, options: --no-web-resources-cdn}
           - {target: linux, os: ubuntu-latest}
           - {target: apk, os: ubuntu-latest, options: --debug}
-          - {target: windows, os: windows-latest}
-          - {target: macos, os: macos-latest}
-          - {target: ios, os: macos-latest, options: --no-codesign}
-    steps:
+    steps: &build
       - uses: actions/checkout@v4
       - *flutter
       - name: Install the Linux libraries
@@ -74,3 +73,17 @@ jobs:
       - run: flutter pub get --enforce-lockfile
       - run: flutter build ${{ matrix.target }} ${{ matrix.options }}
         working-directory: flutter/worldincontext
+
+  # Slow, and expensive in a private repository: only started by hand, from the Actions tab.
+  build-on-demand:
+    name: Build for ${{ matrix.target }}
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {target: windows, os: windows-latest}
+          - {target: macos, os: macos-latest}
+          - {target: ios, os: macos-latest, options: --no-codesign}
+    steps: *build
