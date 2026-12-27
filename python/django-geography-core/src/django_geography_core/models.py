@@ -3,9 +3,8 @@ import uuid
 from django.contrib.gis.db import models
 from django.contrib.gis.db.models.functions import IsEmpty, IsValid
 from django.contrib.gis.geos import Polygon
-from django.contrib.postgres.constraints import ExclusionConstraint
-from django.contrib.postgres.fields import RangeOperators
 from django.db.models import F, Q
+from django_temporal_core import NoCertainOverlap
 from django_temporal_core.models import VersionedRecord
 
 
@@ -64,16 +63,9 @@ class RelationType(Reference):
 def _one_at_a_time(name, *fields):
     """Forbid two versions with the same ``fields`` from being certainly valid together.
 
-    VersionedRecord only guarantees this between versions of one record.
+    VersionedRecord only forbids it between versions of one record.
     """
-    return ExclusionConstraint(
-        name=f"%(app_label)s_%(class)s_{name}",
-        expressions=[
-            *((field, RangeOperators.EQUAL) for field in fields),
-            ("valid_certain", RangeOperators.OVERLAPS),
-            ("known_range", RangeOperators.OVERLAPS),
-        ],
-    )
+    return NoCertainOverlap(fields=list(fields), name=f"%(app_label)s_%(class)s_{name}")
 
 
 class SourcedVersion(VersionedRecord):
