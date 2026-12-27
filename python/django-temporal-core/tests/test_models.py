@@ -1,0 +1,216 @@
+from datetime import UTC, date, datetime
+from decimal import Decimal
+
+import pytest
+from django.core.exceptions import ValidationError
+from django.core.management import call_command
+from django.db import IntegrityError, connection, models, transaction
+from django.test.utils import isolate_apps
+from django.utils import timezone
+from pricing.models import Price, Product
+
+from django_temporal_core import (
+    ConcurrentRevisionError,
+    ImmutableHistoryError,
+    PartialDate,
+    StaleVersionError,
+    TemporalRange,
+)
+from django_temporal_core.models import VersionedRecord
+
+# Knowledge time is the transaction time, so each step needs its own transaction.
+pytestmark = pytest.mark.django_db(transaction=True)
+
+SINCE_2020 = TemporalRange(date(2020, 1, 1), PartialDate.open())
+
+
+@pytest.fixture
+def price():
+    product = Product.objects.create(name="Notebook")
+    return Price.objects.create(product=product, amount=Decimal(2), valid=SINCE_2020)
+
+
+def amounts(valid_at, known_at=None):
+    return sorted(int(p.amount) for p in Price.objects.as_of(valid_at, known_at))
+
+
+def test_create_reads_back(price):
+    stored = Price.objects.get()
+    assert stored.valid == SINCE_2020
+    assert stored.known_to is None
+    assert stored.known_from == price.known_from
+
+
+def test_correct_keeps_previous_knowledge(price):
+    before = timezone.now()
+    corrected = price.correct(amount=Decimal(3))
+    assert corrected.record_id == price.record_id
+    assert corrected.product == price.product
+    assert price.known_to == corrected.known_from
+    assert amounts(date(2020, 1, 1)) == [3]
+    assert amounts(date(2020, 1, 1), before) == [2]
+
+
+def test_correct_can_replace_a_relation_and_drops_publication_date(price):
+    dated = price.correct(published_on=date(2020, 2, 1))
+    other = Product.objects.create(name="Pen")
+    corrected = dated.correct(product=other)
+    assert corrected.product == other
+    assert corrected.published_on is None
+
+
+def test_change_splits_validity(price):
+    before = timezone.now()
+    successor = price.change(on=date(2024, 3, 1), amount=Decimal(3))
+    assert successor.record_id == price.record_id
+    assert amounts(date(2024, 2, 29)) == [2]
+    assert amounts(date(2024, 3, 1)) == [3]
+    assert amounts(date(2024, 3, 1), before) == [2]
+
+
+def test_change_on_an_uncertain_date(price):
+    price.change(on=PartialDate.year(2024), amount=Decimal(3))
+    during, after = date(2024, 6, 1), date(2025, 1, 1)
+    versions = Price.objects.as_of(during).with_certainty(during)
+    assert [v.certainly_valid for v in versions] == [False, False]
+    assert Price.objects.as_of(after).with_certainty(after).get().certainly_valid
+
+
+@pytest.mark.parametrize("on", [PartialDate.open(), PartialDate.unknown(), date(2019, 1, 1)])
+def test_change_rejects_impossible_dates(price, on):
+    with pytest.raises(ValueError):
+        price.change(on=on, amount=Decimal(3))
+    assert Price.objects.count() == 1
+
+
+def test_retract(price):
+    before = timezone.now()
+    price.retract()
+    assert amounts(date(2020, 1, 1)) == []
+    assert amounts(date(2020, 1, 1), before) == [2]
+
+
+def test_stale_version_cannot_be_revised(price):
+    stale = Price.objects.get()
+    price.correct(amount=Decimal(3))
+    with pytest.raises(StaleVersionError):
+        stale.correct(amount=Decimal(4))
+    assert amounts(date(2020, 1, 1)) == [3]
+
+
+def test_revision_older_than_the_version_is_refused(price):
+    # A version recorded after this transaction began, as a concurrent one would be.
+    with connection.cursor() as cursor:
+        cursor.execute("UPDATE pricing_price SET known_from = now() + interval '1 hour'")
+    with pytest.raises(ConcurrentRevisionError):
+        price.correct(amount=Decimal(3))
+
+
+def test_revisions_in_one_transaction_never_become_visible(price):
+    with transaction.atomic():
+        intermediate = price.correct(amount=Decimal(3))
+        intermediate.correct(amount=Decimal(4))
+    intermediate.refresh_from_db()
+    assert amounts(date(2020, 1, 1)) == [4]
+    assert amounts(date(2020, 1, 1), intermediate.known_from) == [4]
+
+
+def test_history_cannot_be_overwritten(price):
+    price.amount = Decimal(9)
+    copy = Price(id=price.id, product=price.product, amount=9, valid=SINCE_2020)
+    forged = Price(
+        product=price.product,
+        amount=9,
+        valid=SINCE_2020,
+        known_from=datetime(2000, 1, 1, tzinfo=UTC),
+    )
+    for operation in (
+        price.save,
+        price.delete,
+        forged.save,
+        Price.objects.all().delete,
+        lambda: Price.objects.update(amount=9),
+        lambda: Price.objects.bulk_update([price], ["amount"]),
+        lambda: Price.objects.bulk_create(
+            [copy], update_conflicts=True, update_fields=["amount"], unique_fields=["id"]
+        ),
+    ):
+        with pytest.raises(ImmutableHistoryError):
+            operation()
+    with pytest.raises(IntegrityError):
+        copy.save()
+    assert Price.objects.get().amount == 2
+
+
+@pytest.mark.parametrize("name", ["known_from", "record_id", "id", "pk", "valid_from_earliest"])
+def test_managed_fields_cannot_be_changed(price, name):
+    with pytest.raises(TypeError):
+        price.correct(**{name: None})
+
+
+def test_conflicting_versions_are_refused(price):
+    rival = Price(
+        record_id=price.record_id, product=price.product, amount=Decimal(3), valid=SINCE_2020
+    )
+    with pytest.raises(ValidationError):
+        rival.full_clean()
+    with pytest.raises(IntegrityError):
+        rival.save()
+
+
+def test_contradictory_records_can_coexist(price):
+    Price.objects.create(product=price.product, amount=Decimal(3), valid=SINCE_2020)
+    assert amounts(date(2020, 1, 1)) == [2, 3]
+
+
+@pytest.mark.parametrize(
+    "columns",
+    [
+        {"valid_to_precision": "day"},
+        {"valid_to_precision": "week"},
+        {"valid_from_precision": "open"},
+        {"valid_from_latest": date(2020, 2, 1)},
+        {"valid_from_latest": None},
+        {
+            "valid_to_precision": "day",
+            "valid_to_earliest": date(2020, 1, 1),
+            "valid_to_latest": date(2020, 1, 1),
+        },
+    ],
+)
+def test_database_refuses_inconsistent_bounds(price, columns):
+    with pytest.raises(IntegrityError):
+        models.QuerySet(Price).update(**columns)
+
+
+@pytest.mark.parametrize(
+    ("valid_at", "known_at"),
+    [
+        (datetime(2020, 1, 1, tzinfo=UTC), None),
+        ("2020-01-01", None),
+        (date(2020, 1, 1), datetime(2020, 1, 1)),
+        (date(2020, 1, 1), date(2020, 1, 1)),
+    ],
+)
+def test_as_of_refuses_ambiguous_instants(valid_at, known_at):
+    with pytest.raises(TypeError):
+        Price.objects.as_of(valid_at, known_at)
+
+
+@isolate_apps("pricing")
+def test_check_reports_lost_constraints():
+    class Unprotected(VersionedRecord):
+        class Meta:
+            app_label = "pricing"
+
+    assert "temporal_core.E001" in [error.id for error in Unprotected.check()]
+    assert Price.check() == []
+
+
+def test_example_migrations_are_complete():
+    call_command("makemigrations", check=True, dry_run=True, verbosity=0)
+
+
+def test_demo_runs(capsys):
+    call_command("demo")
+    assert "2.50" in capsys.readouterr().out

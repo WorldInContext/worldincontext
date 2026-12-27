@@ -1,0 +1,43 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "django-temporal-core"
+version = "0.1.0"
+description = "Bitemporal, precision-aware records for Django and PostgreSQL."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.12"
+dependencies = ["Django>=6.0,<7.0", "psycopg>=3.1.8"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Framework :: Django :: 6.0",
+    "Framework :: Django :: 6.1",
+    "Programming Language :: Python :: 3",
+]
+
+[project.urls]
+Repository = "https://github.com/worldincontext/worldincontext"
+
+[dependency-groups]
+dev = ["psycopg[binary]", "pytest>=8", "pytest-django>=4.11", "ruff>=0.8"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/django_temporal_core"]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "settings"
+pythonpath = ["example"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "DJ"]
+
+[tool.ruff.lint.per-file-ignores]
+"**/migrations/*" = ["E501"]

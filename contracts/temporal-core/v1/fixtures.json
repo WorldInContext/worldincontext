@@ -1,0 +1,23 @@
+{
+  "contract_version": 1,
+  "description": "Synthetic cases shared by every implementation of as_of.sql. All versions belong to one record. Bounds are [earliest, latest, precision].",
+  "versions": [
+    {"id": 1, "from": ["1950-01-01", "1950-01-01", "day"], "to": [null, null, "open"], "known_from": "2026-01-01T00:00:00Z", "known_to": "2026-02-01T00:00:00Z"},
+    {"id": 2, "from": ["1950-01-01", "1950-01-01", "day"], "to": ["1990-01-01", "1990-12-31", "year"], "known_from": "2026-02-01T00:00:00Z", "known_to": null},
+    {"id": 3, "from": ["1990-01-01", "1990-12-31", "year"], "to": ["2020-01-01", "2020-01-01", "day"], "known_from": "2026-02-01T00:00:00Z", "known_to": null},
+    {"id": 4, "from": ["2020-01-01", "2020-01-01", "day"], "to": [null, null, "unknown"], "known_from": "2026-02-01T00:00:00Z", "known_to": "2026-03-01T00:00:00Z"}
+  ],
+  "queries": [
+    {"name": "before the first valid day", "valid_at": "1949-12-31", "known_at": null, "expected": []},
+    {"name": "first valid day is included", "valid_at": "1950-01-01", "known_at": null, "expected": [[2, true]]},
+    {"name": "corrected version is replaced", "valid_at": "1980-06-01", "known_at": null, "expected": [[2, true]]},
+    {"name": "earlier knowledge is preserved", "valid_at": "1980-06-01", "known_at": "2026-01-15T00:00:00Z", "expected": [[1, true]]},
+    {"name": "knowledge start is included and its end excluded", "valid_at": "1980-06-01", "known_at": "2026-02-01T00:00:00Z", "expected": [[2, true]]},
+    {"name": "nothing was known yet", "valid_at": "1980-06-01", "known_at": "2025-12-31T23:59:59Z", "expected": []},
+    {"name": "both versions are possible during an uncertain year", "valid_at": "1990-06-01", "known_at": null, "expected": [[2, false], [3, false]]},
+    {"name": "certain again after the uncertain year", "valid_at": "1991-01-01", "known_at": null, "expected": [[3, true]]},
+    {"name": "end is excluded", "valid_at": "2020-01-01", "known_at": null, "expected": []},
+    {"name": "unknown end is only possible", "valid_at": "2020-01-01", "known_at": "2026-02-15T00:00:00Z", "expected": [[4, false]]},
+    {"name": "retracted version is gone", "valid_at": "2024-01-01", "known_at": null, "expected": []}
+  ]
+}
