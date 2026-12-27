@@ -1,0 +1,87 @@
+{
+  "at": "2020-01-01",
+  "amount_kinds": [
+    {
+      "code": "planned_cost",
+      "name": "Coût prévu",
+      "description": "",
+      "is_cost": true
+    },
+    {
+      "code": "grant",
+      "name": "Subvention",
+      "description": "",
+      "is_cost": false
+    }
+  ],
+  "works": [
+    {
+      "id": 1,
+      "reference": "",
+      "title": "Création d'un rond-point",
+      "owner": "",
+      "program": "Routes",
+      "category": null,
+      "amounts": [
+        {
+          "kind": "planned_cost",
+          "value": "271336.50",
+          "currency": "EUR",
+          "with_tax": false
+        },
+        {
+          "kind": "grant",
+          "value": "52567",
+          "currency": "EUR",
+          "with_tax": false
+        }
+      ],
+      "period": {
+        "from": {
+          "earliest": "2020-01-01",
+          "latest": "2020-01-01",
+          "precision": "day"
+        },
+        "to": {
+          "earliest": "2021-01-01",
+          "latest": "2021-01-01",
+          "precision": "day"
+        },
+        "certainly_valid": true
+      },
+      "published_on": null,
+      "source": "sample-works"
+    },
+    {
+      "id": 2,
+      "reference": "",
+      "title": "Réfection de l'école",
+      "owner": "",
+      "program": "",
+      "category": null,
+      "amounts": [
+        {
+          "kind": "planned_cost",
+          "value": "90000",
+          "currency": "EUR",
+          "with_tax": false
+        }
+      ],
+      "period": {
+        "from": {
+          "earliest": "2020-01-01",
+          "latest": "2020-01-01",
+          "precision": "day"
+        },
+        "to": {
+          "earliest": "2021-01-01",
+          "latest": "2021-01-01",
+          "precision": "day"
+        },
+        "certainly_valid": true
+      },
+      "published_on": null,
+      "source": "sample-works"
+    }
+  ]
+}

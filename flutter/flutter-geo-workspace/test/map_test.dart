@@ -2,6 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_geo_workspace/flutter_geo_workspace.dart';
+import 'package:flutter_geo_workspace/src/mark.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_workspace_kit/flutter_workspace_kit.dart';
@@ -95,6 +96,70 @@ void main() {
     await show(tester, GeoMap(features: [features.first], onSelected: (_) {}));
     await tester.pumpAndSettle();
     expect(camera().zoom, near + 1);
+  });
+
+  group('marks', () {
+    MapMark mark(String id, double longitude, {int count = 1}) =>
+        MapMark(id: id, label: id, point: LatLng(5, longitude), count: count);
+
+    test('close to each other are one group, on the highest count', () {
+      List<List<String>> groups(double zoom) => [
+        for (final group in groupMarks(
+          [mark('a', -9), mark('b', -8, count: 5), mark('c', 60)],
+          zoom: zoom,
+          distance: 56,
+        ))
+          [for (final mark in group.marks) mark.id],
+      ];
+      expect(groups(3), [
+        ['b', 'a'],
+        ['c'],
+      ]);
+      expect(groups(8), hasLength(3));
+    });
+
+    test('every mark is in one group, and the groups do not touch', () {
+      final marks = [
+        for (var index = 0; index < 5000; index++)
+          mark('$index', index * 0.618 % 1 * 300 - 150, count: index % 7 + 1),
+      ];
+      final groups = groupMarks(marks, zoom: 4, distance: 56);
+      expect(
+        groups.expand((group) => group.marks).toSet(),
+        hasLength(marks.length),
+      );
+      expect(
+        groups.fold(0, (sum, group) => sum + group.count),
+        marks.fold(0, (sum, mark) => sum + mark.count),
+      );
+      final places = [
+        for (final group in groups)
+          const Epsg3857().latLngToOffset(group.marks.first.point, 4).dx,
+      ]..sort();
+      for (var index = 1; index < places.length; index++) {
+        expect(places[index] - places[index - 1], greaterThanOrEqualTo(56));
+      }
+    });
+
+    testWidgets('a group zooms in until a mark can be chosen', (tester) async {
+      final chosen = <String>[];
+      await show(
+        tester,
+        GeoMap(
+          features: features,
+          onSelected: chosen.add,
+          marks: [mark('a', -5), mark('b', -4.9, count: 2)],
+          onMarkSelected: chosen.add,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('b + 1, 3'));
+      await tester.pumpAndSettle();
+      expect(chosen, isEmpty);
+      await tester.tap(find.bySemanticsLabel('a, 1'));
+      await tester.pumpAndSettle();
+      expect(chosen, ['a']);
+    });
   });
 
   test('outlines are visible in every theme', () {

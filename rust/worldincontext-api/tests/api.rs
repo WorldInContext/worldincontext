@@ -499,6 +499,7 @@ async fn works_are_counted_by_place_then_listed_with_their_amounts() {
         ]
     );
     assert_eq!(body["works_without_place"], 1);
+    assert_eq!(body["point_sources"], json!(["Sample points, CC0"]));
     let source = &body["sources"][0];
     assert_eq!(
         (&source["first_day"], &source["last_day"]),

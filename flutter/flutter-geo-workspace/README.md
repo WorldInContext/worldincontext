@@ -31,6 +31,7 @@ TimeCursor(
 ```
 
 - Un élément qui ne s'ouvre pas reste visible, et le clic ne fait rien.
+- `marks` pose des repères avec un nombre. Ceux qui se toucheraient n'en font qu'un, qui zoome quand on le choisit ; les autres appellent `onMarkSelected`.
 - `uncertain` dessine le contour en pointillés.
 - Un lecteur d'écran ne peut pas lire une carte : donnez aussi les éléments dans une liste.
 - Les textes sont en anglais par défaut. `GeoMapLabels` et `TimeCursorLabels` les remplacent.

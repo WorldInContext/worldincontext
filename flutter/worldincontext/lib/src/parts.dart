@@ -1,0 +1,84 @@
+import 'package:flutter_api_sdk/flutter_api_sdk.dart';
+import 'package:flutter_workspace_kit/flutter_workspace_kit.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+/// Opens the page of a source. Nothing if it is not a web page: the address comes from data.
+class SourceLink extends StatelessWidget {
+  const SourceLink(this.url, {super.key});
+
+  final String url;
+
+  @override
+  Widget build(BuildContext context) {
+    final link = Uri.tryParse(url);
+    if (link == null || !(link.isScheme('https') || link.isScheme('http'))) {
+      return const SizedBox.shrink();
+    }
+    return ActionButton(
+      label: 'Voir la source',
+      icon: Icons.open_in_new,
+      variant: Variant.tonal,
+      size: ControlSize.small,
+      onPressed: () => launchUrl(link),
+    );
+  }
+}
+
+class Failure extends StatelessWidget {
+  const Failure({super.key, required this.error, required this.onRetry});
+
+  final ApiException error;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    if (error case ApiErrorResponse(code: 'profile_unavailable')) {
+      return const Notice(
+        icon: Icons.event_busy,
+        title: 'Pas de fiche à cette date',
+        message: 'Choisissez une autre date.',
+      );
+    }
+    return Notice(
+      icon: Icons.error_outline,
+      tone: Tone.danger,
+      title: 'Chargement impossible',
+      message: switch (error) {
+        ApiUnreachable() => 'Le serveur ne répond pas.',
+        ApiInvalidAnswer() => 'La réponse du serveur n’est pas comprise. L’application est peut-être à mettre à jour.',
+        ApiErrorResponse(:final code) => 'Le serveur a refusé ($code).',
+        ApiCancelled() => 'La demande a été annulée.',
+      },
+      action: ActionButton(
+        label: 'Réessayer',
+        variant: Variant.outlined,
+        tone: Tone.danger,
+        size: ControlSize.small,
+        onPressed: onRetry,
+      ),
+    );
+  }
+}
+
+class Waiting extends StatelessWidget {
+  const Waiting({super.key});
+
+  @override
+  Widget build(BuildContext context) => const Center(
+    child: Padding(
+      padding: EdgeInsets.all(24),
+      child: CircularProgressIndicator(semanticsLabel: 'Chargement'),
+    ),
+  );
+}
+
+class Empty extends StatelessWidget {
+  const Empty(this.message, {super.key});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) =>
+      Padding(padding: const EdgeInsets.all(8), child: Text(message));
+}

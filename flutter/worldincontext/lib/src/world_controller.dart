@@ -1,27 +1,15 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter_api_sdk/flutter_api_sdk.dart';
 
 import 'api.dart';
 import 'config.dart';
-
-/// Something that comes from the API: not asked yet, loading, a value or an error.
-@immutable
-class Loaded<T> {
-  const Loaded.nothing() : value = null, error = null, loading = false;
-  const Loaded.loading([this.value]) : error = null, loading = true;
-  const Loaded.value(T this.value) : error = null, loading = false;
-  const Loaded.failed(ApiException this.error) : value = null, loading = false;
-
-  /// While loading, the previous one if there is one.
-  final T? value;
-
-  final ApiException? error;
-  final bool loading;
-}
+import 'loaded.dart';
+import 'works_controller.dart';
 
 /// What the screen shows: a day, the map of that day, and the territory that is open.
-class WorldController extends ChangeNotifier {
-  WorldController(this._api, {DateTime? today}) : today = today ?? _today();
+class WorldController extends LoadingController {
+  WorldController(this._api, {DateTime? today}) : today = today ?? _today() {
+    works.addListener(notify);
+  }
 
   final WorldApi _api;
 
@@ -37,6 +25,9 @@ class WorldController extends ChangeNotifier {
   DateTime get day => _day ?? today;
 
   Timeline? _timeline;
+
+  /// The public works, on the same day.
+  late final works = WorksController(_api, day);
 
   /// The days that can be chosen, both included. Null until known, or without any border.
   ({DateTime first, DateTime last})? get period {
@@ -105,7 +96,7 @@ class WorldController extends ChangeNotifier {
   /// Loads the perspectives, then the map. Also used to try again.
   Future<void> start() async {
     _perspectives = const Loaded.loading();
-    _notify();
+    notify();
     try {
       final found = await _api.perspectives();
       _perspectives = Loaded.value(found);
@@ -113,36 +104,36 @@ class WorldController extends ChangeNotifier {
     } on ApiException catch (error) {
       _perspectives = Loaded.failed(error);
     }
-    _notify();
+    notify();
   }
 
   void choosePerspective(Perspective perspective) {
     _perspective = perspective;
     _timeline = null;
     _loadTimeline();
-    _notify();
+    notify();
   }
 
   void goTo(DateTime day) {
     if (day == this.day) return;
-    _day = day;
+    works.goTo(_day = day);
     // Otherwise the map follows the timeline.
     if (_timeline != null) _loadMap();
     if (_openId != null) _loadProfile();
-    _notify();
+    notify();
   }
 
   void open(Territory territory) {
     _openId = territory.id;
     _openNames = territory.names;
     _loadProfile();
-    _notify();
+    notify();
   }
 
   void close() {
     _profileRequest?.cancel();
     _openId = null;
-    _notify();
+    notify();
   }
 
   /// Forgets everything but the day, when the user leaves.
@@ -156,7 +147,8 @@ class WorldController extends ChangeNotifier {
     _openId = null;
     _openNames = const Names([]);
     _profile = const Loaded.nothing();
-    _notify();
+    works.clear();
+    notify();
   }
 
   /// Asks again for what failed.
@@ -167,7 +159,7 @@ class WorldController extends ChangeNotifier {
     }
     if (_map.error != null) _timeline == null ? _loadTimeline() : _loadMap();
     if (_openId != null && _profile.error != null) _loadProfile();
-    _notify();
+    notify();
   }
 
   /// Finds the days with data, then loads the map of one of them.
@@ -175,7 +167,7 @@ class WorldController extends ChangeNotifier {
     _mapRequest?.cancel();
     final request = _mapRequest = Cancellation();
     _map = const Loaded.loading();
-    _follow(
+    follow(
       request,
       _api.timeline(
         perspective: _perspective!.key,
@@ -196,6 +188,7 @@ class WorldController extends ChangeNotifier {
               : day.isAfter(last)
               ? last
               : day;
+          works.goTo(this.day);
         }
         _loadMap();
       },
@@ -206,7 +199,7 @@ class WorldController extends ChangeNotifier {
     _mapRequest?.cancel();
     final request = _mapRequest = Cancellation();
     _map = Loaded.loading(_map.value);
-    _follow(
+    follow(
       request,
       _api.map(
         day: day,
@@ -224,7 +217,7 @@ class WorldController extends ChangeNotifier {
     final request = _profileRequest = Cancellation();
     // The figures of another day must not stay under the new one.
     _profile = const Loaded.loading();
-    _follow(
+    follow(
       request,
       _api.profile(
         _openId!,
@@ -237,34 +230,11 @@ class WorldController extends ChangeNotifier {
     );
   }
 
-  /// Keeps the result of [answer], unless [request] was cancelled for a newer one.
-  Future<void> _follow<T>(
-    Cancellation request,
-    Future<T> answer,
-    void Function(Loaded<T> result) keep,
-  ) async {
-    Loaded<T> result;
-    try {
-      result = Loaded.value(await answer);
-    } on ApiException catch (error) {
-      result = Loaded.failed(error);
-    }
-    if (request.isCancelled) return;
-    keep(result);
-    _notify();
-  }
-
-  bool _disposed = false;
-
-  void _notify() {
-    if (!_disposed) notifyListeners();
-  }
-
   @override
   void dispose() {
-    _disposed = true;
     _mapRequest?.cancel();
     _profileRequest?.cancel();
+    works.dispose();
     super.dispose();
   }
 }
