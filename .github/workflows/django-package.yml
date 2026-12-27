@@ -12,14 +12,13 @@ on:
 permissions:
   contents: read
 
-defaults:
-  run:
-    working-directory: python/${{ inputs.package }}
-
 jobs:
   test:
     name: Tests (Python ${{ matrix.python }}, Django ${{ matrix.django }}, PostgreSQL ${{ matrix.postgres }})
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: python/${{ inputs.package }}
     strategy:
       fail-fast: false
       matrix:
@@ -49,6 +48,9 @@ jobs:
   quality:
     name: Quality and security
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: python/${{ inputs.package }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -63,6 +65,9 @@ jobs:
   build:
     name: Build and install the wheel
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: python/${{ inputs.package }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
