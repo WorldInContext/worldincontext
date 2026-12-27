@@ -22,15 +22,26 @@ classifiers = [
 Repository = "https://github.com/worldincontext/worldincontext"
 
 [dependency-groups]
-dev = ["psycopg[binary]", "pytest>=8", "pytest-django>=4.11", "ruff>=0.8"]
+dev = [
+    "bandit>=1.8",
+    "psycopg[binary]",
+    "pytest>=8",
+    "pytest-cov>=6",
+    "pytest-django>=4.11",
+    "ruff>=0.8",
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/django_temporal_core"]
 
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "settings"
-pythonpath = ["example"]
+pythonpath = ["example", "../dev"]
 testpaths = ["tests"]
+
+[tool.coverage.run]
+source = ["django_temporal_core"]
+branch = true
 
 [tool.ruff]
 line-length = 100
