@@ -18,6 +18,15 @@ class Organization(AuditedModel):
         max_length=300,
         db_comment="Working label for editors. Never display it: use the versioned facts.",
     )
+    same_as = models.ForeignKey(
+        "self",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="aliases",
+        db_comment="The same organization, recorded before anybody knew it: read the facts of both "
+        "together. It never points to one that has a same_as itself.",
+    )
 
     def __str__(self):
         return self.label

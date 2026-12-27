@@ -35,16 +35,24 @@ WITH ranked AS (
           AND (record.expires_at IS NULL OR record.expires_at > $2)
     )
 ),
+body AS (
+    -- An organization recorded twice is read as one.
+    SELECT id, coalesce(same_as_id, id) AS root_id FROM organizations_organization
+),
 life AS (
-    SELECT DISTINCT ON (span.organization_id) span.*
+    SELECT DISTINCT ON (body.root_id)
+        body.root_id AS organization_id,
+        span.valid_from_earliest, span.valid_from_latest, span.valid_from_precision,
+        span.valid_to_earliest, span.valid_to_latest, span.valid_to_precision
     FROM organizations_lifespan AS span
+    JOIN body ON body.id = span.organization_id
     JOIN ranked ON ranked.code = span.origin
     WHERE span.known_to IS NULL
-    ORDER BY span.organization_id, span.valid_from_precision = 'unknown', ranked.place
+    ORDER BY body.root_id, span.valid_from_precision = 'unknown', ranked.place
 ),
 seat AS (
-    SELECT DISTINCT ON (site.organization_id)
-        site.organization_id, site.country, site.place, site.latitude, site.longitude,
+    SELECT DISTINCT ON (body.root_id)
+        body.root_id AS organization_id, site.country, site.place, site.latitude, site.longitude,
         site.is_approximate,
         (
             site.valid_from_precision <> 'unknown'
@@ -53,13 +61,14 @@ seat AS (
             AND (site.valid_to_earliest IS NULL OR site.valid_to_earliest > $1)
         ) AS certain
     FROM organizations_site AS site
+    JOIN body ON body.id = site.organization_id
     JOIN organizations_sitekind AS kind ON kind.id = site.kind_id AND kind.key = 'headquarters'
     JOIN ranked ON ranked.code = site.origin
     WHERE site.known_to IS NULL
       AND site.latitude IS NOT NULL
       AND (site.valid_from_earliest IS NULL OR site.valid_from_earliest <= $1)
       AND (site.valid_to_latest IS NULL OR site.valid_to_latest > $1)
-    ORDER BY site.organization_id, certain DESC, ranked.place
+    ORDER BY body.root_id, certain DESC, ranked.place
 ),
 outline AS (
     SELECT shape.geometry
@@ -73,13 +82,14 @@ outline AS (
 ),
 size AS (
     -- The largest number ever known: it only decides which companies come first.
-    SELECT statement.organization_id, max(statement.number) AS number
+    SELECT body.root_id AS organization_id, max(statement.number) AS number
     FROM organizations_statement AS statement
+    JOIN body ON body.id = statement.organization_id
     JOIN organizations_property AS property
       ON property.id = statement.property_id AND property.key = 'workforce'
     JOIN ranked ON ranked.code = statement.origin
     WHERE statement.known_to IS NULL
-    GROUP BY statement.organization_id
+    GROUP BY body.root_id
 ),
 company AS (
     SELECT
@@ -131,7 +141,13 @@ LEFT JOIN LATERAL (
     JOIN organizations_property AS property
       ON property.id = statement.property_id AND property.key = 'name'
     JOIN ranked ON ranked.code = statement.origin
-    WHERE statement.organization_id = company.organization_id
+    WHERE statement.organization_id IN (
+        SELECT company.organization_id
+        UNION ALL
+        SELECT alias.id
+        FROM organizations_organization AS alias
+        WHERE alias.same_as_id = company.organization_id
+      )
       AND statement.known_to IS NULL
       AND (statement.valid_from_earliest IS NULL OR statement.valid_from_earliest <= $1)
       AND (statement.valid_to_latest IS NULL OR statement.valid_to_latest > $1)
@@ -147,7 +163,13 @@ LEFT JOIN LATERAL (
     JOIN organizations_property AS property
       ON property.id = statement.property_id AND property.key = 'activity'
     JOIN ranked ON ranked.code = statement.origin
-    WHERE statement.organization_id = company.organization_id
+    WHERE statement.organization_id IN (
+        SELECT company.organization_id
+        UNION ALL
+        SELECT alias.id
+        FROM organizations_organization AS alias
+        WHERE alias.same_as_id = company.organization_id
+      )
       AND statement.known_to IS NULL
       AND (statement.valid_from_earliest IS NULL OR statement.valid_from_earliest <= $1)
       AND (statement.valid_to_latest IS NULL OR statement.valid_to_latest > $1)

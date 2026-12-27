@@ -751,6 +751,19 @@
         }
       }
     },
+    "organizations_organization": {
+      "model": "organizations.Organization",
+      "columns": {
+        "id": {
+          "type": "uuid",
+          "null": false
+        },
+        "same_as_id": {
+          "type": "uuid",
+          "null": true
+        }
+      }
+    },
     "organizations_property": {
       "model": "organizations.Property",
       "columns": {

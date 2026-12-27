@@ -8,7 +8,7 @@ Toutes portent le préfixe `organizations_`.
 
 | Table | Colonnes utiles |
 |---|---|
-| `organization` | `id` (UUID). `label` est réservé à l'administration |
+| `organization` | `id` (UUID), `same_as_id` (la même organisation, enregistrée avant qu'on le sache). `label` est réservé à l'administration |
 | `code` | `scheme_id`, `code` |
 | `lifespan` | Sa validité va de la création à la fermeture |
 | `statement` | `property_id`, `value`, `label` (sens d'un code), `number` (pour trier) |
@@ -21,6 +21,7 @@ Les quatre tables de faits ont aussi `organization_id`, `origin`, `source` et le
 ## Règles
 
 - **Désigner une organisation** hors de ces tables : le couple (`codescheme.key`, `code.code`), sans espaces ni ponctuation. Exemple : `siren` et `552032534`. Jamais le nom.
+- **Lire ensemble** les faits d'une organisation et de celles dont `same_as_id` la désigne : `coalesce(same_as_id, id)` donne l'identité à montrer.
 - `origin` dit quelle source parle. Des sources différentes peuvent se contredire le même jour ; une même source, jamais avec certitude. Le lecteur choisit laquelle croire et doit la nommer.
 - Une organisation sans `lifespan` n'a pas de dates connues. Ne la montrez pas comme existante.
 - `is_approximate` : la position est celle de la ville, ou a été arrondie. Ne dites pas que c'est l'adresse.

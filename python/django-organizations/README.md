@@ -51,6 +51,7 @@ Enregistrez le couple **(schéma, code)**, par exemple `("siren", "552032534")`,
 `OrganizationLoader` (`django_organizations.loading`) enregistre des faits (`OrganizationFact`, `CodeFact`, `LifespanFact`, `StatementFact`, `SiteFact`) et les révise quand la source change. C'est une destination pour [`django-data-bridge`](../django-data-bridge/), sans en dépendre.
 
 - **Croisement :** une organisation qui a le même code dans une autre source est la même. Donnez les codes du plus fiable au moins fiable : le premier connu décide. Si plusieurs organisations conviennent, rien n'est fusionné.
+- **Lien après coup :** si une source montre que deux organisations déjà enregistrées sont la même, `same_as` de la seconde désigne la première. Rien n'est supprimé : videz `same_as` dans l'administration pour défaire le lien. Lisez leurs faits ensemble.
 - Deux entrées d'une même source ne sont jamais fusionnées, même avec le même code.
 - Un fait corrigé à la main n'est jamais écrasé.
 

@@ -11,6 +11,7 @@ from decimal import Decimal
 from itertools import batched
 
 from django.db import DatabaseError, transaction
+from django.db.models import Q
 from django_temporal_core import TemporalError, TemporalRange
 
 from . import models
@@ -112,6 +113,10 @@ class OrganizationLoader:
             for key, target in targets.items()
             if target.startswith(f"{_ORGANIZATION}:")
         }
+        #: The organizations that were found to be another one.
+        self.aliases = dict(
+            models.Organization.objects.filter(same_as__isnull=False).values_list("pk", "same_as")
+        )
         self._add_organizations(changes)
         former = self._close(changes, targets)
         self._add_versions(changes, former)
@@ -127,7 +132,7 @@ class OrganizationLoader:
             known.update(
                 models.Organization.objects.filter(pk__in=batch).values_list("pk", flat=True)
             )
-        mine, new = set(self.organizations.values()), []
+        mine, new = {self._root(pk) for pk in self.organizations.values()}, []
         for key, fact in facts.items():
             pk = ids[key]
             if pk not in known:
@@ -136,10 +141,46 @@ class OrganizationLoader:
                     new.append(models.Organization(pk=pk, label=fact.label[:300]))
                 else:
                     pk = twin
-            mine.add(pk)
+            mine.add(self._root(pk))
             self.organizations[key] = pk
             self.written[key] = f"{_ORGANIZATION}:{pk}"
         models.Organization.objects.bulk_create(new, batch_size=_BATCH)
+        for key, fact in changes.updated.items():
+            if isinstance(fact, OrganizationFact):
+                facts[key] = fact
+                self.written[key] = f"{_ORGANIZATION}:{self.organizations[key]}"
+        self._join(facts, mine)
+
+    def _root(self, pk):
+        return self.aliases.get(pk, pk)
+
+    def _join(self, facts, mine):
+        """Link the organizations that an entry with several codes shows to be the same.
+
+        Never two that one source tells apart. Nothing is deleted, so a link can be undone.
+        """
+        holders = self._holders(facts.values())
+        for key, fact in facts.items():
+            root = self._root(self.organizations[key])
+            for code in fact.codes:
+                found = {self._root(pk) for pk in holders.get(code, ())} - {root}
+                if len(found) != 1 or found & mine:
+                    continue
+                other = found.pop()
+                if self._origins(root) & self._origins(other):
+                    continue
+                group = Q(pk=other) | Q(same_as=other)
+                members = list(models.Organization.objects.filter(group))
+                for member in members:
+                    member.same_as_id = root
+                    member.save()
+                    self.aliases[member.pk] = root
+
+    @staticmethod
+    def _origins(root):
+        codes = models.Code.objects.current()
+        group = Q(organization=root) | Q(organization__same_as=root)
+        return set(codes.filter(group).values_list("origin", flat=True))
 
     def _holders(self, facts):
         """The organizations that other sources know by the codes of ``facts``."""
@@ -153,7 +194,7 @@ class OrganizationLoader:
                 rows = models.Code.objects.current().filter(scheme__key=scheme, code__in=batch)
                 rows = rows.exclude(origin=self.origin)
                 for code, pk in rows.values_list("code", "organization_id"):
-                    holders[scheme, code].add(pk)
+                    holders[scheme, code].add(self._root(pk))
         return holders
 
     @staticmethod

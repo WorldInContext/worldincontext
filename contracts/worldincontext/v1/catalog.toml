@@ -492,6 +492,7 @@ geography_geometryversion = [
     "territory_id", "perspective_id", "geometry",
     "valid_from_earliest", "valid_to_latest", "known_to",
 ]
+organizations_organization = ["id", "same_as_id"]
 organizations_sitekind = ["id", "key"]
 organizations_property = ["id", "key"]
 organizations_lifespan = [
@@ -551,6 +552,7 @@ django_data_coverage_sourcerule = [
 ]
 organizations_codescheme = ["id", "key", "name"]
 organizations_property = ["id", "key"]
+organizations_organization = ["id", "same_as_id"]
 organizations_sitekind = ["id", "key"]
 organizations_code = [
     "id", "organization_id", "origin", "scheme_id", "code",

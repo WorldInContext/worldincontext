@@ -650,6 +650,26 @@ async fn a_company_opens_with_its_history_and_sources() {
     assert_eq!(code["source"]["license"], "CC0 1.0");
     assert_eq!(code["source"]["authority"], "community");
 
+    // The other one turns out to be the same: both are read as one, by either identifier.
+    let sql = "UPDATE organizations_organization SET same_as_id =
+                   (SELECT organization_id FROM organizations_code WHERE code = '000000001')
+               WHERE id = (SELECT organization_id FROM organizations_code WHERE code = 'Q0')";
+    database.execute(sql).await.unwrap();
+    let (_, map) = get(&app, "/v1/companies?at=1980-06-01&perspective=demo").await;
+    assert_eq!(
+        (&map["total"], &map["companies"][0]["id"]),
+        (&json!(1), &json!(id))
+    );
+    let other = "SELECT id::text FROM organizations_organization WHERE same_as_id IS NOT NULL";
+    let other: String = sqlx::query_scalar(other)
+        .fetch_one(&mut database)
+        .await
+        .unwrap();
+    let (_, whole) = get(&app, &uri).await;
+    assert_eq!(whole["facts"].as_array().unwrap().len(), facts.len() + 4);
+    let (_, by_other) = get(&app, &format!("/v1/companies/{other}")).await;
+    assert_eq!(by_other["facts"], whole["facts"]);
+
     // A source that is not published any more is hidden from both routes.
     let sql = "UPDATE django_data_coverage_coveragerecord SET audience = 'staff'
                WHERE domain = 'companies'";

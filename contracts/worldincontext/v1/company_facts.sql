@@ -4,7 +4,15 @@
 -- "kind" is code, life, headquarters or the key of a property such as name. For a code, "value"
 -- is the code and "label" its register; for the headquarters, "value" is the town.
 -- "place" orders the sources, the most trusted first.
-WITH fact AS (
+WITH body AS (
+    -- An organization recorded twice is read as one, whichever is asked for.
+    SELECT member.id
+    FROM organizations_organization AS asked
+    JOIN organizations_organization AS member
+      ON coalesce(member.same_as_id, member.id) = coalesce(asked.same_as_id, asked.id)
+    WHERE asked.id = $1
+),
+fact AS (
     SELECT
         'code' AS kind, item.code AS value, scheme.name AS label, scheme.key AS scheme,
         '' AS country, NULL::boolean AS is_approximate, item.origin, item.id,
@@ -12,14 +20,14 @@ WITH fact AS (
         item.valid_to_earliest, item.valid_to_latest, item.valid_to_precision
     FROM organizations_code AS item
     JOIN organizations_codescheme AS scheme ON scheme.id = item.scheme_id
-    WHERE item.organization_id = $1 AND item.known_to IS NULL
+    WHERE item.organization_id IN (SELECT id FROM body) AND item.known_to IS NULL
     UNION ALL
     SELECT
         'life', '', '', '', '', NULL, item.origin, item.id,
         item.valid_from_earliest, item.valid_from_latest, item.valid_from_precision,
         item.valid_to_earliest, item.valid_to_latest, item.valid_to_precision
     FROM organizations_lifespan AS item
-    WHERE item.organization_id = $1 AND item.known_to IS NULL
+    WHERE item.organization_id IN (SELECT id FROM body) AND item.known_to IS NULL
     UNION ALL
     SELECT
         kind.key, item.place, '', '', item.country, item.is_approximate, item.origin, item.id,
@@ -27,7 +35,7 @@ WITH fact AS (
         item.valid_to_earliest, item.valid_to_latest, item.valid_to_precision
     FROM organizations_site AS item
     JOIN organizations_sitekind AS kind ON kind.id = item.kind_id
-    WHERE item.organization_id = $1 AND item.known_to IS NULL
+    WHERE item.organization_id IN (SELECT id FROM body) AND item.known_to IS NULL
     UNION ALL
     SELECT
         property.key, item.value, item.label, '', '', NULL, item.origin, item.id,
@@ -35,7 +43,7 @@ WITH fact AS (
         item.valid_to_earliest, item.valid_to_latest, item.valid_to_precision
     FROM organizations_statement AS item
     JOIN organizations_property AS property ON property.id = item.property_id
-    WHERE item.organization_id = $1 AND item.known_to IS NULL
+    WHERE item.organization_id IN (SELECT id FROM body) AND item.known_to IS NULL
 )
 SELECT
     fact.*,

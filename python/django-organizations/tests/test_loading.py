@@ -150,3 +150,30 @@ def test_an_organization_that_comes_back_keeps_its_identifier():
     OrganizationLoader("a").apply(Changes(withdrawn=list(written)), written)
     assert not Statement.objects.current().exists()
     assert load("a", company("1"))["1"] == written["1"]
+
+
+def test_a_source_that_knows_two_codes_links_what_was_recorded_apart():
+    load("a", company("1", ("national", "001")))
+    load("b", company("x", ("world", "W1")))
+    load("c", company("y", ("national", "001"), ("world", "W1")))
+    first, second = (Code.objects.get(origin=origin).organization for origin in "ab")
+    assert (first.same_as, second.same_as) == (None, first)
+    # Later sources find the first one by any of the codes.
+    load("d", company("z", ("world", "W1")))
+    assert Statement.objects.get(origin="d").organization == first
+
+
+def test_a_code_that_is_learned_later_links_too():
+    written = load("a", company("1", ("national", "001")))
+    load("b", company("x", ("world", "W1")))
+    both = OrganizationFact(label="Acme", codes=(("national", "001"), ("world", "W1")))
+    again, failures = OrganizationLoader("a").apply(Changes(updated={"1": both}), written)
+    assert not failures
+    assert again["1"] == written["1"]
+    assert Organization.objects.get(same_as__isnull=False).codes.get().origin == "b"
+
+
+def test_two_organizations_that_a_source_tells_apart_are_not_linked():
+    load("a", company("1", ("national", "001")) | company("2", ("world", "W1")))
+    load("c", company("y", ("national", "001"), ("world", "W1")))
+    assert not Organization.objects.filter(same_as__isnull=False).exists()

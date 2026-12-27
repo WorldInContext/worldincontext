@@ -11,8 +11,10 @@ from . import models
 
 @admin.register(models.Organization)
 class OrganizationAdmin(AuditedAdmin):
-    list_display = ["label", "id"]
+    list_display = ["label", "id", "same_as"]
+    list_select_related = ["same_as"]
     search_fields = ["label", "codes__code"]
+    autocomplete_fields = ["same_as"]
     codes = related_list_link("Codes", "organizations.code", "organization", dropdown="Facts")
     lifespans = related_list_link(
         "Lifespan", "organizations.lifespan", "organization", dropdown="Facts"
