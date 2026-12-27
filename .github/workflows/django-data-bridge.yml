@@ -1,0 +1,23 @@
+name: django-data-bridge
+
+on:
+  pull_request:
+    paths: &paths
+      - python/django-data-bridge/**
+      - python/dev/**
+      - python/python-data-bridge/**
+      - .github/workflows/django-data-bridge.yml
+      - .github/workflows/django-package.yml
+  push:
+    branches: [main]
+    paths: *paths
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    uses: ./.github/workflows/django-package.yml
+    with:
+      package: django-data-bridge
+      local-dependencies: python-data-bridge

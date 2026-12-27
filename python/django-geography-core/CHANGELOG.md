@@ -8,3 +8,4 @@ Ce projet suit le [versionnage sémantique](https://semver.org/lang/fr/). Le con
 - Contrat SQL version 1.
 - Chaque ligne garde son auteur et ses dates, avec l'`AuditMixin` de django-boosted.
 - Administration enrichie avec django-boosted : corriger, retirer et consulter les versions d'un fait.
+- Chargement des faits d'une source externe (`TerritoryLoader`), et calcul des reprises de territoire (`find_takeovers`).

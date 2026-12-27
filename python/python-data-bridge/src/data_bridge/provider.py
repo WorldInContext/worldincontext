@@ -1,0 +1,81 @@
+"""What a source must say about itself, built on ProviderKit."""
+
+from collections.abc import Iterator
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from providerkit import ProviderBase
+
+
+@dataclass(frozen=True)
+class Dataset:
+    """One published version of a dataset, and the conditions for using it."""
+
+    version: str
+    url: str
+    #: Expected SHA-256 of the file; empty to accept any content.
+    sha256: str
+    publisher: str
+    license: str
+    license_url: str
+    #: The credit to show with the data.
+    citation: str
+
+
+class DataProvider(ProviderBase):
+    """A source of data: where its file is, under which license, and how to read it.
+
+    ``version``, ``url`` and ``sha256`` can be configured like any ProviderKit value, for
+    instance to use a mirror. A configured URL drops the built-in checksum.
+    """
+
+    abstract = True
+    config_prefix = "DATA_BRIDGE"
+    config_keys = ["version", "url", "sha256"]
+    provider_key = "key"
+    _default_services_cfg = {
+        "describe": {
+            "label": "Describe",
+            "description": "Version, license and address of the dataset",
+            "format": "dict",
+            "fields": {
+                name: {"label": name, "description": name, "format": "str"}
+                for name in Dataset.__dataclass_fields__
+            },
+        },
+        "read": {
+            "label": "Read",
+            "description": "Records of a downloaded file",
+            "format": "list",
+            "fields": {},
+        },
+    }
+
+    publisher = ""
+    license = ""
+    license_url = ""
+    citation = ""
+    dataset_version = ""
+    dataset_url = ""
+    dataset_sha256 = ""
+
+    def describe(self) -> Dataset:
+        url = self._get_config_or_env("url")
+        sha256 = self._get_config_or_env("sha256")
+        return Dataset(
+            version=self._get_config_or_env("version") or self.dataset_version,
+            url=url or self.dataset_url,
+            sha256=sha256 or ("" if url else self.dataset_sha256),
+            publisher=self.publisher,
+            license=self.license,
+            license_url=self.license_url,
+            citation=self.citation,
+        )
+
+    def read(self, path: Path) -> Iterator[Any]:
+        """Yield the records of the file, one at a time.
+
+        Yield a ``Rejection`` for a record that cannot be used, rather than skipping it.
+        """
+        raise NotImplementedError

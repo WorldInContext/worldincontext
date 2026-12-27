@@ -20,6 +20,20 @@ INSTALLED_APPS = [
     "django_indicators",
     "django_data_coverage",
     "django_rust_bridge",
+    "django_providerkit",
+    "django_data_bridge",
+    "django_tasks_db",
     "worldincontext",
 ]
 DATABASES = postgres("worldincontext", engine="django.contrib.gis.db.backends.postgis")
+
+# The files of the sources, kept as they were published.
+MEDIA_ROOT = Path(__file__).resolve().parent / "media"
+
+# Imports wait in the database for a worker: python manage.py db_worker
+TASKS = {"default": {"BACKEND": "django_tasks_db.DatabaseBackend"}}
+DATA_BRIDGE_PIPELINES = [
+    "worldincontext.borders.pipelines.PresentBorders",
+    "worldincontext.borders.pipelines.HistoricalBorders",
+    "worldincontext.borders.pipelines.BorderTakeovers",
+]
