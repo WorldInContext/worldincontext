@@ -351,3 +351,286 @@ django_indicators_subject = ["id", "kind", "key"]
 django_indicators_unit = ["id", "code"]
 django_indicators_methodversion = ["id", "code", "version"]
 django_indicators_source = ["id", "code", "name", "publisher", "url", "license"]
+
+[[query]]
+id = "parliament_chambers"
+version = 1
+sql = "../../parliament/v1/chambers.sql"
+parameters = [
+    { name = "place_kind", type = "text" },
+    { name = "place_key", type = "text" },
+]
+order_by = ["name", "code"]
+max_rows = 100
+timeout_ms = 2000
+[query.output]
+code = "text"
+name = "text"
+timezone = "text"
+url = "text"
+[query.reads]
+django_parliament_chamber = ["code", "name", "timezone", "url", "place_kind", "place_key"]
+
+[[query]]
+id = "parliament_legislatures"
+version = 1
+sql = "../../parliament/v1/legislatures.sql"
+parameters = [
+    { name = "chamber", type = "text" },
+]
+order_by = ["starts_on desc", "code"]
+max_rows = 500
+timeout_ms = 2000
+[query.output]
+code = "text"
+name = "text"
+starts_on = "date"
+ends_on = "date"
+[query.reads]
+django_parliament_legislature = ["chamber_id", "code", "name", "starts_on", "ends_on"]
+django_parliament_chamber = ["id", "code"]
+
+[[query]]
+id = "parliament_ballot_days"
+version = 1
+sql = "../../parliament/v1/ballot_days.sql"
+parameters = [
+    { name = "chamber", type = "text" },
+    { name = "day", type = "date" },
+]
+order_by = ["latest"]
+max_rows = 1
+timeout_ms = 5000
+[query.output]
+latest = "date"
+previous = "date"
+next = "date"
+[query.reads]
+django_parliament_ballot = ["legislature_id", "valid_from_earliest", "known_to"]
+django_parliament_legislature = ["id", "chamber_id"]
+django_parliament_chamber = ["id", "code"]
+
+[[query]]
+id = "parliament_ballots"
+version = 1
+sql = "../../parliament/v1/ballots.sql"
+parameters = [
+    { name = "chamber", type = "text" },
+    { name = "day", type = "date" },
+]
+order_by = ["number desc", "id"]
+max_rows = 2000
+timeout_ms = 5000
+[query.output]
+id = "uuid"
+number = "integer"
+title = "text"
+outcome = "text"
+votes_for = "integer"
+votes_against = "integer"
+abstentions = "integer"
+[query.reads]
+django_parliament_ballot = ["record_id", "number", "title", "outcome", "votes_for", "votes_against", "abstentions", "legislature_id", "valid_from_earliest", "known_to"]
+django_parliament_legislature = ["id", "chamber_id"]
+django_parliament_chamber = ["id", "code"]
+
+[[query]]
+id = "parliament_ballot"
+version = 1
+sql = "../../parliament/v1/ballot.sql"
+parameters = [
+    { name = "ballot", type = "uuid" },
+]
+order_by = ["id"]
+max_rows = 1
+timeout_ms = 2000
+[query.output]
+id = "uuid"
+number = "integer"
+held_on = "date"
+title = "text"
+kind = "text"
+outcome = "text"
+detail = "text"
+votes_for = "integer"
+votes_against = "integer"
+abstentions = "integer"
+required = "integer"
+url = "text"
+recorded_at = "timestamp"
+chamber = "text"
+chamber_name = "text"
+legislature = "text"
+sitting = "text"
+text_title = "text"
+text_url = "text"
+source = "text"
+source_name = "text"
+source_publisher = "text"
+source_url = "text"
+source_license = "text"
+[query.reads]
+django_parliament_ballot = ["record_id", "number", "valid_from_earliest", "title", "kind", "outcome", "detail", "votes_for", "votes_against", "abstentions", "required", "url", "known_from", "known_to", "legislature_id", "sitting_id", "text_id", "source_id"]
+django_parliament_legislature = ["id", "chamber_id", "name"]
+django_parliament_chamber = ["id", "code", "name"]
+django_parliament_sitting = ["id", "code"]
+django_parliament_text = ["id", "title", "url"]
+django_parliament_source = ["id", "code", "name", "publisher", "url", "license"]
+
+[[query]]
+id = "parliament_ballot_groups"
+version = 1
+sql = "../../parliament/v1/ballot_groups.sql"
+parameters = [
+    { name = "ballot", type = "uuid" },
+]
+order_by = ["members desc", "code"]
+max_rows = 200
+timeout_ms = 2000
+[query.output]
+code = "text"
+name = "text"
+short_name = "text"
+color = "text"
+position = "text"
+members = "integer"
+votes_for = "integer"
+votes_against = "integer"
+abstentions = "integer"
+[query.reads]
+django_parliament_groupresult = ["ballot_id", "group_id", "position", "members", "votes_for", "votes_against", "abstentions"]
+django_parliament_ballot = ["id", "record_id", "known_to"]
+django_parliament_group = ["id", "code", "name", "short_name", "color"]
+
+[[query]]
+id = "parliament_ballot_votes"
+version = 1
+sql = "../../parliament/v1/ballot_votes.sql"
+parameters = [
+    { name = "ballot", type = "uuid" },
+]
+order_by = ["name", "scheme", "code"]
+max_rows = 5000
+timeout_ms = 5000
+[query.output]
+scheme = "text"
+code = "text"
+name = "text"
+group_code = "text"
+position = "text"
+by_proxy = "boolean"
+intended = "text"
+reason = "text"
+[query.reads]
+django_parliament_vote = ["ballot_id", "participant_id", "group_id", "position", "by_proxy", "intended", "reason"]
+django_parliament_ballot = ["id", "record_id", "known_to"]
+django_parliament_participant = ["id", "scheme", "code", "name"]
+django_parliament_group = ["id", "code"]
+
+[[query]]
+id = "parliament_person_votes"
+version = 1
+sql = "../../parliament/v1/person_votes.sql"
+parameters = [
+    { name = "scheme", type = "text" },
+    { name = "code", type = "text" },
+    { name = "day", type = "date" },
+    { name = "limit", type = "integer" },
+]
+order_by = ["held_on desc", "version desc"]
+max_rows = 200
+timeout_ms = 5000
+[query.output]
+ballot = "uuid"
+version = "integer"
+held_on = "date"
+number = "integer"
+title = "text"
+outcome = "text"
+name = "text"
+group_name = "text"
+position = "text"
+by_proxy = "boolean"
+intended = "text"
+reason = "text"
+[query.reads]
+django_parliament_vote = ["ballot_id", "participant_id", "group_id", "position", "by_proxy", "intended", "reason"]
+django_parliament_ballot = ["id", "record_id", "known_to", "valid_from_earliest", "number", "title", "outcome"]
+django_parliament_participant = ["id", "scheme", "code", "name"]
+django_parliament_group = ["id", "name"]
+
+[[query]]
+id = "parliament_sittings"
+version = 1
+sql = "../../parliament/v1/sittings.sql"
+parameters = [
+    { name = "chamber", type = "text" },
+    { name = "start", type = "timestamp" },
+    { name = "end", type = "timestamp" },
+]
+order_by = ["starts_at", "code"]
+max_rows = 2000
+timeout_ms = 5000
+[query.output]
+code = "text"
+kind = "text"
+title = "text"
+starts_at = "timestamp"
+ends_at = "timestamp"
+status = "text"
+room = "text"
+url = "text"
+has_report = "boolean"
+[query.reads]
+django_parliament_sitting = ["id", "code", "kind", "title", "starts_at", "ends_at", "status", "room", "url", "chamber_id"]
+django_parliament_chamber = ["id", "code"]
+django_parliament_speech = ["sitting_id"]
+
+[[query]]
+id = "parliament_agenda"
+version = 1
+sql = "../../parliament/v1/agenda.sql"
+parameters = [
+    { name = "chamber", type = "text" },
+    { name = "start", type = "timestamp" },
+    { name = "end", type = "timestamp" },
+]
+order_by = ["sitting", "position"]
+max_rows = 20000
+timeout_ms = 5000
+[query.output]
+sitting = "text"
+position = "integer"
+title = "text"
+text_url = "text"
+[query.reads]
+django_parliament_agendaitem = ["sitting_id", "position", "title", "text_id"]
+django_parliament_sitting = ["id", "code", "starts_at", "chamber_id"]
+django_parliament_chamber = ["id", "code"]
+django_parliament_text = ["id", "url"]
+
+[[query]]
+id = "parliament_speeches"
+version = 1
+sql = "../../parliament/v1/speeches.sql"
+parameters = [
+    { name = "chamber", type = "text" },
+    { name = "sitting", type = "text" },
+    { name = "after", type = "integer" },
+    { name = "limit", type = "integer" },
+]
+order_by = ["position"]
+max_rows = 500
+timeout_ms = 5000
+[query.output]
+position = "integer"
+speaker = "text"
+heading = "text"
+content = "text"
+scheme = "text"
+code = "text"
+[query.reads]
+django_parliament_speech = ["sitting_id", "position", "participant_id", "speaker", "heading", "content"]
+django_parliament_sitting = ["id", "code", "chamber_id"]
+django_parliament_chamber = ["id", "code"]
+django_parliament_participant = ["id", "scheme", "code"]

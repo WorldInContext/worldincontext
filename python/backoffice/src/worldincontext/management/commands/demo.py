@@ -1,6 +1,7 @@
 from datetime import date
 
 from atlas.management.commands.demo import Command as Outlines
+from council.data import load as load_council
 from django.core.management.base import BaseCommand
 from django.db import transaction
 from django_data_coverage.models import (
@@ -13,13 +14,14 @@ from django_data_coverage.models import (
     Stage,
 )
 from django_geography_core.models import Territory
+from django_parliament.models import Source
 from samples.data import load_population
 
-from worldincontext.publication import publish
+from worldincontext.publication import publish, publish_parliament
 
 
 class Command(BaseCommand):
-    help = "Load hand-drawn outlines and the population of France in 1980 and 2020."
+    help = "Load hand-drawn outlines, the population of France, and an invented council."
 
     @transaction.atomic
     def handle(self, **options):
@@ -48,6 +50,9 @@ class Command(BaseCommand):
             support=Role.VALIDATION,
             **population,
         )
+
+        load_council("territory", str(france.pk))
+        publish_parliament(Source.objects.get(code="demo-minutes"))
 
         announced = Dataset.objects.create(code="demo-announced", name="Announced only")
         announced.replace_coverage(

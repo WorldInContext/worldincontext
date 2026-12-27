@@ -1,0 +1,374 @@
+"""Record what a parliament publishes, and revise it when the source changes.
+
+``ParliamentLoader`` is a sink for django-data-bridge, but it only relies on the shape of what it
+receives, so this package does not depend on it.
+"""
+
+from dataclasses import dataclass
+from datetime import date, datetime
+from typing import NamedTuple
+
+from django.core.exceptions import ValidationError
+from django.db import DatabaseError, transaction
+from django.db.models import ProtectedError
+from django_temporal_core import TemporalError, TemporalRange
+
+from . import models
+
+_BATCH = 1000
+_REVISED = "Revised by hand since the last import: left as it is."
+
+
+class Person(NamedTuple):
+    scheme: str
+    code: str
+    name: str = ""
+
+
+class CastVote(NamedTuple):
+    person: Person
+    position: str
+    #: Code of a group of the same legislature.
+    group: str = ""
+    by_proxy: bool = False
+    intended: str = ""
+    reason: str = ""
+
+
+class GroupCount(NamedTuple):
+    group: str
+    position: str = ""
+    members: int | None = None
+    votes_for: int | None = None
+    votes_against: int | None = None
+    abstentions: int | None = None
+
+
+class Item(NamedTuple):
+    title: str
+    #: Code of a text of the same chamber.
+    text: str = ""
+
+
+class Passage(NamedTuple):
+    content: str
+    speaker: str = ""
+    person: Person | None = None
+    heading: str = ""
+
+
+@dataclass(frozen=True, kw_only=True)
+class LegislatureFact:
+    chamber: str
+    code: str
+    name: str
+    starts_on: date | None = None
+    ends_on: date | None = None
+
+
+@dataclass(frozen=True, kw_only=True)
+class GroupFact:
+    chamber: str
+    legislature: str
+    code: str
+    name: str
+    short_name: str = ""
+    color: str = ""
+    starts_on: date | None = None
+    ends_on: date | None = None
+
+
+@dataclass(frozen=True, kw_only=True)
+class TextFact:
+    chamber: str
+    code: str
+    title: str
+    kind: str = ""
+    opened_on: date | None = None
+    url: str = ""
+
+
+@dataclass(frozen=True, kw_only=True)
+class SittingFact:
+    chamber: str
+    code: str
+    starts_at: datetime
+    kind: str = models.Sitting.Kind.PLENARY
+    title: str = ""
+    ends_at: datetime | None = None
+    status: str = models.Sitting.Status.PLANNED
+    room: str = ""
+    url: str = ""
+    agenda: tuple[Item, ...] = ()
+
+
+@dataclass(frozen=True, kw_only=True)
+class ReportFact:
+    """The official report of a sitting that is already recorded, by this source or another."""
+
+    chamber: str
+    sitting: str
+    passages: tuple[Passage, ...]
+
+
+@dataclass(frozen=True, kw_only=True)
+class BallotFact:
+    """A sitting or a text that is not recorded is left out: the ballot matters more."""
+
+    chamber: str
+    legislature: str
+    code: str
+    held_on: date
+    title: str
+    outcome: str
+    number: int | None = None
+    kind: str = ""
+    detail: str = models.Ballot.Detail.NONE
+    sitting: str = ""
+    text: str = ""
+    votes_for: int | None = None
+    votes_against: int | None = None
+    abstentions: int | None = None
+    required: int | None = None
+    url: str = ""
+    groups: tuple[GroupCount, ...] = ()
+    votes: tuple[CastVote, ...] = ()
+
+
+class _Unknown(Exception):
+    """The fact refers to something that does not exist."""
+
+
+#: In the order in which facts refer to each other.
+_ORDER = (LegislatureFact, GroupFact, TextFact, SittingFact, ReportFact, BallotFact)
+
+
+class ParliamentLoader:
+    """Writes the facts of the source whose code is ``source``. The chambers must exist."""
+
+    def __init__(self, source: str):
+        self.source = source
+
+    def apply(self, changes, targets):
+        """See ``Sink`` in django-data-bridge."""
+        self.written, self.failures = {}, {}
+        self.source_id = models.Source.objects.values_list("pk", flat=True).get(code=self.source)
+        self.chambers = dict(models.Chamber.objects.values_list("code", "pk"))
+        self.found, self.people = {}, {}
+        for key in changes.withdrawn:
+            self._attempt(key, self._withdraw, targets[key])
+        facts = [
+            *((key, fact, None) for key, fact in changes.created.items()),
+            *((key, fact, targets[key]) for key, fact in changes.updated.items()),
+        ]
+        facts.sort(key=lambda item: _ORDER.index(type(item[1])))
+        self._add_people(fact for _, fact, _ in facts)
+        for key, fact, target in facts:
+            self._attempt(key, self._write, fact, target)
+        return self.written, self.failures
+
+    def _attempt(self, key, action, *arguments):
+        """One fact that cannot be recorded must leave nothing behind, and not stop the others."""
+        try:
+            with transaction.atomic():
+                target = action(*arguments)
+        except (_Unknown, DatabaseError, TemporalError, ValidationError, ValueError) as error:
+            self.failures[key] = "; ".join(getattr(error, "messages", None) or [str(error)])
+        else:
+            if target:
+                self.written[key] = target
+
+    def _write(self, fact, target):
+        name = type(fact).__name__.removesuffix("Fact").lower()
+        return f"{name}:{getattr(self, f'_write_{name}')(fact, target)}"
+
+    def _withdraw(self, target):
+        name, _, pk = target.partition(":")
+        if name == "ballot":
+            self._current_ballot(target).retract()
+        elif name == "report":
+            models.Speech.objects.filter(sitting=pk).delete()
+        elif name in ("group", "text", "legislature", "sitting"):
+            try:
+                getattr(models, name.title()).objects.filter(pk=pk).delete()
+            except ProtectedError:
+                raise ValueError("No longer in the source, but other facts refer to it.") from None
+
+    # What facts refer to
+
+    def _chamber(self, code):
+        if code not in self.chambers:
+            raise _Unknown(f"Unknown chamber: {code}")
+        return self.chambers[code]
+
+    def _find(self, model, code, **scope):
+        key = (model, code, *scope.values())
+        if key not in self.found:
+            pk = model.objects.filter(code=code, **scope).values_list("pk", flat=True).first()
+            if pk is None:
+                return None  # Not remembered: a later fact may create it.
+            self.found[key] = pk
+        return self.found[key]
+
+    def _need(self, model, code, **scope):
+        pk = self._find(model, code, **scope)
+        if pk is None:
+            raise _Unknown(f"Unknown {model._meta.verbose_name}: {code}")
+        return pk
+
+    def _optional(self, model, code, chamber):
+        return self._find(model, code, chamber_id=chamber) if code else None
+
+    def _add_people(self, facts):
+        """Create the people that the facts name. The latest name replaces the former one."""
+        named = {}
+        for fact in facts:
+            for item in (*getattr(fact, "votes", ()), *getattr(fact, "passages", ())):
+                if item.person:
+                    scheme, code, name = item.person
+                    if name or (scheme, code) not in named:
+                        named[scheme, code] = name[:200]
+        known = {}
+        for scheme in {scheme for scheme, _ in named}:
+            for person in models.Participant.objects.filter(scheme=scheme):
+                known[scheme, person.code] = person
+        created, renamed = [], []
+        for (scheme, code), name in named.items():
+            person = known.get((scheme, code))
+            if person is None:
+                created.append(models.Participant(scheme=scheme, code=code, name=name or code))
+            elif name and person.name != name:
+                person.name = name
+                renamed.append(person)
+        models.Participant.objects.bulk_create(created, batch_size=_BATCH)
+        for person in renamed:
+            person.save()
+        for scheme in {scheme for scheme, _ in named}:
+            rows = models.Participant.objects.filter(scheme=scheme).values_list("code", "pk")
+            self.people |= {(scheme, code): pk for code, pk in rows}
+
+    # One method per kind of fact, that returns the primary key of what it wrote
+
+    def _save(self, model, identity, values):
+        row, _ = model.objects.update_or_create(**identity, defaults=values)
+        return row.pk
+
+    def _write_legislature(self, fact, _):
+        return self._save(
+            models.Legislature,
+            {"chamber_id": self._chamber(fact.chamber), "code": fact.code},
+            {"name": fact.name, "starts_on": fact.starts_on, "ends_on": fact.ends_on},
+        )
+
+    def _legislature(self, fact):
+        return self._need(
+            models.Legislature, fact.legislature, chamber_id=self._chamber(fact.chamber)
+        )
+
+    def _write_group(self, fact, _):
+        names = ("name", "short_name", "color", "starts_on", "ends_on")
+        return self._save(
+            models.Group,
+            {"legislature_id": self._legislature(fact), "code": fact.code},
+            {name: getattr(fact, name) for name in names},
+        )
+
+    def _write_text(self, fact, _):
+        names = ("title", "kind", "opened_on", "url")
+        return self._save(
+            models.Text,
+            {"chamber_id": self._chamber(fact.chamber), "code": fact.code},
+            {"source_id": self.source_id, **{name: getattr(fact, name) for name in names}},
+        )
+
+    def _write_sitting(self, fact, _):
+        chamber = self._chamber(fact.chamber)
+        names = ("kind", "title", "starts_at", "ends_at", "status", "room", "url")
+        sitting = self._save(
+            models.Sitting,
+            {"chamber_id": chamber, "code": fact.code},
+            {"source_id": self.source_id, **{name: getattr(fact, name) for name in names}},
+        )
+        models.AgendaItem.objects.filter(sitting=sitting).delete()
+        models.AgendaItem.objects.bulk_create(
+            models.AgendaItem(
+                sitting_id=sitting,
+                position=position,
+                title=item.title,
+                text_id=self._optional(models.Text, item.text, chamber),
+            )
+            for position, item in enumerate(fact.agenda, 1)
+        )
+        return sitting
+
+    def _write_report(self, fact, _):
+        sitting = self._need(models.Sitting, fact.sitting, chamber_id=self._chamber(fact.chamber))
+        models.Speech.objects.filter(sitting=sitting).delete()
+        models.Speech.objects.bulk_create(
+            (
+                models.Speech(
+                    sitting_id=sitting,
+                    position=position,
+                    participant_id=passage.person and self.people[passage.person[:2]],
+                    speaker=passage.speaker[:300],
+                    heading=passage.heading,
+                    content=passage.content,
+                )
+                for position, passage in enumerate(fact.passages, 1)
+            ),
+            batch_size=_BATCH,
+        )
+        return sitting
+
+    def _current_ballot(self, target):
+        ballot = models.Ballot.objects.get(pk=target.partition(":")[2])
+        if ballot.known_to is not None:
+            raise ValueError(_REVISED)
+        return ballot
+
+    def _write_ballot(self, fact, target):
+        chamber, legislature = self._chamber(fact.chamber), self._legislature(fact)
+        groups = {
+            code: self._need(models.Group, code, legislature_id=legislature)
+            for code in {item.group for item in (*fact.groups, *fact.votes) if item.group}
+        }
+        names = (
+            "code", "number", "title", "kind", "outcome", "detail",
+            "votes_for", "votes_against", "abstentions", "required", "url",
+        )  # fmt: skip
+        ballot = models.Ballot(
+            legislature_id=legislature,
+            source_id=self.source_id,
+            sitting_id=self._optional(models.Sitting, fact.sitting, chamber),
+            text_id=self._optional(models.Text, fact.text, chamber),
+            valid=TemporalRange(fact.held_on, date.fromordinal(fact.held_on.toordinal() + 1)),
+            **{name: getattr(fact, name) for name in names},
+        )
+        if target:
+            former = self._current_ballot(target)
+            ballot.record_id = former.record_id
+            former.retract()
+        ballot.save()
+        models.GroupResult.objects.bulk_create(
+            models.GroupResult(
+                ballot=ballot, group_id=groups[item.group], **_without(item, "group")
+            )
+            for item in fact.groups
+        )
+        models.Vote.objects.bulk_create(
+            (
+                models.Vote(
+                    ballot=ballot,
+                    participant_id=self.people[vote.person[:2]],
+                    group_id=groups.get(vote.group),
+                    **_without(vote, "group", "person"),
+                )
+                for vote in fact.votes
+            ),
+            batch_size=_BATCH,
+        )
+        return ballot.pk
+
+
+def _without(item, *names):
+    return {name: value for name, value in item._asdict().items() if name not in names}

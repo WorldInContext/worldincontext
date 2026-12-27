@@ -3,6 +3,7 @@
 mod coverage;
 mod map;
 mod names;
+mod parliament;
 mod profile;
 mod timeline;
 
@@ -23,7 +24,10 @@ use utoipa::{Modify, OpenApi, ToSchema};
                        A server started for local development with `AUTH=off` needs no token and \
                        has no `/v1/auth` routes."
     ),
-    paths(login, refresh, logout, map::map, profile::profile, timeline::timeline, run_query),
+    paths(
+        login, refresh, logout, map::map, profile::profile, timeline::timeline, run_query,
+        parliament::parliament, parliament::ballot, parliament::votes, parliament::report
+    ),
     components(schemas(ErrorBody)),
     modifiers(&Bearer)
 )]
@@ -159,7 +163,17 @@ pub fn app(bridge: Bridge, access: Access, allowed_origins: Vec<HeaderValue>) ->
     let routes = Router::new()
         .route("/v1/map", get(map::map))
         .route("/v1/timeline", get(timeline::timeline))
-        .route("/v1/territories/{id}", get(profile::profile));
+        .route("/v1/territories/{id}", get(profile::profile))
+        .route(
+            "/v1/territories/{id}/parliament",
+            get(parliament::parliament),
+        )
+        .route("/v1/ballots/{id}", get(parliament::ballot))
+        .route("/v1/people/{scheme}/{code}/votes", get(parliament::votes))
+        .route(
+            "/v1/chambers/{chamber}/sittings/{sitting}/report",
+            get(parliament::report),
+        );
     let public = Router::new().route("/v1/openapi.json", get(async || Json(ApiDoc::openapi())));
     bridge.serve(routes, public, access, allowed_origins)
 }

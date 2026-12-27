@@ -1,6 +1,7 @@
 -e ../django-temporal-core
 -e ../django-geography-core
 -e ../django-indicators
+-e ../django-parliament
 -e ../django-data-coverage
 -e ../django-rust-bridge
 -e ../python-data-bridge

@@ -65,6 +65,10 @@ Les comptes sont ceux du back-office. Tous les comptes actifs lisent les mêmes 
 | `GET /v1/map?at&perspective&domain&language` | Les territoires de ce jour, en GeoJSON, avec leurs capacités |
 | `GET /v1/timeline?perspective&domain` | La période couverte par les frontières, celles où des fiches s'ouvrent, et le jour à montrer en premier |
 | `GET /v1/territories/{id}?at&domain&language` | La fiche : noms, chiffres et sources |
+| `GET /v1/territories/{id}/parliament?at` | Les assemblées du territoire : derniers scrutins et séances autour de ce jour |
+| `GET /v1/ballots/{id}` | Un scrutin : résultat, position des groupes et vote de chacun |
+| `GET /v1/people/{scheme}/{code}/votes?until` | Les 100 derniers votes d'une personne |
+| `GET /v1/chambers/{chamber}/sittings/{sitting}/report?after` | Le compte rendu d'une séance, par pages |
 | `GET /v1/queries/perspectives` | Les perspectives proposées pour la carte |
 | `GET /v1/openapi.json` | Le [contrat complet](../../contracts/worldincontext/v1/openapi.json) |
 | `GET /healthz` | L'état du service |
