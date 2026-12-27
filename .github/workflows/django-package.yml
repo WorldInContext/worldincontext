@@ -9,7 +9,7 @@ on:
         type: string
         required: true
       local-dependencies:
-        description: Space-separated directory names in python/ to install first.
+        description: Directory names in python/ to install first, since they are not on PyPI.
         type: string
         default: ""
       postgis:
@@ -52,7 +52,7 @@ jobs:
       - name: Install GDAL
         if: inputs.postgis
         run: sudo apt-get update && sudo apt-get install --yes gdal-bin
-      - name: Install the dependencies from this repository
+      - name: Install the packages of this repository it depends on
         run: for name in $LOCAL_DEPENDENCIES; do pip install -e "../$name"; done
       - run: pip install -e . --group dev "Django~=${{ matrix.django }}.0"
       - name: Development setup (migrate creates the admin account)
@@ -73,7 +73,7 @@ jobs:
         with:
           python-version: "3.13"
       - run: python -m pip install --upgrade "pip>=25.1"
-      - name: Install the dependencies from this repository
+      - name: Install the packages of this repository it depends on
         run: for name in $LOCAL_DEPENDENCIES; do pip install -e "../$name"; done
       - run: pip install -e . --group dev pip-audit
       - run: ruff check . ../dev && ruff format --check . ../dev
@@ -93,7 +93,7 @@ jobs:
           python-version: "3.13"
       - run: pip install build twine
       - run: python -m build && twine check --strict dist/*
-      - name: The wheel installs alone and holds only the library
+      - name: The wheel installs in a clean environment and holds only the library
         env:
           PACKAGE: ${{ inputs.package }}
         run: |
