@@ -38,6 +38,7 @@ La même chose en ligne de commande :
 ```sh
 docker compose exec admin python manage.py run_pipeline natural-earth cliopatria ign-france wikidata-names
 docker compose exec admin python manage.py run_pipeline insee-population destatis-population census-population world-bank-population
+docker compose exec admin python manage.py run_pipeline assemblee-people assemblee-texts assemblee-sittings assemblee-ballots
 ```
 
 Puis les frontières officielles de l'Allemagne et des États-Unis :

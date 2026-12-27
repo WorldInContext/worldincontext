@@ -86,6 +86,12 @@ def facts():
             status="confirmed",
             agenda=(Item("Budget 2020 (demo)", "t1"), Item("Questions")),
         ),
+        "next": SittingFact(
+            **IN_CHAMBER,
+            code="s2",
+            title="Second sitting (demo)",
+            starts_at=datetime(2020, 6, 20, 9, tzinfo=UTC),
+        ),
         "text": TextFact(**IN_CHAMBER, code="t1", title="Budget 2020 (demo)", kind="Budget"),
         "red": GroupFact(
             **IN_CHAMBER, legislature="1", code="red", name="Reds", short_name="R", color="#cc0000"

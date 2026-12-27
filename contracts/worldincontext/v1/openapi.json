@@ -1068,7 +1068,7 @@
             "items": {
               "$ref": "#/components/schemas/Sitting"
             },
-            "description": "From the day before the day asked to a week after."
+            "description": "From the day before the day asked to a week after. When there is none, those of the\nfirst day after it that has some."
           },
           "timezone": {
             "type": "string",

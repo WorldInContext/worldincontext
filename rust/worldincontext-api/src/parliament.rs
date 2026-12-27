@@ -19,6 +19,8 @@ use crate::map::parsed;
 const DOMAIN: &str = "politics";
 /// Days of agenda shown after the day asked.
 const AGENDA_DAYS: i64 = 8;
+/// How far to look for the next sitting when those days have none.
+const LONGEST_RECESS_DAYS: i64 = 120;
 const PAGE: i64 = 100;
 
 #[derive(Deserialize, IntoParams)]
@@ -56,7 +58,8 @@ struct Chamber {
     next_ballots_on: Option<Date>,
     /// The last one first.
     ballots: Vec<BallotSummary>,
-    /// From the day before the day asked to a week after.
+    /// From the day before the day asked to a week after. When there is none, those of the
+    /// first day after it that has some.
     sittings: Vec<Sitting>,
 }
 
@@ -242,7 +245,7 @@ async fn chamber(
         previous_ballots_on: previous,
         next_ballots_on: next,
         ballots,
-        sittings: sittings(snapshot, code, at).await?,
+        sittings: next_sittings(snapshot, code, at).await?,
         code: row.code,
         name: row.name,
         timezone: row.timezone,
@@ -250,14 +253,32 @@ async fn chamber(
     })
 }
 
-async fn sittings(
+/// The sittings of the coming days or, during a recess, those of the first day after it.
+async fn next_sittings(
     snapshot: &mut Snapshot<'_>,
     chamber: &str,
     at: Date,
 ) -> Result<Vec<Sitting>, ApiError> {
+    let mut found = sittings(snapshot, chamber, at, AGENDA_DAYS).await?;
+    if found.is_empty() {
+        found = sittings(snapshot, chamber, at, LONGEST_RECESS_DAYS).await?;
+        // Instants are all written alike, so their first ten characters are their day.
+        let day = |sitting: &Sitting| sitting.starts_at.get(..10).map(String::from);
+        let first = found.iter().filter_map(day).min();
+        found.retain(|sitting| day(sitting) == first);
+    }
+    Ok(found)
+}
+
+async fn sittings(
+    snapshot: &mut Snapshot<'_>,
+    chamber: &str,
+    at: Date,
+    days: i64,
+) -> Result<Vec<Sitting>, ApiError> {
     // One day earlier, because a day does not start at the same instant everywhere.
     let start = at.saturating_sub(Duration::DAY);
-    let end = at.saturating_add(Duration::days(AGENDA_DAYS));
+    let end = at.saturating_add(Duration::days(days));
     let (start, end) = (format!("{start}T00:00:00Z"), format!("{end}T00:00:00Z"));
     let period = [("chamber", chamber), ("start", &*start), ("end", &*end)];
     let rows: Vec<SittingRow> = snapshot.fetch("parliament_sittings", &period).await?;

@@ -58,6 +58,15 @@ class Passage(NamedTuple):
 
 
 @dataclass(frozen=True, kw_only=True)
+class PersonFact:
+    """The name to show for someone whom other facts only give the code of."""
+
+    scheme: str
+    code: str
+    name: str
+
+
+@dataclass(frozen=True, kw_only=True)
 class LegislatureFact:
     chamber: str
     code: str
@@ -140,7 +149,9 @@ class _Unknown(Exception):
 
 
 #: In the order in which facts refer to each other.
-_ORDER = (LegislatureFact, GroupFact, TextFact, SittingFact, ReportFact, BallotFact)
+_ORDER = (
+    PersonFact, LegislatureFact, GroupFact, TextFact, SittingFact, ReportFact, BallotFact,
+)  # fmt: skip
 
 
 class ParliamentLoader:
@@ -169,10 +180,13 @@ class ParliamentLoader:
 
     def _attempt(self, key, action, *arguments):
         """One fact that cannot be recorded must leave nothing behind, and not stop the others."""
+        self.added = []
         try:
             with transaction.atomic():
                 target = action(*arguments)
         except (_Unknown, DatabaseError, TemporalError, ValidationError, ValueError) as error:
+            for codes, code in self.added:  # Rolled back too.
+                del codes[code]
             self.failures[key] = "; ".join(getattr(error, "messages", None) or [str(error)])
         else:
             if target:
@@ -188,9 +202,11 @@ class ParliamentLoader:
             self._current_ballot(target).retract()
         elif name == "report":
             models.Speech.objects.filter(sitting=pk).delete()
-        elif name in ("group", "text", "legislature", "sitting"):
+        elif name in ("person", "group", "text", "legislature", "sitting"):
+            self.found.clear()
+            model = models.Participant if name == "person" else getattr(models, name.title())
             try:
-                getattr(models, name.title()).objects.filter(pk=pk).delete()
+                model.objects.filter(pk=pk).delete()
             except ProtectedError:
                 raise ValueError("No longer in the source, but other facts refer to it.") from None
 
@@ -201,14 +217,15 @@ class ParliamentLoader:
             raise _Unknown(f"Unknown chamber: {code}")
         return self.chambers[code]
 
-    def _find(self, model, code, **scope):
-        key = (model, code, *scope.values())
+    def _codes(self, model, **scope):
+        """Primary keys by code, read once: a query per fact would be slow on a growing table."""
+        key = (model, *scope.items())
         if key not in self.found:
-            pk = model.objects.filter(code=code, **scope).values_list("pk", flat=True).first()
-            if pk is None:
-                return None  # Not remembered: a later fact may create it.
-            self.found[key] = pk
+            self.found[key] = dict(model.objects.filter(**scope).values_list("code", "pk"))
         return self.found[key]
+
+    def _find(self, model, code, **scope):
+        return self._codes(model, **scope).get(code)
 
     def _need(self, model, code, **scope):
         pk = self._find(model, code, **scope)
@@ -223,11 +240,17 @@ class ParliamentLoader:
         """Create the people that the facts name. The latest name replaces the former one."""
         named = {}
         for fact in facts:
-            for item in (*getattr(fact, "votes", ()), *getattr(fact, "passages", ())):
-                if item.person:
-                    scheme, code, name = item.person
-                    if name or (scheme, code) not in named:
-                        named[scheme, code] = name[:200]
+            people = (
+                [fact]
+                if isinstance(fact, PersonFact)
+                else [
+                    item.person
+                    for item in (*getattr(fact, "votes", ()), *getattr(fact, "passages", ()))
+                ]
+            )
+            for person in filter(None, people):
+                if person.name or (person.scheme, person.code) not in named:
+                    named[person.scheme, person.code] = person.name[:200]
         known = {}
         for scheme in {scheme for scheme, _ in named}:
             for person in models.Participant.objects.filter(scheme=scheme):
@@ -249,14 +272,25 @@ class ParliamentLoader:
 
     # One method per kind of fact, that returns the primary key of what it wrote
 
-    def _save(self, model, identity, values):
-        row, _ = model.objects.update_or_create(**identity, defaults=values)
+    def _save(self, model, code, scope, values):
+        codes = self._codes(model, **scope)
+        row = model.objects.get(pk=codes[code]) if code in codes else model(code=code, **scope)
+        for name, value in values.items():
+            setattr(row, name, value)
+        row.save()
+        if code not in codes:
+            codes[code] = row.pk
+            self.added.append((codes, code))
         return row.pk
+
+    def _write_person(self, fact, _):
+        return self.people[fact.scheme, fact.code]  # See ``_add_people``.
 
     def _write_legislature(self, fact, _):
         return self._save(
             models.Legislature,
-            {"chamber_id": self._chamber(fact.chamber), "code": fact.code},
+            fact.code,
+            {"chamber_id": self._chamber(fact.chamber)},
             {"name": fact.name, "starts_on": fact.starts_on, "ends_on": fact.ends_on},
         )
 
@@ -269,7 +303,8 @@ class ParliamentLoader:
         names = ("name", "short_name", "color", "starts_on", "ends_on")
         return self._save(
             models.Group,
-            {"legislature_id": self._legislature(fact), "code": fact.code},
+            fact.code,
+            {"legislature_id": self._legislature(fact)},
             {name: getattr(fact, name) for name in names},
         )
 
@@ -277,7 +312,8 @@ class ParliamentLoader:
         names = ("title", "kind", "opened_on", "url")
         return self._save(
             models.Text,
-            {"chamber_id": self._chamber(fact.chamber), "code": fact.code},
+            fact.code,
+            {"chamber_id": self._chamber(fact.chamber)},
             {"source_id": self.source_id, **{name: getattr(fact, name) for name in names}},
         )
 
@@ -286,7 +322,8 @@ class ParliamentLoader:
         names = ("kind", "title", "starts_at", "ends_at", "status", "room", "url")
         sitting = self._save(
             models.Sitting,
-            {"chamber_id": chamber, "code": fact.code},
+            fact.code,
+            {"chamber_id": chamber},
             {"source_id": self.source_id, **{name: getattr(fact, name) for name in names}},
         )
         models.AgendaItem.objects.filter(sitting=sitting).delete()

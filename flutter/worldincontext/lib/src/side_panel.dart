@@ -146,6 +146,7 @@ class _ProfilePanel extends StatelessWidget {
               api: world.politics,
               territoryId: world.openId!,
               day: world.day,
+              lastDay: world.period?.last ?? world.today,
               onDay: world.goTo,
             ),
         ],

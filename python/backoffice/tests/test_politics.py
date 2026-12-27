@@ -1,0 +1,304 @@
+"""The National Assembly of France, with invented members, texts and ballots."""
+
+import json
+import zipfile
+from datetime import UTC, date, datetime
+
+import pytest
+from data_bridge import Rejection
+from django.core.management import CommandError, call_command
+from django_data_bridge.models import Issue, Run
+from django_data_coverage.models import CoverageRecord
+from django_geography_core.models import CodeScheme, Territory, TerritoryCode
+from django_parliament.models import Ballot, Chamber, Participant, Sitting, Speech, Vote
+from django_temporal_core import PartialDate, TemporalRange
+
+from worldincontext.providers.assemblee import AssembleeProvider
+
+
+def body(code, kind, name, **more):
+    dates = {"dateDebut": "2024-07-18", "dateFin": None}
+    return f"json/organe/{code}.json", {
+        "organe": {
+            "uid": code, "codeType": kind, "libelle": name, "libelleAbrev": name[:3],
+            "viMoDe": dates, "legislature": "17", "couleurAssociee": None, **more,
+        }
+    }  # fmt: skip
+
+
+def person(code, given, family):
+    return f"json/acteur/{code}.json", {
+        "acteur": {
+            "uid": {"#text": code},
+            "etatCivil": {"ident": {"prenom": given, "nom": family}, "infoNaissance": {}},
+        }
+    }
+
+
+PEOPLE = [
+    body("PO1", "ASSEMBLEE", "Assemblée nationale de la 17ème législature"),
+    body("PO10", "GP", "Groupe Un", couleurAssociee="#112233"),
+    body("PO11", "GP", "Groupe Deux", couleurAssociee="bleu"),
+    body("PO20", "COMPER", "Commission des essais", legislature=None),
+    person("PA1", "Anne", "Exemple"),
+    person("PA2", "Bruno", "Modèle"),
+    person("PA3", "Chloé", "Essai"),
+]
+TEXT = {
+    "uid": "DLR17",
+    "legislature": "17",
+    "titreDossier": {"titre": "Loi  d'essai", "titreChemin": "loi_essai"},
+    "procedureParlementaire": {"libelle": "Projet de loi ordinaire"},
+    "actesLegislatifs": {
+        "acteLegislatif": [
+            {"dateActe": None, "actesLegislatifs": {"acteLegislatif": {"dateActe": "2025-02-03"}}},
+            {"dateActe": "2025-03-01T00:00:00.000+01:00", "actesLegislatifs": None},
+        ]
+    },
+}
+
+
+def meeting(code, kind, state="Confirmé", **more):
+    return f"json/reunion/{code}.json", {
+        "reunion": {
+            "@xsi:type": kind, "uid": code, "timeStampDebut": "2025-03-04T15:00:00.000+01:00",
+            "lieu": {"libelleLong": "Hémicycle"}, "cycleDeVie": {"etat": state},
+            "organeReuniRef": "PO20", **more,
+        }
+    }  # fmt: skip
+
+
+MEETINGS = [
+    meeting(
+        "RUANR5L17S2025IDS1",
+        "seance_type",
+        timeStampFin="2025-03-04T14:00:00.000+01:00",
+        compteRenduRef="CRSANR5L17S2025O1N001",
+        identifiants={"quantieme": "Première"},
+        ODJ={
+            "pointsODJ": {
+                "pointODJ": [
+                    {
+                        "objet": "Discussion",
+                        "cycleDeVie": {"etat": "Confirmé"},
+                        "dossiersLegislatifsRefs": {"dossierRef": ["DLR17", "DLR18"]},
+                    },
+                    {"objet": "Retiré", "cycleDeVie": {"etat": "Supprimé"}},
+                ]
+            }
+        },
+    ),
+    meeting(
+        "RUANR5L17S2025IDC2",
+        "reunionCommission_type",
+        "Annulé",
+        ODJ={"convocationODJ": {"item": "- Audition"}, "resumeODJ": None},
+    ),
+    meeting("RUANR5L17S2025IDF3", "reunionInitParlementaire_type", typeReunion="DEP"),
+    meeting("RUSNR5L17S2025IDS4", "seance_type"),
+    meeting("RUANR5L17S2025IDS5", "seance_type", "Autre"),
+]
+
+
+def group(code, counts, **voters):
+    return {
+        "organeRef": code,
+        "nombreMembresGroupe": "2",
+        "vote": {
+            "positionMajoritaire": "pour",
+            "decompteVoix": dict(
+                zip(("pour", "contre", "abstentions"), map(str, counts), strict=True)
+            ),
+            "decompteNominatif": voters,
+        },
+    }
+
+
+def ballot(number=1, mode="DecompteNominatif", **more):
+    return {
+        "uid": f"VTANR5L17V{number}", "numero": str(number), "legislature": "17",
+        "seanceRef": "RUANR5L17S2025IDS1", "dateScrutin": "2025-03-04",
+        "typeVote": {"libelleTypeVote": "scrutin public ordinaire"}, "sort": {"code": "adopté"},
+        "titre": "l'ensemble du projet de loi d'essai.",
+        "objet": {"dossierLegislatif": {"dossierRef": "DLR17"}},
+        "modePublicationDesVotes": mode,
+        "syntheseVote": {
+            "nbrSuffragesRequis": "1",
+            "decompte": {"pour": "1", "contre": "0", "abstentions": "0", "nonVotants": "1"},
+        },
+        "miseAuPoint": {
+            "pours": {"votant": [None]},
+            "contres": [None, {"votant": {"acteurRef": "PA1"}}],
+            "abstentions": {"votant": [{"acteurRef": "PA3"}]},
+            "dysfonctionnement": {"pour": {"votant": {"acteurRef": "PA9"}}},
+        },
+        "ventilationVotes": {
+            "organe": {
+                "groupes": {
+                    "groupe": [
+                        group(
+                            "PO10",
+                            (1, 0, 0),
+                            pours={"votant": {"acteurRef": "PA1", "parDelegation": "true"}},
+                            nonVotants="0",
+                            contres=None,
+                        ),
+                        group(
+                            "PO0",
+                            (0, 0, 0),
+                            nonVotants={
+                                "votant": [{"acteurRef": "PA2", "causePositionVote": "PSE"}]
+                            },
+                        ),
+                    ]
+                }
+            }
+        },
+        **more,
+    }  # fmt: skip
+
+
+REPORT = """<compteRendu xmlns="http://schemas.assemblee-nationale.fr/referentiel">
+<seanceRef>RUANR5L17S2025IDS1</seanceRef><contenu><ouvertureSeance><paragraphe>
+<orateurs/><texte><italique>(La séance est ouverte.)</italique></texte></paragraphe>
+</ouvertureSeance><point><texte>Loi <italique>(suite)<br/></italique></texte><paragraphe>
+<orateurs><orateur><nom>Mme Anne  Exemple</nom><id>1</id><qualite>rapporteure</qualite></orateur>
+</orateurs><texte>Un<br/>deux n<exposant>o</exposant> 3.</texte></paragraphe>
+<interExtraction><paragraphe><orateurs><orateur><nom>M. le ministre</nom><id>-12</id><qualite/>
+</orateur></orateurs><texte>Dans<italique> Le Journal</italique>, non.</texte></paragraphe>
+</interExtraction>
+<paragraphe><orateurs/><texte/></paragraphe></point></contenu></compteRendu>"""
+
+
+@pytest.fixture
+def source(monkeypatch, tmp_path):
+    """Answers with ``files``, by kind, instead of the site of the Assembly."""
+    files = {
+        "AMO30": dict(PEOPLE),
+        "Dossiers": {"json/dossierParlementaire/DLR17.json": {"dossierParlementaire": TEXT}},
+        "Agenda": dict(MEETINGS),
+        "Scrutins": {"json/VTANR5L17V1.json": {"scrutin": ballot()}},
+        "syseron": {"xml/compteRendu/CRSANR5L17S2025O1N001.xml": REPORT},
+    }
+
+    def download(url, path, **options):
+        [found] = [content for name, content in files.items() if name in url]
+        with zipfile.ZipFile(path, "w") as archive:
+            for name, content in found.items():
+                archive.writestr(name, content if isinstance(content, str) else json.dumps(content))
+
+    monkeypatch.setattr("worldincontext.providers.files.download", download)
+    return files
+
+
+def read(tmp_path, *kinds, legislature=17):
+    provider = AssembleeProvider(*kinds, legislature=legislature)
+    path = tmp_path / "data"
+    provider.fetch(provider.describe(), path)
+    return list(provider.read(path))
+
+
+def test_the_agenda(source, tmp_path):
+    committee, plenary, unknown = read(tmp_path, "sittings")
+    assert (plenary.title, plenary.kind, plenary.status) == (
+        "Première séance", "plenary", "confirmed",
+    )  # fmt: skip
+    assert plenary.starts_at == datetime(2025, 3, 4, 14, tzinfo=UTC)
+    assert plenary.ends_at is None  # The source ends it before it starts.
+    assert plenary.url.endswith("/17/comptes-rendus/seance/CRSANR5L17S2025O1N001")
+    assert [tuple(item) for item in plenary.agenda] == [("Discussion", "DLR17")]
+    assert (committee.title, committee.kind, committee.status) == (
+        "Commission des essais", "committee", "cancelled",
+    )  # fmt: skip
+    assert [tuple(item) for item in committee.agenda] == [("Audition", "")]
+    # The booking of a room and the sitting of the Senate are not there.
+    assert isinstance(unknown, Rejection) and "Autre" in unknown.reason
+
+
+def test_before_2017_only_dissenters_are_named(source, tmp_path):
+    """Everything was in one file then."""
+    ballots = [
+        ballot(mode="DecompteDissidentsPositionGroupe"),
+        ballot(2, uid="VTCGR5L16V2"),
+        ballot(
+            3,
+            sort={"code": "annulé"},
+            typeVote={"codeTypeVote": "MOC", "libelleTypeVote": "motion"},
+        ),
+    ]
+    source["Scrutins"] = {"Scrutins_XIV.json": {"scrutins": {"scrutin": ballots}}}
+    source["Dossiers"] = {
+        "Dossiers_XIV.json": {
+            "export": {"dossiersLegislatifs": {"dossier": [{"dossierParlementaire": TEXT}]}}
+        }
+    }
+    text, partial, congress, complete = read(tmp_path, "texts", "ballots", legislature=14)
+    assert text.opened_on == date(2025, 2, 3)
+    assert partial.detail == "dissenters"
+    # Someone who is not named may have followed their group: nothing says they were away.
+    assert [vote.person.code for vote in partial.votes] == ["PA1", "PA2"]
+    # The source says that nobody voted there, and yet that the group was in favour.
+    assert [(group.position, group.votes_for) for group in partial.groups] == [("for", 1), ("", 0)]
+    assert "Congress" in congress.reason
+    assert (complete.detail, complete.outcome) == ("full", "unknown")
+    # Nobody counts those who are against a motion of no confidence.
+    assert (partial.votes_against, complete.votes_against, complete.votes_for) == (0, None, 1)
+
+
+@pytest.mark.django_db
+def test_from_the_files_to_the_profile_of_france(source):
+    france = Territory.objects.create()
+    iso, _ = CodeScheme.objects.get_or_create(key="iso-3166-1-alpha-3")
+    TerritoryCode.objects.create(
+        source="ISO",
+        territory=france,
+        scheme=iso,
+        code="FRA",
+        valid=TemporalRange(date(1958, 10, 4), PartialDate.open()),
+    )
+    with pytest.raises(CommandError, match="Unknown legislature"):
+        call_command("run_pipeline", "assemblee-ballots")  # People and groups come first.
+
+    call_command("run_pipeline", "assemblee-people", "assemblee-ballots")
+    first = Ballot.objects.get()
+    assert first.text is None and first.sitting is None
+    call_command(
+        "run_pipeline",
+        "assemblee-texts",
+        "assemblee-sittings",
+        "assemblee-reports",
+        "assemblee-ballots",
+    )
+    # What the ballot refers to is known now.
+    current = Ballot.objects.current().get()
+    assert current.record_id == first.record_id
+    assert current.text.title == "Loi d'essai"
+    assert current.sitting.title == "Première séance"
+    assert current.title == "L'ensemble du projet de loi d'essai."
+    assert current.url == "https://www.assemblee-nationale.fr/dyn/17/scrutins/1"
+    # One group of the ballot is not published anywhere: its members are still there.
+    assert [str(result.group) for result in current.group_results.all()] == ["Gro"]
+    fields = ("participant__name", "position", "group__code", "by_proxy", "intended", "reason")
+    assert set(current.votes.values_list(*fields)) == {
+        ("Anne Exemple", "for", "PO10", True, "against", ""),
+        ("Bruno Modèle", "not_voting", None, False, "", "Préside la séance"),
+        ("Chloé Essai", "not_voting", None, False, "abstention", ""),
+    }
+    assert Issue.objects.get().reason.startswith("Unreadable")
+
+    passages = Speech.objects.values_list("speaker", "participant__code", "heading", "content")
+    assert list(passages) == [
+        ("", None, "", "(La séance est ouverte.)"),
+        ("Mme Anne Exemple, rapporteure", "PA1", "Loi (suite)", "Un\ndeux no 3."),
+        ("M. le ministre", None, "Loi (suite)", "Dans Le Journal, non."),
+    ]
+    chamber = Chamber.objects.get()
+    assert (chamber.place_kind, chamber.place_key) == ("territory", str(france.pk))
+    days = CoverageRecord.objects.values_list("domain", "subject_key", "valid_from", "valid_to")
+    assert set(days) == {("politics", str(france.pk), date(2025, 3, 4), None)}
+
+    # Nothing changed at the source: nothing is written again.
+    call_command("run_pipeline", "assemblee-ballots")
+    assert Run.objects.latest("pk").unchanged == 1
+    assert (Ballot.objects.count(), Vote.objects.count()) == (2, 6)
+    assert (Sitting.objects.count(), Participant.objects.count()) == (2, 3)

@@ -478,7 +478,9 @@ async fn a_territory_leads_to_ballots_votes_and_debates() {
     assert_eq!(chamber["ballots_on"], "2020-03-10");
     assert_eq!(chamber["ballots"][0]["votes_for"], Value::Null);
     assert_eq!(chamber["ballots"][1]["outcome"], "adopted");
-    assert_eq!(chamber["sittings"], json!([]));
+    // Nothing in the coming week: the next sitting, three weeks later.
+    assert_eq!(chamber["sittings"][0]["code"], "s2");
+    assert_eq!(chamber["sittings"].as_array().unwrap().len(), 1);
 
     let uri = format!("/v1/territories/{id}/parliament?at=2020-03-10");
     let (_, that_day) = get(&app, &uri).await;

@@ -70,12 +70,16 @@ class PoliticsSection extends StatelessWidget {
     required this.api,
     required this.territoryId,
     required this.day,
+    required this.lastDay,
     required this.onDay,
   }) : super(key: ValueKey((territoryId, day)));
 
   final PoliticsApi api;
   final String territoryId;
   final DateTime day;
+
+  /// The latest day that can be consulted.
+  final DateTime lastDay;
   final ValueChanged<DateTime> onDay;
 
   @override
@@ -87,7 +91,13 @@ class PoliticsSection extends StatelessWidget {
       spacing: 12,
       children: [
         for (final chamber in chambers)
-          _ChamberCard(api: api, chamber: chamber, day: day, onDay: onDay),
+          _ChamberCard(
+            api: api,
+            chamber: chamber,
+            day: day,
+            lastDay: lastDay,
+            onDay: onDay,
+          ),
       ],
     ),
   );
@@ -98,17 +108,39 @@ class _ChamberCard extends StatelessWidget {
     required this.api,
     required this.chamber,
     required this.day,
+    required this.lastDay,
     required this.onDay,
   });
 
   final PoliticsApi api;
   final Chamber chamber;
   final DateTime day;
+
+  /// The latest day that can be consulted.
+  final DateTime lastDay;
   final ValueChanged<DateTime> onDay;
+
+  Widget _sitting(BuildContext context, Sitting sitting) => ListRow(
+    label: sitting.title.isEmpty ? _kind(sitting.kind) : sitting.title,
+    detail:
+        '${DateFormat('EEEE d MMMM, HH:mm', 'fr').format(sitting.startsAt.toLocal())}'
+        ' · ${_status(sitting.status)}',
+    trailing: const Icon(Icons.chevron_right),
+    onTap: () => showModal<void>(
+      context,
+      title: _kind(sitting.kind),
+      maxWidth: 720,
+      builder: (_) => _SittingView(api: api, chamber: chamber, of: sitting),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
     final Chamber(:ballots, :ballotsOn, :sittings) = chamber;
+    final others = [
+      for (final sitting in sittings)
+        if (sitting.kind != 'plenary') sitting,
+    ];
     Widget step(String label, IconData icon, DateTime? target) => ActionButton(
       label: label,
       icon: icon,
@@ -125,23 +157,26 @@ class _ChamberCard extends StatelessWidget {
           Text(chamber.name, style: _bold),
           if (chamber.legislature case final legislature?) Text(legislature),
           if (sittings.isNotEmpty) ...[
-            const Text('Séances autour de cette date', style: _bold),
+            const Text('Séances à partir de cette date', style: _bold),
             const Text('Heures de votre appareil.'),
             for (final sitting in sittings)
+              if (sitting.kind == 'plenary') _sitting(context, sitting),
+            if (others.isNotEmpty)
               ListRow(
-                label: sitting.title.isEmpty
-                    ? _kind(sitting.kind)
-                    : sitting.title,
-                detail:
-                    '${DateFormat('EEEE d MMMM, HH:mm', 'fr').format(sitting.startsAt.toLocal())}'
-                    ' · ${_status(sitting.status)}',
+                label: 'Commissions et autres réunions',
+                detail: '${others.length} à cette période',
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => showModal<void>(
                   context,
-                  title: _kind(sitting.kind),
+                  title: 'Commissions et autres réunions',
                   maxWidth: 720,
-                  builder: (_) =>
-                      _SittingView(api: api, chamber: chamber, of: sitting),
+                  builder: (context) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: 8,
+                    children: [
+                      for (final sitting in others) _sitting(context, sitting),
+                    ],
+                  ),
                 ),
               ),
           ],
@@ -164,6 +199,11 @@ class _ChamberCard extends StatelessWidget {
                 'Scrutins suivants',
                 Icons.chevron_right,
                 chamber.nextBallotsOn,
+              ),
+              step(
+                'Derniers scrutins',
+                Icons.last_page,
+                chamber.nextBallotsOn == null ? null : lastDay,
               ),
             ],
           ),

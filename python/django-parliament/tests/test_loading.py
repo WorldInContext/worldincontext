@@ -1,10 +1,18 @@
+from dataclasses import replace
 from datetime import date
 
 import pytest
 from council.data import ADA, BEN, IN_CHAMBER, ballot, changes, facts, load
 from django.db import models as django_models
 
-from django_parliament.loading import CastVote, GroupFact, ParliamentLoader, SittingFact
+from django_parliament.loading import (
+    CastVote,
+    GroupFact,
+    ParliamentLoader,
+    Person,
+    PersonFact,
+    SittingFact,
+)
 from django_parliament.models import (
     AgendaItem,
     Ballot,
@@ -72,7 +80,8 @@ def test_a_ballot_does_not_need_its_sitting_nor_its_text(written):
 def test_a_sitting_is_replaced_with_its_agenda(written):
     moved = SittingFact(**IN_CHAMBER, code="s1", starts_at=facts()["sitting"].starts_at)
     apply(written, updated={"sitting": moved})
-    assert Sitting.objects.get().title == "" and not AgendaItem.objects.exists()
+    assert Sitting.objects.get(code="s1").title == ""
+    assert not AgendaItem.objects.exists()
     assert Speech.objects.count() == 2
 
 
@@ -92,6 +101,18 @@ def test_the_latest_name_of_a_person_is_kept(written):
     renamed = ballot(code="b6", votes=(CastVote(ADA._replace(name="Ada B."), "for", "red"),))
     apply({}, created={"b": renamed})
     assert Participant.objects.get(code="0").name == "Ada B."
+
+
+def test_a_source_can_name_people_apart_from_their_votes(written):
+    anonymous = Person("council", "9")
+    vote = ballot(code="b9", votes=(CastVote(anonymous, "for", "red"),))
+    apply({}, created={"b": vote})
+    assert Participant.objects.get(code="9").name == "9"
+    fact = PersonFact(scheme="council", code="9", name="Ines")
+    targets, _ = apply({}, created={"p": fact, "b2": replace(vote, code="b10")})
+    assert Participant.objects.get(code="9").name == "Ines"
+    _, failures = apply(targets, withdrawn=["p"])
+    assert "refer to it" in failures["p"]  # Votes still do.
 
 
 def test_history_cannot_lose_what_it_refers_to(written):
