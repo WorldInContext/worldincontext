@@ -1,0 +1,558 @@
+{
+  "records": [
+    {"domain": "politics", "subject_kind": "territory", "subject_key": "complete", "granularity": "country", "valid_from": "2020-01-01", "valid_to": "2021-01-01", "stage": "published", "is_complete": true, "expires_at": null, "audience": ""},
+    {"domain": "politics", "subject_kind": "territory", "subject_key": "announced", "granularity": "country", "valid_from": "2020-01-01", "valid_to": "2021-01-01", "stage": "announced", "is_complete": true, "expires_at": null, "audience": ""},
+    {"domain": "politics", "subject_kind": "territory", "subject_key": "collecting", "granularity": "country", "valid_from": "2020-01-01", "valid_to": "2021-01-01", "stage": "collecting", "is_complete": true, "expires_at": null, "audience": ""},
+    {"domain": "politics", "subject_kind": "territory", "subject_key": "integrated", "granularity": "country", "valid_from": "2020-01-01", "valid_to": "2021-01-01", "stage": "integrated", "is_complete": true, "expires_at": null, "audience": ""},
+    {"domain": "politics", "subject_kind": "territory", "subject_key": "validated", "granularity": "country", "valid_from": "2020-01-01", "valid_to": "2021-01-01", "stage": "validated", "is_complete": true, "expires_at": null, "audience": ""},
+    {"domain": "politics", "subject_kind": "territory", "subject_key": "partial", "granularity": "country", "valid_from": "2020-01-01", "valid_to": "2021-01-01", "stage": "published", "is_complete": false, "expires_at": null, "audience": ""},
+    {"domain": "politics", "subject_kind": "territory", "subject_key": "stale", "granularity": "country", "valid_from": "2020-01-01", "valid_to": "2021-01-01", "stage": "published", "is_complete": true, "expires_at": "2026-01-01T00:00:00Z", "audience": ""},
+    {"domain": "politics", "subject_kind": "territory", "subject_key": "stale-partial", "granularity": "country", "valid_from": "2020-01-01", "valid_to": "2021-01-01", "stage": "published", "is_complete": false, "expires_at": "2026-01-01T00:00:00Z", "audience": ""},
+    {"domain": "politics", "subject_kind": "territory", "subject_key": "cities-only", "granularity": "city", "valid_from": "2020-01-01", "valid_to": "2021-01-01", "stage": "published", "is_complete": true, "expires_at": null, "audience": ""},
+    {"domain": "politics", "subject_kind": "territory", "subject_key": "reserved", "granularity": "country", "valid_from": "2020-01-01", "valid_to": "2021-01-01", "stage": "published", "is_complete": true, "expires_at": null, "audience": "staff"},
+    {"domain": "politics", "subject_kind": "territory", "subject_key": "half-reserved", "granularity": "country", "valid_from": "2020-01-01", "valid_to": "2021-01-01", "stage": "announced", "is_complete": true, "expires_at": null, "audience": ""},
+    {"domain": "politics", "subject_kind": "territory", "subject_key": "half-reserved", "granularity": "country", "valid_from": "2020-01-01", "valid_to": "2021-01-01", "stage": "published", "is_complete": true, "expires_at": null, "audience": "staff"},
+    {"domain": "politics", "subject_kind": "territory", "subject_key": "two-datasets", "granularity": "country", "valid_from": "2020-01-01", "valid_to": "2021-01-01", "stage": "published", "is_complete": false, "expires_at": null, "audience": ""},
+    {"domain": "politics", "subject_kind": "territory", "subject_key": "two-datasets", "granularity": "country", "valid_from": "2020-01-01", "valid_to": "2021-01-01", "stage": "collecting", "is_complete": true, "expires_at": null, "audience": ""},
+    {"domain": "politics", "subject_kind": "territory", "subject_key": "two-datasets", "granularity": "city", "valid_from": "2020-01-01", "valid_to": "2021-01-01", "stage": "published", "is_complete": true, "expires_at": null, "audience": ""},
+    {"domain": "politics", "subject_kind": "territory", "subject_key": "always", "granularity": "country", "valid_from": null, "valid_to": null, "stage": "published", "is_complete": true, "expires_at": null, "audience": ""},
+    {"domain": "economy", "subject_kind": "territory", "subject_key": "other-domain", "granularity": "country", "valid_from": "2020-01-01", "valid_to": "2021-01-01", "stage": "published", "is_complete": true, "expires_at": null, "audience": ""},
+    {"domain": "politics", "subject_kind": "sensor", "subject_key": "other-kind", "granularity": "country", "valid_from": "2020-01-01", "valid_to": "2021-01-01", "stage": "published", "is_complete": true, "expires_at": null, "audience": ""}
+  ],
+  "policies": [
+    {"domain": "politics", "capability": "open_profile", "granularity": "country", "accepts_partial": false, "accepts_stale": false},
+    {"domain": "politics", "capability": "navigate_children", "granularity": "city", "accepts_partial": false, "accepts_stale": false},
+    {"domain": "politics", "capability": "show_votes", "granularity": "country", "accepts_partial": true, "accepts_stale": false},
+    {"domain": "politics", "capability": "show_archive", "granularity": "", "accepts_partial": true, "accepts_stale": true},
+    {"domain": "politics", "capability": "compare", "granularity": "country", "accepts_partial": false, "accepts_stale": true}
+  ],
+  "cases": [
+    {
+      "name": "every subject",
+      "parameters": {
+        "domain": "politics",
+        "subject_kind": "territory",
+        "subject_key": null,
+        "day": "2020-06-01",
+        "at": "2026-06-01T00:00:00Z"
+      },
+      "expected": {
+        "complete": {
+          "status": "available",
+          "capabilities": [
+            "compare",
+            "open_profile",
+            "show_archive",
+            "show_votes"
+          ]
+        },
+        "announced": {
+          "status": "identified",
+          "capabilities": []
+        },
+        "collecting": {
+          "status": "collecting",
+          "capabilities": []
+        },
+        "integrated": {
+          "status": "collecting",
+          "capabilities": []
+        },
+        "validated": {
+          "status": "collecting",
+          "capabilities": []
+        },
+        "partial": {
+          "status": "partial",
+          "capabilities": [
+            "show_archive",
+            "show_votes"
+          ]
+        },
+        "stale": {
+          "status": "stale",
+          "capabilities": [
+            "compare",
+            "show_archive"
+          ]
+        },
+        "stale-partial": {
+          "status": "stale",
+          "capabilities": [
+            "show_archive"
+          ]
+        },
+        "cities-only": {
+          "status": "available",
+          "capabilities": [
+            "navigate_children",
+            "show_archive"
+          ]
+        },
+        "half-reserved": {
+          "status": "identified",
+          "capabilities": []
+        },
+        "two-datasets": {
+          "status": "available",
+          "capabilities": [
+            "navigate_children",
+            "show_archive",
+            "show_votes"
+          ]
+        },
+        "always": {
+          "status": "available",
+          "capabilities": [
+            "compare",
+            "open_profile",
+            "show_archive",
+            "show_votes"
+          ]
+        }
+      }
+    },
+    {
+      "name": "first day covered",
+      "parameters": {
+        "domain": "politics",
+        "subject_kind": "territory",
+        "subject_key": null,
+        "day": "2020-01-01",
+        "at": "2026-06-01T00:00:00Z"
+      },
+      "expected": {
+        "complete": {
+          "status": "available",
+          "capabilities": [
+            "compare",
+            "open_profile",
+            "show_archive",
+            "show_votes"
+          ]
+        },
+        "announced": {
+          "status": "identified",
+          "capabilities": []
+        },
+        "collecting": {
+          "status": "collecting",
+          "capabilities": []
+        },
+        "integrated": {
+          "status": "collecting",
+          "capabilities": []
+        },
+        "validated": {
+          "status": "collecting",
+          "capabilities": []
+        },
+        "partial": {
+          "status": "partial",
+          "capabilities": [
+            "show_archive",
+            "show_votes"
+          ]
+        },
+        "stale": {
+          "status": "stale",
+          "capabilities": [
+            "compare",
+            "show_archive"
+          ]
+        },
+        "stale-partial": {
+          "status": "stale",
+          "capabilities": [
+            "show_archive"
+          ]
+        },
+        "cities-only": {
+          "status": "available",
+          "capabilities": [
+            "navigate_children",
+            "show_archive"
+          ]
+        },
+        "half-reserved": {
+          "status": "identified",
+          "capabilities": []
+        },
+        "two-datasets": {
+          "status": "available",
+          "capabilities": [
+            "navigate_children",
+            "show_archive",
+            "show_votes"
+          ]
+        },
+        "always": {
+          "status": "available",
+          "capabilities": [
+            "compare",
+            "open_profile",
+            "show_archive",
+            "show_votes"
+          ]
+        }
+      }
+    },
+    {
+      "name": "last day covered",
+      "parameters": {
+        "domain": "politics",
+        "subject_kind": "territory",
+        "subject_key": null,
+        "day": "2020-12-31",
+        "at": "2026-06-01T00:00:00Z"
+      },
+      "expected": {
+        "complete": {
+          "status": "available",
+          "capabilities": [
+            "compare",
+            "open_profile",
+            "show_archive",
+            "show_votes"
+          ]
+        },
+        "announced": {
+          "status": "identified",
+          "capabilities": []
+        },
+        "collecting": {
+          "status": "collecting",
+          "capabilities": []
+        },
+        "integrated": {
+          "status": "collecting",
+          "capabilities": []
+        },
+        "validated": {
+          "status": "collecting",
+          "capabilities": []
+        },
+        "partial": {
+          "status": "partial",
+          "capabilities": [
+            "show_archive",
+            "show_votes"
+          ]
+        },
+        "stale": {
+          "status": "stale",
+          "capabilities": [
+            "compare",
+            "show_archive"
+          ]
+        },
+        "stale-partial": {
+          "status": "stale",
+          "capabilities": [
+            "show_archive"
+          ]
+        },
+        "cities-only": {
+          "status": "available",
+          "capabilities": [
+            "navigate_children",
+            "show_archive"
+          ]
+        },
+        "half-reserved": {
+          "status": "identified",
+          "capabilities": []
+        },
+        "two-datasets": {
+          "status": "available",
+          "capabilities": [
+            "navigate_children",
+            "show_archive",
+            "show_votes"
+          ]
+        },
+        "always": {
+          "status": "available",
+          "capabilities": [
+            "compare",
+            "open_profile",
+            "show_archive",
+            "show_votes"
+          ]
+        }
+      }
+    },
+    {
+      "name": "first day no longer covered",
+      "parameters": {
+        "domain": "politics",
+        "subject_kind": "territory",
+        "subject_key": null,
+        "day": "2021-01-01",
+        "at": "2026-06-01T00:00:00Z"
+      },
+      "expected": {
+        "always": {
+          "status": "available",
+          "capabilities": [
+            "compare",
+            "open_profile",
+            "show_archive",
+            "show_votes"
+          ]
+        }
+      }
+    },
+    {
+      "name": "day before the period",
+      "parameters": {
+        "domain": "politics",
+        "subject_kind": "territory",
+        "subject_key": null,
+        "day": "2019-12-31",
+        "at": "2026-06-01T00:00:00Z"
+      },
+      "expected": {
+        "always": {
+          "status": "available",
+          "capabilities": [
+            "compare",
+            "open_profile",
+            "show_archive",
+            "show_votes"
+          ]
+        }
+      }
+    },
+    {
+      "name": "before the expiry",
+      "parameters": {
+        "domain": "politics",
+        "subject_kind": "territory",
+        "subject_key": null,
+        "day": "2020-06-01",
+        "at": "2025-12-31T23:59:59Z"
+      },
+      "expected": {
+        "complete": {
+          "status": "available",
+          "capabilities": [
+            "compare",
+            "open_profile",
+            "show_archive",
+            "show_votes"
+          ]
+        },
+        "announced": {
+          "status": "identified",
+          "capabilities": []
+        },
+        "collecting": {
+          "status": "collecting",
+          "capabilities": []
+        },
+        "integrated": {
+          "status": "collecting",
+          "capabilities": []
+        },
+        "validated": {
+          "status": "collecting",
+          "capabilities": []
+        },
+        "partial": {
+          "status": "partial",
+          "capabilities": [
+            "show_archive",
+            "show_votes"
+          ]
+        },
+        "stale": {
+          "status": "available",
+          "capabilities": [
+            "compare",
+            "open_profile",
+            "show_archive",
+            "show_votes"
+          ]
+        },
+        "stale-partial": {
+          "status": "partial",
+          "capabilities": [
+            "show_archive",
+            "show_votes"
+          ]
+        },
+        "cities-only": {
+          "status": "available",
+          "capabilities": [
+            "navigate_children",
+            "show_archive"
+          ]
+        },
+        "half-reserved": {
+          "status": "identified",
+          "capabilities": []
+        },
+        "two-datasets": {
+          "status": "available",
+          "capabilities": [
+            "navigate_children",
+            "show_archive",
+            "show_votes"
+          ]
+        },
+        "always": {
+          "status": "available",
+          "capabilities": [
+            "compare",
+            "open_profile",
+            "show_archive",
+            "show_votes"
+          ]
+        }
+      }
+    },
+    {
+      "name": "exactly at the expiry",
+      "parameters": {
+        "domain": "politics",
+        "subject_kind": "territory",
+        "subject_key": null,
+        "day": "2020-06-01",
+        "at": "2026-01-01T00:00:00Z"
+      },
+      "expected": {
+        "complete": {
+          "status": "available",
+          "capabilities": [
+            "compare",
+            "open_profile",
+            "show_archive",
+            "show_votes"
+          ]
+        },
+        "announced": {
+          "status": "identified",
+          "capabilities": []
+        },
+        "collecting": {
+          "status": "collecting",
+          "capabilities": []
+        },
+        "integrated": {
+          "status": "collecting",
+          "capabilities": []
+        },
+        "validated": {
+          "status": "collecting",
+          "capabilities": []
+        },
+        "partial": {
+          "status": "partial",
+          "capabilities": [
+            "show_archive",
+            "show_votes"
+          ]
+        },
+        "stale": {
+          "status": "stale",
+          "capabilities": [
+            "compare",
+            "show_archive"
+          ]
+        },
+        "stale-partial": {
+          "status": "stale",
+          "capabilities": [
+            "show_archive"
+          ]
+        },
+        "cities-only": {
+          "status": "available",
+          "capabilities": [
+            "navigate_children",
+            "show_archive"
+          ]
+        },
+        "half-reserved": {
+          "status": "identified",
+          "capabilities": []
+        },
+        "two-datasets": {
+          "status": "available",
+          "capabilities": [
+            "navigate_children",
+            "show_archive",
+            "show_votes"
+          ]
+        },
+        "always": {
+          "status": "available",
+          "capabilities": [
+            "compare",
+            "open_profile",
+            "show_archive",
+            "show_votes"
+          ]
+        }
+      }
+    },
+    {
+      "name": "one subject",
+      "parameters": {
+        "domain": "politics",
+        "subject_kind": "territory",
+        "subject_key": "partial",
+        "day": "2020-06-01",
+        "at": "2026-06-01T00:00:00Z"
+      },
+      "expected": {
+        "partial": {
+          "status": "partial",
+          "capabilities": [
+            "show_archive",
+            "show_votes"
+          ]
+        }
+      }
+    },
+    {
+      "name": "reserved subject looks like an unknown one",
+      "parameters": {
+        "domain": "politics",
+        "subject_kind": "territory",
+        "subject_key": "reserved",
+        "day": "2020-06-01",
+        "at": "2026-06-01T00:00:00Z"
+      },
+      "expected": {}
+    },
+    {
+      "name": "unknown subject",
+      "parameters": {
+        "domain": "politics",
+        "subject_kind": "territory",
+        "subject_key": "nowhere",
+        "day": "2020-06-01",
+        "at": "2026-06-01T00:00:00Z"
+      },
+      "expected": {}
+    },
+    {
+      "name": "a domain without any policy opens nothing",
+      "parameters": {
+        "domain": "economy",
+        "subject_kind": "territory",
+        "subject_key": null,
+        "day": "2020-06-01",
+        "at": "2026-06-01T00:00:00Z"
+      },
+      "expected": {
+        "other-domain": {
+          "status": "available",
+          "capabilities": []
+        }
+      }
+    }
+  ]
+}

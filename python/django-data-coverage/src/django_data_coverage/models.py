@@ -1,0 +1,182 @@
+from datetime import date, datetime
+from functools import partial
+
+from django.db import models, router, transaction
+from django.db.models import F, Q
+from django.utils import timezone
+
+from .audit import AuditedModel
+from .signals import coverage_replaced
+
+
+class Dataset(AuditedModel):
+    """A set of data whose coverage is computed and replaced as a whole."""
+
+    code = models.CharField(max_length=100, unique=True)
+    name = models.CharField(max_length=200)
+    source = models.CharField(
+        max_length=200, blank=True, db_comment="Who provides the data; empty if not stated."
+    )
+    url = models.URLField(max_length=500, blank=True)
+    license = models.CharField(max_length=200, blank=True)
+    computed_at = models.DateTimeField(
+        null=True,
+        editable=False,
+        db_comment="When the coverage was last replaced; NULL if it never was.",
+    )
+
+    class Meta:
+        ordering = ["code"]
+
+    def __str__(self):
+        return self.name
+
+    def replace_coverage(self, records):
+        """Make ``records``, unsaved ``CoverageRecord`` objects, the whole coverage of this dataset.
+
+        Call it after each publication, withdrawal or correction. An empty list withdraws
+        everything. Readers see either the former coverage or the new one.
+        """
+        using = self._state.db or router.db_for_write(type(self), instance=self)
+        records = list(records)
+        for record in records:
+            record.dataset = self
+            record.clean_fields(exclude=["dataset"])
+        now = timezone.now()
+        with transaction.atomic(using=using):
+            # Writing first locks the row, so that concurrent replacements take turns.
+            if not Dataset.objects.using(using).filter(pk=self.pk).update(computed_at=now):
+                raise Dataset.DoesNotExist("Save the dataset before its coverage.")
+            CoverageRecord.objects.using(using).filter(dataset=self).delete()
+            CoverageRecord.objects.using(using).bulk_create(records, batch_size=1000)
+            transaction.on_commit(
+                partial(coverage_replaced.send_robust, sender=Dataset, dataset=self, using=using),
+                using=using,
+            )
+        self.computed_at = now
+
+    replace_coverage.alters_data = True
+
+
+class Stage(models.TextChoices):
+    """How far the data went. Only published data can open anything."""
+
+    #: The source says it has the data; nothing was fetched.
+    ANNOUNCED = "announced"
+    COLLECTING = "collecting"
+    #: Stored here, not checked yet.
+    INTEGRATED = "integrated"
+    #: Checked, not published yet.
+    VALIDATED = "validated"
+    PUBLISHED = "published"
+
+
+class CoverageQuerySet(models.QuerySet):
+    def on(self, day):
+        """Records whose period contains ``day``."""
+        if not isinstance(day, date) or isinstance(day, datetime):
+            raise TypeError("day must be a datetime.date, not a datetime.")
+        return self.filter(
+            Q(valid_from=None) | Q(valid_from__lte=day), Q(valid_to=None) | Q(valid_to__gt=day)
+        )
+
+    def visible_to(self, audiences=()):
+        """Public records, and those reserved for one of ``audiences``."""
+        return self.filter(audience__in=["", *audiences])
+
+
+class CoverageRecord(AuditedModel):
+    """A dataset covers a subject, in a domain, over a period.
+
+    This is a projection computed from the data itself, never typed in: see
+    ``Dataset.replace_coverage()``. Records may overlap.
+    """
+
+    # Withdrawing the coverage first tells the listeners of coverage_replaced.
+    dataset = models.ForeignKey(Dataset, on_delete=models.PROTECT, related_name="coverage")
+    domain = models.CharField(
+        max_length=100, db_comment="Context of consultation, such as population or politics."
+    )
+    subject_kind = models.CharField(
+        max_length=100, db_comment="Type of thing covered, such as territory or sensor."
+    )
+    subject_key = models.CharField(
+        max_length=200, db_comment="Stable identifier in the application that owns the subject."
+    )
+    granularity = models.CharField(
+        max_length=100,
+        blank=True,
+        db_comment="Level of detail of the data, such as country or city; empty if irrelevant.",
+    )
+    valid_from = models.DateField(
+        null=True, blank=True, db_comment="First day covered; NULL if there is no limit."
+    )
+    valid_to = models.DateField(
+        null=True, blank=True, db_comment="First day no longer covered; NULL if there is no limit."
+    )
+    stage = models.CharField(
+        max_length=16, choices=Stage, db_comment="Only published data can open anything."
+    )
+    is_complete = models.BooleanField(
+        default=True, db_comment="False when part of the expected data is missing."
+    )
+    expires_at = models.DateTimeField(
+        null=True, blank=True, db_comment="When the data becomes stale; NULL if it never does."
+    )
+    audience = models.CharField(
+        max_length=100,
+        blank=True,
+        db_comment="Who may know that this data exists; empty for everyone.",
+    )
+
+    objects = CoverageQuerySet.as_manager()
+
+    class Meta:
+        ordering = ["domain", "subject_kind", "subject_key", "valid_from", "id"]
+        indexes = [models.Index(fields=["domain", "subject_kind", "subject_key"])]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(valid_from=None) | Q(valid_to=None) | Q(valid_from__lt=F("valid_to")),
+                name="%(app_label)s_%(class)s_period",
+                violation_error_message="The period must end after it starts.",
+            ),
+            models.CheckConstraint(
+                condition=Q(stage__in=Stage.values), name="%(app_label)s_%(class)s_stage"
+            ),
+        ]
+
+    def __str__(self):
+        start, end = self.valid_from or "", self.valid_to or ""
+        return f"{self.domain} / {self.subject_kind} {self.subject_key} [{start}..{end})"
+
+
+class CoveragePolicy(AuditedModel):
+    """What published data allows in a domain. Without any policy, nothing opens.
+
+    Several policies may grant the same capability: one is enough.
+    """
+
+    domain = models.CharField(max_length=100)
+    capability = models.CharField(
+        max_length=100, db_comment="Action allowed, such as open_profile or navigate_children."
+    )
+    granularity = models.CharField(
+        max_length=100, blank=True, db_comment="Level of detail required; empty for any."
+    )
+    accepts_partial = models.BooleanField(
+        default=False, db_comment="Whether incomplete data is enough."
+    )
+    accepts_stale = models.BooleanField(default=False, db_comment="Whether stale data is enough.")
+
+    class Meta:
+        verbose_name_plural = "coverage policies"
+        ordering = ["domain", "capability", "granularity"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["domain", "capability", "granularity"],
+                name="%(app_label)s_%(class)s_unique",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.domain}: {self.capability}"
