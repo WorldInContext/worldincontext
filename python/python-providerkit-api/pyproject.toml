@@ -1,0 +1,42 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "python-providerkit-api"
+version = "0.1.0"
+description = "ProviderKit providers for web APIs that are described with data instead of code."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.12"
+dependencies = [
+    "defusedxml>=0.7.1",
+    "providerkit>=1.1.7,<2",
+    "requests>=2.32",
+    "urllib3>=2,<3",
+]
+classifiers = ["Development Status :: 3 - Alpha", "Programming Language :: Python :: 3"]
+
+[project.urls]
+Repository = "https://github.com/worldincontext/worldincontext"
+
+[dependency-groups]
+dev = ["bandit>=1.8", "pytest>=8", "pytest-cov>=6", "ruff>=0.8"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/providerkit_api"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.coverage.run]
+source = ["providerkit_api"]
+branch = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
