@@ -87,6 +87,7 @@ company AS (
         seat.country, seat.place, seat.latitude, seat.longitude, seat.is_approximate,
         (
             seat.certain
+            AND life.valid_from_precision <> 'unknown'
             AND life.valid_to_precision <> 'unknown'
             AND (life.valid_from_latest IS NULL OR life.valid_from_latest <= $1)
             AND (life.valid_to_earliest IS NULL OR life.valid_to_earliest > $1)

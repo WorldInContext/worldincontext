@@ -592,6 +592,19 @@ async fn companies_are_shown_where_they_were_with_their_name_of_the_day() {
     );
     assert_eq!(on("1949-12-31", "").await["companies"], json!([]));
 
+    // A creation without a date does not hide a company whose headquarters are known that day.
+    let sql = "UPDATE organizations_lifespan SET valid_from_earliest = NULL,
+                   valid_from_latest = NULL, valid_from_precision = 'unknown'";
+    database.execute(sql).await.unwrap();
+    let undated = on("1980-06-01", "").await;
+    assert_eq!(
+        companies(&undated),
+        [json!(["Moulins Durand", "Dijon", false])]
+    );
+    let sql = "UPDATE organizations_lifespan SET valid_from_earliest = '1950-01-01',
+                   valid_from_latest = '1950-01-01', valid_from_precision = 'day'";
+    database.execute(sql).await.unwrap();
+
     // The largest come first, and the client knows that there are others.
     let short = on("1980-06-01", "&limit=1").await;
     assert_eq!((companies(&short).len(), &short["total"]), (1, &json!(2)));

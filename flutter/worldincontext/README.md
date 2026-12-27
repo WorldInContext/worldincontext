@@ -50,6 +50,10 @@ Le bouton **Travaux publics** remplace les fiches par les travaux connus à la d
 
 Les recherches proposées sont dans la liste `workSearches` de [`config.dart`](lib/src/config.dart). Un nouveau pays ou une nouvelle source n'a rien à changer ici : l'API donne les sources, les niveaux de lieu et le sens des montants. Un niveau inconnu s'affiche tel quel, à traduire dans [`format.dart`](lib/src/format.dart).
 
+## Sociétés
+
+Le bouton **Sociétés** montre celles qui existaient à la date choisie, là où était leur siège, avec le nom qu'elles portaient alors. Un clic sur un territoire ne garde que les siennes. La fiche d'une société donne toute son histoire, et nomme la source de chaque ligne, car les sources peuvent se contredire.
+
 ## Noms et sources
 
 Un territoire sans nom en français garde son nom dans une autre langue, l'anglais de préférence, avec la mention « Nom en anglais ». La carte cite toujours les sources de ses frontières, car certaines licences l'exigent, comme CC BY 4.0 pour Cliopatria. Le bouton d'information donne la citation entière et son lien.
