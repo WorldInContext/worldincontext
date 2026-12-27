@@ -206,6 +206,8 @@ class InputField extends Field<String> {
     this.keyboardType,
     this.autofillHints,
     this.formatters = const [],
+    this.autofocus = false,
+    this.focusNode,
     this.onSubmitted,
   }) : assert(lines == 1 || !secret);
 
@@ -225,6 +227,8 @@ class InputField extends Field<String> {
   final TextInputType? keyboardType;
   final Iterable<String>? autofillHints;
   final List<TextInputFormatter> formatters;
+  final bool autofocus;
+  final FocusNode? focusNode;
   final ValueChanged<String>? onSubmitted;
 
   @override
@@ -238,6 +242,8 @@ class InputField extends Field<String> {
     keyboardType: keyboardType,
     autofillHints: autofillHints,
     formatters: formatters,
+    autofocus: autofocus,
+    focusNode: focusNode,
     onSubmitted: onSubmitted,
     style: TextStyle(color: ink(context)),
     decoration: (hidden, toggle) => decoration(
@@ -388,6 +394,8 @@ class _TextBox extends StatefulWidget {
     this.keyboardType,
     this.autofillHints,
     this.formatters = const [],
+    this.autofocus = false,
+    this.focusNode,
     this.onSubmitted,
   });
 
@@ -409,6 +417,8 @@ class _TextBox extends StatefulWidget {
   final TextInputType? keyboardType;
   final Iterable<String>? autofillHints;
   final List<TextInputFormatter> formatters;
+  final bool autofocus;
+  final FocusNode? focusNode;
   final ValueChanged<String>? onSubmitted;
 
   @override
@@ -446,6 +456,8 @@ class _TextBoxState extends State<_TextBox> {
     child: TextField(
       controller: _text,
       enabled: widget.onChanged != null,
+      autofocus: widget.autofocus,
+      focusNode: widget.focusNode,
       onChanged: (text) => widget.onChanged!(text.isEmpty ? null : text),
       onSubmitted: widget.onSubmitted,
       obscureText: widget.secret && _hidden,

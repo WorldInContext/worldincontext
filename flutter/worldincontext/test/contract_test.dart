@@ -72,6 +72,7 @@ void main() {
     ('france-1980', 'Profile'),
     ('france-2020', 'Profile'),
     ('unavailable', 'ErrorBody'),
+    ('tokens', 'Tokens'),
   ]) {
     test('$file.json follows the contract', () {
       final json = read('test/fixtures/$file.json');
@@ -99,6 +100,20 @@ void main() {
       'language',
     });
     expect(required('/v1/queries/{id}'), {'id'});
+  });
+
+  test('the routes of the session are in the contract', () {
+    final paths = contract['paths']! as Json;
+    for (final route in ['login', 'refresh', 'logout']) {
+      expect(paths['/v1/auth/$route'], containsPair('post', anything));
+    }
+    Object? properties(String name) =>
+        ((schemas[name]! as Json)['properties']! as Json).keys;
+    expect(
+      properties('Credentials'),
+      unorderedEquals(['username', 'password']),
+    );
+    expect(properties('RefreshToken'), ['refresh_token']);
   });
 
   test('a day is written as the API expects', () {

@@ -9,10 +9,18 @@ import 'side_panel.dart';
 import 'world_controller.dart';
 
 class WorldScreen extends StatelessWidget {
-  const WorldScreen({super.key, required this.themes, required this.world});
+  const WorldScreen({
+    super.key,
+    required this.themes,
+    required this.world,
+    this.onSignOut,
+  });
 
   final ThemeController themes;
   final WorldController world;
+
+  /// Null when there is no user.
+  final VoidCallback? onSignOut;
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -21,7 +29,7 @@ class WorldScreen extends StatelessWidget {
         listenable: world,
         builder: (context, _) => Column(
           children: [
-            _Header(themes: themes),
+            AppHeader(themes: themes, onSignOut: onSignOut),
             Expanded(
               child: SplitLayout(
                 main: _MapArea(world: world),
@@ -38,15 +46,17 @@ class WorldScreen extends StatelessWidget {
   );
 }
 
-class _Header extends StatelessWidget {
-  const _Header({required this.themes});
+class AppHeader extends StatelessWidget {
+  const AppHeader({super.key, required this.themes, this.onSignOut});
 
   final ThemeController themes;
+  final VoidCallback? onSignOut;
 
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
     child: Row(
+      spacing: 8,
       children: [
         const Expanded(
           child: Text(
@@ -78,6 +88,15 @@ class _Header extends StatelessWidget {
             ),
           ),
         ),
+        if (onSignOut != null)
+          ActionButton(
+            label: 'Se déconnecter',
+            icon: Icons.logout,
+            iconOnly: true,
+            variant: Variant.outlined,
+            tone: Tone.neutral,
+            onPressed: onSignOut,
+          ),
       ],
     ),
   );

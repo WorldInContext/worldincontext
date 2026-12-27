@@ -9,6 +9,7 @@ final class ApiErrorResponse extends ApiException {
     required this.status,
     required this.code,
     required this.message,
+    this.retryAfter,
   });
 
   /// HTTP status.
@@ -19,6 +20,11 @@ final class ApiErrorResponse extends ApiException {
 
   /// For developers: do not show it to users.
   final String message;
+
+  /// How long to wait before a new attempt, if the API says it.
+  ///
+  /// On the web, the API must also allow the client to read `Retry-After`.
+  final Duration? retryAfter;
 
   @override
   String toString() => 'ApiErrorResponse($status, $code, $message)';

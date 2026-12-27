@@ -23,6 +23,13 @@ class FakeClient implements ApiClient {
   final overrides = <String, Json>{};
   ApiException? failure;
 
+  /// This API has no users.
+  @override
+  ApiSession? get session => null;
+
+  @override
+  void close() {}
+
   @override
   Future<T> get<T>(
     List<String> path, {
@@ -73,8 +80,11 @@ void main() {
     addTearDown(tester.view.reset);
     world = WorldController(WorldApi(client), day: DateTime.utc(2020));
     appearance = ThemeController(themes: themes, settings: settings);
-    await tester.pumpWidget(WorldApp(themes: appearance, world: world));
-    unawaited(world.start());
+    final session = ApiSession(client);
+    addTearDown(session.close);
+    await tester.pumpWidget(
+      WorldApp(themes: appearance, session: session, world: world),
+    );
     await tester.pumpAndSettle();
   }
 
