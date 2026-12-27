@@ -67,7 +67,8 @@
           "status": "available",
           "capabilities": [
             "open_profile"
-          ]
+          ],
+          "last_day": null
         }
       }
     },
@@ -130,7 +131,8 @@
         "certainly_valid": true,
         "coverage": {
           "status": "unavailable",
-          "capabilities": []
+          "capabilities": [],
+          "last_day": null
         }
       }
     }

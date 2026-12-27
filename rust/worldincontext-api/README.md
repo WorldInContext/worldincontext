@@ -63,7 +63,7 @@ Les comptes sont ceux du back-office. Tous les comptes actifs lisent les mêmes 
 | `POST /v1/auth/refresh` | Nouveaux jetons, avec `refresh_token` |
 | `POST /v1/auth/logout` | Déconnexion, avec `refresh_token` |
 | `GET /v1/map?at&perspective&domain&language` | Les territoires de ce jour, en GeoJSON, avec leurs capacités |
-| `GET /v1/timeline?perspective&domain` | La période couverte par les frontières, et celles où des fiches s'ouvrent |
+| `GET /v1/timeline?perspective&domain` | La période couverte par les frontières, celles où des fiches s'ouvrent, et le jour à montrer en premier |
 | `GET /v1/territories/{id}?at&domain&language` | La fiche : noms, chiffres et sources |
 | `GET /v1/queries/perspectives` | Les perspectives proposées pour la carte |
 | `GET /v1/openapi.json` | Le [contrat complet](../../contracts/worldincontext/v1/openapi.json) |
@@ -73,7 +73,9 @@ Toutes les autres routes demandent un jeton, sauf `openapi.json` et `healthz`.
 
 Pour le client :
 
-- Un territoire est cliquable si `coverage.capabilities` contient `open_profile`. Le statut sert seulement à l'affichage.
+- Un territoire est cliquable si `coverage.capabilities` contient `open_profile`, ou si `coverage.last_day` est rempli. Le statut sert seulement à l'affichage.
+- `coverage.last_day` est rempli quand toutes les données du territoire s'arrêtent avant la date demandée. La fiche donne alors les chiffres de ce jour-là : dites qu'ils sont plus anciens. Un trou entre deux périodes de données reste fermé.
+- `start_day` est le jour le plus récent où plus de la moitié du meilleur nombre de territoires s'ouvre. Il se calcule à partir des données.
 - L'API vérifie de nouveau à l'ouverture. Une fiche refusée répond 404 `profile_unavailable`, sans dire si des données existent. Cela peut arriver entre l'affichage et le clic.
 - `names` est vide si le nom n'existe pas dans la langue demandée. `other_names` donne alors ceux des autres langues : affichez-les avec leur langue.
 - Affichez `context.sources` sur la carte : certaines licences l'exigent.

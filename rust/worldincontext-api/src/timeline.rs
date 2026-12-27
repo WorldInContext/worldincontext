@@ -26,6 +26,9 @@ pub struct Timeline {
     first_day: Option<Date>,
     /// Last day with borders. Null if some are still valid.
     last_day: Option<Date>,
+    /// Day to show first: the most recent one when most territories with data can be opened.
+    /// Null if no profile can.
+    start_day: Option<Date>,
     /// When at least one profile can be opened, from the oldest. They do not touch each other.
     profiles: Vec<DayRange>,
 }
@@ -47,6 +50,11 @@ struct DayRange {
 struct ProfilePeriod {
     valid_from: Option<Date>,
     valid_to: Option<Date>,
+}
+
+#[derive(Deserialize)]
+struct StartDay {
+    day: Date,
 }
 
 /// The period that the map covers, and when profiles can be opened.
@@ -71,18 +79,16 @@ pub async fn timeline(
     let borders: Vec<BorderPeriod> = snapshot
         .fetch("border_period", &[("perspective", &request.perspective)])
         .await?;
-    let periods: Vec<ProfilePeriod> = snapshot
-        .fetch(
-            "profile_periods",
-            &[
-                ("domain", &request.domain),
-                ("subject_kind", TERRITORY),
-                ("capability", OPEN_PROFILE),
-                ("at", &now()),
-                ("perspective", &request.perspective),
-            ],
-        )
-        .await?;
+    let now = now();
+    let parameters = [
+        ("domain", &*request.domain),
+        ("subject_kind", TERRITORY),
+        ("capability", OPEN_PROFILE),
+        ("at", &now),
+        ("perspective", &request.perspective),
+    ];
+    let periods: Vec<ProfilePeriod> = snapshot.fetch("profile_periods", &parameters).await?;
+    let start: Vec<StartDay> = snapshot.fetch("start_day", &parameters).await?;
     let (first_day, last_day) = borders
         .first()
         .map_or((None, None), |row| (row.first_day, row.last_day));
@@ -93,6 +99,7 @@ pub async fn timeline(
     Ok(Json(Timeline {
         first_day,
         last_day,
+        start_day: start.first().map(|row| row.day),
         profiles: joined(ranges.collect()),
     }))
 }

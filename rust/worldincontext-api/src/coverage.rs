@@ -4,8 +4,8 @@ use std::collections::BTreeMap;
 
 use django_rust_bridge::query_engine::{Error, Snapshot};
 use serde::{Deserialize, Serialize};
-use time::OffsetDateTime;
 use time::format_description::well_known::Rfc3339;
+use time::{Date, OffsetDateTime};
 use utoipa::ToSchema;
 
 /// The kind of subject that a territory is, in the coverage and in the indicators.
@@ -24,6 +24,16 @@ pub struct Coverage {
     /// Allowed actions. An action that is not listed is refused, by this API too.
     #[schema(example = json!(["open_profile"]))]
     pub capabilities: Vec<String>,
+    /// Set when the data of this territory ends before the day asked: the last day with a
+    /// profile. The profile still opens and gives the figures of that day: say that they are old.
+    pub last_day: Option<Date>,
+}
+
+impl Coverage {
+    /// Whether the profile opens, with figures of the day asked or older ones.
+    pub fn opens(&self) -> bool {
+        self.last_day.is_some() || self.capabilities.iter().any(|c| c == OPEN_PROFILE)
+    }
 }
 
 impl Default for Coverage {
@@ -31,6 +41,7 @@ impl Default for Coverage {
         Self {
             status: "unavailable".into(),
             capabilities: Vec::new(),
+            last_day: None,
         }
     }
 }
@@ -45,6 +56,12 @@ struct StatusRow {
 struct CapabilityRow {
     subject_key: String,
     capability: String,
+}
+
+#[derive(Deserialize)]
+struct LastDayRow {
+    subject_key: String,
+    day: Date,
 }
 
 /// The instant used to judge staleness, in the form that the engine reads.
@@ -74,7 +91,7 @@ pub async fn coverage(
         .map(|row| {
             let coverage = Coverage {
                 status: row.status,
-                capabilities: Vec::new(),
+                ..Coverage::default()
             };
             (row.subject_key, coverage)
         })
@@ -84,6 +101,11 @@ pub async fn coverage(
         if let Some(coverage) = found.get_mut(&row.subject_key) {
             coverage.capabilities.push(row.capability);
         }
+    }
+    parameters.push(("capability", OPEN_PROFILE));
+    let ended: Vec<LastDayRow> = snapshot.fetch("last_days", &parameters).await?;
+    for row in ended {
+        found.entry(row.subject_key).or_default().last_day = Some(row.day);
     }
     Ok(found)
 }

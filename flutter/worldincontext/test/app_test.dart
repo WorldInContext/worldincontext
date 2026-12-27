@@ -197,6 +197,41 @@ void main() {
     expect(find.textContaining('Aucun chiffre d’une source'), findsOneWidget);
   });
 
+  testWidgets('figures older than the date are announced', (tester) async {
+    final json = fixture('france-2020');
+    (json['figures']! as List<Object?>).removeAt(0);
+    (json['coverage']! as Json)
+      ..['capabilities'] = <String>[]
+      ..['last_day'] = '2020-12-31';
+    client.overrides['france-2020'] = json;
+    final map = fixture('map-2020');
+    final feature = (map['features']! as List<Object?>).first! as Json;
+    ((feature['properties']! as Json)['coverage']! as Json)
+      ..['status'] = 'unavailable'
+      ..['capabilities'] = <String>[]
+      ..['last_day'] = '2020-12-31';
+    client.overrides['map-2020'] = map;
+    await start(tester);
+    expect(find.text('Plus ancien'), findsOneWidget);
+    await openFrance(tester);
+    expect(
+      find.text(
+        'Aucun chiffre à cette date. Le dernier connu est plus ancien : '
+        'année 2020.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('the start is the day given by the API', (tester) async {
+    client.overrides['timeline'] = {
+      ...fixture('timeline'),
+      'start_day': '1980-01-01',
+    };
+    await start(tester);
+    expect(world.day, DateTime.utc(1980));
+  });
+
   testWidgets('a source that is not a web page has no link', (tester) async {
     final json = fixture('france-2020');
     for (final figure in json['figures']! as List<Object?>) {
@@ -236,6 +271,7 @@ void main() {
     client.overrides['timeline'] = {
       'first_day': '0001-01-01',
       'last_day': '2024-12-31',
+      'start_day': null,
       'profiles': <Object?>[],
     };
     await start(tester);
@@ -252,6 +288,7 @@ void main() {
     client.overrides['timeline'] = {
       'first_day': null,
       'last_day': null,
+      'start_day': null,
       'profiles': <Object?>[],
     };
     await start(tester);

@@ -251,7 +251,9 @@ def test_a_new_edition_only_revises_what_moved(sources):
 
 def test_providerkit_discovers_the_providers():
     names = {provider.name for provider in get_providers(lib_name="worldincontext")}
-    assert names == {"natural_earth", "cliopatria", "wikidata"}
+    assert names == {
+        "natural_earth", "cliopatria", "wikidata", "insee_population", "world_bank_population",
+    }  # fmt: skip
 
 
 def test_france_and_norway_have_an_iso_code_but_dependencies_do_not_borrow_one(tmp_path):
