@@ -15,24 +15,31 @@ from worldincontext.population.records import ISO, WIKIDATA
 from worldincontext.providers.census import CensusPopulationProvider
 from worldincontext.providers.destatis import DestatisPopulationProvider
 from worldincontext.providers.insee import InseePopulationProvider
+from worldincontext.providers.united_nations import UnitedNationsPopulationProvider
 from worldincontext.providers.world_bank import WorldBankPopulationProvider
 from worldincontext.publication import publish
 
 DOMAIN = "population"
-_KIND = "territory"
-_LEVEL = "country"
+KIND = "territory"
+LEVEL = "country"
+#: Codes that sources add to ISO 3166-1, for countries that have none on the map.
+_ADDED_TO_ISO = {"XKX": ("Q1246", WIKIDATA)}  # Kosovo
 
 
 def find_country(code, scheme=ISO):
     """Keys of the territories that have a code."""
+    if scheme == ISO:
+        code, scheme = _ADDED_TO_ISO.get(code, (code, scheme))
     codes = TerritoryCode.objects.current().filter(scheme__key=scheme, code=code)
     return sorted({str(key) for key in codes.values_list("territory_id", flat=True)})
 
 
 class PopulationPipeline(Pipeline):
-    followed_by = ("source-comparison",)
+    followed_by = ("source-comparison", "missing-data")
     authority: Authority
     support = Role.ENRICHMENT
+    #: Moves the source after those with a smaller one, whatever their authority.
+    position = 0
     #: The only countries for which the source is official, by code and scheme. Empty for all.
     official_for: tuple[tuple[str, str], ...] = ()
     #: Page that a reader can open to find the figures.
@@ -59,7 +66,7 @@ class PopulationPipeline(Pipeline):
                 record.key,
                 ObservationFact(
                     indicator="population",
-                    subject_kind=_KIND,
+                    subject_kind=KIND,
                     subject_key=territories[country][0],
                     label=record.label,
                     unit="person",
@@ -90,10 +97,10 @@ class PopulationPipeline(Pipeline):
         )
 
     def finish(self, dataset):
-        published = publish(Source.objects.get(code=self.code), domain=DOMAIN, granularity=_LEVEL)
+        published = publish(Source.objects.get(code=self.code), domain=DOMAIN, granularity=LEVEL)
         # Never overwritten: an administrator can change these rules.
         CoveragePolicy.objects.get_or_create(
-            domain=DOMAIN, capability="open_profile", granularity=_LEVEL
+            domain=DOMAIN, capability="open_profile", granularity=LEVEL
         )
         subjects = {"": ""}
         if self.official_for:
@@ -107,9 +114,14 @@ class PopulationPipeline(Pipeline):
             SourceRule.objects.get_or_create(
                 dataset=published,
                 domain=DOMAIN,
-                subject_kind=_KIND,
+                subject_kind=KIND,
                 subject_key=subject,
-                defaults={"authority": self.authority, "support": self.support, "note": code},
+                defaults={
+                    "authority": self.authority,
+                    "support": self.support,
+                    "position": self.position,
+                    "note": code,
+                },
             )
 
 
@@ -147,3 +159,14 @@ class WorldBankPopulation(PopulationPipeline):
     authority = Authority.INTERNATIONAL
     support = Role.VALIDATION
     page = "https://data.worldbank.org/indicator/SP.POP.TOTL"
+
+
+class UnitedNationsPopulation(PopulationPipeline):
+    code = "un-population"
+    name = "Population de tous les pays et territoires (ONU)"
+    provider = UnitedNationsPopulationProvider()
+    authority = Authority.INTERNATIONAL
+    support = Role.VALIDATION
+    # After the World Bank, which prefers the figures of the national offices when it can.
+    position = 1
+    page = UnitedNationsPopulationProvider.site_url

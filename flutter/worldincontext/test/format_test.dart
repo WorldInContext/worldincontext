@@ -13,6 +13,7 @@ Period period((String?, String?, String) from, (String?, String?, String) to) {
     'from': bound(from),
     'to': bound(to),
     'certainly_valid': true,
+    'is_earlier': false,
   });
 }
 

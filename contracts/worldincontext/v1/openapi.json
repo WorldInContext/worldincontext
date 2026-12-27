@@ -817,15 +817,20 @@
         "required": [
           "from",
           "to",
-          "certainly_valid"
+          "certainly_valid",
+          "is_earlier"
         ],
         "properties": {
           "certainly_valid": {
             "type": "boolean",
-            "description": "False when the figure is only possibly valid on the day asked."
+            "description": "False when the figure is only possibly valid on the day asked, or was measured earlier."
           },
           "from": {
             "$ref": "#/components/schemas/Bound"
+          },
+          "is_earlier": {
+            "type": "boolean",
+            "description": "True when the figure was measured on a single day before the day asked, less than a year\nago, and is still the latest of its series. Show its date."
           },
           "to": {
             "$ref": "#/components/schemas/Bound"

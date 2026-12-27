@@ -155,10 +155,14 @@ async fn france_opens_with_its_population_and_sources() {
         figures(&recent),
         [("Insee", "65269154"), ("World Bank", "67601110")]
     );
-    // Insee gives the population on 1 January, the World Bank for the year.
+    // Insee gives the population on 1 January: it stands for the rest of the year.
     let (_, summer) = profile(&app, &id, "1980-06-01").await;
-    assert_eq!(figures(&summer), [("World Bank", "55274184")]);
-    assert_eq!(roles(&summer), [("reference", "international")]);
+    assert_eq!(figures(&summer), figures(&old));
+    assert_eq!(roles(&summer), roles(&old));
+    let earlier = |figure: &Value| figure["period"]["is_earlier"].clone();
+    assert_eq!(earlier(&summer["figures"][0]), json!(true));
+    assert_eq!(earlier(&summer["figures"][1]), json!(false));
+    assert_eq!(earlier(&old["figures"][0]), json!(false));
 }
 
 #[tokio::test]
@@ -318,7 +322,10 @@ async fn after_the_end_of_its_data_a_territory_opens_on_its_last_figures() {
     let (status, body) = profile(&app, id, "2026-01-01").await;
     assert_eq!((status, &body["at"]), (200, &json!("2026-01-01")));
     assert_eq!(body["coverage"]["last_day"], "2020-12-31");
-    assert_eq!(figures(&body), [("World Bank", "67601110")]);
+    assert_eq!(
+        figures(&body),
+        [("Insee", "65269154"), ("World Bank", "67601110")]
+    );
 
     let (_, body) = profile(&app, id, "2020-06-01").await;
     assert_eq!(body["coverage"]["last_day"], json!(null));
@@ -402,7 +409,7 @@ async fn mistakes_are_explained() {
             "invalid_parameter",
         ),
         // Not exposed: it would show figures without checking what is published.
-        ("/v1/queries/indicator_observations", 404, "not_found"),
+        ("/v1/queries/figures", 404, "not_found"),
     ] {
         let (actual, body) = get(&app, uri).await;
         assert_eq!(

@@ -208,7 +208,7 @@ class _FigureCard extends StatelessWidget {
           ),
           if (value != null && figure.status != 'reported')
             Tag(figureStatusLabel(figure.status), tone: Tone.warning),
-          if (!period.certain)
+          if (!period.certain && !period.earlier)
             const Tag('Période incertaine à cette date', tone: Tone.warning),
           Text(
             figure.population.isEmpty

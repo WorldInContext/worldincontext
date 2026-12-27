@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.urls import reverse
 from django_boosted import AdminBoostModel, admin_boost_link
 
-from .models import CoveragePolicy, CoverageRecord, Dataset, SourceRule, Stage
+from .models import CoverageGap, CoveragePolicy, CoverageRecord, Dataset, SourceRule, Stage
 
 AUDIT = ["created_by", "created_at", "updated_by", "updated_at"]
 
@@ -82,6 +82,24 @@ class CoverageRecordAdmin(AdminBoostModel):
     @admin.display(description="stage", ordering="stage")
     def stage_label(self, obj):
         return self.format_label(obj.get_stage_display(), self._COLORS.get(obj.stage, "default"))
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(CoverageGap)
+class CoverageGapAdmin(AdminBoostModel):
+    """What is left to find. Read-only: it is computed."""
+
+    list_display = ["label", "domain", "valid_from", "valid_to", "subject_kind"]
+    list_filter = ["domain", ("valid_to", admin.EmptyFieldListFilter), "subject_kind"]
+    search_fields = ["label", "subject_key"]
 
     def has_add_permission(self, request):
         return False

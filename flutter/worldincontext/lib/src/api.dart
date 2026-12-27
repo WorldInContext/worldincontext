@@ -251,13 +251,17 @@ class Period {
   Period.fromJson(Json json)
     : from = Bound.fromJson(json['from']! as Json),
       to = Bound.fromJson(json['to']! as Json),
-      certain = json['certainly_valid']! as bool;
+      certain = json['certainly_valid']! as bool,
+      earlier = json['is_earlier']! as bool;
 
   /// [from] is included, [to] is not.
   final Bound from, to;
 
   /// False if the figure is only possibly valid on the day asked.
   final bool certain;
+
+  /// Whether the figure was measured before the day asked, and is still the latest one.
+  final bool earlier;
 }
 
 class Bound {
