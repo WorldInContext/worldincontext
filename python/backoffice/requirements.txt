@@ -1,6 +1,7 @@
 -e ../django-temporal-core
 -e ../django-geography-core
 -e ../django-indicators
+-e ../django-mandates
 -e ../django-parliament
 -e ../django-public-works
 -e ../django-data-coverage
@@ -16,4 +17,5 @@ django-tasks-db>=0.13,<0.14
 psycopg[binary]
 pytest>=8
 pytest-django>=4.11
+pyyaml>=6
 ruff>=0.8

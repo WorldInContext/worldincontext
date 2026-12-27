@@ -30,6 +30,6 @@ La source est [l'Assemblée nationale](https://data.assemblee-nationale.fr/), so
 - **Groupe inconnu.** En décembre 2024, un groupe des scrutins n'est décrit nulle part. Les votes de ses membres sont gardés, sans groupe.
 - **Autres chambres.** Le scrutin du Congrès du 4 mars 2024 et les séances du Sénat sont laissés de côté. Les réservations de salle aussi.
 - **Vie privée.** Les fichiers donnent aussi la date de naissance et l'adresse des députés : elles ne sont pas lues.
-- **Gros fichiers.** Leur serveur coupe parfois l'envoi. Le téléchargement reprend où il s'est arrêté.
+- **Gros fichiers.** Leur serveur coupe parfois l'envoi. Le téléchargement reprend où il s'est arrêté. Si le serveur refuse aussi la reprise, l'import échoue sans rien changer : relancez-le plus tard. En décembre 2026, c'est le cas de `assemblee-reports-15` (149 Mo).
 
 Pour ajouter une chambre, d'un autre pays ou d'une autre assemblée, écrivez un fournisseur qui produit les faits de [`django-parliament`](../../../../django-parliament/), puis des imports de quelques lignes dans `politics/pipelines.py`, avec leur `House`. L'API et l'application n'ont pas à changer.

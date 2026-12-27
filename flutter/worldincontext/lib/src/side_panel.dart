@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'api.dart';
 import 'companies_panel.dart';
 import 'format.dart';
+import 'government_section.dart';
 import 'parts.dart';
 import 'politics_view.dart';
 import 'works_panel.dart';
@@ -135,6 +136,8 @@ class _Territories extends StatelessWidget {
     final details = [
       ?nameLanguageNote(territory.names),
       if (territory.coverage.lastDay != null) 'Chiffre plus ancien',
+      if (!territory.hasFigures && territory.openDomains.contains('government'))
+        'Dirigeants connus',
     ];
     return details.isEmpty ? null : details.join(' · ');
   }
@@ -176,6 +179,7 @@ class _ProfilePanel extends StatelessWidget {
         children: [
           Text('Au ${formatDay(world.day)}'),
           if (nameLanguageNote(world.openNames) case final note?) Text(note),
+          ...governmentSection(world.government, onRetry: world.retry),
           if (profile.error case final error?)
             Failure(error: error, onRetry: world.retry)
           else if (profile.value case final profile?)

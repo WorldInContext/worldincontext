@@ -64,9 +64,6 @@ _FILES = {
         17: "17/vp/syceronbrut/syseron.xml.zip",
     },
 }
-#: The site cuts the transfer of a large file that nobody asked for lately, until its cache has
-#: the whole file. That takes a few minutes at most.
-_ATTEMPTS = 10
 _TEXTS_14 = ("export", "dossiersLegislatifs", "dossier")
 _XML = "{http://schemas.assemblee-nationale.fr/referentiel}"
 _KINDS = {
@@ -131,7 +128,7 @@ class AssembleeProvider(DataProvider):
         if "sittings" in files:  # The agenda does not give the names of the committees.
             files["people"] = _PEOPLE
         urls = {kind: f"{dataset.url}/{file}" for kind, file in files.items()}
-        return download_all(urls, path, attempts=_ATTEMPTS)
+        return download_all(urls, path)
 
     def read(self, path):
         for kind in self.kinds:

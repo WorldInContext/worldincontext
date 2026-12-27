@@ -68,6 +68,18 @@ class WorldApi {
     cancellation: cancellation,
   );
 
+  /// Who was in charge that day. Without any office if it is not known.
+  Future<Government> government(
+    String territoryId, {
+    required DateTime day,
+    Cancellation? cancellation,
+  }) => _client.get(
+    ['v1', 'territories', territoryId, 'government'],
+    query: {'at': isoDay(day)},
+    decode: Government.fromJson,
+    cancellation: cancellation,
+  );
+
   /// Where there are public works. [search] is empty for all of them.
   Future<WorkPlaces> workPlaces({
     required DateTime day,
@@ -355,12 +367,13 @@ class Territory {
     : id = properties['territory_id']! as String,
       names = Names.fromJson(properties),
       certain = properties['certainly_valid']! as bool,
-      canOpen = properties['opens_profile']! as bool,
+      hasFigures = properties['opens_profile']! as bool,
       figure = switch (properties['figure']) {
         null => null,
         final figure => MapFigure.fromJson(figure as Json),
       },
       coverage = Coverage.fromJson(properties['coverage']! as Json),
+      openDomains = _strings(properties['open_domains']),
       shape = GeoShape.fromGeoJson(geometry);
 
   final String id;
@@ -370,8 +383,8 @@ class Territory {
   /// False if this shape is only possible on that day.
   final bool certain;
 
-  /// Whether its profile opens, for any indicator.
-  final bool canOpen;
+  /// Whether any indicator has figures to open, even older ones.
+  final bool hasFigures;
 
   /// For the indicator of the map. Null if there is none to compare.
   final MapFigure? figure;
@@ -379,7 +392,12 @@ class Territory {
   /// For the indicator of the map.
   final Coverage coverage;
 
+  /// What can be opened besides the indicators, such as `government`.
+  final List<String> openDomains;
+
   final GeoShape shape;
+
+  bool get canOpen => hasFigures || openDomains.isNotEmpty;
 }
 
 /// The figure that a territory is coloured with: the first one of its profile.
@@ -468,6 +486,58 @@ class Figure {
 
   /// `reference`, `enrichment` or `validation`, among the figures of the same indicator.
   final String role;
+  final Source source;
+}
+
+class Government {
+  Government.fromJson(Json json)
+    : offices = _list(json['offices'], Office.fromJson);
+
+  final List<Office> offices;
+}
+
+class Office {
+  Office.fromJson(Json json)
+    : role = json['role']! as String,
+      name = json['role_name']! as String,
+      isShared = json['is_shared']! as bool,
+      holders = _list(json['holders'], Holder.fromJson);
+
+  final String role, name;
+
+  /// Whether several people normally hold it together, such as a government.
+  final bool isShared;
+
+  /// Those of the most trusted source first.
+  final List<Holder> holders;
+}
+
+class Holder {
+  Holder.fromJson(Json json)
+    : id = json['person_id']! as String,
+      name = json['name']! as String,
+      terms = _list(json['terms'], Term.fromJson);
+
+  final String id, name;
+
+  /// What each source says, the most trusted one first. Never empty.
+  final List<Term> terms;
+}
+
+class Term {
+  Term.fromJson(Json json)
+    : title = json['title']! as String,
+      evidence = json['evidence']! as String,
+      period = Period.fromJson(json['period']! as Json),
+      source = Source.fromJson(json['source']! as Json);
+
+  /// In the words of the source. Empty if it adds nothing to the office.
+  final String title;
+
+  /// A web page that shows this term, or empty.
+  final String evidence;
+
+  final Period period;
   final Source source;
 }
 

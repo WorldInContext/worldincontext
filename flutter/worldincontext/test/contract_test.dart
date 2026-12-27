@@ -96,6 +96,8 @@ void main() {
     ('ballots', 'Ballot'),
     ('votes', 'PersonVotes'),
     ('report', 'Report'),
+    ('government-1980', 'Government'),
+    ('government-2020', 'Government'),
     ('works-2020', 'WorkPlaces'),
     ('works-town-2020', 'PlaceWorks'),
     ('companies-1980', 'Companies'),

@@ -1,0 +1,222 @@
+{
+  "territory_id": "851a7847-a947-4788-828a-e200b9cc543e",
+  "at": "2020-01-01",
+  "offices": [
+    {
+      "role": "head-of-state",
+      "role_name": "Chef de l'État",
+      "code": "",
+      "is_shared": false,
+      "holders": [
+        {
+          "person_id": "fe24d14a-3a6d-4f2b-b16e-b578998a73d9",
+          "name": "Emmanuel Macron",
+          "terms": [
+            {
+              "title": "",
+              "constituency": "",
+              "period": {
+                "from": {
+                  "earliest": "2017-05-14",
+                  "latest": "2017-05-14",
+                  "precision": "day"
+                },
+                "to": {
+                  "earliest": null,
+                  "latest": null,
+                  "precision": "open"
+                },
+                "certainly_valid": true
+              },
+              "end_reason": "",
+              "evidence": "",
+              "role": "reference",
+              "source": {
+                "code": "demo-decrees",
+                "name": "Décrets (démonstration)",
+                "publisher": "Décrets (démonstration)",
+                "url": "",
+                "license": "",
+                "authority": "official"
+              }
+            },
+            {
+              "title": "",
+              "constituency": "",
+              "period": {
+                "from": {
+                  "earliest": "2017-01-01",
+                  "latest": "2017-12-31",
+                  "precision": "year"
+                },
+                "to": {
+                  "earliest": null,
+                  "latest": null,
+                  "precision": "open"
+                },
+                "certainly_valid": true
+              },
+              "end_reason": "",
+              "evidence": "",
+              "role": "validation",
+              "source": {
+                "code": "demo-almanac",
+                "name": "Almanach (démonstration)",
+                "publisher": "Almanach (démonstration)",
+                "url": "",
+                "license": "",
+                "authority": "community"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "role": "head-of-government",
+      "role_name": "Chef du gouvernement",
+      "code": "",
+      "is_shared": false,
+      "holders": [
+        {
+          "person_id": "582d32c7-de75-457f-a315-50448c273f75",
+          "name": "Édouard Philippe",
+          "terms": [
+            {
+              "title": "",
+              "constituency": "",
+              "period": {
+                "from": {
+                  "earliest": "2017-05-15",
+                  "latest": "2017-05-15",
+                  "precision": "day"
+                },
+                "to": {
+                  "earliest": "2020-07-03",
+                  "latest": "2020-07-03",
+                  "precision": "day"
+                },
+                "certainly_valid": true
+              },
+              "end_reason": "",
+              "evidence": "",
+              "role": "reference",
+              "source": {
+                "code": "demo-decrees",
+                "name": "Décrets (démonstration)",
+                "publisher": "Décrets (démonstration)",
+                "url": "",
+                "license": "",
+                "authority": "official"
+              }
+            },
+            {
+              "title": "",
+              "constituency": "",
+              "period": {
+                "from": {
+                  "earliest": "2017-01-01",
+                  "latest": "2017-12-31",
+                  "precision": "year"
+                },
+                "to": {
+                  "earliest": "2020-01-01",
+                  "latest": "2020-12-31",
+                  "precision": "year"
+                },
+                "certainly_valid": false
+              },
+              "end_reason": "",
+              "evidence": "",
+              "role": "validation",
+              "source": {
+                "code": "demo-almanac",
+                "name": "Almanach (démonstration)",
+                "publisher": "Almanach (démonstration)",
+                "url": "",
+                "license": "",
+                "authority": "community"
+              }
+            }
+          ]
+        },
+        {
+          "person_id": "657d428c-ff7a-4051-84a8-77134213b899",
+          "name": "Jean Castex",
+          "terms": [
+            {
+              "title": "",
+              "constituency": "",
+              "period": {
+                "from": {
+                  "earliest": "2020-01-01",
+                  "latest": "2020-12-31",
+                  "precision": "year"
+                },
+                "to": {
+                  "earliest": "2022-01-01",
+                  "latest": "2022-12-31",
+                  "precision": "year"
+                },
+                "certainly_valid": false
+              },
+              "end_reason": "",
+              "evidence": "",
+              "role": "validation",
+              "source": {
+                "code": "demo-almanac",
+                "name": "Almanach (démonstration)",
+                "publisher": "Almanach (démonstration)",
+                "url": "",
+                "license": "",
+                "authority": "community"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "role": "government-member",
+      "role_name": "Membres du gouvernement",
+      "code": "",
+      "is_shared": true,
+      "holders": [
+        {
+          "person_id": "b845b425-970b-49b9-87e8-95aa150fa1d2",
+          "name": "Christophe Castaner",
+          "terms": [
+            {
+              "title": "Ministre de l'Intérieur",
+              "constituency": "",
+              "period": {
+                "from": {
+                  "earliest": "2018-10-16",
+                  "latest": "2018-10-16",
+                  "precision": "day"
+                },
+                "to": {
+                  "earliest": "2020-07-06",
+                  "latest": "2020-07-06",
+                  "precision": "day"
+                },
+                "certainly_valid": true
+              },
+              "end_reason": "",
+              "evidence": "",
+              "role": "reference",
+              "source": {
+                "code": "demo-decrees",
+                "name": "Décrets (démonstration)",
+                "publisher": "Décrets (démonstration)",
+                "url": "",
+                "license": "",
+                "authority": "official"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

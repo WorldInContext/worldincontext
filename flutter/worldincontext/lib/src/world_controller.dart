@@ -114,6 +114,11 @@ class WorldController extends LoadingController {
   Loaded<Profile> get profile => _profile;
   Cancellation? _profileRequest;
 
+  /// Who governs [openId] that day. Loaded apart: one can be known without the other.
+  Loaded<Government> _government = const Loaded.nothing();
+  Loaded<Government> get government => _government;
+  Cancellation? _governmentRequest;
+
   Loaded<List<Indicator>> _indicators = const Loaded.nothing();
   Loaded<List<Indicator>> get indicators => _indicators;
 
@@ -178,19 +183,20 @@ class WorldController extends LoadingController {
     companies.goTo(day);
     // Otherwise the map follows the timeline.
     if (!_timelineLoading) _loadMap();
-    if (_openId != null) _loadProfile();
+    if (_openId != null) _loadOpened();
     notify();
   }
 
   void open(Territory territory) {
     _openId = territory.id;
     _openNames = territory.names;
-    _loadProfile();
+    _loadOpened();
     notify();
   }
 
   void close() {
     _profileRequest?.cancel();
+    _governmentRequest?.cancel();
     _openId = null;
     notify();
   }
@@ -200,6 +206,7 @@ class WorldController extends LoadingController {
     _mapRequest?.cancel();
     _timelineLoading = false;
     _profileRequest?.cancel();
+    _governmentRequest?.cancel();
     _perspectives = const Loaded.nothing();
     _perspective = null;
     _indicators = const Loaded.nothing();
@@ -209,6 +216,7 @@ class WorldController extends LoadingController {
     _openId = null;
     _openNames = const Names([]);
     _profile = const Loaded.nothing();
+    _government = const Loaded.nothing();
     works.clear();
     companies.clear();
     notify();
@@ -226,6 +234,7 @@ class WorldController extends LoadingController {
     }
     if (_map.error != null) _loadTimeline();
     if (_openId != null && _profile.error != null) _loadProfile();
+    if (_openId != null && _government.error != null) _loadGovernment();
     notify();
   }
 
@@ -285,6 +294,23 @@ class WorldController extends LoadingController {
     );
   }
 
+  void _loadOpened() {
+    _loadProfile();
+    _loadGovernment();
+  }
+
+  void _loadGovernment() {
+    _governmentRequest?.cancel();
+    final request = _governmentRequest = Cancellation();
+    // Those of another day must not stay under the new one.
+    _government = const Loaded.loading();
+    follow(
+      request,
+      _api.government(_openId!, day: day, cancellation: request),
+      (result) => _government = result,
+    );
+  }
+
   void _loadProfile() {
     _profileRequest?.cancel();
     final request = _profileRequest = Cancellation();
@@ -306,6 +332,7 @@ class WorldController extends LoadingController {
   void dispose() {
     _mapRequest?.cancel();
     _profileRequest?.cancel();
+    _governmentRequest?.cancel();
     works.dispose();
     companies.dispose();
     super.dispose();

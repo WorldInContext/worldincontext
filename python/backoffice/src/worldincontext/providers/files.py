@@ -3,23 +3,27 @@
 import hashlib
 import tempfile
 import zipfile
+from functools import partial
 from pathlib import Path
 
-from data_bridge import download
+import data_bridge
+
+#: Some sites cut the transfer of a large file that nobody asked for lately, until their cache has
+#: the whole file. That takes a few minutes at most.
+download = partial(data_bridge.download, attempts=10)
 
 _NO_DATE = (1980, 1, 1, 0, 0, 0)
 
 
-def download_all(urls, path, **options):
+def download_all(urls, path):
     """Write the files of ``urls``, by name, to one archive and return its SHA-256.
 
     The archive only depends on the files: the same ones always give the same SHA-256.
-    ``options`` are those of ``download``, for each file.
     """
     with tempfile.TemporaryDirectory() as folder, zipfile.ZipFile(path, "w") as archive:
         file = Path(folder) / "file"
         for name, url in urls.items():
-            download(url, file, **options)
+            download(url, file)
             archive.writestr(zipfile.ZipInfo(name, _NO_DATE), file.read_bytes())
     return hashlib.sha256(path.read_bytes()).hexdigest()
 

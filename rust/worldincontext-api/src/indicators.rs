@@ -103,7 +103,7 @@ pub struct Figure {
     pub source: Source,
 }
 
-/// Reference period of a figure, or period of works: `from` is included, `to` is not.
+/// Reference period of a figure, period of works or term of office: `from` is included, `to` is not.
 #[derive(Clone, Serialize, ToSchema)]
 pub struct Period {
     pub from: Bound,
@@ -136,10 +136,10 @@ pub struct Source {
     pub url: String,
     /// Empty if it is not known.
     pub license: String,
-    /// For this indicator and territory: `official`, `international`, `community`, or null if it
+    /// For this indicator or domain, and this territory: `official`, `international`, `community`, or null if it
     /// was not said. The reference is not always official: check before calling it so.
     #[schema(example = "official")]
-    authority: Option<String>,
+    pub authority: Option<String>,
 }
 
 #[derive(Deserialize)]
