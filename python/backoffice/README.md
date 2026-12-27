@@ -129,6 +129,7 @@ Un pays est retrouvé par son code ISO 3166-1 alpha-3, ou par sa fiche Wikidata 
 | Import | Source | Conditions | Contenu |
 |---|---|---|---|
 | `dgcl-works` | [DGCL, projets aidés par l'État](https://www.data.gouv.fr/datasets/6176785207139a929a2776fe) | Sans compte ni clé ; Licence Ouverte 2.0 | 214 000 projets des collectivités françaises, de 2018 à 2025, du rond-point au groupe scolaire : intitulé, coût hors taxe, subvention, maître d'ouvrage |
+| `decp-works` | [Données essentielles de la commande publique](https://www.data.gouv.fr/datasets/608c055b35eb4e6ee20eb325) | Sans compte ni clé ; Licence Ouverte 2.0 | 753 800 marchés publics de travaux signés en France, surtout depuis 2019 : intitulé, montant hors taxe, montant après modification, acheteur, entreprises, dates |
 | `ign-places` | [IGN, ADMIN EXPRESS](https://www.data.gouv.fr/datasets/admin-express/) | Sans compte ni clé ; Licence Ouverte 2.0 | Nom des communes et des départements, et point de chaque mairie |
 | `oeffentliche-vergabe-works` | [Datenservice Öffentlicher Einkauf](https://oeffentlichevergabe.de/) | Sans compte ni clé ; CC0 | 64 800 marchés publics de travaux attribués en Allemagne depuis décembre 2022 : intitulé, montant du marché, acheteur, dates prévues |
 | `usaspending-highway-works` | [USAspending.gov](https://www.usaspending.gov/) | Sans compte ni clé ; domaine public | 293 800 travaux routiers aidés par l'État fédéral américain depuis octobre 2017 : intitulé, financement, aide fédérale, maître d'ouvrage |
@@ -145,6 +146,15 @@ Les travaux ne dépendent pas des frontières. L'API les donne avec `/v1/works` 
 - **Date.** C'est l'année de l'aide, pas celle des travaux.
 - **Ne pas additionner.** Un même projet peut avoir plusieurs lignes : une par tranche, par année ou par aide.
 - **Sans identifiant.** La source n'en donne pas. Un projet est reconnu d'une édition à l'autre par son année, son aide, son maître d'ouvrage et son intitulé : si l'intitulé change, c'est un autre projet.
+
+À savoir pour les marchés français :
+
+- **Trois sources croisées.** Le marché vient des acheteurs, la commune de l'IGN, et l'Insee dit si le titulaire est une entreprise. L'Insee donne aussi le nom qui manque au marché.
+- **Fichier réuni par un tiers.** Les acheteurs publient sur des dizaines de plateformes. Ce fichier, tenu par Colmo, les réunit et retire les doublons . Celui du ministère de l'Économie n'a que des codes : ni le nom de l'acheteur, ni celui de l'entreprise.
+- **Montant.** Celui de la signature, hors taxe, et celui de la dernière modification s'il est différent. Certains acheteurs n'écrivent dans une modification que la différence. Pour un accord-cadre, c'est un maximum, pas une dépense. Un montant que la source juge aberrant est enregistré comme absent.
+- **Lieu.** La commune quand le code n'en désigne qu'une, ou quand une commune passe elle-même le marché dans la zone indiquée ; sinon le département, sans point. Beaucoup d'acheteurs donnent le code postal de leurs bureaux : pour un département, une région ou une intercommunalité, la commune de ses bureaux n'est pas retenue.
+- **Personnes.** Une entreprise individuelle porte souvent le nom de son patron. Elle n'est pas gardée, même dans le fichier téléchargé, ni un titulaire absent du registre de l'Insee.
+- **Ne pas additionner avec les projets aidés.** Un même chantier peut être dans `dgcl-works` et ici, en plusieurs lots.
 
 À savoir pour l'Allemagne :
 

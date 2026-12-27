@@ -18,7 +18,7 @@ Toutes portent le préfixe `django_public_works_`.
 
 | Table | Colonnes utiles |
 |---|---|
-| `work` | `source_id`, `reference`, `title`, `title_search`, `place_id`, `owner_name`, `owner_scheme`, `owner_code`, `program`, `category_scheme`, `category_code`, `amounts`, et les colonnes du [contrat temporel](../temporal-core/README.md) version 1 |
+| `work` | `source_id`, `reference`, `title`, `title_search`, `place_id`, `owner_name`, `owner_scheme`, `owner_code`, `program`, `category_scheme`, `category_code`, `amounts`, `contractors`, et les colonnes du [contrat temporel](../temporal-core/README.md) version 1 |
 | `place` | `scheme`, `code`, `name`, `level`, `latitude`, `longitude`, `citation` |
 | `source` | `code`, `name`, `publisher`, `url`, `license`, `note`, `is_published` |
 | `amountkind` | `code`, `name`, `description`, `is_cost`, `position` |
@@ -26,6 +26,7 @@ Toutes portent le préfixe `django_public_works_`.
 ## Règles
 
 - `amounts` est une liste de `{"kind", "value", "currency", "with_tax"}`, avec au plus un montant par `kind`. `value` est un décimal exact, dans une chaîne. `with_tax` est nul si la source ne dit pas si les taxes sont comprises.
+- `contractors` est la liste des entreprises retenues, `{"name", "scheme", "code"}`. `scheme` et `code` les relient à une organisation, et sont vides si leur code n'est pas connu. Une liste vide veut dire que la source n'en donne pas.
 - **Un montant absent n'a pas été donné par la source.** Un client ne doit jamais afficher zéro à sa place, ni le calculer.
 - Un coût prévu, un marché signé et un coût final sont trois `kind` différents : ne pas les comparer ni les additionner. Deux lignes peuvent aussi décrire les mêmes travaux, par exemple deux tranches ou deux aides : ne pas additionner les lignes.
 - Le point d'un lieu sert à placer un repère. `level` dit à quelle précision : un point de niveau `municipality` n'est pas l'emplacement des travaux. Sans point, le lieu est connu mais ne se dessine pas. `citation` est à montrer avec les repères : des licences l'exigent.

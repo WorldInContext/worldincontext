@@ -202,14 +202,25 @@ class _PlacesPanelState extends State<_PlacesPanel> {
   }
 }
 
-class _PlacePanel extends StatelessWidget {
+class _PlacePanel extends StatefulWidget {
   const _PlacePanel({super.key, required this.works, required this.place});
 
   final WorksController works;
   final WorkPlace place;
 
   @override
+  State<_PlacePanel> createState() => _PlacePanelState();
+}
+
+class _PlacePanelState extends State<_PlacePanel> {
+  /// A department can have 3,000 works: they are shown little by little.
+  static const _step = 100;
+
+  int _shown = _step;
+
+  @override
   Widget build(BuildContext context) {
+    final _PlacePanel(:works, :place) = widget;
     final found = works.works;
     return Panel(
       title: formatPlace(place),
@@ -246,6 +257,7 @@ class _PlacePanel extends StatelessWidget {
   }
 
   List<Widget> _cards(PlaceWorks found) {
+    final _PlacePanel(:works, :place) = widget;
     if (found.works.isEmpty) {
       return const [Empty('Aucun travail trouvé à cette date.')];
     }
@@ -263,7 +275,19 @@ class _PlacePanel extends StatelessWidget {
               'Deux lignes peuvent décrire les mêmes travaux, par exemple deux tranches : '
               'ne les additionnez pas.',
         ),
-      for (final work in found.works) _WorkCard(work, found.amountKinds),
+      for (final work in found.works.take(_shown))
+        _WorkCard(work, found.amountKinds),
+      if (found.works.length > _shown) ...[
+        Text(
+          '$_shown projets affichés sur ${formatNumber('${found.works.length}')}. '
+          'Cherchez un mot dans la liste des lieux pour en voir moins.',
+        ),
+        ActionButton(
+          label: 'Afficher la suite',
+          variant: Variant.outlined,
+          onPressed: () => setState(() => _shown += _step),
+        ),
+      ],
       for (final source in works.places.value?.sources ?? const <WorkSource>[])
         if (codes.contains(source.code)) _SourceCard(source),
     ];
@@ -314,6 +338,11 @@ class _WorkCard extends StatelessWidget {
                 ),
               ),
           if (work.owner.isNotEmpty) detail('Porté par ${work.owner}'),
+          if (work.contractors.isNotEmpty)
+            detail(
+              '${work.contractors.length > 1 ? 'Entreprises' : 'Entreprise'} : '
+              '${work.contractors.map(contractorLabel).join(', ')}',
+            ),
           if (work.program.isNotEmpty) detail('Programme : ${work.program}'),
           detail('Période : ${formatPeriod(work.period)}'),
           if (!work.period.certain)

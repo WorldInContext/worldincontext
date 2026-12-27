@@ -36,6 +36,13 @@
           "with_tax": false
         }
       ],
+      "contractors": [
+        {
+          "name": "Travaux Exemple",
+          "scheme": "siren",
+          "code": "000000000"
+        }
+      ],
       "period": {
         "from": {
           "earliest": "2020-01-01",
@@ -67,6 +74,7 @@
           "with_tax": false
         }
       ],
+      "contractors": [],
       "period": {
         "from": {
           "earliest": "2020-01-01",
