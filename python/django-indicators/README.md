@@ -115,6 +115,10 @@ Dans `values()` et `values_list()`, `value` a toujours 12 décimales ; `value_de
 
 Le schéma lu par d'autres langages est décrit dans le [contrat SQL](https://github.com/worldincontext/worldincontext/tree/main/contracts/indicators).
 
+## Importer des chiffres
+
+`django_indicators.loading.ObservationLoader("code-de-la-source")` est une destination (`Sink`) pour [`django-data-bridge`](../django-data-bridge/), sans en dépendre. Chaque fait est un `ObservationFact`. Les séries et les sujets sont créés au besoin ; l'indicateur, l'unité et la source doivent exister. Une révision de la source remplace le chiffre en gardant l'ancien dans l'historique, et une correction faite à la main n'est jamais écrasée.
+
 ## Comparer deux séries
 
 `django_indicators.comparison.compare_series(reference, other, tolerance=Decimal("0.01"))` cherche les écarts de plus de 1 % entre deux séries du même indicateur et du même sujet. Il ne modifie aucun chiffre.

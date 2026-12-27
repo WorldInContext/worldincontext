@@ -6,6 +6,7 @@ Ce projet suit le [versionnage sémantique](https://semver.org/lang/fr/). Le con
 
 - Première version : indicateurs, unités, dimensions, méthodes, sources, sujets, séries et observations versionnées, avec leur administration.
 - `compare_series` et `SeriesComparison` : comparer deux séries et suivre leurs écarts dans l'administration.
+- `ObservationLoader` : enregistre et révise les chiffres d'une source externe ; utilisable comme destination de `django-data-bridge`.
 - Contrat SQL version 1.
 - Fonctionne avec toutes les bases de Django, sans fonction propre à PostgreSQL.
 - Chaque ligne garde son auteur et ses dates, avec l'`AuditMixin` de django-boosted.

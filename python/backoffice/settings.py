@@ -36,5 +36,7 @@ DATA_BRIDGE_PIPELINES = [
     "worldincontext.borders.pipelines.PresentBorders",
     "worldincontext.borders.pipelines.HistoricalBorders",
     "worldincontext.borders.pipelines.BorderTakeovers",
+    "worldincontext.population.pipelines.InseePopulation",
+    "worldincontext.population.pipelines.WorldBankPopulation",
     "worldincontext.validation.SourceComparison",
 ]

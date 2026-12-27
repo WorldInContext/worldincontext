@@ -37,6 +37,7 @@ La même chose en ligne de commande :
 
 ```sh
 docker compose exec admin python manage.py run_pipeline natural-earth cliopatria
+docker compose exec admin python manage.py run_pipeline insee-population world-bank-population
 ```
 
 Les sources, leurs licences et leurs limites sont décrites dans le [back-office](../python/backoffice/README.md#les-frontières).

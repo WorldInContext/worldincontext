@@ -1,0 +1,47 @@
+import json
+from datetime import date
+from decimal import Decimal
+
+from data_bridge import DataProvider
+from django_temporal_core import TemporalRange
+
+from worldincontext.population.records import PopulationRecord
+
+
+class WorldBankPopulationProvider(DataProvider):
+    """The population of every country since 1960, from the World Development Indicators.
+
+    The service is free, without account nor key.
+    """
+
+    name = "world_bank_population"
+    display_name = "World Bank, total population"
+    site_url = "https://data.worldbank.org/indicator/SP.POP.TOTL"
+    documentation_url = "https://datahelpdesk.worldbank.org/knowledgebase/articles/889392"
+    publisher = "World Bank"
+    license = "CC BY 4.0"
+    license_url = "https://creativecommons.org/licenses/by/4.0/"
+    dataset_url = (
+        "https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=30000"
+    )
+    citation = "The World Bank: World Development Indicators: Population, total (SP.POP.TOTL)"
+
+    def read(self, path):
+        page, rows = json.loads(path.read_bytes(), parse_float=Decimal)
+        if page["pages"] != 1:
+            raise ValueError(f"The answer has {page['pages']} pages: increase per_page.")
+        published_on = date.fromisoformat(page["lastupdated"])
+        for row in rows:
+            code = row["countryiso3code"]
+            # Without a code, it is a group of countries. Without a value, nothing is known.
+            if not code or row["value"] is None:
+                continue
+            yield PopulationRecord(
+                key=f"{code}/{row['date']}",
+                country=code,
+                label=row["country"]["value"],
+                valid=TemporalRange.whole_year(int(row["date"])),
+                value=Decimal(row["value"]),
+                population="Population résidente, estimée au milieu de l'année",
+                published_on=published_on,
+            )

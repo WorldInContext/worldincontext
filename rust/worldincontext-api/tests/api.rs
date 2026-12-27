@@ -237,6 +237,17 @@ async fn the_timeline_gives_the_days_with_data() {
             "first_day": "1949-05-23", "last_day": null, "profiles": [year(1980), year(2020)]
         })
     );
+    // Figures from before the territory was on the map cannot be opened.
+    let sql = "UPDATE geography_geometryversion SET valid_from_earliest = '1990-01-01',
+                   valid_from_latest = '1990-01-01', valid_from_precision = 'day'
+               WHERE territory_id = (SELECT id FROM geography_territory WHERE label = 'France')";
+    database.execute(sql).await.unwrap();
+    let (_, body) = get(&app, uri).await;
+    assert_eq!(body["profiles"], json!([year(2020)]));
+    let sql = "UPDATE geography_geometryversion SET valid_from_earliest = '1958-01-01',
+                   valid_from_latest = '1958-01-01'
+               WHERE valid_from_earliest = '1990-01-01'";
+    database.execute(sql).await.unwrap();
     let sql = "UPDATE django_data_coverage_coveragerecord SET audience = 'staff'
                WHERE valid_from < '2000-01-01'";
     database.execute(sql).await.unwrap();

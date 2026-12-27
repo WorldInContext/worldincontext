@@ -1,4 +1,5 @@
 -- The periods when at least one territory of a perspective has a capability, for a cursor of time.
+-- Data on a territory before it appears on the map, or after it is gone, cannot be opened.
 -- Same parameters and rules as contracts/data-coverage/v1/capabilities.sql, for every day.
 -- $1 text: domain.
 -- $2 text: kind of subject that a territory is.
@@ -23,4 +24,8 @@ WHERE record.domain = $1
     WHERE perspective.key = $5
       AND shape.known_to IS NULL
       AND shape.territory_id::text = record.subject_key
+      AND (shape.valid_from_earliest IS NULL OR record.valid_to IS NULL
+           OR shape.valid_from_earliest < record.valid_to)
+      AND (shape.valid_to_latest IS NULL OR record.valid_from IS NULL
+           OR shape.valid_to_latest > record.valid_from)
   )
