@@ -6,13 +6,18 @@ from decimal import Decimal
 
 from django_temporal_core import TemporalRange
 
+ISO = "iso-3166-1-alpha-3"
+WIKIDATA = "wikidata"
+
 
 @dataclass(frozen=True, kw_only=True)
 class PopulationRecord:
     #: Identity of the figure in the source, the same from one edition to the next.
     key: str
-    #: ISO 3166-1 alpha-3 code of the country today.
+    #: Code of the country: ISO 3166-1 alpha-3 for a country of today, or its Wikidata item for
+    #: a former one, which has no such code.
     country: str
+    scheme: str = ISO
     label: str
     valid: TemporalRange
     value: Decimal
@@ -20,7 +25,8 @@ class PopulationRecord:
     status: str = "reported"
     #: Who is counted.
     population: str
-    published_on: date
+    #: None if the source does not say.
+    published_on: date | None = None
 
 
 def on_first_day(year):
