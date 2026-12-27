@@ -18,7 +18,7 @@ pip install "python-data-bridge @ git+https://github.com/worldincontext/worldinc
 import csv
 from pathlib import Path
 
-from data_bridge import DataProvider, Fact, Rejection, compare, download
+from data_bridge import DataProvider, Fact, Rejection, compare
 
 
 class PricesProvider(DataProvider):
@@ -43,7 +43,7 @@ class PricesProvider(DataProvider):
 provider = PricesProvider()
 dataset = provider.describe()
 path = Path("prices.csv")
-download(dataset.url, path, sha256=dataset.sha256)
+provider.fetch(dataset, path)
 
 changes = compare(known={}, items=provider.read(path))
 changes.created  # {"42": {"price": "3.50"}}
@@ -55,6 +55,7 @@ changes.fingerprints  # à garder, et à redonner dans `known` la prochaine fois
 | Nom | Rôle |
 |---|---|
 | `DataProvider` | Une source : version, adresse, licence, citation, et comment lire son fichier |
+| `DataProvider.fetch` | Écrit le fichier avec `download`. À redéfinir pour une API interrogée en plusieurs requêtes : écrivez toutes les réponses dans un seul fichier |
 | `download` | Écrit un fichier et renvoie son SHA-256. Réessaie après une panne réseau, une erreur du serveur ou une limite de débit |
 | `read_geojson` | Lit un GeoJSON objet par objet, compressé en ZIP ou non |
 | `Fact`, `Rejection` | Ce que dit la source, et ce qu'on ne peut pas en utiliser |
@@ -69,7 +70,7 @@ L'adresse, la version et l'empreinte se configurent comme toute valeur ProviderK
 
 ## Limites de cette version
 
-- Une source est un seul fichier. Il n'y a ni pagination, ni curseur, ni flux continu.
+- Une source aboutit à un seul fichier. Une API paginée demande de redéfinir `fetch` ; il n'y a ni curseur, ni flux continu.
 - `compare` garde en mémoire tous les faits créés ou modifiés.
 - N'appelez pas `read` avec `call_service` : ProviderKit garde les résultats, et un générateur ne se lit qu'une fois.
 

@@ -17,6 +17,7 @@ pip install -r requirements.txt
 (cd .. && docker compose up -d --wait postgres)
 python manage.py migrate      # crée la base worldincontext et le compte admin / admin
 python manage.py run_pipeline natural-earth cliopatria   # vraies frontières, une à deux minutes
+python manage.py run_pipeline wikidata-names             # noms français, environ cinq minutes
 python manage.py runserver    # http://localhost:8000
 python manage.py db_worker    # dans un autre terminal : exécute les imports demandés dans l'administration
 ```
@@ -30,6 +31,7 @@ python manage.py db_worker    # dans un autre terminal : exécute les imports de
 | `natural-earth` | [Natural Earth](https://www.naturalearthdata.com/) 5.1.2, 1:50m | Domaine public | Depuis 2025 |
 | `cliopatria` | [Cliopatria](https://github.com/Seshat-Global-History-Databank/cliopatria) 0.2.1 | CC BY 4.0 | De l'an 1 à 2024 |
 | `border-takeovers` | Calculé à partir des contours | | Toute la période ; relancé après chaque import |
+| `wikidata-names` | [Wikidata](https://www.wikidata.org/) | CC0 | Partout où la fiche du territoire est connue |
 
 La carte les réunit dans la perspective `reference`. Les empires et alliances, qui recouvrent d'autres territoires, sont dans `reference-groups`. **La licence de Cliopatria oblige à la citer là où la carte est montrée** : la description de la perspective, que renvoie l'API, contient les crédits.
 
@@ -41,7 +43,9 @@ Pour ajouter une source, écrivez dans `src/worldincontext/providers/` un fourni
 - **Contrôle de fait.** Cliopatria dessine qui contrôle un territoire, selon ses auteurs. Ainsi, la Tchécoslovaquie est comprise dans l'URSS de 1969 à 1990.
 - **Lacunes.** Une zone vide n'est pas documentée par la source. Les entités disparues avant l'an 1 sont listées dans les problèmes de l'import.
 - **Rupture en 2025.** Au changement de source, les contours et le nombre de territoires changent (petits États et dépendances en plus) sans que le monde ait changé.
-- **Noms.** Avant 2025, ils n'existent qu'en anglais.
+- **Noms.** Avant 2025, les noms français viennent de Wikidata. Cliopatria relie parfois un État à une mauvaise fiche, comme le Danemark à celle du roi Christophe II. Un nom n'est donc repris que si deux sources donnent la même fiche, ou si Wikidata la connaît aussi sous le nom anglais du territoire. Les autres restent sans nom français et sont listés dans les problèmes de l'import.
+
+Relancez `wikidata-names` après un import de frontières : il ne les suit pas tout seul, car Wikidata peut refuser de répondre. L'import respecte les attentes que demande Wikimedia. Pour un usage régulier, présentez-vous avec `DATA_BRIDGE_WIKIDATA_USER_AGENT`, par exemple `MonSite/1.0 (contact@example.org)` : les clients anonymes sont plus limités.
 
 [CShapes 2.0](https://icr.ethz.ch/data/cshapes/), plus précis depuis 1886, interdit l'usage commercial : il n'est pas utilisé.
 
