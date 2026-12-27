@@ -1,7 +1,5 @@
-from django import forms
 from django.contrib import admin
 from django.contrib.gis.admin import GISModelAdmin
-from django.core.exceptions import ValidationError
 
 from . import models
 
@@ -18,26 +16,13 @@ class ReferenceAdmin(admin.ModelAdmin):
     search_fields = ["name", "key"]
 
 
-class VersionForm(forms.ModelForm):
-    def validate_constraints(self):
-        if self.errors:
-            return
-        # Django skips constraints involving fields absent from the form, here known_from and
-        # known_to, so a conflict between versions would end in a server error.
-        try:
-            self.instance.validate_constraints()
-        except ValidationError as error:
-            self.add_error(None, error)
-
-
 class VersionAdmin(admin.ModelAdmin):
     """Versions can be added and read; revising them needs correct(), change() or retract()."""
 
-    form = VersionForm
     list_filter = [("known_to", admin.EmptyFieldListFilter)]
     autocomplete_fields = ["territory"]
     search_fields = ["territory__label"]
-    period = ["valid_possible", "valid_certain", "known_from", "known_to"]
+    period = ["valid", "known_from", "known_to"]
 
     def get_list_display(self, request):
         return ["__str__", *self.period]
