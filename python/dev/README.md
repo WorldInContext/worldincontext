@@ -21,6 +21,12 @@ python manage.py runserver         # http://localhost:8000
 
 Pour repartir de zéro : `docker compose down --volumes` (efface les bases de toutes les bibliothèques).
 
+## Bibliothèques géographiques
+
+GeoDjango a aussi besoin de GDAL sur votre machine : `sudo apt install gdal-bin`, `brew install gdal`, ou les [instructions Windows de Django](https://docs.djangoproject.com/fr/6.0/ref/contrib/gis/install/). Avec un PostgreSQL local, installez aussi PostGIS.
+
+Dans `example/settings.py`, ajoutez `django.contrib.gis` aux applications et passez `engine="django.contrib.gis.db.backends.postgis"` à `postgres()`. Dans le workflow de CI, ajoutez `postgis: true`.
+
 ## Ajouter une bibliothèque
 
 1. Copiez `manage.py` depuis `django-temporal-core`, sans le modifier.

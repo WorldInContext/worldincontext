@@ -12,6 +12,10 @@ on:
         description: Directory names in python/ to install first, since they are not on PyPI.
         type: string
         default: ""
+      postgis:
+        description: Test against PostGIS, with GDAL installed.
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -34,7 +38,7 @@ jobs:
           - {python: "3.13", django: "6.1", postgres: "17"}
     services:
       postgres:
-        image: postgres:${{ matrix.postgres }}
+        image: ${{ inputs.postgis && format('postgis/postgis:{0}-3.5', matrix.postgres) || format('postgres:{0}', matrix.postgres) }}
         env:
           POSTGRES_PASSWORD: postgres
         ports: ["5432:5432"]
@@ -45,6 +49,9 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: python -m pip install --upgrade "pip>=25.1"
+      - name: Install GDAL
+        if: inputs.postgis
+        run: sudo apt-get update && sudo apt-get install --yes gdal-bin
       - name: Install the packages of this repository it depends on
         run: for name in $LOCAL_DEPENDENCIES; do pip install -e "../$name"; done
       - run: pip install -e . --group dev "Django~=${{ matrix.django }}.0"

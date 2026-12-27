@@ -1,0 +1,33 @@
+{
+  "contract_version": 1,
+  "description": "Synthetic delivery zones shared by every implementation of map.sql. Bounds are [earliest, latest, precision]. Ids are those of the version rows.",
+  "territories": {
+    "north": "00000000-0000-4000-8000-000000000001",
+    "south": "00000000-0000-4000-8000-000000000002",
+    "merged": "00000000-0000-4000-8000-000000000003"
+  },
+  "perspectives": ["operations", "sales"],
+  "geometries": [
+    {"id": 1, "territory": "north", "perspective": "operations", "wkt": "POLYGON((0 1, 1 1, 1 2, 0 2, 0 1))", "from": ["2000-01-01", "2000-01-01", "day"], "to": ["2010-07-01", "2010-07-01", "day"], "known_from": "2026-01-01T00:00:00Z", "known_to": null},
+    {"id": 2, "territory": "south", "perspective": "operations", "wkt": "POLYGON((0 0, 1 0, 1 0.9, 0 0.9, 0 0))", "from": ["2000-01-01", "2000-01-01", "day"], "to": ["2010-07-01", "2010-07-01", "day"], "known_from": "2026-01-01T00:00:00Z", "known_to": "2026-02-01T00:00:00Z"},
+    {"id": 3, "territory": "south", "perspective": "operations", "wkt": "POLYGON((0 0, 1 0, 1 1, 0 1, 0 0))", "from": ["2000-01-01", "2000-01-01", "day"], "to": ["2010-07-01", "2010-07-01", "day"], "known_from": "2026-02-01T00:00:00Z", "known_to": null},
+    {"id": 4, "territory": "merged", "perspective": "operations", "wkt": "POLYGON((0 0, 1 0, 1 2, 0 2, 0 0))", "from": ["2010-07-01", "2010-07-01", "day"], "to": [null, null, "open"], "known_from": "2026-01-01T00:00:00Z", "known_to": null},
+    {"id": 5, "territory": "north", "perspective": "sales", "wkt": "POLYGON((0 1, 2 1, 2 2, 0 2, 0 1))", "from": ["2000-01-01", "2000-12-31", "year"], "to": [null, null, "open"], "known_from": "2026-01-01T00:00:00Z", "known_to": null}
+  ],
+  "names": [
+    {"id": 1, "territory": "north", "language": "en", "name": "North", "from": ["2000-01-01", "2000-01-01", "day"], "to": ["2005-01-01", "2005-12-31", "year"], "known_from": "2026-01-01T00:00:00Z", "known_to": null},
+    {"id": 2, "territory": "north", "language": "en", "name": "Upper", "from": ["2005-01-01", "2005-12-31", "year"], "to": [null, null, "open"], "known_from": "2026-01-01T00:00:00Z", "known_to": null},
+    {"id": 3, "territory": "north", "language": "fr", "name": "Nord", "from": ["2000-01-01", "2000-01-01", "day"], "to": [null, null, "open"], "known_from": "2026-01-01T00:00:00Z", "known_to": null},
+    {"id": 4, "territory": "merged", "language": "en", "name": "City", "from": ["2010-07-01", "2010-07-01", "day"], "to": [null, null, "open"], "known_from": "2026-02-01T00:00:00Z", "known_to": null}
+  ],
+  "queries": [
+    {"name": "two zones before the merger, one without a name", "valid_at": "2003-01-01", "known_at": null, "perspective": "operations", "language": "en", "expected": [[1, "north", true, ["North"]], [3, "south", true, []]]},
+    {"name": "the merger replaces both zones on its day", "valid_at": "2010-07-01", "known_at": null, "perspective": "operations", "language": "en", "expected": [[4, "merged", true, ["City"]]]},
+    {"name": "earlier knowledge has the uncorrected shape and lacks the later name", "valid_at": "2003-01-01", "known_at": "2026-01-15T00:00:00Z", "perspective": "operations", "language": "en", "expected": [[1, "north", true, ["North"]], [2, "south", true, []]]},
+    {"name": "knowledge also applies to names", "valid_at": "2015-01-01", "known_at": "2026-01-15T00:00:00Z", "perspective": "operations", "language": "en", "expected": [[4, "merged", true, []]]},
+    {"name": "both names are returned during an uncertain year", "valid_at": "2005-06-01", "known_at": null, "perspective": "operations", "language": "en", "expected": [[1, "north", true, ["North", "Upper"]], [3, "south", true, []]]},
+    {"name": "names follow the language", "valid_at": "2005-06-01", "known_at": null, "perspective": "operations", "language": "fr", "expected": [[1, "north", true, ["Nord"]], [3, "south", true, []]]},
+    {"name": "another perspective keeps its own shape and uncertainty", "valid_at": "2000-06-01", "known_at": null, "perspective": "sales", "language": "en", "expected": [[5, "north", false, ["North"]]]},
+    {"name": "an unknown perspective shows nothing", "valid_at": "2003-01-01", "known_at": null, "perspective": "other", "language": "en", "expected": []}
+  ]
+}
