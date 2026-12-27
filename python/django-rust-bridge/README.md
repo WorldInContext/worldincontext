@@ -57,7 +57,7 @@ Le dossier [`example/`](example/) contient un stock de pièces où le téléphon
 | Valeurs par défaut, `clean()`, signaux, managers, serializers | Non, et ils ne seront jamais traduits en Rust |
 | Comptes, groupes et permissions | Pas encore |
 
-Les types dépendent de la base : exportez le manifeste avec la même sorte de base que la production.
+La commande n'a pas besoin des tables, mais avec MySQL le serveur doit être joignable. Les types dépendent de la base : exportez le manifeste avec la même sorte de base que la production.
 
 ## Compatibilité
 

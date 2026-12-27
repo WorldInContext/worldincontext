@@ -8,6 +8,8 @@ from django.db import connection
 from django_rust_bridge.manifest import ManifestError, build_manifest
 
 CATALOG = Path(__file__).parents[1] / "example" / "catalog" / "catalog.toml"
+# MySQL asks its server for the type of a column.
+pytestmark = pytest.mark.django_db
 
 
 def write(path, reads):
