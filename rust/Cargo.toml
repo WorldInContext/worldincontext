@@ -1,0 +1,33 @@
+[workspace]
+members = ["rust-query-engine", "django-rust-bridge", "worldincontext-api"]
+resolver = "3"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.94"
+license = "Apache-2.0"
+repository = "https://github.com/worldincontext/worldincontext"
+publish = false
+
+[workspace.dependencies]
+axum = { version = "0.8", features = ["macros"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["raw_value"] }
+sqlx = { version = "0.9", default-features = false, features = [
+    "postgres", "runtime-tokio", "time", "tls-rustls-ring-webpki", "uuid",
+] }
+thiserror = "2"
+time = { version = "0.3", features = ["formatting", "macros", "parsing", "serde-human-readable"] }
+tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "signal"] }
+toml = "1"
+tower = { version = "0.5", features = ["util"] }
+tower-http = { version = "0.7", features = ["cors", "trace"] }
+tracing = "0.1"
+uuid = { version = "1", features = ["serde"] }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = "warn"

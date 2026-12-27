@@ -1,0 +1,16 @@
+catalog_version = 1
+
+[[query]]
+id = "parts_in_stock"
+version = 1
+sql = "parts_in_stock.sql"
+exposed = true
+parameters = [{ name = "at_least", type = "integer" }]
+order_by = ["code"]
+max_rows = 1000
+timeout_ms = 1000
+output = { code = "text", quantity = "integer", supplier = "text" }
+
+[query.reads]
+stock_part = ["code", "quantity", "supplier_id"]
+stock_supplier = ["id", "name"]

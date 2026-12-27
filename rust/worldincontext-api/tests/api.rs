@@ -1,0 +1,285 @@
+//! What a client sees with the demonstration data: a map where only France opens.
+
+mod common;
+
+use axum::Router;
+use axum::body::{Body, to_bytes};
+use axum::http::Request;
+use common::{catalog, contracts, copy};
+use django_rust_bridge::{Bridge, Manifest};
+use serde_json::{Value, json};
+use sqlx::{AssertSqlSafe, Connection, Executor, PgConnection};
+use tower::ServiceExt;
+use utoipa::OpenApi;
+use worldincontext_api::{ApiDoc, app};
+
+async fn start(name: &str) -> (Router, PgConnection) {
+    let (url, database) = copy("wic_demo", name).await;
+    let bridge = Bridge::connect(&url, &catalog()).await.unwrap();
+    (app(bridge, vec![]), database)
+}
+
+async fn get(app: &Router, uri: &str) -> (u16, Value) {
+    let request = Request::get(uri).body(Body::empty()).unwrap();
+    let response = app.clone().oneshot(request).await.unwrap();
+    let status = response.status().as_u16();
+    let body = to_bytes(response.into_body(), usize::MAX).await.unwrap();
+    (status, serde_json::from_slice(&body).unwrap())
+}
+
+async fn map(app: &Router, day: &str) -> Value {
+    let uri = format!("/v1/map?at={day}&perspective=demo&domain=population&language=fr");
+    let (status, body) = get(app, &uri).await;
+    assert_eq!(status, 200, "{body}");
+    body
+}
+
+/// Name, status and capabilities of each territory.
+fn summary(map: &Value) -> Vec<Value> {
+    let features = map["features"].as_array().unwrap().iter();
+    features
+        .map(|feature| {
+            let properties = &feature["properties"];
+            json!([
+                properties["names"][0],
+                properties["coverage"]["status"],
+                properties["coverage"]["capabilities"]
+            ])
+        })
+        .collect()
+}
+
+async fn territory(app: &Router, day: &str, name: &str) -> String {
+    let map = map(app, day).await;
+    let features = map["features"].as_array().unwrap();
+    let feature = features
+        .iter()
+        .find(|f| f["properties"]["names"][0] == name);
+    let id = &feature.unwrap()["properties"]["territory_id"];
+    id.as_str().unwrap().into()
+}
+
+async fn profile(app: &Router, id: &str, day: &str) -> (u16, Value) {
+    get(
+        app,
+        &format!("/v1/territories/{id}?at={day}&domain=population&language=fr"),
+    )
+    .await
+}
+
+/// Source and value of each figure.
+fn figures(profile: &Value) -> Vec<(&str, &str)> {
+    let figures = profile["figures"].as_array().unwrap().iter();
+    figures
+        .map(|f| {
+            (
+                f["source"]["publisher"].as_str().unwrap(),
+                f["value"].as_str().unwrap(),
+            )
+        })
+        .collect()
+}
+
+#[tokio::test]
+async fn the_map_follows_the_date_and_only_france_opens() {
+    let (app, _) = start("map").await;
+    let old = map(&app, "1980-06-01").await;
+    assert_eq!(old["type"], "FeatureCollection");
+    assert_eq!(old["context"]["perspective"]["name"], "Demonstration");
+    assert_eq!(old["features"][0]["geometry"]["type"], "Polygon");
+    assert_eq!(
+        summary(&old),
+        [
+            json!(["France", "available", ["open_profile"]]),
+            json!(["Allemagne de l'Ouest", "identified", []]),
+            json!(["Allemagne de l'Est", "unavailable", []]),
+        ]
+    );
+    let recent = map(&app, "2020-06-01").await;
+    assert_eq!(
+        summary(&recent),
+        [
+            json!(["France", "available", ["open_profile"]]),
+            json!(["Allemagne", "unavailable", []]),
+        ]
+    );
+    // Without data for the year, France is still drawn but no longer opens.
+    assert_eq!(
+        summary(&map(&app, "2000-06-01").await)[0],
+        json!(["France", "unavailable", []])
+    );
+}
+
+#[tokio::test]
+async fn france_opens_with_its_population_and_sources() {
+    let (app, _) = start("france").await;
+    let id = territory(&app, "1980-01-01", "France").await;
+    let (status, old) = profile(&app, &id, "1980-01-01").await;
+    assert_eq!((status, &old["names"]), (200, &json!(["France"])));
+    assert_eq!(
+        figures(&old),
+        [("Insee", "53731387"), ("World Bank", "55274184")]
+    );
+    let insee = &old["figures"][0];
+    assert_eq!(
+        insee["source"]["url"],
+        "https://www.insee.fr/fr/statistiques/7746154"
+    );
+    assert_eq!(
+        insee["population"],
+        "Population au 1er janvier, France métropolitaine"
+    );
+    assert_eq!(insee["period"]["from"]["earliest"], "1980-01-01");
+    assert_eq!(insee["published_on"], "2024-01-16");
+
+    let (_, recent) = profile(&app, &id, "2020-01-01").await;
+    assert_eq!(
+        figures(&recent),
+        [("Insee", "65269154"), ("World Bank", "67601110")]
+    );
+    // Insee gives the population on 1 January, the World Bank for the year.
+    let (_, summer) = profile(&app, &id, "1980-06-01").await;
+    assert_eq!(figures(&summer), [("World Bank", "55274184")]);
+}
+
+#[tokio::test]
+async fn a_closed_profile_does_not_say_why() {
+    let (app, _) = start("closed").await;
+    let france = territory(&app, "1980-06-01", "France").await;
+    let west = territory(&app, "1980-06-01", "Allemagne de l'Ouest").await;
+    let unknown = "00000000-0000-4000-8000-000000000000";
+    let mut answers = Vec::new();
+    for (id, day) in [
+        (&*france, "2000-06-01"),
+        (&*west, "1980-06-01"),
+        (unknown, "1980-06-01"),
+    ] {
+        answers.push(profile(&app, id, day).await);
+    }
+    assert_eq!(answers[0].0, 404);
+    assert_eq!(answers[0].1["error"]["code"], "profile_unavailable");
+    assert!(
+        answers.iter().all(|answer| answer == &answers[0]),
+        "{answers:?}"
+    );
+}
+
+#[tokio::test]
+async fn figures_that_are_not_published_stay_hidden() {
+    let (app, mut database) = start("hidden").await;
+    let id = territory(&app, "1980-01-01", "France").await;
+    let insee = "WHERE dataset_id = (SELECT id FROM django_data_coverage_dataset
+                                     WHERE code = 'insee-bilan-demographique-2023')";
+    for change in [
+        "stage = 'validated'",
+        "stage = 'published', audience = 'staff'",
+    ] {
+        let sql = format!("UPDATE django_data_coverage_coveragerecord SET {change} {insee}");
+        database.execute(AssertSqlSafe(sql)).await.unwrap();
+        let (_, body) = profile(&app, &id, "1980-01-01").await;
+        assert_eq!(figures(&body), [("World Bank", "55274184")], "{change}");
+        assert!(!body.to_string().contains("Insee"));
+    }
+}
+
+#[tokio::test]
+async fn mistakes_are_explained() {
+    let (app, _) = start("mistakes").await;
+    let id = "00000000-0000-4000-8000-000000000000";
+    for (uri, status, code) in [
+        (
+            "/v1/map?perspective=demo&domain=population&language=fr",
+            400,
+            "invalid_parameter",
+        ),
+        (
+            "/v1/map?at=1980&perspective=demo&domain=population&language=fr",
+            400,
+            "invalid_parameter",
+        ),
+        (
+            "/v1/map?at=1980-06-01&perspective=x&domain=population&language=fr",
+            404,
+            "unknown_perspective",
+        ),
+        (
+            "/v1/territories/FRA?at=1980-06-01&domain=population&language=fr",
+            400,
+            "invalid_parameter",
+        ),
+        (
+            &format!("/v1/territories/{id}?at=x&domain=population&language=fr"),
+            400,
+            "invalid_parameter",
+        ),
+        // Not exposed: it would show figures without checking what is published.
+        ("/v1/queries/indicator_observations", 404, "not_found"),
+    ] {
+        let (actual, body) = get(&app, uri).await;
+        assert_eq!(
+            (actual, &body["error"]["code"]),
+            (status, &json!(code)),
+            "{uri}"
+        );
+    }
+    let (_, body) = get(&app, "/v1/queries/perspectives").await;
+    assert_eq!(
+        body["rows"],
+        json!([{"key": "demo", "name": "Demonstration", "description": ""}])
+    );
+}
+
+#[tokio::test]
+async fn an_account_limited_to_the_manifest_is_enough() {
+    let (url, mut database) = copy("wic_demo", "limited").await;
+    let grants = Manifest::load(catalog().with_file_name("manifest.json")).unwrap();
+    let sql = format!(
+        "DROP ROLE IF EXISTS wic_test_reader;
+         CREATE ROLE wic_test_reader LOGIN PASSWORD 'reader';
+         {}",
+        grants.grants("wic_test_reader")
+    );
+    // The role outlives the test databases that gave it rights: they are dropped with them.
+    database.execute(AssertSqlSafe(sql)).await.unwrap();
+    let (_, server) = url.rsplit_once('@').unwrap();
+    let url = format!("postgres://wic_test_reader:reader@{server}");
+
+    let bridge = Bridge::connect(&url, &catalog()).await.unwrap();
+    let app = app(bridge, vec![]);
+    let id = territory(&app, "1980-01-01", "France").await;
+    let (status, body) = profile(&app, &id, "1980-01-01").await;
+    assert_eq!((status, figures(&body).len()), (200, 2));
+
+    let mut reader = PgConnection::connect(&url).await.unwrap();
+    for sql in [
+        "SELECT password FROM auth_user",
+        "SELECT created_by FROM geography_geometryversion",
+        "DELETE FROM geography_geometryversion",
+    ] {
+        let error = reader.execute(sql).await.unwrap_err().to_string();
+        assert!(error.contains("permission denied"), "{sql}: {error}");
+    }
+
+    // A right that is missing is found at startup, not by the first visitor.
+    let revoke = "REVOKE SELECT (name) ON geography_territoryname FROM wic_test_reader";
+    database.execute(revoke).await.unwrap();
+    let error = Bridge::connect(&url, &catalog())
+        .await
+        .unwrap_err()
+        .to_string();
+    assert!(
+        error.contains("geography_territoryname.name cannot be read"),
+        "{error}"
+    );
+}
+
+#[test]
+fn the_committed_openapi_is_up_to_date() {
+    let path = contracts().join("worldincontext/v1/openapi.json");
+    let committed = std::fs::read_to_string(path).unwrap_or_default();
+    let current = ApiDoc::openapi().to_pretty_json().unwrap() + "\n";
+    assert!(
+        committed == current,
+        "run: cargo run -p worldincontext-api -- openapi > ../contracts/worldincontext/v1/openapi.json"
+    );
+}

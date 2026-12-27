@@ -1,0 +1,23 @@
+# Rust
+
+| Crate | Rôle |
+|---|---|
+| [`rust-query-engine`](rust-query-engine/) | Exécute un catalogue de requêtes nommées, typées et bornées. Ne connaît pas Django |
+| [`django-rust-bridge`](django-rust-bridge/) | Vérifie la base d'un projet Django et sert des requêtes en HTTP |
+| [`worldincontext-api`](worldincontext-api/) | L'API du produit : la carte et les fiches |
+
+Les deux premières sont réutilisables et ne dépendent jamais du produit.
+
+## Tests
+
+Il faut Rust 1.94, PostgreSQL avec PostGIS, `psql`, et l'environnement Python de [`python/backoffice`](../python/backoffice/).
+
+```sh
+(cd python && docker compose up -d --wait postgres)
+cd rust
+./dev/prepare-databases.sh    # crée wic_empty et wic_demo, avec les migrations de Django
+export DATABASE_URL=postgres://postgres:postgres@localhost/postgres
+cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
+```
+
+`prepare-databases.sh` supprime d'abord les bases `wic_empty` et `wic_demo`. Les tests travaillent sur des copies, nommées `wic_test_…` et `bridge_…`, et créent le rôle `wic_test_reader`. Utilisez un serveur de développement.

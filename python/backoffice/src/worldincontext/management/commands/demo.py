@@ -1,0 +1,42 @@
+from datetime import date
+
+from atlas.management.commands.demo import Command as Outlines
+from django.core.management.base import BaseCommand
+from django.db import transaction
+from django_data_coverage.models import CoveragePolicy, CoverageRecord, Dataset, Stage
+from django_geography_core.models import Territory
+from samples.data import load_population
+
+from worldincontext.publication import publish
+
+
+class Command(BaseCommand):
+    help = "Load hand-drawn outlines and the population of France in 1980 and 2020."
+
+    @transaction.atomic
+    def handle(self, **options):
+        Outlines(stdout=self.stdout).handle()  # refuses to run twice
+        france = Territory.objects.get(label="France")
+        west = Territory.objects.get(label="Allemagne de l'Ouest")
+
+        CoveragePolicy.objects.create(
+            domain="population", capability="open_profile", granularity="country"
+        )
+        for series in load_population(key=str(france.pk)):
+            publish(series.source, domain="population", granularity="country")
+
+        announced = Dataset.objects.create(code="demo-announced", name="Announced only")
+        announced.replace_coverage(
+            [
+                CoverageRecord(
+                    domain="population",
+                    subject_kind="territory",
+                    subject_key=str(west.pk),
+                    granularity="country",
+                    valid_from=date(1980, 1, 1),
+                    valid_to=date(1981, 1, 1),
+                    stage=Stage.ANNOUNCED,
+                )
+            ]
+        )
+        self.stdout.write(f"France: {france.pk}")

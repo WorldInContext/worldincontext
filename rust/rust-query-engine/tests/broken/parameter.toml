@@ -1,0 +1,10 @@
+catalog_version = 1
+
+[[query]]
+id = "parameter"
+version = 1
+sql = "parameter.sql"
+order_by = ["n"]
+max_rows = 1
+timeout_ms = 1000
+output = { n = "integer" }
