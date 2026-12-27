@@ -4,5 +4,7 @@ Ce projet suit le [versionnage sémantique](https://semver.org/lang/fr/). Le con
 
 ## 0.1.0 (non publiée)
 
-- Première version : territoires, noms, codes, types, contours et relations versionnés, perspectives déclarées et administration en ajout seul.
+- Première version : territoires, noms, codes, types, contours et relations versionnés, perspectives déclarées et administration.
 - Contrat SQL version 1.
+- Chaque ligne garde son auteur et ses dates, avec l'`AuditMixin` de django-boosted.
+- Administration enrichie avec django-boosted : corriger, retirer et consulter les versions d'un fait.

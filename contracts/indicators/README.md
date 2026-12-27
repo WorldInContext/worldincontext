@@ -27,3 +27,7 @@ Toutes portent le préfixe `django_indicators_`.
 - Une série n'est jamais modifiée. Deux séries ne doivent pas être additionnées ni comparées sans vérifier unité, population et méthode.
 - Pour une série et une période données, il y a au plus un chiffre tenu pour vrai à un instant donné. `django-indicators` le vérifie à l'écriture. Une même série peut avoir des périodes qui se chevauchent : le lecteur doit accepter plusieurs lignes.
 - `subject.key` est l'identifiant stable de l'objet dans l'application qui le possède. `label` n'est qu'une aide à l'affichage.
+
+## Colonnes d'audit
+
+Les tables ont aussi `created_by`, `created_at`, `updated_by` et `updated_at`. Elles servent au suivi interne et ne font pas partie du contrat : `created_by` et `updated_by` désignent des utilisateurs. Un lecteur ne doit ni les utiliser ni les publier.

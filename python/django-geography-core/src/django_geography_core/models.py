@@ -5,10 +5,11 @@ from django.contrib.gis.db.models.functions import IsEmpty, IsValid
 from django.contrib.gis.geos import Polygon
 from django.db.models import F, Q
 from django_temporal_core import NoCertainOverlap
+from django_temporal_core.audit import AuditedModel
 from django_temporal_core.models import VersionedRecord
 
 
-class Territory(models.Model):
+class Territory(AuditedModel):
     """Any place worth identifying: a country, a delivery zone, a river basin.
 
     It only carries an identity. Everything that can change or be disputed (names, codes,
@@ -28,7 +29,7 @@ class Territory(models.Model):
         return self.label
 
 
-class Reference(models.Model):
+class Reference(AuditedModel):
     """A vocabulary entry chosen by the project using this library, which provides none."""
 
     key = models.SlugField(

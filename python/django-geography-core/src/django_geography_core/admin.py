@@ -1,37 +1,36 @@
 from django.contrib import admin
 from django.contrib.gis.admin import GISModelAdmin
+from django_temporal_core.admin import AuditedAdmin, VersionedAdmin, related_list_link
 
 from . import models
 
 
 @admin.register(models.Territory)
-class TerritoryAdmin(admin.ModelAdmin):
+class TerritoryAdmin(AuditedAdmin):
     list_display = ["label", "id"]
     search_fields = ["label", "names__name", "codes__code"]
+    names = related_list_link("Names", "geography.territoryname", "territory", dropdown="Facts")
+    codes = related_list_link("Codes", "geography.territorycode", "territory", dropdown="Facts")
+    types = related_list_link("Types", "geography.typeassignment", "territory", dropdown="Facts")
+    shapes = related_list_link("Shapes", "geography.geometryversion", "territory", dropdown="Facts")
+    relations = related_list_link(
+        "Relations to others", "geography.territoryrelation", "subject", dropdown="Facts"
+    )
+    inverse_relations = related_list_link(
+        "Relations from others", "geography.territoryrelation", "object", dropdown="Facts"
+    )
 
 
 @admin.register(models.Perspective, models.CodeScheme, models.TerritoryType, models.RelationType)
-class ReferenceAdmin(admin.ModelAdmin):
+class ReferenceAdmin(AuditedAdmin):
     list_display = ["name", "key"]
     search_fields = ["name", "key"]
 
 
-class VersionAdmin(admin.ModelAdmin):
-    """Versions can be added and read; revising them needs correct(), change() or retract()."""
-
-    list_filter = [("known_to", admin.EmptyFieldListFilter)]
+class VersionAdmin(VersionedAdmin):
+    list_display = ["__str__", "period", "state", "known_from", "known_to"]
     autocomplete_fields = ["territory"]
     search_fields = ["territory__label"]
-    period = ["valid", "known_from", "known_to"]
-
-    def get_list_display(self, request):
-        return ["__str__", *self.period]
-
-    def has_change_permission(self, request, obj=None):
-        return False
-
-    def has_delete_permission(self, request, obj=None):
-        return False
 
 
 @admin.register(models.TerritoryName)

@@ -17,10 +17,18 @@ pip install "django-temporal-core @ git+https://github.com/worldincontext/worldi
 
 ```python
 INSTALLED_APPS = [
+    "django_boosted",  # avant django.contrib.admin
+    "django.contrib.admin",
     # ...
     "django_temporal_core",
 ]
+MIDDLEWARE = [
+    # ... après AuthenticationMiddleware, pour savoir qui écrit
+    "django_boosted.middleware.CurrentUserMiddleware",
+]
 ```
+
+[`django-boosted`](https://github.com/octolo/django-boosted) s'installe avec la bibliothèque. Il demande `django.contrib.admin`, même si vous n'ouvrez pas l'administration au public.
 
 ## Démarrage
 
@@ -119,6 +127,42 @@ Ces règles tiennent aussi quand plusieurs processus écrivent en même temps. L
 
 `loaddata`, `QuerySet._raw_delete`, les suppressions en cascade et le SQL direct contournent la bibliothèque. Seul Django doit écrire dans ces tables.
 
+## Qui a écrit quoi
+
+`VersionedRecord` hérite de l'`AuditMixin` de django-boosted. Une version n'est écrite que deux fois, et ces champs décrivent ces deux moments :
+
+| Champ | Sens |
+|---|---|
+| `created_by`, `created_at` | Qui a enregistré cette version, et quand |
+| `updated_by`, `updated_at` | Dernière écriture : qui l'a remplacée ou retirée. Identique à la création tant que la version est courante |
+
+- Le contenu d'une version reste immuable. Une nouvelle version a son propre auteur : ces champs ne sont pas copiés, et `correct()` ou `change()` les refusent en argument.
+- `known_from` et `known_to` restent la référence pour les requêtes. `created_at` ne sert qu'au suivi.
+- Sans utilisateur connu (script, import), l'auteur est nul, ou vaut `DJANGO_BOOSTED_AUDIT_USER_FALLBACK`.
+
+**Données personnelles.** L'historique ne s'efface pas. Seule la clé primaire de l'utilisateur est donc enregistrée, sans nom ni adresse. `DJANGO_BOOSTED_AUDIT_USER_FORMAT_FIELDS` permet d'en stocker davantage : ce sera définitif, et une suppression de compte ne l'effacera pas.
+
+Pour vos autres modèles, `django_temporal_core.audit.AuditedModel` donne les mêmes champs. Contrairement à `AuditMixin` utilisé directement, il produit des migrations qui ne dépendent pas des réglages du projet.
+
+## Administration
+
+```python
+from django.contrib import admin
+from django_temporal_core.admin import StateFilter, VersionedAdmin
+
+
+@admin.register(Price)
+class PriceAdmin(VersionedAdmin):
+    list_display = ["product", "amount", "period", "state"]
+    list_filter = [StateFilter, "product"]
+```
+
+`VersionedAdmin` ajoute à chaque version les boutons **Versions** (tout l'historique du fait), **Correct**, **Record a change** et **Retract**. Ils appellent `correct()`, `change()` et `retract()` : aucune version n'est modifiée.
+
+- Corriger ou changer demande les permissions Django « add » et « change » du modèle. Retirer demande « change ».
+- `revisions = ["correct", "retract"]` retire un bouton qui n'a pas de sens pour un modèle.
+- `AuditedAdmin` affiche les champs d'audit d'un modèle sans versions. `related_list_link(libellé, "app.modele", "champ")` ajoute un bouton vers les lignes liées.
+
 ## Erreurs
 
 | Erreur | Cause | Que faire |
@@ -137,7 +181,8 @@ Ces règles tiennent aussi quand plusieurs processus écrivent en même temps. L
 - L'historique est protégé par la bibliothèque, pas par la base. Utilisez `on_delete=PROTECT` pour éviter les suppressions en cascade.
 - SQLite signale à chaque commande qu'il ne stocke pas les commentaires de colonnes (`fields.W163`). Vous pouvez ajouter ce code à `SILENCED_SYSTEM_CHECKS`.
 - Les relations plusieurs-à-plusieurs ne sont pas copiées vers les nouvelles versions, et l'héritage multi-tables n'est pas pris en charge.
-- Il n'y a pas encore de vues d'administration : le `ModelAdmin` standard peut créer une version, mais pas la modifier.
+- Dans l'administration, une période se saisit avec six champs : deux dates et une précision pour chaque borne. Les libellés sont en anglais.
+- `bulk_create` garde le `known_from` d'une sauvegarde, mais réécrit `created_at`, `updated_at` et, si un utilisateur est connu, `updated_by`.
 - Il n'y a pas de modèle d'événement ponctuel ; `PartialDate` pourra servir à en construire un.
 
 ## Compatibilité et migrations

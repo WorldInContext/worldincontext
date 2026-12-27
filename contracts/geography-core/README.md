@@ -26,3 +26,7 @@ Les cinq tables de faits (noms, codes, types, contours, relations) ont aussi une
 - Un territoire peut apparaître plusieurs fois dans `map.sql` si ses contours sont incertains ce jour-là (`certainly_valid` faux). `names` peut de même contenir plusieurs noms, les certains d'abord, ou être vide.
 - Les géométries sont valides, non vides et en deux dimensions. Ce ne sont pas toujours des polygones : un territoire peut être un point.
 - Une relation se lit `subject` `type` `object`, par exemple « Allemagne `successor-of` Allemagne de l'Est ».
+
+## Colonnes d'audit
+
+Les tables ont aussi `created_by`, `created_at`, `updated_by` et `updated_at`. Elles servent au suivi interne et ne font pas partie du contrat : `created_by` et `updated_by` désignent des utilisateurs. Un lecteur ne doit ni les utiliser ni les publier.

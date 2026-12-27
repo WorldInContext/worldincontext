@@ -37,7 +37,7 @@ def _same(column, value):
 class VersionConstraint(BaseConstraint):
     """Forbid versions with equal ``fields`` from conflicting while held true together."""
 
-    violation_error_message = "Another current version conflicts with this one (%(name)s)."
+    default_violation_error_message = "Another current version conflicts with this one (%(name)s)."
 
     def __init__(self, *, fields, name, violation_error_code=None, violation_error_message=None):
         self.fields = tuple(fields)

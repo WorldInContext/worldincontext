@@ -5,12 +5,13 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import Q
 from django_temporal_core import ImmutableHistoryError, OnePerPeriod
+from django_temporal_core.audit import AuditedModel
 from django_temporal_core.models import VersionedRecord
 
 from .fields import DecimalsField, ExactDecimalField
 
 
-class Unit(models.Model):
+class Unit(AuditedModel):
     code = models.CharField(max_length=100, unique=True)
     name = models.CharField(max_length=200)
     symbol = models.CharField(max_length=20, blank=True)
@@ -22,7 +23,7 @@ class Unit(models.Model):
         return self.name
 
 
-class Dimension(models.Model):
+class Dimension(AuditedModel):
     """An axis along which an indicator can be broken down, such as sex or age group."""
 
     code = models.CharField(max_length=100, unique=True)
@@ -35,7 +36,7 @@ class Dimension(models.Model):
         return self.name
 
 
-class DimensionValue(models.Model):
+class DimensionValue(AuditedModel):
     dimension = models.ForeignKey(Dimension, on_delete=models.PROTECT, related_name="values")
     code = models.CharField(max_length=100)
     name = models.CharField(max_length=200)
@@ -52,7 +53,7 @@ class DimensionValue(models.Model):
         return f"{self.dimension}: {self.name}"
 
 
-class IndicatorDefinition(models.Model):
+class IndicatorDefinition(AuditedModel):
     """What is measured. How it is measured belongs to ``MethodVersion``."""
 
     code = models.CharField(max_length=100, unique=True)
@@ -67,7 +68,7 @@ class IndicatorDefinition(models.Model):
         return self.name
 
 
-class MethodVersion(models.Model):
+class MethodVersion(AuditedModel):
     """One version of a way of measuring. A new version is a new row."""
 
     code = models.CharField(max_length=100)
@@ -87,7 +88,7 @@ class MethodVersion(models.Model):
         return f"{self.code} {self.version}"
 
 
-class Source(models.Model):
+class Source(AuditedModel):
     """A published dataset, precise enough for a reader to find the figures again."""
 
     code = models.CharField(max_length=100, unique=True)
@@ -103,7 +104,7 @@ class Source(models.Model):
         return self.name
 
 
-class Subject(models.Model):
+class Subject(AuditedModel):
     """What the figures are about: a territory, a machine, a hospital.
 
     ``key`` is the stable identifier of the thing in the application that owns it. This
@@ -128,7 +129,7 @@ class Subject(models.Model):
         return f"{self.label} ({self.kind})"
 
 
-class Series(models.Model):
+class Series(AuditedModel):
     """Observations that differ only by their period.
 
     Every field is part of the identity, so a series cannot be edited: that would change

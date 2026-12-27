@@ -25,3 +25,7 @@ Ce contrat décrit les colonnes que Django écrit et que Rust lit directement da
 - Pour un même `record_id`, deux versions tenues pour vraies au même instant ne peuvent pas être certainement valides le même jour. `django-temporal-core` le vérifie à l'écriture ; la base seule ne l'empêche pas, donc aucun autre programme ne doit écrire dans ces tables. Elles peuvent en revanche être toutes deux *possibles*, par exemple pendant une année de transition incertaine : le lecteur doit accepter plusieurs lignes.
 - Les dates suivent le calendrier grégorien proleptique, de l'an 1 à l'an 9999.
 - Une ligne dont `known_from` égale `known_to` a été remplacée dans la transaction qui l'a créée : elle n'a jamais été visible.
+
+## Colonnes d'audit
+
+Les tables ont aussi `created_by`, `created_at`, `updated_by` et `updated_at`. Elles servent au suivi interne et ne font pas partie du contrat : `created_by` et `updated_by` désignent des utilisateurs. Un lecteur ne doit ni les utiliser ni les publier.
