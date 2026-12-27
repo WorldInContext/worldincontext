@@ -1,0 +1,23 @@
+# Contrat de l'API de WorldInContext
+
+- [`v1/openapi.json`](v1/openapi.json) : l'API que consomme Flutter. Il est produit par le code Rust.
+- [`v1/catalog.toml`](v1/catalog.toml) : les requêtes du produit. La carte, la couverture et les indicateurs réutilisent le SQL des contrats voisins sans le copier.
+- [`v1/manifest.json`](v1/manifest.json) : les colonnes lues, exportées par Django.
+
+Les deux derniers suivent les [formats du pont Django/Rust](../django-rust-bridge/README.md).
+
+## Conventions entre Django et Rust
+
+- **Clé d'un territoire :** dans la couverture et les indicateurs, `subject_kind` vaut `territory` et `subject_key` est l'UUID du territoire, en minuscules. Un code comme `FRA` ne convient pas, car il peut changer de territoire avec le temps.
+- **Code d'un jeu de données :** `Dataset.code` (couverture) est égal à `Source.code` (indicateurs). L'API ne montre un chiffre que si sa source est publiée pour ce domaine, ce territoire et ce jour. Un chiffre dont la source n'a pas de jeu de données de même code reste donc caché.
+
+La fonction `publish` de [`python/backoffice`](../../python/backoffice/) respecte ces deux règles.
+
+## Mettre à jour les fichiers produits
+
+```sh
+(cd python/backoffice && python manage.py export_manifest ../../contracts/worldincontext/v1/catalog.toml)
+(cd rust && cargo run -p worldincontext-api -- openapi > ../contracts/worldincontext/v1/openapi.json)
+```
+
+La CI échoue si l'un des deux n'est pas à jour.

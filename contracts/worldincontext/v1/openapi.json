@@ -1,0 +1,638 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "WorldInContext",
+    "description": "Read-only API. No authentication yet: do not expose it publicly.",
+    "license": {
+      "name": "Apache-2.0",
+      "identifier": "Apache-2.0"
+    },
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/v1/map": {
+      "get": {
+        "tags": [
+          "map"
+        ],
+        "summary": "The territories on a day, and which ones can be opened.",
+        "operationId": "map",
+        "parameters": [
+          {
+            "name": "at",
+            "in": "query",
+            "description": "Day to show.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "1980-06-01"
+          },
+          {
+            "name": "perspective",
+            "in": "query",
+            "description": "Key of the viewpoint on borders. There is no default: see the query `perspectives`.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "demo"
+          },
+          {
+            "name": "domain",
+            "in": "query",
+            "description": "What the user consults: it decides what can be opened.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "population"
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "description": "Language of the names, as a BCP 47 tag.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "fr"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Map"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_parameter`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`unknown_perspective`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/queries/{id}": {
+      "get": {
+        "tags": [],
+        "summary": "Run a named query. Available: `perspectives`, the viewpoints a map can be drawn from\n(`key`, `name`, `description`).",
+        "operationId": "run_query",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "perspectives"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueryResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such query, or it is not public",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/territories/{id}": {
+      "get": {
+        "tags": [
+          "profile"
+        ],
+        "summary": "The profile of a territory, with its figures and their sources.",
+        "description": "It is refused unless the coverage grants `open_profile`, whatever the client shows. The\nanswer is the same for a territory that does not exist, has no data, or has data that is\nnot public.",
+        "operationId": "profile",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "`territory_id` on the map",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "description": "Day to show.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "1980-01-01"
+          },
+          {
+            "name": "domain",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "population"
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "description": "Language of the names, as a BCP 47 tag.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "fr"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Profile"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_parameter`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`profile_unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Bound": {
+        "type": "object",
+        "description": "A date known more or less precisely. Both dates are null if it is `open` or `unknown`.",
+        "required": [
+          "precision"
+        ],
+        "properties": {
+          "earliest": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "latest": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "precision": {
+            "type": "string",
+            "description": "`day`, `month`, `year`, `decade`, `century`, `approximate`, `open` or `unknown`."
+          }
+        }
+      },
+      "Coverage": {
+        "type": "object",
+        "description": "What is available on a territory, for the domain and the day asked.",
+        "required": [
+          "status",
+          "capabilities"
+        ],
+        "properties": {
+          "capabilities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Allowed actions. An action that is not listed is refused, by this API too.",
+            "example": [
+              "open_profile"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "description": "`unavailable`, `identified`, `collecting`, `stale`, `partial` or `available`.\n\nIt only describes the data: use `capabilities` to decide what can be opened.",
+            "example": "available"
+          }
+        }
+      },
+      "ErrorBody": {
+        "type": "object",
+        "description": "Every error has this form. `code` is stable; `message` is for developers.",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorDetail"
+          }
+        }
+      },
+      "ErrorDetail": {
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "invalid_parameter"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "Feature": {
+        "type": "object",
+        "required": [
+          "type",
+          "id",
+          "geometry",
+          "properties"
+        ],
+        "properties": {
+          "geometry": {
+            "type": "object",
+            "description": "A GeoJSON geometry: usually a polygon, but a territory can be a point."
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Identifies this shape. The territory is in `properties`."
+          },
+          "properties": {
+            "$ref": "#/components/schemas/FeatureProperties"
+          },
+          "type": {
+            "type": "string",
+            "example": "Feature"
+          }
+        }
+      },
+      "FeatureProperties": {
+        "type": "object",
+        "required": [
+          "territory_id",
+          "names",
+          "certainly_valid",
+          "coverage"
+        ],
+        "properties": {
+          "certainly_valid": {
+            "type": "boolean",
+            "description": "False when this shape is only possible on that day."
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/Coverage"
+          },
+          "names": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Usually one name; several when the date of a change is uncertain; none if not known in\nthis language."
+          },
+          "territory_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Stable identifier. It can appear twice when the date of a border change is uncertain."
+          }
+        }
+      },
+      "Figure": {
+        "type": "object",
+        "required": [
+          "indicator",
+          "status",
+          "unit",
+          "population",
+          "dimensions",
+          "period",
+          "source"
+        ],
+        "properties": {
+          "dimensions": {
+            "type": "object",
+            "description": "Dimension code to value code. Empty for the total."
+          },
+          "indicator": {
+            "type": "string",
+            "example": "population"
+          },
+          "method": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Method"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "period": {
+            "$ref": "#/components/schemas/Period"
+          },
+          "population": {
+            "type": "string",
+            "description": "Who is counted, in the words of the source. Empty if it does not say."
+          },
+          "published_on": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "source": {
+            "$ref": "#/components/schemas/Source"
+          },
+          "status": {
+            "type": "string",
+            "description": "`reported`, `provisional`, `estimated`, `forecast`, or why there is no value.",
+            "example": "reported"
+          },
+          "unit": {
+            "type": "string",
+            "example": "person"
+          },
+          "value": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Exact number as published, in a string so that it is not rounded. Null if and only if\n`status` is `missing`, `not_applicable`, `not_collected` or `suppressed`: never show 0.",
+            "example": "53731387"
+          }
+        }
+      },
+      "Map": {
+        "type": "object",
+        "description": "A GeoJSON `FeatureCollection`, with the context that was used.",
+        "required": [
+          "type",
+          "context",
+          "features"
+        ],
+        "properties": {
+          "context": {
+            "$ref": "#/components/schemas/MapContext"
+          },
+          "features": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Feature"
+            }
+          },
+          "type": {
+            "type": "string",
+            "example": "FeatureCollection"
+          }
+        }
+      },
+      "MapContext": {
+        "type": "object",
+        "required": [
+          "at",
+          "domain",
+          "language",
+          "perspective"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date"
+          },
+          "domain": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string"
+          },
+          "perspective": {
+            "$ref": "#/components/schemas/Perspective",
+            "description": "Tell the user which viewpoint the borders come from."
+          }
+        }
+      },
+      "Method": {
+        "type": "object",
+        "required": [
+          "code",
+          "version"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        }
+      },
+      "Period": {
+        "type": "object",
+        "description": "Reference period of the figure: `from` is included, `to` is not.",
+        "required": [
+          "from",
+          "to",
+          "certainly_valid"
+        ],
+        "properties": {
+          "certainly_valid": {
+            "type": "boolean",
+            "description": "False when the figure is only possibly valid on the day asked."
+          },
+          "from": {
+            "$ref": "#/components/schemas/Bound"
+          },
+          "to": {
+            "$ref": "#/components/schemas/Bound"
+          }
+        }
+      },
+      "Perspective": {
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "description"
+        ],
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "Profile": {
+        "type": "object",
+        "required": [
+          "territory_id",
+          "at",
+          "domain",
+          "language",
+          "names",
+          "coverage",
+          "figures"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date"
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/Coverage"
+          },
+          "domain": {
+            "type": "string"
+          },
+          "figures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Figure"
+            },
+            "description": "One per series. Sources, populations and units differ: never add or average them."
+          },
+          "language": {
+            "type": "string"
+          },
+          "names": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "See the names of the map."
+          },
+          "territory_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "QueryResult": {
+        "type": "object",
+        "description": "The result of a named query. The columns of a row depend on the query and its version.",
+        "required": [
+          "query",
+          "version",
+          "rows"
+        ],
+        "properties": {
+          "query": {
+            "type": "string"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "Source": {
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "publisher",
+          "url",
+          "license"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "license": {
+            "type": "string",
+            "description": "Empty if it is not known."
+          },
+          "name": {
+            "type": "string"
+          },
+          "publisher": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "description": "Empty if there is none."
+          }
+        }
+      }
+    }
+  }
+}

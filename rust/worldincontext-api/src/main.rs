@@ -1,0 +1,84 @@
+use std::env;
+use std::error::Error;
+use std::net::SocketAddr;
+use std::path::PathBuf;
+
+use django_rust_bridge::{Bridge, Manifest};
+use tokio::net::TcpListener;
+use tracing_subscriber::EnvFilter;
+use utoipa::OpenApi;
+use worldincontext_api::{ApiDoc, app};
+
+const USAGE: &str = "usage: worldincontext-api [serve | openapi | grants <role>]
+
+  serve          Serve the API (default)
+  openapi        Print the OpenAPI contract
+  grants <role>  Print the SQL that gives a PostgreSQL role the only rights it needs
+
+Environment:
+  DATABASE_URL     PostgreSQL to read, for serve
+  LISTEN           Address to serve on (127.0.0.1:8080)
+  ALLOWED_ORIGINS  Origins of the web clients, separated by commas (none)
+  CATALOG          Path of the catalog (contracts/worldincontext/v1/catalog.toml)
+  RUST_LOG         Log filter (info)";
+
+#[tokio::main]
+async fn main() -> Result<(), Box<dyn Error>> {
+    let arguments: Vec<_> = env::args().skip(1).collect();
+    let arguments: Vec<_> = arguments.iter().map(String::as_str).collect();
+    let catalog = PathBuf::from(
+        env::var("CATALOG").unwrap_or("contracts/worldincontext/v1/catalog.toml".into()),
+    );
+    match arguments[..] {
+        [] | ["serve"] => serve(catalog).await,
+        ["openapi"] => {
+            println!("{}", ApiDoc::openapi().to_pretty_json()?);
+            Ok(())
+        }
+        ["grants", role] => {
+            print!(
+                "{}",
+                Manifest::load(catalog.with_file_name("manifest.json"))?.grants(role)
+            );
+            Ok(())
+        }
+        ["-h" | "--help"] => {
+            println!("{USAGE}");
+            Ok(())
+        }
+        _ => Err(USAGE.into()),
+    }
+}
+
+async fn serve(catalog: PathBuf) -> Result<(), Box<dyn Error>> {
+    let filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info"));
+    tracing_subscriber::fmt().with_env_filter(filter).init();
+
+    let url = env::var("DATABASE_URL").map_err(|_| "DATABASE_URL is not set")?;
+    let address: SocketAddr = env::var("LISTEN")
+        .unwrap_or("127.0.0.1:8080".into())
+        .parse()?;
+    let origins = env::var("ALLOWED_ORIGINS").unwrap_or_default();
+    let origins = origins
+        .split(',')
+        .map(str::trim)
+        .filter(|origin| !origin.is_empty())
+        .map(str::parse)
+        .collect::<Result<_, _>>()?;
+
+    let bridge = match Bridge::connect(&url, &catalog).await {
+        Ok(bridge) => bridge,
+        Err(error) => return Err(error.to_string().into()),
+    };
+    if !address.ip().is_loopback() {
+        tracing::warn!("this API has no authentication yet: do not expose it publicly");
+    }
+    let listener = TcpListener::bind(address).await?;
+    tracing::info!("listening on http://{address}");
+    axum::serve(listener, app(bridge, origins))
+        .with_graceful_shutdown(async {
+            let _ = tokio::signal::ctrl_c().await;
+        })
+        .await?;
+    Ok(())
+}

@@ -21,14 +21,16 @@ def on_day(day):
     return TemporalRange(day, day + timedelta(days=1))
 
 
-def load_population():
+def load_population(key="FRA"):
     """Population of France in 1980 and 2020, from two sources that cover different areas.
+
+    ``key`` identifies France in the application that owns the territories.
 
     Figures read on 2026-12-27: Insee page 7746154, and the FRED copy of the World Bank series.
     """
     population = IndicatorDefinition.objects.create(code="population", name="Population")
     persons = Unit.objects.create(code="person", name="Persons")
-    france = Subject.objects.create(kind="territory", key="FRA", label="France")
+    france = Subject.objects.create(kind="territory", key=key, label="France")
     insee = Series.objects.create(
         indicator=population,
         subject=france,

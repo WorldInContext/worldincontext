@@ -1,0 +1,29 @@
+[package]
+name = "worldincontext-api"
+description = "The read API of WorldInContext: a map on a date, and what can be opened on it."
+readme = "README.md"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+axum.workspace = true
+django-rust-bridge = { version = "0.1.0", path = "../django-rust-bridge" }
+serde.workspace = true
+serde_json.workspace = true
+time.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+utoipa = { version = "6", features = ["time", "uuid"] }
+uuid.workspace = true
+
+[dev-dependencies]
+sqlx = { workspace = true, features = ["json"] }
+tower.workspace = true
+
+[lints]
+workspace = true
