@@ -7,21 +7,37 @@ mod profile;
 use axum::http::HeaderValue;
 use axum::routing::get;
 use axum::{Json, Router};
-use django_rust_bridge::Bridge;
+use django_rust_bridge::{Access, Bridge};
 use serde::Serialize;
-use utoipa::{OpenApi, ToSchema};
+use utoipa::openapi::security::{HttpAuthScheme, HttpBuilder, SecurityScheme};
+use utoipa::{Modify, OpenApi, ToSchema};
 
 /// The contract of the clients, committed in `contracts/worldincontext/v1/openapi.json`.
 #[derive(OpenApi)]
 #[openapi(
     info(
         title = "WorldInContext",
-        description = "Read-only API. No authentication yet: do not expose it publicly."
+        description = "Sign in with `POST /v1/auth/login`, then send the access token with every request. \
+                       A server started for local development with `AUTH=off` needs no token and \
+                       has no `/v1/auth` routes."
     ),
-    paths(map::map, profile::profile, run_query),
-    components(schemas(ErrorBody))
+    paths(login, refresh, logout, map::map, profile::profile, run_query),
+    components(schemas(ErrorBody)),
+    modifiers(&Bearer)
 )]
 pub struct ApiDoc;
+
+struct Bearer;
+
+impl Modify for Bearer {
+    fn modify(&self, document: &mut utoipa::openapi::OpenApi) {
+        let scheme = HttpBuilder::new().scheme(HttpAuthScheme::Bearer).build();
+        document
+            .components
+            .get_or_insert_default()
+            .add_security_scheme("bearer", SecurityScheme::Http(scheme));
+    }
+}
 
 /// Every error has this form. `code` is stable; `message` is for developers.
 #[derive(Serialize, ToSchema)]
@@ -37,6 +53,77 @@ struct ErrorDetail {
     code: String,
     message: String,
 }
+
+#[derive(Serialize, ToSchema)]
+#[allow(dead_code)]
+struct Credentials {
+    username: String,
+    password: String,
+}
+
+#[derive(Serialize, ToSchema)]
+#[allow(dead_code)]
+struct RefreshToken {
+    refresh_token: String,
+}
+
+/// Treat both tokens as secrets, and as opaque: their form can change.
+#[derive(Serialize, ToSchema)]
+#[allow(dead_code)]
+struct Tokens {
+    #[schema(example = "Bearer")]
+    token_type: String,
+    /// To send in `Authorization: Bearer …`.
+    access_token: String,
+    /// Life of the access token, in seconds.
+    #[schema(example = 900)]
+    expires_in: u64,
+    /// Works once: each refresh gives a new one.
+    refresh_token: String,
+    /// In seconds.
+    #[schema(example = 2592000)]
+    refresh_expires_in: u64,
+}
+
+/// Sign in with an account of the back office.
+#[utoipa::path(
+    post,
+    path = "/v1/auth/login",
+    request_body = Credentials,
+    responses(
+        (status = 200, body = Tokens),
+        (status = 401, body = ErrorBody, description = "`invalid_credentials`, whatever the reason"),
+        (status = 429, body = ErrorBody, description = "`too_many_attempts`: see `Retry-After`"),
+    )
+)]
+#[allow(dead_code)] // served by django-rust-bridge, like the next two
+fn login() {}
+
+/// Exchange a refresh token for new tokens. The previous ones stop working.
+///
+/// Never send the same refresh token twice, even at the same time: it is taken for a theft, and
+/// the user must sign in again.
+#[utoipa::path(
+    post,
+    path = "/v1/auth/refresh",
+    request_body = RefreshToken,
+    responses(
+        (status = 200, body = Tokens),
+        (status = 401, body = ErrorBody, description = "`invalid_refresh_token`: sign in again"),
+    )
+)]
+#[allow(dead_code)]
+fn refresh() {}
+
+/// Sign out. Both tokens stop working at once.
+#[utoipa::path(
+    post,
+    path = "/v1/auth/logout",
+    request_body = RefreshToken,
+    responses((status = 204, description = "Signed out, or already was"))
+)]
+#[allow(dead_code)]
+fn logout() {}
 
 /// The result of a named query. The columns of a row depend on the query and its version.
 #[derive(Serialize, ToSchema)]
@@ -57,17 +144,19 @@ struct QueryResult {
     responses(
         (status = 200, body = QueryResult),
         (status = 400, body = ErrorBody),
-        (status = 404, body = ErrorBody, description = "No such query, or it is not public"),
-    )
+        (status = 401, body = ErrorBody, description = "`unauthenticated`"),
+        (status = 404, body = ErrorBody, description = "No such query, or it is not exposed"),
+    ),
+    security(("bearer" = []))
 )]
 #[allow(dead_code)] // served by django-rust-bridge
 fn run_query() {}
 
-/// The whole API.
-pub fn app(bridge: Bridge, allowed_origins: Vec<HeaderValue>) -> Router {
+/// The whole API. Its contract is public; the rest follows `access`.
+pub fn app(bridge: Bridge, access: Access, allowed_origins: Vec<HeaderValue>) -> Router {
     let routes = Router::new()
         .route("/v1/map", get(map::map))
-        .route("/v1/territories/{id}", get(profile::profile))
-        .route("/v1/openapi.json", get(async || Json(ApiDoc::openapi())));
-    bridge.serve(routes, allowed_origins)
+        .route("/v1/territories/{id}", get(profile::profile));
+    let public = Router::new().route("/v1/openapi.json", get(async || Json(ApiDoc::openapi())));
+    bridge.serve(routes, public, access, allowed_origins)
 }
