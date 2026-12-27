@@ -101,8 +101,8 @@ PostgreSQL lève une `IntegrityError` qui cite la contrainte. L'administration a
 | `one_per_language` | Deux noms certains le même jour dans la même langue |
 | `one_territory` | Un code désigne deux territoires le même jour |
 | `no_duplicate` | Le même type ou la même relation est enregistré deux fois |
-| `valid_shape` | Géométrie invalide, par exemple un polygone qui se croise. `MakeValid` peut aider, mais vérifiez le résultat |
-| `in_wgs84` | Géométrie vide, ou coordonnées hors longitude/latitude (souvent une projection oubliée) |
+| `valid_shape` | Géométrie vide ou invalide, par exemple un polygone qui se croise. `MakeValid` peut aider, mais vérifiez le résultat |
+| `in_wgs84` | Coordonnées hors longitude/latitude (souvent une projection oubliée) |
 | `sourced`, `language`, `not_itself` | Source vide, langue qui n'est pas une étiquette BCP 47 comme `fr`, relation d'un territoire avec lui-même |
 
 Les erreurs liées aux révisions sont celles de `django-temporal-core`.

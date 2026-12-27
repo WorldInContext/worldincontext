@@ -1,7 +1,7 @@
 import uuid
 
 from django.contrib.gis.db import models
-from django.contrib.gis.db.models.functions import IsValid
+from django.contrib.gis.db.models.functions import IsEmpty, IsValid
 from django.contrib.gis.geos import Polygon
 from django.contrib.postgres.constraints import ExclusionConstraint
 from django.contrib.postgres.fields import RangeOperators
@@ -157,11 +157,11 @@ class GeometryVersion(SourcedVersion):
         constraints = [
             *SourcedVersion.Meta.constraints,
             models.CheckConstraint(
-                condition=Q(IsValid("geometry")),
+                condition=Q(IsValid("geometry")) & ~Q(IsEmpty("geometry")),
                 name="%(app_label)s_%(class)s_valid_shape",
             ),
             models.CheckConstraint(
-                # Catches projected coordinates labelled as WGS 84, and empty shapes.
+                # Catches projected coordinates labelled as WGS 84.
                 condition=Q(geometry__contained=Polygon.from_bbox((-180, -90, 180, 90))),
                 name="%(app_label)s_%(class)s_in_wgs84",
             ),

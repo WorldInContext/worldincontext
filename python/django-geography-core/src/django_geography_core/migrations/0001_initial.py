@@ -467,7 +467,11 @@ class Migration(migrations.Migration):
                     ),
                     models.CheckConstraint(
                         condition=models.Q(
-                            django.contrib.gis.db.models.functions.IsValid("geometry")
+                            django.contrib.gis.db.models.functions.IsValid("geometry"),
+                            models.Q(
+                                django.contrib.gis.db.models.functions.IsEmpty("geometry"),
+                                _negated=True,
+                            ),
                         ),
                         name="geography_geometryversion_valid_shape",
                     ),

@@ -78,7 +78,8 @@ def test_one_certain_shape_per_perspective(zone, view):
     ("wkt", "constraint"),
     [
         ("POLYGON((0 0, 1 1, 1 0, 0 1, 0 0))", "valid_shape"),
-        ("POLYGON EMPTY", "in_wgs84"),
+        # PostGIS leaves the bounding box of an empty shape undefined, so either may fire first.
+        ("POLYGON EMPTY", "valid_shape|in_wgs84"),
         ("POINT(652000 6862000)", "in_wgs84"),
     ],
 )
