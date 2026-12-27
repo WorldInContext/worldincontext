@@ -15,7 +15,7 @@ class PopulationRecord:
     #: Identity of the figure in the source, the same from one edition to the next.
     key: str
     #: Code of the country: ISO 3166-1 alpha-3 for a country of today, or its Wikidata item for
-    #: a former one, which has no such code.
+    #: a former one, which has no such code. For a part of a country, its official code.
     country: str
     scheme: str = ISO
     label: str
@@ -27,6 +27,9 @@ class PopulationRecord:
     population: str
     #: None if the source does not say.
     published_on: date | None = None
+    #: Parts of a country only: the day when the code had this meaning, if it is not the first
+    #: day of the figure.
+    coded_on: date | None = None
 
 
 def on_first_day(year):

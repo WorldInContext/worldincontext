@@ -16,7 +16,7 @@ _NINETIES = "us-est90int-07-{year}.csv"
 _TWO_THOUSANDS = "us-est00int-tot.csv"
 _TWENTY_TENS = "nst-est2020int-pop.xlsx"
 _CURRENT = "NST-EST{year}-ALLDATA.csv"
-_VINTAGE = re.compile(r'href="2020-(\d{4})/"')
+VINTAGE = re.compile(r'href="2020-(\d{4})/"')
 
 _ABROAD = "Population résidente et forces armées à l'étranger au 1er juillet"
 _STATES = "50 États et district de Columbia"
@@ -52,7 +52,7 @@ class CensusPopulationProvider(DataProvider):
 
     def fetch(self, dataset, path):
         datasets, tables = f"{dataset.url}datasets/", f"{dataset.url}tables/"
-        vintages = _VINTAGE.findall(download_text(datasets))
+        vintages = VINTAGE.findall(download_text(datasets))
         if not vintages:
             raise DownloadError(f"{datasets}: no estimates since 2020 were found.")
         latest = max(vintages)

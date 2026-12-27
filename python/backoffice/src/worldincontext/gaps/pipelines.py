@@ -13,12 +13,16 @@ from django_data_coverage.models import CoverageGap, CoverageRecord
 from django_geography_core.models import GeometryVersion, Territory
 from django_indicators.models import IndicatorDefinition
 
-from worldincontext.population.pipelines import KIND, LEVEL
+from worldincontext.borders.setup import LEVELS, REFERENCE
+from worldincontext.population.pipelines import DIVISION, KIND, LEVEL
 
-PERSPECTIVE = "reference"
-#: The first day to look at: before it, no source is imported for most countries, and the list
-#: would only say so.
-SINCE = date(1950, 1, 1)
+#: The maps where a figure of each level is expected, with the first day to look at: before it, no
+#: source is imported for most territories, and the list would only say so.
+MAPS = (
+    (LEVEL, REFERENCE, date(1950, 1, 1)),
+    (DIVISION, LEVELS[1], date(1975, 1, 1)),
+    (DIVISION, LEVELS[2], date(1975, 1, 1)),
+)
 #: The borders are dated to the year: a shorter gap is only the doubt on the day they changed.
 SHORTEST = timedelta(days=366)
 
@@ -57,9 +61,13 @@ class MissingData(Pipeline):
     def facts(self, records, dataset):
         tomorrow = timezone.localdate() + timedelta(days=1)
         labels = {str(pk): label for pk, label in Territory.objects.values_list("pk", "label")}
-        for domain, since in _expected():
-            expected = list(_shown(since, tomorrow))
-            for key, start, end in missing_periods(domain, KIND, expected, granularity=LEVEL):
+        seen = set()
+        for domain, perspective, since in _expected():
+            # Puerto Rico is both a country and a division: it is listed once.
+            shown = _shown(perspective, since, tomorrow)
+            expected = [period for period in shown if (domain, period[0]) not in seen]
+            seen |= {(domain, key) for key, _, _ in expected}
+            for key, start, end in missing_periods(domain, KIND, expected):
                 if end - start < SHORTEST:
                     continue
                 yield Fact(
@@ -80,19 +88,20 @@ class MissingData(Pipeline):
 
 
 def _expected():
-    """Every indicator with figures, and the first day to look for them."""
+    """Every indicator with figures, the maps to look at, and since when."""
     records = CoverageRecord.objects.filter(
-        subject_kind=KIND, granularity=LEVEL, domain__in=IndicatorDefinition.objects.values("code")
+        subject_kind=KIND, domain__in=IndicatorDefinition.objects.values("code")
     )
-    starts = records.order_by("domain").values_list("domain").annotate(Min("valid_from"))
-    for domain, start in starts:
-        yield domain, max(start or SINCE, SINCE)
+    for level, perspective, since in MAPS:
+        starts = records.filter(granularity=level).order_by("domain").values_list("domain")
+        for domain, start in starts.annotate(Min("valid_from")):
+            yield domain, perspective, max(start or since, since)
 
 
-def _shown(since, until):
-    """When each territory is on the map, between two days."""
+def _shown(perspective, since, until):
+    """When each territory is on a map, between two days."""
     periods = defaultdict(list)
-    shapes = GeometryVersion.objects.current().filter(perspective__key=PERSPECTIVE)
+    shapes = GeometryVersion.objects.current().filter(perspective__key=perspective)
     for key, start, end in shapes.values_list(
         "territory_id", "valid_from_earliest", "valid_to_latest"
     ):

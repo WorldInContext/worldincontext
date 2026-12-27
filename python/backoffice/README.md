@@ -106,13 +106,33 @@ Pour ajouter un pays, écrivez un fournisseur qui produit ses `BorderRecord` ave
 | `world-bank-population` | [Banque mondiale](https://data.worldbank.org/indicator/SP.POP.TOTL), SP.POP.TOTL | Sans compte ni clé ; CC BY 4.0 | Tous les pays depuis 1960, au milieu de l'année | Vérification ; référence là où aucune source officielle n'est importée |
 | `un-population` | [ONU](https://population.un.org/wpp/), World Population Prospects 2024 | Sans compte ni clé ; CC BY 3.0 IGO | 237 pays et territoires depuis 1950, au 1er juillet ; projections pour 2024 et 2025 | Vérification ; référence là où aucune autre source n'a de chiffre, comme à Taïwan, ou avant 1960 dans la plupart des pays |
 
+### Régions, départements, Länder, Kreise, États et comtés
+
+| Import | Source | Conditions | Contenu |
+|---|---|---|---|
+| `insee-divisions-population` | [BDM de l'Insee](https://www.insee.fr/fr/information/2862759), estimations de population par région et département | Comme `insee-population` | Départements depuis 1975 (outre-mer depuis 1990, Mayotte depuis 2014), régions depuis 1983, au 1er janvier |
+| `destatis-divisions-population` | [Répertoire des communes de Destatis](https://www.destatis.de/DE/Themen/Laender-Regionen/Regionales/Gemeindeverzeichnis/_inhalt.html), une édition par an | Comme `destatis-population` | Länder et Kreise chaque année depuis 1975, et en 1953, 1956, 1961 et 1970 ; à l'Est depuis fin 1990 |
+| `census-divisions-population` | [Census Bureau](https://www.census.gov/programs-surveys/popest.html), estimations | Comme `census-population` | États et comtés depuis 1990, Porto Rico et ses municipalités depuis 2000, au 1er juillet |
+
+Chacune est la source officielle des territoires qu'elle décrit. Elle passe après l'import des contours de son pays, qui donne les codes.
+
+- **Le code du jour.** Un code change parfois de titulaire : le 78 est la Seine-et-Oise jusqu'en 1967, puis les Yvelines. Le territoire est donc cherché par son code le jour du chiffre. Un chiffre pour un territoire qui n'existait pas encore, comme le Grand Est en 2010, est mis de côté et listé dans les problèmes de l'import.
+- **Sommes.** Trois niveaux sont additionnés, toujours à l'intérieur d'une même source : les anciennes régions françaises (somme de leurs départements), les Länder et les Kreise (somme de leurs communes), les États américains de 1990 à 1999 et de 2010 à 2019 (somme de leurs comtés). Si une partie manque, la somme n'est pas faite : c'est le cas de la Rhénanie-du-Nord-Westphalie et de cinq de ses Kreise fin 2016.
+- **Recensements allemands.** Le répertoire n'est jamais révisé, contrairement au rapport annuel. De fin 2011 à fin 2023, la somme des Länder dépasse donc parfois le chiffre du pays, de 1,9 % au plus. La fiche dit de quel recensement part chaque série.
+- **Connecticut.** Le Census Bureau a remplacé ses comtés par neuf régions en 2022. Les chiffres de 2020 et 2021 des anciens comtés viennent de l'édition 2021.
+- **Lacunes.** Aucun chiffre n'est importé pour les Kreise et les Bezirke de RDA, ni pour Berlin-Ouest et la Sarre avant 1961.
+
+Pour ajouter un pays, écrivez un fournisseur qui produit des `PopulationRecord` avec le code de chaque territoire, puis un import `DivisionPopulation` de quelques lignes. Si la source donne aux lieux leur code actuel même dans le passé, ajoutez `has_present_codes = True`.
+
+### Les pays
+
 Un pays est retrouvé par son code ISO 3166-1 alpha-3, ou par sa fiche Wikidata s'il n'existe plus : importez d'abord les frontières. Pour ajouter la source officielle d'un autre pays, écrivez un fournisseur qui produit des `PopulationRecord`, puis un import de quelques lignes avec `official_for` dans `population/pipelines.py`.
 
 À savoir :
 
 - **Pays d'aujourd'hui.** Les chiffres vont au pays actuel. Ceux d'avant son apparition sur la carte, comme l'Allemagne avant la réunification, sont enregistrés mais ne s'ouvrent pas.
 - **Allemagne.** Destatis compte au 31 décembre à minuit : le chiffre est enregistré au 1er janvier suivant, comme le fait Eurostat. Avant la réunification, l'Ouest et l'Est ont chacun leur fiche, avec leur partie de Berlin. Les recensements de 2011 et 2022 ont corrigé les chiffres sans réviser les années précédentes, d'où deux baisses apparentes.
-- **États-Unis.** Porto Rico et les autres territoires ne sont jamais comptés. L'Alaska et Hawaï le sont depuis 1950. De 1940 à 1979, les chiffres comprennent les forces armées à l'étranger. Chaque périmètre a sa propre série, et la fiche l'indique.
+- **États-Unis.** Porto Rico et les autres territoires ne sont jamais comptés avec le pays. L'Alaska et Hawaï le sont depuis 1950. De 1940 à 1979, les chiffres comprennent les forces armées à l'étranger. Chaque périmètre a sa propre série, et la fiche l'indique.
 - **Mise à jour.** Les imports allemand et américain cherchent eux-mêmes la dernière édition. Si un fichier change de forme, ils le signalent au lieu de deviner.
 - **Trous avant 2025.** Quelques territoires de la carte historique ne sont pas rattachés à un pays actuel : leur fiche ne s'ouvre pas.
 - **Année en cours.** L'Insee publie avant la Banque mondiale. L'application s'ouvre donc à la dernière date où la plupart des pays ont un chiffre ; après elle, la fiche d'un pays montre son dernier chiffre et dit qu'il est plus ancien.
@@ -120,7 +140,7 @@ Un pays est retrouvé par son code ISO 3166-1 alpha-3, ou par sa fiche Wikidata 
 - **Vérification.** Après chaque import, les chiffres officiels sont comparés à ceux de la Banque mondiale, et tout écart de plus de 1 % est signalé dans l'administration. Pour la France (depuis 2014) et l'Allemagne (depuis 1991), c'est la moyenne de deux 1er janvier qui est comparée, comme la Banque mondiale la calcule ; pour les États-Unis, le chiffre du 1er juillet (depuis 1980). Le reste est « non comparable » : la métropole seule, les années où la population comptée diffère ou n'est pas documentée. Les équivalences et leurs sources sont dans `population/comparable.py`.
 - **Croisement des sources.** Pour chaque pays et chaque date, la première source qui a un chiffre est la référence : l'officielle, puis la Banque mondiale, puis l'ONU. Les autres restent visibles à côté, chacune avec son nom. Rien n'est additionné ni calculé à partir de plusieurs sources.
 - **Toute l'année.** Un chiffre donné pour un seul jour, comme celui du 1er janvier, reste valable jusqu'au suivant, un an au plus. L'API le signale (`is_earlier`) et l'application affiche sa date.
-- **Ce qui manque.** Après chaque import, `missing-data` liste dans l'administration (« Coverage gaps ») les territoires de la carte sans aucun chiffre depuis 1950, pour les trous d'un an ou plus.
+- **Ce qui manque.** Après chaque import, `missing-data` liste dans l'administration (« Coverage gaps ») les territoires de la carte sans aucun chiffre depuis 1950, ou 1975 pour les parties d'un pays, pour les trous d'un an ou plus.
 - **Une vérification, pas une preuve.** La Banque mondiale reprend souvent les chiffres officiels : un accord montre que l'import est juste, pas que deux comptages indépendants concordent.
 - **Date de publication.** C'est celle de la dernière mise à jour de la source quand le chiffre a été importé. Le Census Bureau ne la donne pas.
 
@@ -271,10 +291,10 @@ Décrivez un nouveau domaine dans son propre `src/worldincontext/<domaine>/READM
 ```python
 from worldincontext.publication import publish
 
-publish(source, domain="population", granularity="country")
+publish(source, granularity="country")
 ```
 
-`publish` recalcule la couverture d'une source à partir de ses chiffres actuels. Appelez-la après chaque import ou correction. Une source appartient à un seul domaine : un second appel avec un autre domaine remplace le premier.
+`publish` recalcule la couverture d'une source à partir de ses chiffres actuels. Appelez-la après chaque import ou correction. Le domaine est le code de l'indicateur de chaque chiffre.
 
 Les chiffres dont la source n'est pas publiée restent invisibles dans l'API.
 
