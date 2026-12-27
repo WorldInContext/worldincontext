@@ -30,6 +30,7 @@ dev = [
     "pytest-django>=4.11",
     "ruff>=0.8",
 ]
+mysql = ["mysqlclient>=2.2.1"]  # apart, because it needs a C library
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/django_temporal_core"]

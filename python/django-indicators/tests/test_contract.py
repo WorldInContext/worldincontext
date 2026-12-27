@@ -17,10 +17,12 @@ pytestmark = pytest.mark.django_db(transaction=True)
 
 
 def query(*parameters):
+    *parameters, known_at = parameters
+    parameters.append(known_at and connection.ops.adapt_datetimefield_value(known_at))
     sql = re.sub(r"\$(\d)", r"%(p\1)s", (CONTRACT / "observations.sql").read_text())
     with connection.cursor() as cursor:
         cursor.execute(sql, {f"p{i}": value for i, value in enumerate(parameters, 1)})
-        names = [column.name for column in cursor.description]
+        names = [column[0] for column in cursor.description]
         return [dict(zip(names, row, strict=True)) for row in cursor.fetchall()]
 
 

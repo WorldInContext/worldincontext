@@ -1,12 +1,13 @@
-from django.contrib.postgres.constraints import ExclusionConstraint
-from django.contrib.postgres.fields import RangeOperators
+import hashlib
+import json
+
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import Q
-from django_temporal_core import ImmutableHistoryError
+from django_temporal_core import ImmutableHistoryError, OnePerPeriod
 from django_temporal_core.models import VersionedRecord
 
-from .fields import ExactDecimalField
+from .fields import DecimalsField, ExactDecimalField
 
 
 class Unit(models.Model):
@@ -150,15 +151,24 @@ class Series(models.Model):
         blank=True,
         db_comment="Dimension code to value code; {} is the total, without breakdown.",
     )
+    dimensions_key = models.CharField(
+        max_length=64,
+        editable=False,
+        db_comment="SHA-256 of the dimensions, since not every database can index JSON.",
+    )
 
     class Meta:
         verbose_name_plural = "series"
         ordering = ["indicator", "subject", "id"]
         constraints = [
             models.UniqueConstraint(
-                fields=["indicator", "subject", "source", "unit", "population", "dimensions"],
+                fields=["indicator", "subject", "source", "unit", "population", "dimensions_key"],
                 name="%(app_label)s_%(class)s_unique",
-            )
+            ),
+            # save() computes the key; without it, duplicates would go unnoticed.
+            models.CheckConstraint(
+                condition=~Q(dimensions_key=""), name="%(app_label)s_%(class)s_has_key"
+            ),
         ]
 
     def __str__(self):
@@ -174,10 +184,16 @@ class Series(models.Model):
         kwargs["force_insert"] = True
         super().save(*args, **kwargs)
 
+    def validate_constraints(self, exclude=None):
+        # Forms exclude the key because they do not show it, but clean() has computed it.
+        super().validate_constraints(exclude=set(exclude or ()) - {"dimensions_key"})
+
     def clean(self):
         super().clean()
         if not isinstance(self.dimensions, dict):
             raise ValidationError({"dimensions": "Must map dimension codes to value codes."})
+        canonical = json.dumps(self.dimensions, sort_keys=True, separators=(",", ":"))
+        self.dimensions_key = hashlib.sha256(canonical.encode()).hexdigest()
         if self.indicator_id is None:
             return
         for dimension, value in self.dimensions.items():
@@ -222,7 +238,14 @@ class Observation(VersionedRecord):
 
     series = models.ForeignKey(Series, on_delete=models.PROTECT, related_name="observations")
     value = ExactDecimalField(
-        null=True, blank=True, db_comment="NULL exactly when the status says there is no figure."
+        max_digits=38,
+        decimal_places=12,
+        null=True,
+        blank=True,
+        db_comment="NULL exactly when the status says there is no figure.",
+    )
+    value_decimals = DecimalsField(
+        of="value", db_comment="Decimals of the value as published: 2 for 0.10."
     )
     status = models.CharField(
         max_length=16,
@@ -248,13 +271,9 @@ class Observation(VersionedRecord):
                 name="%(app_label)s_%(class)s_value_status",
                 violation_error_message="The status does not match the presence of a value.",
             ),
-            ExclusionConstraint(
+            OnePerPeriod(
+                fields=["series"],
                 name="%(app_label)s_%(class)s_one_per_period",
-                expressions=[
-                    ("series", RangeOperators.EQUAL),
-                    ("valid_possible", RangeOperators.EQUAL),
-                    ("known_range", RangeOperators.OVERLAPS),
-                ],
                 violation_error_message="This series already has a figure for this period.",
             ),
         ]
@@ -262,7 +281,10 @@ class Observation(VersionedRecord):
     def __str__(self):
         return f"{self.value if self.value is not None else self.get_status_display()}"
 
-    def save(self, *args, **kwargs):
-        if isinstance(self.value, float):
-            raise TypeError("Use a Decimal or a string: a float would add digits to the figure.")
-        super().save(*args, **kwargs)
+    @classmethod
+    def from_db(cls, db, field_names, values):
+        instance = super().from_db(db, field_names, values)
+        loaded = instance.__dict__
+        if loaded.get("value") is not None and loaded.get("value_decimals") is not None:
+            instance.value = ExactDecimalField.restore(instance.value, instance.value_decimals)
+        return instance

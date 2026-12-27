@@ -13,7 +13,7 @@ on:
         type: string
         default: ""
       postgis:
-        description: Test against PostGIS, with GDAL installed.
+        description: Test against PostGIS only, with GDAL installed, instead of every database.
         type: boolean
         default: false
 
@@ -25,7 +25,7 @@ env:
 
 jobs:
   test:
-    name: Tests (Python ${{ matrix.python }}, Django ${{ matrix.django }}, PostgreSQL ${{ matrix.postgres }})
+    name: Tests (Python ${{ matrix.python }}, Django ${{ matrix.django }}, ${{ matrix.database }} ${{ matrix.version }})
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -33,16 +33,30 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        database: ${{ fromJSON(inputs.postgis && '["postgres"]' || '["postgres", "sqlite", "mysql"]') }}
+        python: ["3.12", "3.13"]
         include:
-          - {python: "3.12", django: "6.0", postgres: "16"}
-          - {python: "3.13", django: "6.1", postgres: "17"}
+          - {python: "3.12", django: "6.0"}
+          - {python: "3.13", django: "6.1"}
+          - {database: postgres, python: "3.12", version: "16"}
+          - {database: postgres, python: "3.13", version: "17"}
+          - {database: mysql, version: "8.4"}
+    env:
+      DATABASE: ${{ matrix.database }}
     services:
+      # An empty image name means no service.
       postgres:
-        image: ${{ inputs.postgis && format('postgis/postgis:{0}-3.5', matrix.postgres) || format('postgres:{0}', matrix.postgres) }}
+        image: ${{ matrix.database == 'postgres' && format(inputs.postgis && 'postgis/postgis:{0}-3.5' || 'postgres:{0}', matrix.version) || '' }}
         env:
           POSTGRES_PASSWORD: postgres
         ports: ["5432:5432"]
         options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+      mysql:
+        image: ${{ matrix.database == 'mysql' && format('mysql:{0}', matrix.version) || '' }}
+        env:
+          MYSQL_ROOT_PASSWORD: mysql
+        ports: ["3306:3306"]
+        options: --health-cmd "mysqladmin ping -h 127.0.0.1 -pmysql" --health-interval 5s --health-retries 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -52,9 +66,12 @@ jobs:
       - name: Install GDAL
         if: inputs.postgis
         run: sudo apt-get update && sudo apt-get install --yes gdal-bin
+      - name: Install the MySQL client library
+        if: matrix.database == 'mysql'
+        run: sudo apt-get update && sudo apt-get install --yes default-libmysqlclient-dev pkg-config
       - name: Install the packages of this repository it depends on
         run: for name in $LOCAL_DEPENDENCIES; do pip install -e "../$name"; done
-      - run: pip install -e . --group dev "Django~=${{ matrix.django }}.0"
+      - run: pip install -e . --group dev ${{ matrix.database == 'mysql' && '--group mysql' || '' }} "Django~=${{ matrix.django }}.0"
       - name: Development setup (migrate creates the admin account)
         run: python manage.py migrate | tee /dev/stderr | grep -q "Created superuser"
       - run: python manage.py check
@@ -99,7 +116,7 @@ jobs:
         run: |
           python -m venv "$RUNNER_TEMP/venv"
           for name in $LOCAL_DEPENDENCIES; do "$RUNNER_TEMP/venv/bin/pip" install "../$name"; done
-          "$RUNNER_TEMP/venv/bin/pip" install dist/*.whl "psycopg[binary]"
+          "$RUNNER_TEMP/venv/bin/pip" install dist/*.whl ${{ inputs.postgis && '"psycopg[binary]"' || '' }}
           cd "$RUNNER_TEMP"
           venv/bin/python - <<'PY'
           import importlib

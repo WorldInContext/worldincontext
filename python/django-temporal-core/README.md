@@ -9,7 +9,7 @@ Une correction n'efface jamais ce qui était connu avant, et une date connue à 
 
 ## Installation
 
-Il faut Python 3.12, Django 6.0 ou 6.1, et PostgreSQL avec l'extension `btree_gist`. Le package n'est pas encore sur PyPI :
+Il faut Python 3.12 et Django 6.0 ou 6.1. La bibliothèque n'utilise aucune fonction propre à une base de données : les tests passent sur SQLite, PostgreSQL et MySQL. Oracle n'a pas été testé. Le package n'est pas encore sur PyPI :
 
 ```sh
 pip install "django-temporal-core @ git+https://github.com/worldincontext/worldincontext#subdirectory=python/django-temporal-core"
@@ -18,7 +18,6 @@ pip install "django-temporal-core @ git+https://github.com/worldincontext/worldi
 ```python
 INSTALLED_APPS = [
     # ...
-    "django.contrib.postgres",
     "django_temporal_core",
 ]
 ```
@@ -38,7 +37,7 @@ class Price(VersionedRecord):
         pass
 ```
 
-Après `makemigrations`, ajoutez `BtreeGistExtension()` (de `django.contrib.postgres.operations`) au début des opérations de votre première migration.
+Lancez ensuite `makemigrations` et `migrate`.
 
 ```python
 from datetime import date
@@ -63,7 +62,6 @@ Price.objects.as_of(date(2024, 4, 1), known_at=t)  # ce que le système savait �
 L'exemple complet est dans [`example/`](example/), avec son administration Django. Depuis le dépôt :
 
 ```sh
-(cd .. && docker compose up -d --wait)  # PostgreSQL
 pip install -e . --group dev
 python manage.py migrate                # crée aussi le compte admin / admin, réservé au développement
 python manage.py demo                   # données d'exemple
@@ -86,10 +84,40 @@ Les détails sont dans [`python/dev`](https://github.com/worldincontext/worldinc
 | `objects.current()` | Versions courantes |
 | `objects.with_certainty(valid_at)` | Ajoute `certainly_valid`, faux si la validité ce jour-là est seulement possible |
 | `julian_to_gregorian(année, mois, jour)` | Convertit une date du calendrier julien |
+| `NoCertainOverlap(fields, name)` | Règle : pas deux versions certainement valides le même jour pour les mêmes `fields` |
+| `OnePerPeriod(fields, name)` | Règle : une seule version pour exactement la même période possible |
+| `str(version.valid)` | Période lisible : `[1980, ..)` pour « depuis 1980 », `?` pour une borne inconnue |
 
 Si un territoire disparaît « en 1990 » et qu'un autre lui succède « en 1990 », `as_of(date(1990, 6, 1))` renvoie les deux, marqués comme incertains.
 
 Le schéma lu par d'autres langages est décrit dans le [contrat SQL](https://github.com/worldincontext/worldincontext/tree/main/contracts/temporal-core).
+
+## Règles entre versions
+
+`VersionedRecord` interdit déjà deux versions certaines et contradictoires d'un même `record_id`. Une application peut ajouter ses propres règles :
+
+```python
+class Meta(VersionedRecord.Meta):
+    constraints = [
+        *VersionedRecord.Meta.constraints,
+        NoCertainOverlap(fields=["product"], name="%(app_label)s_%(class)s_one_price"),
+    ]
+```
+
+### Ce que garantit la base, et ce que garantit la bibliothèque
+
+| Garantie | Assurée par |
+|---|---|
+| Bornes cohérentes avec leur précision, période non vide, champs obligatoires | La base (`CHECK`, `NOT NULL`), même pour du SQL direct |
+| Pas de versions en conflit | La bibliothèque : `save`, `bulk_create`, `correct`, `change` et les formulaires |
+| Pas de modification ni de suppression de l'historique | La bibliothèque : `save`, `update`, `delete` et `bulk_create` refusent |
+
+Ces règles tiennent aussi quand plusieurs processus écrivent en même temps. La première écriture d'une transaction verrouille le modèle, grâce à une ligne de la table `django_temporal_core_knowledgeclock`, jusqu'à la fin de la transaction. Deux conséquences :
+
+- Une longue transaction d'import fait attendre les autres écritures du même modèle. Les lectures ne sont jamais bloquées.
+- Il faut le niveau d'isolation `READ COMMITTED`, celui de Django par défaut.
+
+`loaddata`, `QuerySet._raw_delete`, les suppressions en cascade et le SQL direct contournent la bibliothèque. Seul Django doit écrire dans ces tables.
 
 ## Erreurs
 
@@ -97,17 +125,17 @@ Le schéma lu par d'autres langages est décrit dans le [contrat SQL](https://gi
 |---|---|---|
 | `ImmutableHistoryError` | Modification ou suppression directe d'une version | Utiliser `correct`, `change` ou `retract` |
 | `StaleVersionError` | La version a déjà été remplacée | Recharger la version courante |
-| `ConcurrentRevisionError` | La version a été enregistrée après le début de la transaction | Recommencer dans une nouvelle transaction |
-| `IntegrityError` | Deux versions du même fait sont certainement valides le même jour, ou les bornes sont incohérentes | Corriger la version existante |
+| `ConflictingVersionError` | Une règle entre versions n'est pas respectée. C'est aussi une `IntegrityError` | Corriger la version existante |
+| `IntegrityError` | Les bornes sont incohérentes | Construire la période avec `TemporalRange` |
 | `temporal_core.E001` | `Meta` n'hérite pas de `VersionedRecord.Meta` | Ajouter l'héritage |
-| `data type uuid has no default operator class` | Extension absente | Ajouter `BtreeGistExtension()` à la migration |
 
 ## Limites de cette version
 
 - La validité est au jour près, de l'an 1 à l'an 9999, en calendrier grégorien proleptique. La date et le calendrier d'origine ne sont pas conservés après conversion.
 - `known_at` porte sur ce que **ce système** avait enregistré. `published_on` est conservé, mais il n'existe pas encore de requête « ce qui était publié à telle date ».
-- L'instant de connaissance est le début de la transaction. Une transaction longue peut donc rendre visible, après coup, une version datée d'avant sa validation.
-- L'immuabilité est assurée par Django, pas par PostgreSQL : du SQL direct ou une suppression en cascade peut effacer l'historique. Utilisez `on_delete=PROTECT`.
+- L'instant de connaissance est celui de la première écriture du modèle dans la transaction. Il augmente toujours, même si les horloges des serveurs diffèrent. Une transaction longue peut donc rendre visible, après coup, une version datée d'avant sa validation.
+- L'historique est protégé par la bibliothèque, pas par la base. Utilisez `on_delete=PROTECT` pour éviter les suppressions en cascade.
+- SQLite signale à chaque commande qu'il ne stocke pas les commentaires de colonnes (`fields.W163`). Vous pouvez ajouter ce code à `SILENCED_SYSTEM_CHECKS`.
 - Les relations plusieurs-à-plusieurs ne sont pas copiées vers les nouvelles versions, et l'héritage multi-tables n'est pas pris en charge.
 - Il n'y a pas encore de vues d'administration : le `ModelAdmin` standard peut créer une version, mais pas la modifier.
 - Il n'y a pas de modèle d'événement ponctuel ; `PartialDate` pourra servir à en construire un.
@@ -124,7 +152,7 @@ ruff check . && ruff format --check .
 pytest
 ```
 
-Les tests demandent un PostgreSQL accessible et doivent être lancés depuis le dépôt complet, car ils utilisent `python/dev` et les fixtures partagées de `contracts/`.
+Les tests utilisent SQLite par défaut ; `DATABASE=postgres` ou `DATABASE=mysql` choisit [une autre base](../dev/README.md). Ils doivent être lancés depuis le dépôt complet, car ils utilisent `python/dev` et les fixtures partagées de `contracts/`.
 
 ## Licence
 

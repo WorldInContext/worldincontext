@@ -1,5 +1,5 @@
 from devproject.settings import *  # noqa: F403
-from devproject.settings import INSTALLED_APPS, postgres
+from devproject.settings import INSTALLED_APPS, databases
 
 INSTALLED_APPS = [*INSTALLED_APPS, "django_temporal_core", "django_indicators", "samples"]
-DATABASES = postgres("indicators")
+DATABASES = databases("indicators")

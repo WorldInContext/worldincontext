@@ -6,8 +6,10 @@ from django.core.management import execute_from_command_line
 
 def create_database():
     """Create the configured database if its server does not have it. SQLite needs nothing."""
+    import django
     from django.db import OperationalError, connection
 
+    django.setup()  # The PostGIS backend needs it
     if connection.vendor == "sqlite":
         return
     name = connection.settings_dict["NAME"]

@@ -1,8 +1,8 @@
 # Contrat SQL de `temporal-core`
 
-Ce contrat décrit les colonnes que Django écrit et que Rust lit directement dans PostgreSQL. Il est versionné séparément du package Python : tout changement de sens ou de nom de colonne crée un dossier `v2`.
+Ce contrat décrit les colonnes que Django écrit et que Rust lit directement dans la base. Il est versionné séparément du package Python : tout changement de sens ou de nom de colonne crée un dossier `v2`.
 
-- [`v1/as_of.sql`](v1/as_of.sql) : la requête de référence.
+- [`v1/as_of.sql`](v1/as_of.sql) : la requête de référence, sans fonction propre à une base.
 - [`v1/fixtures.json`](v1/fixtures.json) : des cas synthétiques que chaque implémentation doit satisfaire. Les tests Python vérifient déjà que l'ORM et le SQL donnent le même résultat.
 
 ## Colonnes (version 1)
@@ -13,17 +13,15 @@ Ce contrat décrit les colonnes que Django écrit et que Rust lit directement da
 | `valid_from_earliest`, `valid_from_latest` | `date` | Limites, incluses, du premier jour de validité |
 | `valid_to_earliest`, `valid_to_latest` | `date` | Limites, incluses, du premier jour où le fait n'est plus valide |
 | `valid_from_precision`, `valid_to_precision` | `varchar(16)` | `day`, `month`, `year`, `decade`, `century`, `approximate`, `open` ou `unknown` |
-| `valid_possible` | `daterange` | Calculée : jours où le fait est peut-être valide |
-| `valid_certain` | `daterange` | Calculée : jours où le fait est certainement valide, éventuellement `empty` |
-| `known_from`, `known_to` | `timestamptz` | Période pendant laquelle le système tenait cette version pour vraie ; `known_to` est nul pour la version courante |
-| `known_range` | `tstzrange` | Calculée à partir des deux précédentes |
+| `known_from`, `known_to` | horodatage avec fuseau | Période pendant laquelle le système tenait cette version pour vraie ; `known_to` est nul pour la version courante |
 | `published_on` | `date` | Jour de publication par la source, si connu |
 
 ## Règles
 
 - Tous les intervalles sont semi-ouverts : `[début, fin)`.
+- Un fait est *peut-être* valide un jour donné entre `valid_from_earliest` et `valid_to_latest`. Il l'est *certainement* entre `valid_from_latest` et `valid_to_earliest`. Une date nulle signifie qu'il n'y a pas de limite de ce côté.
 - `open` signifie qu'il n'y a pas de borne ; `unknown`, qu'on ne la connaît pas. Les deux ont des dates nulles : il faut lire la précision pour les distinguer.
-- Si une borne est `unknown`, `valid_certain` est vide, par prudence.
-- Pour un même `record_id`, deux versions tenues pour vraies au même instant ne peuvent pas être certainement valides le même jour. PostgreSQL le garantit. Elles peuvent en revanche être toutes deux *possibles*, par exemple pendant une année de transition incertaine : le lecteur doit accepter plusieurs lignes.
+- Si une borne est `unknown`, le fait n'est certainement valide aucun jour, par prudence.
+- Pour un même `record_id`, deux versions tenues pour vraies au même instant ne peuvent pas être certainement valides le même jour. `django-temporal-core` le vérifie à l'écriture ; la base seule ne l'empêche pas, donc aucun autre programme ne doit écrire dans ces tables. Elles peuvent en revanche être toutes deux *possibles*, par exemple pendant une année de transition incertaine : le lecteur doit accepter plusieurs lignes.
 - Les dates suivent le calendrier grégorien proleptique, de l'an 1 à l'an 9999.
-- Une ligne dont `known_range` est vide a été remplacée dans la transaction qui l'a créée : elle n'a jamais été visible.
+- Une ligne dont `known_from` égale `known_to` a été remplacée dans la transaction qui l'a créée : elle n'a jamais été visible.

@@ -1,6 +1,6 @@
 # django-indicators
 
-Des observations statistiques pour Django et PostgreSQL. Chaque chiffre garde son unité, sa période, sa source, sa méthode et l'historique de ses révisions.
+Des observations statistiques pour Django, avec toutes ses bases de données. Chaque chiffre garde son unité, sa période, sa source, sa méthode et l'historique de ses révisions.
 
 - Un zéro, une valeur absente, une valeur non applicable et une valeur non collectée restent distincts.
 - Des sources qui se contredisent coexistent, sans jamais être mélangées.
@@ -10,7 +10,7 @@ La bibliothèque ne collecte pas de données et ne fait ni moyenne, ni somme, ni
 
 ## Installation
 
-Il faut Python 3.12, Django 6.0 ou 6.1, et PostgreSQL. Les packages ne sont pas encore sur PyPI, et [`django-temporal-core`](https://github.com/worldincontext/worldincontext/tree/main/python/django-temporal-core) doit être installé en même temps :
+Il faut Python 3.12 et Django 6.0 ou 6.1. Les packages ne sont pas encore sur PyPI, et [`django-temporal-core`](https://github.com/worldincontext/worldincontext/tree/main/python/django-temporal-core) doit être installé en même temps :
 
 ```sh
 pip install \
@@ -21,13 +21,12 @@ pip install \
 ```python
 INSTALLED_APPS = [
     # ...
-    "django.contrib.postgres",
     "django_temporal_core",
     "django_indicators",
 ]
 ```
 
-Lancez ensuite `python manage.py migrate`. La migration active l'extension PostgreSQL `btree_gist`.
+Lancez ensuite `python manage.py migrate`.
 
 ## Démarrage
 
@@ -65,7 +64,6 @@ series.observations.as_of(date(2020, 6, 1), known_at=t)  # ce que le système sa
 L'exemple dans [`example/`](example/) charge la population de la France en 1980 et en 2020 d'après l'Insee et la Banque mondiale, ainsi qu'un indicateur d'usine fictif. Depuis le dépôt :
 
 ```sh
-(cd .. && docker compose up -d --wait)  # PostgreSQL
 pip install -e ../django-temporal-core -e . --group dev
 python manage.py migrate                # crée aussi le compte admin / admin, réservé au développement
 python manage.py demo                   # données d'exemple
@@ -100,7 +98,13 @@ python manage.py runserver              # http://localhost:8000
 | `not_collected` | nulle | Personne n'a mesuré |
 | `suppressed` | nulle | Le chiffre existe mais n'est pas diffusé |
 
-PostgreSQL refuse une valeur nulle sans raison, et une raison d'absence accompagnée d'une valeur. L'absence de ligne a un autre sens encore : ce système n'a rien enregistré.
+La base refuse une valeur nulle sans raison, et une raison d'absence accompagnée d'une valeur. L'absence de ligne a un autre sens encore : ce système n'a rien enregistré.
+
+### Précision des nombres
+
+`value` accepte 26 chiffres avant la virgule et 12 après, et revient tel que publié : `0.10` ne devient pas `0.1`. Un nombre qui ne tient pas est refusé, jamais arrondi. SQLite ne garde que 15 chiffres significatifs, donc la limite y est plus basse : préférez une autre base en production.
+
+Dans `values()` et `values_list()`, `value` a toujours 12 décimales ; `value_decimals` donne le nombre publié.
 
 Le schéma lu par d'autres langages est décrit dans le [contrat SQL](https://github.com/worldincontext/worldincontext/tree/main/contracts/indicators).
 
@@ -109,10 +113,11 @@ Le schéma lu par d'autres langages est décrit dans le [contrat SQL](https://gi
 | Erreur | Cause | Que faire |
 |---|---|---|
 | `IntegrityError` sur `…_value_status` | Le statut ne correspond pas à la présence d'une valeur | Choisir le statut qui convient |
-| `IntegrityError` sur `…_one_per_period` | La série a déjà un chiffre pour cette période | Utiliser `correct()` sur l'observation existante |
+| `ConflictingVersionError` sur `…_one_per_period` | La série a déjà un chiffre pour cette période | Utiliser `correct()` sur l'observation existante |
 | `ValidationError` sur `dimensions` | Dimension ou valeur non déclarée pour l'indicateur | La déclarer, ou corriger le code |
 | `ImmutableHistoryError` | Modification directe d'une série ou d'une observation | Créer une autre série, ou utiliser `correct()` |
 | `TypeError` sur une valeur `float` | Un flottant ajouterait des chiffres non publiés | Passer un `Decimal` ou une chaîne |
+| `ValidationError` sur une valeur | Trop de chiffres pour être gardés exactement | Vérifier le nombre, ou quitter SQLite |
 
 Les autres erreurs temporelles sont décrites dans `django-temporal-core`.
 
@@ -120,7 +125,7 @@ Les autres erreurs temporelles sont décrites dans `django-temporal-core`.
 
 - Pas d'agrégation, de conversion d'unités ou de monnaie, ni de contrôle de comparabilité entre deux séries. Avant de comparer, regardez l'unité, la population et la méthode.
 - `population` est un texte libre : deux formulations différentes donnent deux séries.
-- Les dimensions d'une série sont du JSON vérifié par `save()`. `bulk_create`, `update` et le SQL direct contournent cette vérification et l'immuabilité des séries. De même, `bulk_create` ne refuse pas les flottants.
+- Les dimensions d'une série sont du JSON vérifié par `save()`. `bulk_create` est donc refusé pour les séries. `update` et le SQL direct contournent cette vérification et l'immuabilité des séries.
 - Rien n'interdit deux périodes qui se chevauchent dans une série, par exemple un mois et son année.
 - Les définitions, méthodes et sources ne sont pas historisées. Si une méthode change, créez une autre `MethodVersion`.
 - L'administration permet d'ajouter des observations, pas de les corriger.
@@ -138,7 +143,7 @@ ruff check . && ruff format --check .
 pytest
 ```
 
-Les tests demandent un PostgreSQL accessible et doivent être lancés depuis le dépôt complet, car ils utilisent `python/dev` et `contracts/`.
+Les tests utilisent SQLite par défaut ; `DATABASE=postgres` ou `DATABASE=mysql` choisit [une autre base](../dev/README.md). Ils doivent être lancés depuis le dépôt complet, car ils utilisent `python/dev` et `contracts/`.
 
 ## Licence
 
