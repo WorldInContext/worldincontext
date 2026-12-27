@@ -2,6 +2,7 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
+from django.apps import apps
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.core.management import call_command
@@ -9,6 +10,7 @@ from django.db import IntegrityError, connection, transaction
 from django.db.models import ProtectedError
 from django.urls import reverse
 from django.utils import timezone
+from django_boosted.models import AuditMixin
 from django_temporal_core import ImmutableHistoryError, TemporalRange
 from samples.data import load_factory, load_population, on_day
 
@@ -184,6 +186,36 @@ def test_admin_adds_a_series_and_a_figure(insee, client):
     assert response.status_code == 302, response.context["errors"]
     assert series.observations.get().valid == TemporalRange.whole_year(1990)
     assert "This series already has a figure" in client.post(url, form).content.decode()
+
+
+def test_admin_corrects_a_figure(insee, admin_client, admin_user):
+    figure = insee.observations.as_of(IN_2020).get()
+    url = "/admin/django_indicators/observation"
+    form = admin_client.get(f"{url}/{figure.pk}/record-correction/").context["adminform"].form
+    data = {name: form[name].value() for name in form.fields}
+    data = {name: "" if value is None else value for name, value in data.items()}
+    response = admin_client.post(
+        f"{url}/{figure.pk}/record-correction/", data | {"value": "65269155"}
+    )
+    assert response.status_code == 302, response.context["errors"]
+    assert ">65269155<" in admin_client.get(f"{url}/").text
+    corrected = insee.observations.as_of(IN_2020).get()
+    assert (corrected.value, corrected.created_by) == (65269155, str(admin_user.pk))
+    assert admin_client.get(f"{url}/{figure.pk}/versions-view/").status_code == 200
+    assert admin_client.get(f"{url}/{corrected.pk}/record-change/").status_code == 403
+
+
+def test_admin_shows_the_audit_and_links_to_the_figures(insee, admin_client):
+    page = admin_client.get(f"/admin/django_indicators/subject/{insee.subject_id}/change/").text
+    link = f"/admin/django_indicators/series/?subject__id__exact={insee.subject_id}"
+    assert "Updated by" in page and link in page
+    assert "Population" in admin_client.get(link).text
+
+
+def test_every_model_is_audited():
+    assert all(
+        issubclass(m, AuditMixin) for m in apps.get_app_config("django_indicators").get_models()
+    )
 
 
 def test_demo_runs_twice(capsys):

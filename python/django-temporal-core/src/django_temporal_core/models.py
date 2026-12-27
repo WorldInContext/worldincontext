@@ -3,10 +3,12 @@ from contextlib import contextmanager
 from datetime import UTC, date, datetime, timedelta
 
 from django.core import checks
+from django.core.exceptions import ValidationError
 from django.db import connections, models, router, transaction
 from django.db.models import Case, F, Q, Value, When
 from django.utils import timezone
 
+from .audit import AUDIT_FIELDS, AuditedModel
 from .constraints import NoCertainOverlap, VersionConstraint
 from .exceptions import ImmutableHistoryError, StaleVersionError
 from .values import PartialDate, Precision, TemporalRange
@@ -187,11 +189,15 @@ def _bound_check(name):
     )
 
 
-class VersionedRecord(models.Model):
+class VersionedRecord(AuditedModel):
     """One immutable version of a fact, on two time axes.
 
     Validity is when the fact holds in the world; knowledge is when this system held the
     version to be true. Versions sharing a ``record_id`` describe the same fact.
+
+    The audit fields follow the only two writes a row receives: ``created_*`` say who recorded
+    the version, ``updated_*`` who last wrote it, that is, who replaced or retracted it.
+
     A subclass that declares ``Meta`` must inherit ``VersionedRecord.Meta``.
     """
 
@@ -268,8 +274,17 @@ class VersionedRecord(models.Model):
             "valid_to_precision",
             "known_from",
             "known_to",
+            *AUDIT_FIELDS,
         }
     )
+
+    def clean(self):
+        super().clean()
+        if {self.valid_from_precision, self.valid_to_precision} <= set(Precision):
+            try:
+                self.valid  # noqa: B018 - building the range checks it
+            except (TypeError, ValueError) as error:
+                raise ValidationError(str(error)) from error
 
     def save(self, *args, **kwargs):
         if not self._state.adding:
@@ -351,12 +366,12 @@ class VersionedRecord(models.Model):
 
     @contextmanager
     def _revision(self):
-        known_to = self.known_to
+        written = {name: getattr(self, name) for name in ("known_to", "updated_by", "updated_at")}
         try:
             with transaction.atomic(using=self._state.db):
                 yield
         except BaseException:
-            self.known_to = known_to  # The database was rolled back, so is this object.
+            self.__dict__.update(written)  # The database was rolled back, so is this object.
             raise
 
     def _derive(self, valid, changes):
@@ -374,13 +389,17 @@ class VersionedRecord(models.Model):
 
     def _close(self):
         using = self._state.db
-        with transaction.atomic(using=using):
+        with self._revision():
             instant = _begin_revision(type(self), using)
+            audit = {
+                name: self._meta.get_field(name).pre_save(self, add=False)
+                for name in ("updated_by", "updated_at")
+            }
             # A plain queryset, since VersionedQuerySet refuses updates.
             rows = models.QuerySet(type(self), using=using).filter(pk=self.pk, known_to=None)
-            if not rows.update(known_to=instant):
+            if not rows.update(known_to=instant, **audit):
                 raise StaleVersionError("This version is no longer the current one.")
-        self.known_to = instant
+            self.known_to = instant
 
     @classmethod
     def check(cls, **kwargs):

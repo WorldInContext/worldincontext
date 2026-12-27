@@ -20,9 +20,15 @@ pip install \
 
 ```python
 INSTALLED_APPS = [
+    "django_boosted",  # avant django.contrib.admin
+    "django.contrib.admin",
     # ...
     "django_temporal_core",
     "django_indicators",
+]
+MIDDLEWARE = [
+    # ... après AuthenticationMiddleware, pour savoir qui écrit
+    "django_boosted.middleware.CurrentUserMiddleware",
 ]
 ```
 
@@ -108,6 +114,10 @@ Dans `values()` et `values_list()`, `value` a toujours 12 décimales ; `value_de
 
 Le schéma lu par d'autres langages est décrit dans le [contrat SQL](https://github.com/worldincontext/worldincontext/tree/main/contracts/indicators).
 
+## Administration et suivi
+
+Tous les modèles enregistrent qui les a créés et modifiés, avec la clé primaire de l'utilisateur seulement ; voir [« Qui a écrit quoi »](../django-temporal-core/README.md#qui-a-écrit-quoi). Dans l'administration, un chiffre peut être corrigé ou retiré, et son historique consulté. Des boutons mènent d'un indicateur, d'un sujet ou d'une source à ses séries, puis d'une série à ses chiffres.
+
 ## Erreurs
 
 | Erreur | Cause | Que faire |
@@ -128,7 +138,6 @@ Les autres erreurs temporelles sont décrites dans `django-temporal-core`.
 - Les dimensions d'une série sont du JSON vérifié par `save()`. `bulk_create` est donc refusé pour les séries. `update` et le SQL direct contournent cette vérification et l'immuabilité des séries.
 - Rien n'interdit deux périodes qui se chevauchent dans une série, par exemple un mois et son année.
 - Les définitions, méthodes et sources ne sont pas historisées. Si une méthode change, créez une autre `MethodVersion`.
-- L'administration permet d'ajouter des observations, pas de les corriger.
 - Les libellés n'existent que dans une langue.
 
 ## Compatibilité et migrations

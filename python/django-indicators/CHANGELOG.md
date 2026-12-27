@@ -7,3 +7,5 @@ Ce projet suit le [versionnage sémantique](https://semver.org/lang/fr/). Le con
 - Première version : indicateurs, unités, dimensions, méthodes, sources, sujets, séries et observations versionnées, avec leur administration.
 - Contrat SQL version 1.
 - Fonctionne avec toutes les bases de Django, sans fonction propre à PostgreSQL.
+- Chaque ligne garde son auteur et ses dates, avec l'`AuditMixin` de django-boosted.
+- Administration enrichie avec django-boosted : corriger, retirer et consulter les versions d'un fait.

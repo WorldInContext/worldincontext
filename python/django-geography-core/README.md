@@ -18,12 +18,18 @@ pip install \
 
 ```python
 INSTALLED_APPS = [
+    "django_boosted",  # avant django.contrib.admin
+    "django.contrib.admin",
     # ...
     "django.contrib.gis",
     "django_temporal_core",
     "django_geography_core",
 ]
 DATABASES = {"default": {"ENGINE": "django.contrib.gis.db.backends.postgis", ...}}
+MIDDLEWARE = [
+    # ... après AuthenticationMiddleware, pour savoir qui écrit
+    "django_boosted.middleware.CurrentUserMiddleware",
+]
 ```
 
 `python manage.py migrate` crée les tables et l'extension PostGIS, si le compte PostgreSQL en a le droit.
@@ -90,6 +96,10 @@ Les cinq modèles de faits héritent de `VersionedRecord` : `correct`, `change`,
 
 Le schéma lu par Rust est décrit dans le [contrat SQL](https://github.com/worldincontext/worldincontext/tree/main/contracts/geography-core).
 
+## Administration et suivi
+
+Tous les modèles enregistrent qui les a créés et modifiés, avec la clé primaire de l'utilisateur seulement ; voir [« Qui a écrit quoi »](../django-temporal-core/README.md#qui-a-écrit-quoi). Dans l'administration, un fait peut être corrigé, changé ou retiré, et son historique consulté. Le bouton **Facts** d'un territoire mène à ses noms, codes, types, contours et relations.
+
 ## Erreurs
 
 L'enregistrement lève une `IntegrityError` qui cite la contrainte. L'administration affiche la même erreur dans le formulaire.
@@ -119,7 +129,7 @@ Les erreurs liées aux révisions sont celles de `django-temporal-core`.
 - PostGIS est obligatoire : contrairement à `django-temporal-core`, cette bibliothèque ne vise pas les autres bases de données.
 - `correct` et `change` reprennent l'ancienne `source` si vous n'en donnez pas une nouvelle.
 - Un contour qui franchit l'antiméridien doit être découpé à ±180°.
-- L'administration ajoute et consulte des versions, sans pouvoir les corriger ni afficher un contour enregistré.
+- L'administration ne montre un contour enregistré que dans les formulaires de correction et de changement.
 
 ## Compatibilité et migrations
 

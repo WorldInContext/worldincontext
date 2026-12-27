@@ -1,10 +1,12 @@
 from datetime import date
 
 import pytest
+from django.apps import apps
 from django.contrib.gis.geos import GEOSGeometry
 from django.core.management import call_command
 from django.db import IntegrityError
 from django.utils import timezone
+from django_boosted.models import AuditMixin
 from django_temporal_core import PartialDate, TemporalRange
 
 from django_geography_core.models import (
@@ -188,6 +190,39 @@ def test_admin_adds_and_shows_versions(admin_client, zone, view):
     assert refused.status_code == 200
     assert "one_per_view" in str(refused.context["errors"])
     assert admin_client.post(f"{url}add/", data | {"territory": ""}).status_code == 200
+
+
+def test_admin_corrects_a_shape(admin_client, zone, view):
+    version = shape(zone, view)
+    url = f"/admin/geography/geometryversion/{version.pk}"
+    data = {
+        "territory": zone.pk,
+        "perspective": view.pk,
+        "geometry": f"SRID=4326;{WIDER}",
+        "source": "better survey",
+        "valid_from_earliest": "2000-01-01",
+        "valid_from_latest": "2000-01-01",
+        "valid_from_precision": "day",
+        "valid_to_precision": "open",
+    }
+    form = admin_client.get(f"{url}/record-correction/").context["adminform"].form
+    assert form["geometry"].value() == version.geometry
+    response = admin_client.post(f"{url}/record-correction/", data)
+    assert response.status_code == 302, response.context["errors"]
+    assert area(date(2020, 1, 1)) == 2
+    assert admin_client.get(f"{url}/versions-view/").status_code == 200
+
+
+def test_admin_links_a_territory_to_its_facts(admin_client, zone, view):
+    shape(zone, view)
+    page = admin_client.get(f"/admin/geography/territory/{zone.pk}/change/").text
+    link = f"/admin/geography/geometryversion/?territory__id__exact={zone.pk}"
+    assert link in page
+    assert "Zone A" in admin_client.get(link).text
+
+
+def test_every_model_is_audited():
+    assert all(issubclass(m, AuditMixin) for m in apps.get_app_config("geography").get_models())
 
 
 @pytest.mark.parametrize(
