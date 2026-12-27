@@ -5,7 +5,8 @@
 -- $4 text: key of the perspective that draws the outline.
 -- $5 integer: number of companies. "total" counts all of them.
 -- For each fact the best placed source that has one is used, and those that are not published
--- are ignored. A company whose creation is not dated, or that has no position, is not shown.
+-- are ignored. A company without a position is not shown, nor one whose creation is not
+-- dated, unless its headquarters are known on that day.
 WITH ranked AS (
     SELECT
         dataset.code,
@@ -39,8 +40,7 @@ life AS (
     FROM organizations_lifespan AS span
     JOIN ranked ON ranked.code = span.origin
     WHERE span.known_to IS NULL
-      AND span.valid_from_precision <> 'unknown'
-    ORDER BY span.organization_id, ranked.place
+    ORDER BY span.organization_id, span.valid_from_precision = 'unknown', ranked.place
 ),
 seat AS (
     SELECT DISTINCT ON (site.organization_id)
@@ -96,7 +96,8 @@ company AS (
     FROM life
     JOIN seat USING (organization_id)
     LEFT JOIN size USING (organization_id)
-    WHERE (life.valid_from_earliest IS NULL OR life.valid_from_earliest <= $1)
+    WHERE (life.valid_from_precision <> 'unknown' OR seat.certain)
+      AND (life.valid_from_earliest IS NULL OR life.valid_from_earliest <= $1)
       AND (life.valid_to_latest IS NULL OR life.valid_to_latest > $1)
       AND (
         $3 IS NULL

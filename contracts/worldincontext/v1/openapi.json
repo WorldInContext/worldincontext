@@ -162,7 +162,7 @@
           {
             "name": "limit",
             "in": "query",
-            "description": "Number of companies, from 1 to 2000.",
+            "description": "Number of companies, from 1 to 10,000.",
             "required": false,
             "schema": {
               "type": "integer",
@@ -886,7 +886,8 @@
         "required": [
           "at",
           "total",
-          "companies"
+          "companies",
+          "sources"
         ],
         "properties": {
           "at": {
@@ -899,6 +900,13 @@
               "$ref": "#/components/schemas/CompanyPoint"
             },
             "description": "Those with the most employees first, then those whose number is not known."
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CompanySource"
+            },
+            "description": "Every source of companies, the most trusted first. Some licences require to show them."
           },
           "total": {
             "type": "integer",

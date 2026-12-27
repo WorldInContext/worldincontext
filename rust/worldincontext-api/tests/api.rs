@@ -577,6 +577,7 @@ async fn companies_are_shown_where_they_were_with_their_name_of_the_day() {
             json!(["Muster Werke", "Francfort", false]),
         ]
     );
+    assert_eq!(old["sources"][0]["name"], "Invented companies");
     let first = &old["companies"][0];
     assert_eq!(first["activity"], "Meunerie");
     assert_eq!(first["country"], "FR");
@@ -594,7 +595,7 @@ async fn companies_are_shown_where_they_were_with_their_name_of_the_day() {
     // The largest come first, and the client knows that there are others.
     let short = on("1980-06-01", "&limit=1").await;
     assert_eq!((companies(&short).len(), &short["total"]), (1, &json!(2)));
-    for uri in ["&limit=0", "&limit=2001", "&country=FR"] {
+    for uri in ["&limit=0", "&limit=10001", "&country=FR"] {
         let uri = format!("/v1/companies?at=1980-06-01&perspective=demo{uri}");
         assert_eq!(get(&app, &uri).await.0, 400, "{uri}");
     }
@@ -646,7 +647,7 @@ async fn a_company_opens_with_its_history_and_sources() {
     assert_eq!(get(&app, unknown).await, (404, hidden));
     let (_, body) = get(&app, "/v1/companies?at=1980-06-01&perspective=demo").await;
     assert_eq!(
-        (&body["companies"], &body["total"]),
-        (&json!([]), &json!(0))
+        (&body["companies"], &body["total"], &body["sources"]),
+        (&json!([]), &json!(0), &json!([]))
     );
 }

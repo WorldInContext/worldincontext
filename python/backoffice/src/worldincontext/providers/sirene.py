@@ -18,6 +18,7 @@ from django.contrib.gis.geos import Point
 from django_temporal_core import PartialDate, TemporalRange
 
 from worldincontext.companies.records import CompanyRecord, Headquarters, Said
+from worldincontext.providers.ign_places import IgnPlacesProvider, features_of
 from worldincontext.providers.remote import RemoteFile
 
 #: Brackets of employees from 250, the threshold of a large company in Europe: code of the
@@ -78,6 +79,8 @@ _NO_DAY = date(1900, 1, 1)
 _LAMBERT_93 = 2154
 _OVERSEAS = {"971": 5490, "972": 5490, "973": 2972, "974": 2975, "976": 4471, "977": 5490,
              "978": 5490}  # fmt: skip
+#: The districts of three cities have a code here, but no town hall of their own in IGN's list.
+_CITIES = {"751": "75056", "6938": "69123", "132": "13055"}
 
 
 class SireneProvider(DataProvider):
@@ -97,7 +100,10 @@ class SireneProvider(DataProvider):
     license_url = "https://www.etalab.gouv.fr/licence-ouverte-open-licence/"
     dataset_version = "monthly"
     dataset_url = "https://www.data.gouv.fr/api/1/datasets/base-sirene-des-entreprises-et-de-leurs-etablissements-siren-siret/"  # noqa: E501
-    citation = "Insee, base Sirene des entreprises et de leurs établissements, Licence Ouverte 2.0"
+    citation = (
+        "Insee, base Sirene des entreprises et de leurs établissements, et IGN, ADMIN EXPRESS "
+        "pour le centre des communes, Licence Ouverte 2.0"
+    )
 
     def fetch(self, dataset, path, *, sirens=()):
         urls = _file_urls(dataset.url)
@@ -128,7 +134,10 @@ class SireneProvider(DataProvider):
             )
         }
         content = json.dumps(
-            {"units": found, "sites": sites}, ensure_ascii=False, sort_keys=True, indent=0
+            {"units": found, "sites": sites, "towns": _towns(sites)},
+            ensure_ascii=False,
+            sort_keys=True,
+            indent=0,
         ).encode()
         path.write_bytes(content)
         return hashlib.sha256(content).hexdigest()
@@ -137,7 +146,7 @@ class SireneProvider(DataProvider):
         content = json.loads(path.read_bytes())
         for siren, unit in content["units"].items():
             try:
-                yield _company(siren, unit, content["sites"])
+                yield _company(siren, unit, content["sites"], content["towns"])
             except (KeyError, TypeError, ValueError) as error:
                 yield Rejection(siren, f"Unreadable company: {error!r}")
 
@@ -203,6 +212,27 @@ def _rows(url, kept, columns, also=()):
                 }
 
 
+def _towns(sites):
+    """The points of the town halls of IGN, for the sites whose position Insee does not know."""
+    wanted = {
+        code
+        for site in sites.values()
+        if (code := _known(site["codeCommuneEtablissement"]))
+        and not _known(site["coordonneeLambertAbscisseEtablissement"])
+    }
+    if not wanted:
+        return {}
+    points = {}
+    for layer in ("chef_lieu_de_commune_associee_ou_deleguee", "chef_lieu_de_commune"):
+        for code, _, point in features_of(IgnPlacesProvider.dataset_url, layer, with_point=True):
+            points[code] = point
+    city = {
+        code: next((city for start, city in _CITIES.items() if code.startswith(start)), code)
+        for code in wanted
+    }
+    return {code: points[city[code]] for code in sorted(wanted) if city[code] in points}
+
+
 def _known(text):
     """A text, or None if the source hides it or does not have it."""
     return None if text in (None, "", "[ND]") else str(text)
@@ -214,7 +244,7 @@ def _day(text):
     return day if day and day > _NO_DAY else None
 
 
-def _company(siren, unit, sites):
+def _company(siren, unit, sites, towns):
     periods = unit["periods"]
     if not periods:
         raise ValueError("no period")
@@ -270,7 +300,9 @@ def _company(siren, unit, sites):
         said=tuple(said),
         headquarters=tuple(
             # The seat of a small company is often the home of its founder.
-            _headquarters(site, valid, exact=unit["trancheEffectifsUniteLegale"] in _BRACKETS)
+            _headquarters(
+                site, valid, towns, exact=unit["trancheEffectifsUniteLegale"] in _BRACKETS
+            )
             for site, valid in seats
             if site
         ),
@@ -302,7 +334,7 @@ def _labels(name):
         return {row["code"]: row["label"] for row in csv.DictReader(lines)}
 
 
-def _headquarters(site, valid, *, exact):
+def _headquarters(site, valid, towns, *, exact):
     code = _known(site["codeCommuneEtablissement"]) or ""
     if site["statutDiffusionEtablissement"] != "O":
         return Headquarters(valid=valid, country="FR")
@@ -315,6 +347,9 @@ def _headquarters(site, valid, *, exact):
         code,
         decimals=4 if exact else 2,
     )
+    if latitude is None and code in towns:
+        exact = False
+        longitude, latitude = (Decimal(degrees) for degrees in towns[code])
     return Headquarters(
         valid=valid,
         country="FR",

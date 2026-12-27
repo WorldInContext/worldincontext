@@ -466,7 +466,7 @@ parameters = [
     { name = "limit", type = "integer" },
 ]
 order_by = ["place_in_list"]
-max_rows = 2000
+max_rows = 10000
 timeout_ms = 10000
 [query.output]
 company_id = "uuid"
@@ -571,4 +571,28 @@ organizations_statement = [
     "id", "organization_id", "origin", "property_id", "value", "label",
     "valid_from_earliest", "valid_from_latest", "valid_from_precision",
     "valid_to_earliest", "valid_to_latest", "valid_to_precision", "known_to",
+]
+
+[[query]]
+id = "company_sources"
+version = 1
+sql = "company_sources.sql"
+parameters = [{ name = "at", type = "timestamp" }]
+order_by = ["place"]
+max_rows = 100
+timeout_ms = 2000
+[query.output]
+code = "text"
+name = "text"
+publisher = "text"
+url = "text"
+license = "text"
+authority = "text"
+[query.reads]
+django_data_coverage_coveragerecord = [
+    "dataset_id", "domain", "stage", "expires_at", "audience",
+]
+django_data_coverage_dataset = ["id", "code", "name", "source", "url", "license"]
+django_data_coverage_sourcerule = [
+    "dataset_id", "domain", "subject_kind", "subject_key", "authority", "position",
 ]

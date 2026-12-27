@@ -96,6 +96,8 @@ def register(tmp_path, settings, monkeypatch):
     for name, rows in tables.items():
         pq.write_table(pa.Table.from_pylist(rows), tmp_path / name, row_group_size=2)
     monkeypatch.setattr(sirene, "_file_urls", lambda url: {n: str(tmp_path / n) for n in tables})
+    halls = [["75056", "Paris", ["2.352222", "48.856700"]], ["69123", "Lyon", ["4.8", "45.7"]]]
+    monkeypatch.setattr(sirene, "features_of", lambda url, layer, with_point: halls)
     monkeypatch.setattr(sirene, "RemoteFile", lambda path: open(path, "rb"))
     return tmp_path
 
@@ -144,6 +146,21 @@ def test_a_small_company_that_was_asked_for_has_a_rounded_position(register):
     (seat,) = company.headquarters
     assert seat.is_approximate
     assert seat.latitude.as_tuple().exponent == -2
+
+
+def test_a_missing_position_is_that_of_the_town(register):
+    rows = pq.read_table(register / "StockEtablissement").to_pylist()
+    rows[0] |= {
+        "codeCommuneEtablissement": "75114",
+        "coordonneeLambertAbscisseEtablissement": "[ND]",
+        "coordonneeLambertOrdonneeEtablissement": "[ND]",
+    }
+    pq.write_table(pa.Table.from_pylist(rows), register / "StockEtablissement")
+    records, content = read_register(register)
+    paris, lyon = records[LARGE].headquarters
+    assert (paris.longitude, paris.latitude) == (Decimal("2.352222"), Decimal("48.856700"))
+    assert (paris.is_approximate, lyon.is_approximate) == (True, False)
+    assert set(json.loads(content)["towns"]) == {"75114"}
 
 
 def claim(value, rank="normal", **qualifiers):

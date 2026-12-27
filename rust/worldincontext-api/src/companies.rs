@@ -12,7 +12,7 @@ use crate::map::{known_perspective, parsed};
 use crate::profile::Bound;
 
 /// `max_rows` of the query `companies_map`.
-const MOST: u32 = 2000;
+const MOST: u32 = 10_000;
 
 #[derive(Deserialize, IntoParams)]
 #[serde(deny_unknown_fields)]
@@ -26,7 +26,7 @@ pub struct CompaniesRequest {
     perspective: String,
     /// Only the companies inside this territory, as it was on that day. The whole world without it.
     territory_id: Option<Uuid>,
-    /// Number of companies, from 1 to 2000.
+    /// Number of companies, from 1 to 10,000.
     #[serde(default = "default_limit")]
     #[param(default = 500)]
     limit: u32,
@@ -44,6 +44,8 @@ pub struct Companies {
     total: i64,
     /// Those with the most employees first, then those whose number is not known.
     companies: Vec<CompanyPoint>,
+    /// Every source of companies, the most trusted first. Some licences require to show them.
+    sources: Vec<CompanySource>,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -104,7 +106,7 @@ pub async fn companies(
         return Err(ApiError::new(
             StatusCode::BAD_REQUEST,
             "invalid_parameter",
-            "The limit must be between 1 and 2000.",
+            "The limit must be between 1 and 10,000.",
         ));
     }
     let mut snapshot = bridge.engine().snapshot().await?;
@@ -120,8 +122,10 @@ pub async fn companies(
     ];
     parameters.extend(territory.iter().map(|id| ("territory_id", &**id)));
     let rows: Vec<CompanyRow> = snapshot.fetch("companies_map", &parameters).await?;
+    let sources = snapshot.fetch("company_sources", &[("at", &now)]).await?;
     Ok(Json(Companies {
         at: parsed(&request.at)?,
+        sources,
         total: rows.first().map_or(0, |row| row.total),
         companies: rows
             .into_iter()
@@ -179,7 +183,7 @@ struct Bounds {
     to: Bound,
 }
 
-#[derive(Serialize, ToSchema)]
+#[derive(Serialize, Deserialize, ToSchema)]
 struct CompanySource {
     code: String,
     name: String,
