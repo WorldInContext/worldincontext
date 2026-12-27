@@ -96,6 +96,7 @@ async fn everything_but_the_contract_needs_a_token() {
             401,
         ),
         ("/v1/queries/perspectives", None, 401),
+        ("/v1/timeline?perspective=demo&domain=population", None, 401),
         ("/v1/openapi.json", None, 200),
         ("/healthz", None, 200),
     ] {

@@ -41,7 +41,7 @@ Iterable<String> problems(
     yield '$path is $type instead of $types';
   } else if (value is Json && schema['properties'] != null) {
     final properties = schema['properties']! as Json;
-    for (final name in schema['required']! as List<Object?>) {
+    for (final name in schema['required'] as List<Object?>? ?? const []) {
       if (!value.containsKey(name)) yield '$path.$name is missing';
     }
     for (final MapEntry(:key, value: item) in value.entries) {
@@ -67,6 +67,7 @@ void main() {
 
   for (final (file, schema) in [
     ('perspectives', 'QueryResult'),
+    ('timeline', 'Timeline'),
     ('map-1980', 'Map'),
     ('map-2020', 'Map'),
     ('france-1980', 'Profile'),
@@ -93,6 +94,7 @@ void main() {
           (parameter as Json)['name'],
     };
     expect(required('/v1/map'), {'at', 'perspective', 'domain', 'language'});
+    expect(required('/v1/timeline'), {'perspective', 'domain'});
     expect(required('/v1/territories/{id}'), {
       'id',
       'at',

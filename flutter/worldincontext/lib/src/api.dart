@@ -14,6 +14,17 @@ class WorldApi {
     'perspectives',
   ], decode: (json) => _list(json['rows'], Perspective.fromJson));
 
+  Future<Timeline> timeline({
+    required String perspective,
+    required String domain,
+    Cancellation? cancellation,
+  }) => _client.get(
+    ['v1', 'timeline'],
+    query: {'perspective': perspective, 'domain': domain},
+    decode: Timeline.fromJson,
+    cancellation: cancellation,
+  );
+
   Future<WorldMap> map({
     required DateTime day,
     required String perspective,
@@ -78,17 +89,69 @@ class Perspective {
   final String key, name, description;
 }
 
+/// The days worth offering to the user.
+class Timeline {
+  Timeline.fromJson(Json json)
+    : firstDay = _day(json['first_day']),
+      lastDay = _day(json['last_day']),
+      profiles = _list(
+        json['profiles'],
+        (range) => (from: _day(range['from']), to: _day(range['to'])),
+      );
+
+  /// The days with borders. No first day if there are none, no last day if some still stand.
+  final DateTime? firstDay, lastDay;
+
+  /// When profiles can be opened, from the oldest. `to` is not included.
+  final List<({DateTime? from, DateTime? to})> profiles;
+}
+
 class WorldMap {
   WorldMap.fromJson(Json json)
-    : perspective = Perspective.fromJson(
-        (json['context']! as Json)['perspective']! as Json,
-      ),
-      territories = _list(json['features'], Territory.fromJson);
+    : this._(
+        json['context']! as Json,
+        _list(json['features'], Territory.fromJson),
+      );
+
+  WorldMap._(Json context, this.territories)
+    : perspective = Perspective.fromJson(context['perspective']! as Json),
+      sources = _strings(context['sources']);
 
   final Perspective perspective;
 
+  /// Citations of the sources of the borders. Some licences require to show them.
+  final List<String> sources;
+
   /// A territory appears twice when the date of a border change is uncertain.
   final List<Territory> territories;
+}
+
+/// The names of a territory on a day.
+class Names {
+  const Names(this.known, {this.language});
+
+  /// In the language asked if the API has one. Otherwise in one other language, that must be
+  /// told to the user: English if possible, since it is the most widely read.
+  factory Names.fromJson(Json json) {
+    final names = _strings(json['names']);
+    final others = _list(
+      json['other_names'],
+      (name) => (name['language']! as String, name['name']! as String),
+    );
+    if (names.isNotEmpty || others.isEmpty) return Names(names);
+    final languages = {for (final (language, _) in others) language};
+    final language = languages.contains('en') ? 'en' : languages.first;
+    return Names([
+      for (final (other, name) in others)
+        if (other == language) name,
+    ], language: language);
+  }
+
+  /// Several when the date of a change is uncertain; none if there is none in any language.
+  final List<String> known;
+
+  /// The language of [known] when it is not the one asked.
+  final String? language;
 }
 
 class Territory {
@@ -97,15 +160,14 @@ class Territory {
 
   Territory._(Json properties, Json geometry)
     : id = properties['territory_id']! as String,
-      names = _strings(properties['names']),
+      names = Names.fromJson(properties),
       certain = properties['certainly_valid']! as bool,
       coverage = Coverage.fromJson(properties['coverage']! as Json),
       shape = GeoShape.fromGeoJson(geometry);
 
   final String id;
 
-  /// Several when the date of a change is uncertain; none if not known in this language.
-  final List<String> names;
+  final Names names;
 
   /// False if this shape is only possible on that day.
   final bool certain;
@@ -129,10 +191,10 @@ class Coverage {
 
 class Profile {
   Profile.fromJson(Json json)
-    : names = _strings(json['names']),
+    : names = Names.fromJson(json),
       figures = _list(json['figures'], Figure.fromJson);
 
-  final List<String> names;
+  final Names names;
 
   /// One per series: never add or average them.
   final List<Figure> figures;

@@ -145,7 +145,7 @@ void main() {
         tester,
         TimeCursor(
           day: day,
-          firstYear: 1950,
+          firstDay: DateTime.utc(1950, 3),
           lastDay: DateTime.utc(2026, 12, 27),
           bookmarks: const [1980],
           format: (day) => day.toIso8601String().substring(0, 10),
@@ -196,9 +196,27 @@ void main() {
       await showCursor(tester, DateTime.utc(2026, 6));
       await tester.tap(find.bySemanticsLabel('Next year'));
       expect(chosen, isEmpty);
-      await showCursor(tester, DateTime.utc(1950));
+      await showCursor(tester, DateTime.utc(1950, 3));
       await tester.tap(find.bySemanticsLabel('Previous year'));
       expect(chosen, isEmpty);
+    });
+
+    testWidgets('goes to the year typed, within the period', (tester) async {
+      await showCursor(tester, DateTime.utc(1990));
+      Future<void> type(String year) async {
+        await tester.enterText(find.byType(TextField), year);
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pump();
+      }
+
+      await type('2003');
+      await type('12');
+      await type('');
+      expect(chosen, [DateTime.utc(2003), DateTime.utc(1950, 3)]);
+      await tester.enterText(find.byType(TextField), '1977');
+      FocusManager.instance.primaryFocus!.unfocus();
+      await tester.pump();
+      expect(chosen.last, DateTime.utc(1977));
     });
 
     testWidgets('gives any day from the calendar', (tester) async {

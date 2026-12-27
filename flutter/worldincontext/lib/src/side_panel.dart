@@ -78,14 +78,17 @@ class _Territories extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // A territory with several possible shapes is listed once.
+    String sorted(Territory territory) =>
+        foldText(formatNames(territory.names));
     final territories = {
       for (final territory in map.territories) territory.id: territory,
-    }.values;
+    }.values.toList()..sort((a, b) => sorted(a).compareTo(sorted(b)));
     return Column(
       children: [
         for (final territory in territories)
           ListRow(
             label: formatNames(territory.names),
+            detail: nameLanguageNote(territory.names),
             leading: Icon(
               territory.coverage.canOpen
                   ? Icons.article_outlined
@@ -128,6 +131,7 @@ class _ProfilePanel extends StatelessWidget {
         spacing: 12,
         children: [
           Text('Au ${formatDay(world.day)}'),
+          if (nameLanguageNote(world.openNames) case final note?) Text(note),
           if (profile.error case final error?)
             _Failure(error: error, onRetry: world.retry)
           else if (profile.value case final profile?)

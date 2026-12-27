@@ -21,12 +21,73 @@ class Loaded<T> {
 
 /// What the screen shows: a day, the map of that day, and the territory that is open.
 class WorldController extends ChangeNotifier {
-  WorldController(this._api, {required this._day});
+  WorldController(this._api, {DateTime? today}) : today = today ?? _today();
 
   final WorldApi _api;
 
-  DateTime _day;
-  DateTime get day => _day;
+  static DateTime _today() {
+    final now = DateTime.now();
+    return DateTime.utc(now.year, now.month, now.day);
+  }
+
+  final DateTime today;
+
+  /// Null until the user or the timeline chose one.
+  DateTime? _day;
+  DateTime get day => _day ?? today;
+
+  Timeline? _timeline;
+
+  /// The days that can be chosen, both included. Null until known, or without any border.
+  ({DateTime first, DateTime last})? get period {
+    final first = _timeline?.firstDay;
+    if (first == null || first.isAfter(today)) return null;
+    final last = _timeline!.lastDay;
+    return (
+      first: first,
+      last: last == null || last.isAfter(today) ? today : last,
+    );
+  }
+
+  /// Years of [period] with a shortcut: some landmarks, and where profiles start and end.
+  List<int> get shortcuts {
+    final period = this.period;
+    if (period == null) return const [];
+    final (:first, :last) = period;
+    final years = {
+      for (final year in landmarks)
+        if (year >= first.year) year,
+      for (final (:from, :to) in _profilesIn(first, last)) ...[
+        from.year,
+        to.year,
+      ],
+      last.year,
+    };
+    return years.where((year) => year <= last.year).toList()..sort();
+  }
+
+  /// The periods of the profiles, both days included, cut to those of the borders.
+  Iterable<({DateTime from, DateTime to})> _profilesIn(
+    DateTime first,
+    DateTime last,
+  ) sync* {
+    for (final (:from, :to) in _timeline!.profiles) {
+      final start = from == null || from.isBefore(first) ? first : from;
+      final end = to == null || to.isAfter(last)
+          ? last
+          : DateTime.utc(to.year, to.month, to.day - 1);
+      if (!start.isAfter(end)) yield (from: start, to: end);
+    }
+  }
+
+  /// Where to start: the last year with profiles, or the last day with borders.
+  DateTime _startIn(DateTime first, DateTime last) {
+    final profiles = _profilesIn(first, last);
+    if (profiles.isEmpty) return last;
+    final (:from, :to) = profiles.last;
+    final year = DateTime.utc(to.year);
+    return year.isBefore(from) ? from : year;
+  }
 
   Loaded<List<Perspective>> _perspectives = const Loaded.nothing();
   Loaded<List<Perspective>> get perspectives => _perspectives;
@@ -43,8 +104,8 @@ class WorldController extends ChangeNotifier {
   String? get openId => _openId;
 
   /// The names it had when it was opened, for the days without a profile.
-  List<String> _openNames = const [];
-  List<String> get openNames => _profile.value?.names ?? _openNames;
+  Names _openNames = const Names([]);
+  Names get openNames => _profile.value?.names ?? _openNames;
 
   Loaded<Profile> _profile = const Loaded.nothing();
   Loaded<Profile> get profile => _profile;
@@ -66,14 +127,16 @@ class WorldController extends ChangeNotifier {
 
   void choosePerspective(Perspective perspective) {
     _perspective = perspective;
-    _loadMap();
+    _timeline = null;
+    _loadTimeline();
     _notify();
   }
 
   void goTo(DateTime day) {
-    if (day == _day) return;
+    if (day == this.day) return;
     _day = day;
-    if (_perspective != null) _loadMap();
+    // Otherwise the map follows the timeline.
+    if (_timeline != null) _loadMap();
     if (_openId != null) _loadProfile();
     _notify();
   }
@@ -97,9 +160,10 @@ class WorldController extends ChangeNotifier {
     _profileRequest?.cancel();
     _perspectives = const Loaded.nothing();
     _perspective = null;
+    _timeline = null;
     _map = const Loaded.nothing();
     _openId = null;
-    _openNames = const [];
+    _openNames = const Names([]);
     _profile = const Loaded.nothing();
     _notify();
   }
@@ -110,9 +174,41 @@ class WorldController extends ChangeNotifier {
       start();
       return;
     }
-    if (_map.error != null) _loadMap();
+    if (_map.error != null) _timeline == null ? _loadTimeline() : _loadMap();
     if (_openId != null && _profile.error != null) _loadProfile();
     _notify();
+  }
+
+  /// Finds the days with data, then loads the map of one of them.
+  void _loadTimeline() {
+    _mapRequest?.cancel();
+    final request = _mapRequest = Cancellation();
+    _map = const Loaded.loading();
+    _follow(
+      request,
+      _api.timeline(
+        perspective: _perspective!.key,
+        domain: domain,
+        cancellation: request,
+      ),
+      (result) {
+        final timeline = result.value;
+        if (timeline == null) {
+          _map = Loaded.failed(result.error!);
+          return;
+        }
+        _timeline = timeline;
+        if (period case (:final first, :final last)) {
+          final day = _day ?? _startIn(first, last);
+          _day = day.isBefore(first)
+              ? first
+              : day.isAfter(last)
+              ? last
+              : day;
+        }
+        _loadMap();
+      },
+    );
   }
 
   void _loadMap() {
@@ -122,7 +218,7 @@ class WorldController extends ChangeNotifier {
     _follow(
       request,
       _api.map(
-        day: _day,
+        day: day,
         perspective: _perspective!.key,
         domain: domain,
         language: language,
@@ -141,7 +237,7 @@ class WorldController extends ChangeNotifier {
       request,
       _api.profile(
         _openId!,
-        day: _day,
+        day: day,
         domain: domain,
         language: language,
         cancellation: request,

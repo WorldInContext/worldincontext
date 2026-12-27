@@ -56,4 +56,17 @@ void main() {
       'début : inconnue, fin : 1er janvier 1980',
     );
   });
+
+  test('a citation is shortened, and its address kept apart', () {
+    const citation =
+        'Atlas 0.2, Some Lab, CC BY 4.0, https://doi.org/10.1/s4-0 (repaired)';
+    expect(
+      shortCitation(citation),
+      'Atlas 0.2, Some Lab, CC BY 4.0 (repaired)',
+    );
+    expect(citationLink(citation), Uri.parse('https://doi.org/10.1/s4-0'));
+    expect(shortCitation('Atlas, https://example.org/'), 'Atlas');
+    expect(shortCitation('Drawn by hand'), 'Drawn by hand');
+    expect(citationLink('Drawn by hand'), isNull);
+  });
 }
