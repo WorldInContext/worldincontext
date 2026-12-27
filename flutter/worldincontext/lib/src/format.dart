@@ -167,3 +167,36 @@ String unitLabel(String code) => switch (code) {
   'person' => 'personnes',
   _ => code,
 };
+
+/// `271 336,50 € HT`. The cents are left out when there are none.
+String formatAmount(Amount amount) {
+  final number = formatNumber(amount.value.replaceFirst(RegExp(r'\.0+$'), ''));
+  final currency = switch (amount.currency) {
+    'EUR' => '€',
+    'USD' => r'$ US',
+    final code => code,
+  };
+  final tax = switch (amount.withTax) {
+    true => ' TTC',
+    false => ' HT',
+    null => '',
+  };
+  return '$number\u00A0$currency$tax';
+}
+
+/// `1 lieu`, `2 lieux`.
+String formatCount(int count, String one, String many) =>
+    '${formatNumber('$count')} ${count < 2 ? one : many}';
+
+String formatPlace(WorkPlace place) => place.name.isEmpty
+    ? '${placeLevelLabel(place.level)} ${place.code}'
+    : place.name;
+
+String placeLevelLabel(String level) => switch (level) {
+  'address' => 'Adresse',
+  'municipality' => 'Commune',
+  'department' => 'Département',
+  'region' => 'Région',
+  'country' => 'Pays',
+  _ => level,
+};

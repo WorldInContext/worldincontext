@@ -174,7 +174,7 @@ def test_the_task_runs_what_follows(supplier):
     assert str(PriceSummary.objects.get().highest) == "2.00"
     supplier["text"] = ""
     start("parts")
-    assert Run.objects.count() == 3
+    assert list(Run.objects.values_list("status", flat=True)[:2]) == ["skipped", "failed"]
 
 
 @pytest.mark.django_db
@@ -294,3 +294,16 @@ def test_every_model_is_audited():
 
     models = apps.get_app_config("django_data_bridge").get_models()
     assert all(issubclass(model, AuditMixin) for model in models)
+
+
+def described():
+    pipeline = Parts()
+    pipeline.code, pipeline.name = "described", "Described in the database"
+    return [pipeline, Parts()]
+
+
+@override_settings(DATA_BRIDGE_PIPELINE_SOURCES=[f"{__name__}.described"])
+def test_pipelines_can_come_from_a_function(caplog):
+    # The one that takes a known code is ignored, and the project still works.
+    assert list(get_pipelines()) == ["parts", "price-list", "described"]
+    assert "Pipeline parts" in caplog.text

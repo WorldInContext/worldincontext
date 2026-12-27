@@ -136,6 +136,9 @@ class ListOfTheDay(GovernmentPipeline):
     """
 
     authority = Authority.OFFICIAL
+    # The borders of the towns may not be imported yet: that is one problem to read, and not a
+    # broken source. The next refresh finds them.
+    max_set_aside_share = 1
 
     def facts(self, records, dataset):
         listed, successors = set(), {}

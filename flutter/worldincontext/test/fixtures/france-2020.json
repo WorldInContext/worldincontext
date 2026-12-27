@@ -35,6 +35,7 @@
         },
         "certainly_valid": true
       },
+      "is_earlier": false,
       "published_on": "2024-01-16",
       "method": null,
       "role": "reference",
@@ -67,6 +68,7 @@
         },
         "certainly_valid": true
       },
+      "is_earlier": false,
       "published_on": null,
       "method": null,
       "role": "validation",

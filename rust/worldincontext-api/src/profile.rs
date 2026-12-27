@@ -65,6 +65,9 @@ struct Figure {
     #[schema(value_type = Object)]
     dimensions: serde_json::Value,
     period: Period,
+    /// True when it was measured on a single day before the day asked, less than a year ago, and is
+    /// still the latest of its series: show its date. `certainly_valid` is then false.
+    is_earlier: bool,
     published_on: Option<Date>,
     method: Option<Method>,
     /// What this figure is for, among those of the same indicator: `reference`, the one to show
@@ -97,6 +100,7 @@ struct ObservationRow {
     valid_to_latest: Option<Date>,
     valid_to_precision: String,
     certainly_valid: bool,
+    is_earlier: bool,
     published_on: Option<Date>,
     unit: String,
     population: String,
@@ -182,12 +186,12 @@ pub async fn profile(
     for indicator in indicators {
         let rows: Vec<ObservationRow> = snapshot
             .fetch(
-                "indicator_observations",
+                "figures",
                 &[
                     ("indicator", indicator),
                     ("subject_kind", TERRITORY),
                     ("subject_key", &key),
-                    ("valid_at", &figures_day),
+                    ("day", &figures_day),
                 ],
             )
             .await?;
@@ -232,6 +236,7 @@ fn figure(indicator: &str, row: ObservationRow, role: String, authority: Option<
             },
             certainly_valid: row.certainly_valid,
         },
+        is_earlier: row.is_earlier,
         published_on: row.published_on,
         method: row
             .method

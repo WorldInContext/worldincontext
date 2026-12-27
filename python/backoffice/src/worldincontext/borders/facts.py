@@ -181,6 +181,15 @@ def merge(versions):
     return merged
 
 
+def intersect(one, other):
+    """The period that both share, or None if they are not certain to share a day."""
+    if not overlap(one, other):
+        return None
+    start = max(one.start, other.start, key=lambda bound: bound.earliest or date.min)
+    end = min(one.end, other.end, key=lambda bound: bound.latest or date.max)
+    return TemporalRange(start, end)
+
+
 def subtract(valid, periods):
     """The parts of ``valid`` that none of ``periods`` covers."""
     left = [valid]

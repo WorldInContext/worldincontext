@@ -50,7 +50,7 @@ def place(label, *codes):
 
 
 @pytest.fixture
-def places(db):
+def places(world_loaded):
     return {
         "France": place("France", ("iso-3166-1-alpha-3", "FRA"), ("wikidata", "Q142")),
         "Ain": place("Ain", ("insee-departement", "01")),
@@ -135,6 +135,15 @@ def test_mayors_are_loaded_without_private_details(places, register, tmp_path):
     covered = CoverageRecord.objects.get(domain="government")
     assert (covered.subject_key, covered.valid_from) == (places["Lyon"], date(2026, 3, 20))
     assert covered.valid_to is None
+
+
+def test_mayors_wait_for_the_borders_of_their_towns(places, register):
+    register["elus-maires-mai.csv"] = mayors(("13055", "Marseille", "ROUX", "Zoé", "2026-03-29"))
+    last = run("france-mayors")
+    assert (last.status, last.created, last.set_aside) == ("succeeded", 0, 1)
+    assert "13055 (Marseille)" in Issue.objects.get().reason
+    place("Marseille", ("insee-commune", "13055"))
+    assert run("france-mayors").created == 1
 
 
 def test_a_mayor_who_leaves_the_list_stays_in_the_history(places, register):

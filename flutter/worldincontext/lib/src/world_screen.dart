@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'api.dart';
 import 'format.dart';
 import 'side_panel.dart';
+import 'works_controller.dart';
 import 'world_controller.dart';
 
 class WorldScreen extends StatelessWidget {
@@ -110,6 +111,7 @@ class _MapArea extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final territories = world.map.value?.territories ?? const <Territory>[];
+    final works = world.works;
     return Column(
       children: [
         Expanded(
@@ -122,7 +124,15 @@ class _MapArea extends StatelessWidget {
                   zoomOut: 'Dézoomer',
                   showAll: 'Tout afficher',
                 ),
-                selectedId: world.openId,
+                // The panel is about the works: the territories are only a background.
+                selectedId: works.shown ? null : world.openId,
+                marks: works.shown ? _marks(works) : const [],
+                selectedMarkId: works.open?.id.toString(),
+                onMarkSelected: (id) => works.openPlace(
+                  works.places.value!.places.firstWhere(
+                    (place) => '${place.id}' == id,
+                  ),
+                ),
                 onSelected: (id) => world.open(
                   territories.firstWhere((territory) => territory.id == id),
                 ),
@@ -132,19 +142,40 @@ class _MapArea extends StatelessWidget {
                       id: territory.id,
                       label: formatNames(territory.names),
                       shape: territory.shape,
-                      enabled: territory.canOpen,
+                      enabled: !works.shown && territory.canOpen,
                       uncertain: !territory.certain,
                     ),
                 ],
               ),
+              // Before, the panel asks for a perspective.
+              if (world.perspective != null)
+                Positioned(
+                  left: 16,
+                  top: 16,
+                  child: Semantics(
+                    toggled: works.shown,
+                    child: ActionButton(
+                      label: 'Travaux publics',
+                      icon: Icons.construction,
+                      variant: works.shown ? Variant.filled : Variant.glass,
+                      tone: works.shown ? Tone.primary : Tone.neutral,
+                      onPressed: works.toggle,
+                    ),
+                  ),
+                ),
               if (world.map.value case final map?)
                 Positioned(
                   left: 16,
                   right: 16,
                   bottom: 16,
-                  child: _Legend(map: map),
+                  child: _Legend(
+                    map: map,
+                    points: works.shown
+                        ? works.places.value?.pointSources ?? const []
+                        : null,
+                  ),
                 ),
-              if (world.map.loading)
+              if (world.map.loading || works.shown && works.places.loading)
                 const Positioned(
                   left: 0,
                   right: 0,
@@ -179,11 +210,32 @@ class _MapArea extends StatelessWidget {
   }
 }
 
+final _marksOf = Expando<List<MapMark>>();
+
+/// Kept with the answer they come from: the map groups them again only when they change.
+List<MapMark> _marks(WorksController works) {
+  final places = works.places.value;
+  if (places == null) return const [];
+  return _marksOf[places] ??= [
+    for (final place in places.places)
+      if (place.point case final point?)
+        MapMark(
+          id: '${place.id}',
+          label: formatPlace(place),
+          point: point,
+          count: place.works,
+        ),
+  ];
+}
+
 /// The credit of the borders is always visible. The rest leaves the map free on a phone.
 class _Legend extends StatelessWidget {
-  const _Legend({required this.map});
+  const _Legend({required this.map, this.points});
 
   final WorldMap map;
+
+  /// The sources of the marks of the public works. Null if they are not shown.
+  final List<String>? points;
 
   @override
   Widget build(BuildContext context) {
@@ -201,7 +253,10 @@ class _Legend extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: 4,
               children: [
-                if (constraints.maxWidth >= 500) _Key(map: map),
+                if (points != null)
+                  const Text('Dans chaque cercle, le nombre de projets.')
+                else if (constraints.maxWidth >= 500)
+                  _Key(map: map),
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   spacing: 4,
@@ -209,7 +264,8 @@ class _Legend extends StatelessWidget {
                     Flexible(
                       child: Text(
                         'Frontières : '
-                        '${sources.isEmpty ? map.perspective.name : sources}',
+                        '${sources.isEmpty ? map.perspective.name : sources}'
+                        '${points == null || points!.isEmpty ? '' : '. Repères : ${points!.map(shortCitation).join(' ; ')}'}',
                       ),
                     ),
                     ActionButton(

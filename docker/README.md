@@ -17,7 +17,7 @@ Une commande lance la base PostGIS, l'administration Django, l'API Rust et l'app
 
    La première fois, comptez plusieurs minutes : tout est téléchargé et compilé. Ensuite, seul ce qui a changé est refait.
 
-3. Ouvrez http://localhost:8090 et connectez-vous avec `admin` / `admin`. La carte reste vide tant que les frontières ne sont pas importées, voir ci-dessous.
+3. Ouvrez http://localhost:8090 et connectez-vous avec `admin` / `admin`. La carte reste vide tant que les données ne sont pas chargées, voir ci-dessous.
 
 | Adresse | Contenu |
 |---|---|
@@ -26,31 +26,21 @@ Une commande lance la base PostGIS, l'administration Django, l'API Rust et l'app
 | http://localhost:8080/v1/openapi.json | L'API |
 | `localhost:5433` | PostgreSQL, base `worldincontext`, compte `postgres` / `postgres` |
 
-## Importer les frontières
+## Charger les données
 
-1. Dans l'[administration](http://localhost:8000/admin/django_data_bridge/pipelinestate/), cochez *Frontières actuelles* et *Frontières historiques*. Une fois ces imports finis, lancez de même les trois *Frontières officielles* (France, Allemagne, États-Unis) puis *Noms français*.
-2. Choisissez l'action *Run the selected pipelines*, puis cliquez sur *Run*. Le service `worker` télécharge les sources et les enregistre en quelques minutes.
-3. Suivez l'avancement dans [*Runs*](http://localhost:8000/admin/django_data_bridge/run/). Le choix de la meilleure source et le calcul des fusions et scissions démarrent seuls à la fin.
-4. Rechargez l'application, reconnectez-vous et choisissez *Frontières de référence*. Certains territoires anciens n'ont pas de nom français connu : l'application les affiche sans nom.
+1. Dans l'[administration](http://localhost:8000/admin/django_data_bridge/pipelinestate/), cliquez sur **Load everything**, puis confirmez.
+2. La page des exécutions montre toutes les sources, dans l'ordre où elles passent. Le service `worker` les télécharge et les enregistre. Comptez une dizaine de minutes, ou plus si Wikidata demande d'attendre.
+3. Rechargez l'application, reconnectez-vous et choisissez *Frontières de référence*. Certains territoires anciens n'ont pas de nom français connu : l'application les affiche sans nom.
 
-La même chose en ligne de commande :
+Si une source est indisponible, les autres sont chargées quand même, et elle est réessayée plus tard.
 
-```sh
-docker compose exec admin python manage.py run_pipeline natural-earth cliopatria ign-france wikidata-names
-docker compose exec admin python manage.py run_pipeline insee-population destatis-population census-population world-bank-population
-```
+La même chose en ligne de commande : `docker compose exec admin python manage.py run_pipeline --all`.
 
-Puis les frontières officielles de l'Allemagne et des États-Unis :
+### Ensuite, tout se met à jour seul
 
-```sh
-docker compose exec admin python manage.py run_pipeline bkg-germany census-united-states
-```
+Le service `scheduler` vérifie toutes les cinq minutes ce qui est dû : chaque source a [son rythme](../python/backoffice/README.md#garder-les-données-à-jour). Seul ce qui a changé est enregistré, et l'ancienne version est gardée. La [liste des sources](http://localhost:8000/admin/django_data_bridge/pipelinestate/) montre la dernière mise à jour, la prochaine, et signale les échecs et les retards.
 
-Et ceux qui gouvernent, présidents, Premiers ministres et ministres :
-
-```sh
-docker compose exec admin python manage.py run_pipeline france-governments united-states-executives wikidata-heads wikidata-ministers
-```
+**Vous avez déjà une base ?** Ne l'effacez pas. Relancez `docker compose up --build --detach --wait` : les sources déjà chargées se mettent à jour toutes seules. Cliquez une fois sur **Load everything** pour ajouter celles qui manquent, y compris les futures.
 
 Les sources, leurs licences et leurs limites sont décrites dans le [back-office](../python/backoffice/README.md#les-frontières).
 
@@ -92,7 +82,7 @@ Lancez ces commandes à la racine du dépôt.
 | Arrêter, en gardant les données | `docker compose down` |
 | **Effacer toute la base** | `docker compose down --volumes` |
 
-Le code Python est partagé avec le conteneur : l'administration et le `worker` se rechargent dès qu'un fichier change. Pour Rust, Flutter ou une nouvelle migration, relancez la commande de démarrage.
+Le code Python est partagé avec le conteneur : l'administration, le `worker` et le `scheduler` se rechargent dès qu'un fichier change. Pour Rust, Flutter ou une nouvelle migration, relancez la commande de démarrage.
 
 `migrate` et `api-access` s'arrêtent une fois leur travail terminé : l'état `Exited (0)` est normal.
 
@@ -110,4 +100,4 @@ Sur le web, recharger la page déconnecte. Pour l'éviter pendant vos vérificat
 
 `migrate` crée la base, ses tables et le compte `admin`. `api-access` crée ensuite deux comptes PostgreSQL pour l'API : `wic_api`, qui lit seulement les colonnes du [manifeste](../contracts/worldincontext/README.md), et `wic_auth`, qui sert à la connexion. L'application ne parle qu'à l'API.
 
-`worker` exécute les imports demandés dans l'administration. Les fichiers téléchargés sont gardés dans `python/backoffice/media`.
+`worker` exécute les imports, demandés dans l'administration ou par `scheduler`. Les fichiers téléchargés sont gardés dans `python/backoffice/media`.

@@ -16,13 +16,23 @@ python -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
 (cd .. && docker compose up -d --wait postgres)
 python manage.py migrate      # crée la base worldincontext et le compte admin / admin
-python manage.py run_pipeline natural-earth cliopatria ign-france bkg-germany census-united-states   # vraies frontières, environ deux minutes
-python manage.py run_pipeline wikidata-names             # noms français, environ cinq minutes
-python manage.py run_pipeline insee-population destatis-population census-population world-bank-population   # vraie population
-python manage.py run_pipeline france-governments united-states-executives wikidata-heads wikidata-ministers   # qui gouverne, environ dix minutes
+python manage.py run_pipeline --all   # charge toutes les sources, dans le bon ordre
 python manage.py runserver    # http://localhost:8000
 python manage.py db_worker    # dans un autre terminal : exécute les imports demandés dans l'administration
+python manage.py refresh_pipelines --every 5   # dans un troisième : actualise chaque source à son rythme
 ```
+
+La base démarre vide. Le bouton **Load everything** de l'[administration](http://localhost:8000/admin/django_data_bridge/pipelinestate/) fait la même chose que `run_pipeline --all`, en tâche de fond.
+
+## Garder les données à jour
+
+- **Source vivante** (population, IGN, Wikidata, travaux) : redemandée tous les 7 ou 30 jours. Chaque import déclare son rythme avec `refresh_every`.
+- **Édition fixe** (Natural Earth, Cliopatria, contours du BKG et du Census Bureau, population de l'ONU) : la nouvelle édition s'indique dans le code, et les bases existantes la chargent alors toutes seules.
+- **Calcul** : refait après les sources dont il dépend, si quelque chose a changé.
+
+Seul ce qui a changé est enregistré, et l'ancienne version est gardée. Le rythme de chaque source se change dans l'administration. Les échecs et les retards y sont signalés en haut de la liste. Voir [`django-data-bridge`](../django-data-bridge/README.md#lactualisation-automatique).
+
+**Une base existante n'a jamais besoin d'être vidée.** Après une mise à jour du code, `migrate` puis `refresh_pipelines` suffisent.
 
 `python manage.py demo` ajoute un petit jeu d'essai, utilisé par les tests de l'API : des contours dessinés à la main, dans la perspective `demo`, la population et les dirigeants de la France en 1980 et 2020, et des travaux inventés. Cette population vient de l'Insee et de la Banque mondiale.
 
@@ -35,6 +45,7 @@ python manage.py db_worker    # dans un autre terminal : exécute les imports de
 | `ign-france` | [IGN, ADMIN EXPRESS](https://www.data.gouv.fr/datasets/admin-express/) | Licence Ouverte 2.0 | France depuis 2025 |
 | `bkg-germany` | [BKG, VG-Hist](https://sgx.geodatenzentrum.de/web_public/gdz/dokumentation/deu/vg-hist.pdf) 2026 | CC BY 4.0 | RFA et RDA depuis le 7 octobre 1949, Allemagne depuis le 3 octobre 1990 |
 | `census-united-states` | [Census Bureau, Cartographic Boundary Files](https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.2025.html) 2025, 1:5 000 000 | Libre, en citant la source | États-Unis, Porto Rico, Guam, Samoa américaines, îles Mariannes du Nord et îles Vierges depuis 1990 |
+| `border-corrections` | Contours de Cliopatria à d'autres dates, pour les États qu'elle oublie | CC BY 4.0 | Trois cas justifiés ; relancé après `cliopatria` |
 | `reference-borders` | La mieux classée des sources ci-dessus | | Toute la période ; relancé après chaque import |
 | `border-takeovers` | Calculé à partir des contours | | Toute la période ; relancé après chaque import |
 | `wikidata-names` | [Wikidata](https://www.wikidata.org/) | CC0 | Partout où la fiche du territoire est connue |
@@ -51,23 +62,20 @@ Pour ajouter une source, écrivez un fournisseur dans `src/worldincontext/provid
 À savoir avant de se fier à la carte :
 
 - **Dates à l'année près** dans Cliopatria. Pendant une année de changement, l'ancien contour et le nouveau sont tous deux possibles : `certainly_valid` est faux. Une source officielle datée au jour près remplace ces dates, mais pas celles des voisins : la Sarre rejoint la RFA le 1er janvier 1957, et ne quitte la France de Cliopatria qu'en 1958.
-- **Contrôle de fait.** Cliopatria dessine qui contrôle un territoire, selon ses auteurs. Ainsi, la Tchécoslovaquie est comprise dans l'URSS de 1969 à 1990.
+- **Contrôle de fait.** Cliopatria dessine qui contrôle un territoire, selon ses auteurs. Ainsi, le Viêt Nam du Sud est compris dans les États-Unis de 1967 à 1972, et la Roumanie dans l'URSS en 1945 et 1946.
+- **Corrections.** Un État membre de l'ONU ne doit ni manquer ni être dessiné dans un autre. Trois cas sont corrigés dans `borders/corrections.py` : la Tchécoslovaquie (1969 à 1990, dans l'URSS), le Salvador (1979 à 1991, absent) et l'Irak (2006 à 2013, dans les États-Unis). Rien n'est dessiné à la main : l'État reprend le contour que Cliopatria lui donne juste avant ou après, et l'autre État est dessiné sans ces terres. La justification et sa source accompagnent chaque contour : la carte les affiche parmi ses sources. L'original reste dans la perspective `cliopatria`. Pour annuler une correction, mettez Cliopatria devant dans les règles de sources du territoire. Pour en ajouter une, ajoutez une `Correction` avec sa raison et une page qui la prouve.
 - **Lacunes.** Une zone vide n'est pas documentée par la source. Les entités disparues avant l'an 1 sont listées dans les problèmes de l'import.
 - **Voisins de sources différentes.** Leurs contours ne se touchent pas exactement : entre la France de l'IGN et ses voisins de Natural Earth, plus simplifiés, il reste de petits chevauchements et de petits vides. Les chevauchements vont de quelques centaines de km² avec Natural Earth à 2 000 km² autour de l'Allemagne et 14 000 km² entre les États-Unis et le Canada avec Cliopatria, plus grossier. Ils ne sont pas corrigés.
 - **Rupture en 2025.** Au changement de source, les contours et le nombre de territoires changent (petits États et dépendances en plus) sans que le monde ait changé.
 - **Allemagne.** Le BKG ne sépare la RFA et la RDA qu'à partir du 7 octobre 1949. Berlin-Ouest est dessiné avec la RFA et Berlin-Est avec la RDA. Les changements sont ceux du BKG : retour de la Sarre (1957), des zones administrées par la Belgique (1958), le Luxembourg (1959) et les Pays-Bas (1963), échanges entre la RFA et la RDA. Les réformes d'arrondissements ne comptent pas comme des changements.
-- **États-Unis.** Le Census Bureau publie les mêmes États et territoires dans chaque édition depuis 1990 ; seul le dessin des côtes change. L'édition la plus récente sert donc pour toute la période. Aucune source officielle de contours n'a été trouvée avant 1990. La part américaine des Grands Lacs n'est pas dessinée. Cliopatria dessinait l'Irak avec les États-Unis de 2006 à 2013, sans le dessiner à part : il est donc vide sur ces années.
+- **États-Unis.** Le Census Bureau publie les mêmes États et territoires dans chaque édition depuis 1990 ; seul le dessin des côtes change. L'édition la plus récente sert donc pour toute la période. Aucune source officielle de contours n'a été trouvée avant 1990. La part américaine des Grands Lacs n'est pas dessinée.
 - **Noms.** Avant 2025, les noms français viennent de Wikidata. Cliopatria relie parfois un État à une mauvaise fiche, comme le Danemark à celle du roi Christophe II. Un nom n'est donc repris que si deux sources donnent la même fiche, ou si Wikidata la connaît aussi sous le nom anglais du territoire. Les autres restent sans nom français et sont listés dans les problèmes de l'import.
 
-Relancez `wikidata-names` après un import de frontières : il ne les suit pas tout seul, car Wikidata peut refuser de répondre. L'import respecte les attentes que demande Wikimedia. Pour un usage régulier, présentez-vous avec `DATA_BRIDGE_WIKIDATA_USER_AGENT`, par exemple `MonSite/1.0 (contact@example.org)` : les clients anonymes sont plus limités.
+`wikidata-names` passe après les sources mondiales dans un chargement complet, puis tous les 30 jours. Après un import de frontières lancé seul, relancez-le : il ne les suit pas tout seul, car Wikidata peut refuser de répondre. L'import respecte les attentes que demande Wikimedia. Pour un usage régulier, présentez-vous avec `DATA_BRIDGE_WIKIDATA_USER_AGENT`, par exemple `MonSite/1.0 (contact@example.org)` : les clients anonymes sont plus limités.
 
 [CShapes 2.0](https://icr.ethz.ch/data/cshapes/), plus précis depuis 1886, interdit l'usage commercial : il n'est pas utilisé.
 
 ## La population
-
-```sh
-python manage.py run_pipeline insee-population destatis-population census-population world-bank-population   # après les frontières
-```
 
 | Import | Source | Conditions | Contenu | Rôle |
 |---|---|---|---|---|
@@ -75,6 +83,7 @@ python manage.py run_pipeline insee-population destatis-population census-popula
 | `destatis-population` | [Rapport annuel de Destatis](https://www.destatis.de/DE/Themen/Gesellschaft-Umwelt/Bevoelkerung/Bevoelkerungsstand/_inhalt.html), tableau 12411-01 | Sans compte, contrairement à son API ; [réutilisation libre](https://www.destatis.de/DE/Service/Impressum/copyright-allgemein.html) en citant la source | Allemagne depuis 1951 ; Allemagne de l'Ouest et de l'Est de 1951 à 1990, au 1er janvier | Officielle pour l'Allemagne et les deux États d'avant 1990 |
 | `census-population` | [Census Bureau](https://www.census.gov/programs-surveys/popest.html), estimations | Sans clé, contrairement à son API ; domaine public | États-Unis depuis 1900, au 1er juillet | Officielle pour les États-Unis |
 | `world-bank-population` | [Banque mondiale](https://data.worldbank.org/indicator/SP.POP.TOTL), SP.POP.TOTL | Sans compte ni clé ; CC BY 4.0 | Tous les pays depuis 1960, au milieu de l'année | Vérification ; référence là où aucune source officielle n'est importée |
+| `un-population` | [ONU](https://population.un.org/wpp/), World Population Prospects 2024 | Sans compte ni clé ; CC BY 3.0 IGO | 237 pays et territoires depuis 1950, au 1er juillet ; projections pour 2024 et 2025 | Vérification ; référence là où aucune autre source n'a de chiffre, comme à Taïwan, ou avant 1960 dans la plupart des pays |
 
 Un pays est retrouvé par son code ISO 3166-1 alpha-3, ou par sa fiche Wikidata s'il n'existe plus : importez d'abord les frontières. Pour ajouter la source officielle d'un autre pays, écrivez un fournisseur qui produit des `PopulationRecord`, puis un import de quelques lignes avec `official_for` dans `population/pipelines.py`.
 
@@ -84,18 +93,17 @@ Un pays est retrouvé par son code ISO 3166-1 alpha-3, ou par sa fiche Wikidata 
 - **Allemagne.** Destatis compte au 31 décembre à minuit : le chiffre est enregistré au 1er janvier suivant, comme le fait Eurostat. Avant la réunification, l'Ouest et l'Est ont chacun leur fiche, avec leur partie de Berlin. Les recensements de 2011 et 2022 ont corrigé les chiffres sans réviser les années précédentes, d'où deux baisses apparentes.
 - **États-Unis.** Porto Rico et les autres territoires ne sont jamais comptés. L'Alaska et Hawaï le sont depuis 1950. De 1940 à 1979, les chiffres comprennent les forces armées à l'étranger. Chaque périmètre a sa propre série, et la fiche l'indique.
 - **Mise à jour.** Les imports allemand et américain cherchent eux-mêmes la dernière édition. Si un fichier change de forme, ils le signalent au lieu de deviner.
-- **Trous avant 2025.** Quelques territoires de la carte historique ne sont pas rattachés à un pays actuel : leur fiche ne s'ouvre pas. Ils sont bien plus nombreux dans une base dont les frontières datent d'avant ce rapprochement : réimportez alors tout dans une base vide, les frontières d'abord.
+- **Trous avant 2025.** Quelques territoires de la carte historique ne sont pas rattachés à un pays actuel : leur fiche ne s'ouvre pas.
 - **Année en cours.** L'Insee publie avant la Banque mondiale. L'application s'ouvre donc à la dernière date où la plupart des pays ont un chiffre ; après elle, la fiche d'un pays montre son dernier chiffre et dit qu'il est plus ancien.
-- **Mis de côté.** Les groupes de pays de la Banque mondiale (« Monde », « Zone euro ») et les pays sans code ISO sur la carte, comme le Kosovo, sont listés dans les problèmes de l'import.
+- **Mis de côté.** Les groupes de pays de la Banque mondiale (« Monde », « Zone euro ») et les pays sans code ISO sur la carte, comme les départements d'outre-mer, que l'ONU compte à part, sont listés dans les problèmes de l'import.
 - **Vérification.** Après chaque import, les chiffres officiels sont comparés à ceux de la Banque mondiale, et tout écart de plus de 1 % est signalé dans l'administration. Pour la France (depuis 2014) et l'Allemagne (depuis 1991), c'est la moyenne de deux 1er janvier qui est comparée, comme la Banque mondiale la calcule ; pour les États-Unis, le chiffre du 1er juillet (depuis 1980). Le reste est « non comparable » : la métropole seule, les années où la population comptée diffère ou n'est pas documentée. Les équivalences et leurs sources sont dans `population/comparable.py`.
+- **Croisement des sources.** Pour chaque pays et chaque date, la première source qui a un chiffre est la référence : l'officielle, puis la Banque mondiale, puis l'ONU. Les autres restent visibles à côté, chacune avec son nom. Rien n'est additionné ni calculé à partir de plusieurs sources.
+- **Toute l'année.** Un chiffre donné pour un seul jour, comme celui du 1er janvier, reste valable jusqu'au suivant, un an au plus. L'API le signale (`is_earlier`) et l'application affiche sa date.
+- **Ce qui manque.** Après chaque import, `missing-data` liste dans l'administration (« Coverage gaps ») les territoires de la carte sans aucun chiffre depuis 1950, pour les trous d'un an ou plus.
 - **Une vérification, pas une preuve.** La Banque mondiale reprend souvent les chiffres officiels : un accord montre que l'import est juste, pas que deux comptages indépendants concordent.
 - **Date de publication.** C'est celle de la dernière mise à jour de la source quand le chiffre a été importé. Le Census Bureau ne la donne pas.
 
 ## Les travaux publics
-
-```sh
-python manage.py run_pipeline ign-places dgcl-works   # environ deux minutes, dans n'importe quel ordre
-```
 
 | Import | Source | Conditions | Contenu |
 |---|---|---|---|
@@ -119,7 +127,7 @@ Pour ajouter un pays, écrivez un fournisseur qui produit des `WorkFact`, puis u
 
 ```sh
 python manage.py run_pipeline france-mayors france-local-executives france-governments united-states-executives
-python manage.py run_pipeline wikidata-heads wikidata-ministers   # l'un après l'autre, plusieurs minutes chacun
+python manage.py run_pipeline wikidata-heads wikidata-ministers   # quelques minutes chacun
 ```
 
 | Import | Source | Licence | Contenu | Rôle |
@@ -131,7 +139,7 @@ python manage.py run_pipeline wikidata-heads wikidata-ministers   # l'un après 
 | `wikidata-heads` | [Wikidata](https://www.wikidata.org/) | CC0 | Chefs d'État et de gouvernement, gouverneurs, présidents de région et maires, de tous les territoires connus | Communautaire |
 | `wikidata-ministers` | La même | CC0 | Les ministres de tous les pays et régions | Communautaire |
 
-Importez d'abord les frontières. Un maire est rattaché à sa commune par le code Insee, l'Ags ou le Fips qu'elle avait pendant le mandat : les problèmes de l'import disent combien de lieux ont un code inconnu, avec des exemples. **Sans contours de communes, `france-mayors` échoue et le dit.**
+Importez d'abord les frontières. Un maire est rattaché à sa commune par le code Insee, l'Ags ou le Fips qu'elle avait pendant le mandat : les problèmes de l'import disent combien de lieux ont un code inconnu, avec des exemples. **Sans contours de communes, `france-mayors` n'enregistre rien et le dit dans ses problèmes.** Il les trouve à l'actualisation qui suit leur import.
 
 Les sources se complètent. Si deux d'entre elles donnent la même personne pour la même fonction, elle n'apparaît qu'une fois, avec ses deux sources. Si elles se contredisent, les deux réponses restent visibles et la source officielle passe devant. L'API les donne avec `/v1/territories/{id}/government?at=`.
 
@@ -147,9 +155,45 @@ Les sources se complètent. Si deux d'entre elles donnent la même personne pour
 
 Pour ajouter une source ou un pays, écrivez un fournisseur qui produit des `OfficeRecord`, puis un import de quelques lignes dans `government/pipelines.py`. Une nouvelle fonction s'ajoute dans `government/setup.py`. Le modèle, l'API et l'application ne changent pas. Voir [`django-mandates`](../django-mandates/README.md).
 
+## Ajouter une source sans code
+
+Dans l'administration, **Configured APIs › APIs** décrit une API web et ce que sont ses chiffres : indicateur, unité, période, code des pays, autorité, rôle et rythme. La source suit ensuite le même chemin qu'une source écrite en code : même historique, mêmes problèmes, mêmes règles de sources, même publication.
+
+1. **Add from a description** accepte une description en JSON, ou remplissez la page à la main.
+2. **Try** interroge l'API et montre, pour quelques lignes, le territoire et la période trouvés, ou ce qui manque. Rien n'est enregistré. La page liste aussi tous les chemins de la réponse, à copier dans les champs.
+3. Cochez **active**, puis **Import** mène à la page de l'import.
+
+Deux sources déjà écrites en code sont aussi décrites de cette façon, dans [`configured/examples`](src/worldincontext/configured/examples/) : la Banque mondiale et l'Insee. Elles donnent exactement les mêmes chiffres. En ligne de commande :
+
+```sh
+python manage.py configure_source src/worldincontext/configured/examples/*.json   # après les frontières
+```
+
+| Champ | Contenu |
+|---|---|
+| `country` | Obligatoire. Le code du pays, dans la liste de codes choisie |
+| `period` | Obligatoire. `2026`, `2026-01` ou `2026-01-31`, selon la période choisie |
+| `value` | Obligatoire. Le chiffre |
+| `population` | Qui ou quoi est compté. Deux séries d'un même pays se distinguent par ce champ |
+| `label`, `status`, `published_on` | Nom du pays ; `reported`, `provisional`, `estimated` ou `forecast` ; date de publication |
+
+À savoir :
+
+- **Ce qui demande encore du code.** Un classeur Excel, une archive, plusieurs fichiers à assembler ou un lien à trouver dans une page (Destatis, Census Bureau), des contours (IGN, BKG, Natural Earth, Cliopatria), et une requête qui dépend de la base (Wikidata).
+- **Autre indicateur.** Il s'importe sans code, mais l'API Rust et l'application ne montrent aujourd'hui que la population.
+- **Clé.** Elle est chiffrée avec `SECRET_KEY`, qui est publique dans ces réglages de développement : n'y mettez pas une clé précieuse.
+- **Changer une description** corrige les chiffres au prochain import. L'autorité et le rôle ne servent qu'à créer la règle de source : ensuite, changez-les dans « Source rules ».
+- **Désactiver** arrête les imports et garde les chiffres déjà enregistrés.
+
+Le fonctionnement et la sécurité sont décrits dans [`django-providerkit-api`](../django-providerkit-api/).
+
 ## Ajouter un import
 
-Tout import défini dans le module `pipelines` d'un sous-package de `worldincontext`, comme `borders/pipelines.py`, est déclaré automatiquement. Pour un nouveau domaine, créez `src/worldincontext/<domaine>/pipelines.py` : les réglages ne changent pas.
+Tout import défini dans le module `pipelines` d'un sous-package de `worldincontext`, comme `borders/pipelines.py`, est déclaré automatiquement, et fait partie du chargement complet. Pour un nouveau domaine, créez `src/worldincontext/<domaine>/pipelines.py` : les réglages ne changent pas.
+
+Donnez-lui son rythme (`refresh_every`) et ce qui doit passer avant lui (`needs`, `after`). Si vous modifiez plus tard les faits qu'il tire de la même source, augmentez sa `revision` : les bases existantes se mettront à jour. Voir [les attributs](../django-data-bridge/README.md#ordre-rythme-et-mise-à-jour).
+
+Décrivez un nouveau domaine dans son propre `src/worldincontext/<domaine>/README.md` (sources, conditions, limites), pas ici : les pull requests ouvertes en même temps n'entrent alors pas en conflit.
 
 ## Publier des chiffres
 

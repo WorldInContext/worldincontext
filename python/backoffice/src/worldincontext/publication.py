@@ -1,5 +1,8 @@
 """Say which figures the API may show: those whose source is published for that day."""
 
+from datetime import timedelta
+from itertools import groupby
+
 from django.db import transaction
 from django_data_coverage.models import CoverageRecord, Dataset, Stage
 from django_indicators.models import Observation
@@ -24,8 +27,8 @@ def publish(source, *, domain, granularity, stage=Stage.PUBLISHED):
         },
     )
     observations = Observation.objects.current().filter(series__source=source)
-    # Only the days on which the figure certainly applies.
-    periods = observations.values_list(
+    figures = observations.order_by("series_id", "valid_from_earliest").values_list(
+        "series_id",
         "series__subject__kind",
         "series__subject__key",
         "valid_from_latest",
@@ -33,6 +36,10 @@ def publish(source, *, domain, granularity, stage=Stage.PUBLISHED):
         "valid_from_precision",
         "valid_to_precision",
     )
+    # Two series of a source can cover the same days of a subject.
+    periods = {
+        period for _, rows in groupby(figures, key=lambda row: row[0]) for period in _periods(rows)
+    }
     dataset.replace_coverage(
         CoverageRecord(
             domain=domain,
@@ -43,7 +50,29 @@ def publish(source, *, domain, granularity, stage=Stage.PUBLISHED):
             valid_to=end,
             stage=stage,
         )
-        for kind, key, start, end, *precisions in periods.distinct()
-        if "unknown" not in precisions and (start is None or end is None or start < end)
+        for kind, key, start, end in sorted(periods, key=str)
     )
     return dataset
+
+
+def _periods(rows):
+    """The days on which each figure of one series applies, and can be shown."""
+    rows = list(rows)
+    for (_, kind, key, start, end, *precisions), following in zip(
+        rows, [*rows[1:], None], strict=True
+    ):
+        # Only the days on which the figure certainly applies.
+        if "unknown" in precisions or not (start is None or end is None or start < end):
+            continue
+        if precisions == ["day", "day"] and end - start == timedelta(days=1):
+            # It stands until the next one, for a year at most: see figures.sql.
+            end = _a_year_after(start)
+            if following and following[3]:
+                end = min(end, max(following[3], start + timedelta(days=1)))
+        yield kind, key, start, end
+
+
+def _a_year_after(day):
+    if (day.month, day.day) == (2, 29):
+        return day.replace(year=day.year + 1, day=28)
+    return day.replace(year=day.year + 1)

@@ -99,9 +99,10 @@ def coded(territory, item, first, last, source="test"):
 
 
 @pytest.mark.django_db
-def test_names_fill_what_other_sources_leave(wikidata, monkeypatch):
+def test_names_fill_what_other_sources_leave(wikidata, monkeypatch, world_loaded):
     # Half of these few items are wrong on purpose.
     monkeypatch.setattr(WikidataNames, "max_set_aside_share", 1)
+    monkeypatch.setattr(WikidataNames, "followed_by", ())
     one = named("One", "Q1", 1900, 1950)
     two = named("Two", "Q2", 1900, 1950)
     named("Three", "Q3", 1900, 1950)

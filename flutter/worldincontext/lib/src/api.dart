@@ -68,6 +68,30 @@ class WorldApi {
     decode: Government.fromJson,
     cancellation: cancellation,
   );
+
+  /// Where there are public works. [search] is empty for all of them.
+  Future<WorkPlaces> workPlaces({
+    required DateTime day,
+    required String search,
+    Cancellation? cancellation,
+  }) => _client.get(
+    ['v1', 'works'],
+    query: {'at': isoDay(day), if (search.isNotEmpty) 'search': search},
+    decode: WorkPlaces.fromJson,
+    cancellation: cancellation,
+  );
+
+  Future<PlaceWorks> worksOf(
+    int placeId, {
+    required DateTime day,
+    required String search,
+    Cancellation? cancellation,
+  }) => _client.get(
+    ['v1', 'works', 'places', '$placeId'],
+    query: {'at': isoDay(day), if (search.isNotEmpty) 'search': search},
+    decode: PlaceWorks.fromJson,
+    cancellation: cancellation,
+  );
 }
 
 typedef Json = Map<String, Object?>;
@@ -238,6 +262,7 @@ class Figure {
       population = json['population']! as String,
       dimensions = json['dimensions']! as Json,
       period = Period.fromJson(json['period']! as Json),
+      isEarlier = json['is_earlier']! as bool,
       publishedOn = _day(json['published_on']),
       method = switch (json['method']) {
         null => null,
@@ -258,6 +283,9 @@ class Figure {
 
   final Map<String, Object?> dimensions;
   final Period period;
+
+  /// Whether it was measured before the day asked, and is still the latest one.
+  final bool isEarlier;
   final DateTime? publishedOn;
   final String? method;
 
@@ -356,4 +384,144 @@ class Source {
   final String? authority;
 
   bool get isOfficial => authority == 'official';
+}
+
+class WorkPlaces {
+  WorkPlaces.fromJson(Json json)
+    : sources = _list(json['sources'], WorkSource.fromJson),
+      pointSources = _strings(json['point_sources']),
+      places = _list(json['places'], WorkPlace.fromJson),
+      withoutPlace = json['works_without_place']! as int;
+
+  /// Every one, even without works on that day.
+  final List<WorkSource> sources;
+
+  /// Citations of the sources of the points. Some licences require to show them.
+  final List<String> pointSources;
+
+  final List<WorkPlace> places;
+
+  /// The number of works whose source gives no place.
+  final int withoutPlace;
+
+  int get count => places.fold(withoutPlace, (sum, place) => sum + place.works);
+}
+
+class WorkSource {
+  WorkSource.fromJson(Json json)
+    : code = json['code']! as String,
+      name = json['name']! as String,
+      publisher = json['publisher']! as String,
+      url = json['url']! as String,
+      license = json['license']! as String,
+      note = json['note']! as String,
+      firstDay = _day(json['first_day']),
+      lastDay = _day(json['last_day']);
+
+  final String code;
+
+  /// Empty when it is not known.
+  final String name, publisher, url, license;
+
+  /// What a reader must know, such as which works are left out.
+  final String note;
+
+  /// The days with works, both included. Null if there is no limit.
+  final DateTime? firstDay, lastDay;
+}
+
+class WorkPlace {
+  WorkPlace.fromJson(Json json)
+    : id = json['id']! as int,
+      code = json['code']! as String,
+      name = json['name']! as String,
+      level = json['level']! as String,
+      point = switch (json['point']) {
+        null => null,
+        final point => GeoShape.fromGeoJson({
+          'type': 'Point',
+          'coordinates': point,
+        }).points.single,
+      },
+      works = json['works']! as int;
+
+  final int id;
+
+  /// [name] is empty when it is not known.
+  final String code, name;
+
+  /// How precise the place is, such as `municipality`.
+  final String level;
+
+  /// Where to draw the mark. Null if there is nothing to draw.
+  final LatLng? point;
+
+  /// The number of works.
+  final int works;
+}
+
+class PlaceWorks {
+  PlaceWorks.fromJson(Json json)
+    : amountKinds = _list(json['amount_kinds'], AmountKind.fromJson),
+      works = _list(json['works'], Work.fromJson);
+
+  /// In the order to show them.
+  final List<AmountKind> amountKinds;
+
+  /// Several can describe the same works: never add them.
+  final List<Work> works;
+}
+
+class AmountKind {
+  AmountKind.fromJson(Json json)
+    : code = json['code']! as String,
+      name = json['name']! as String,
+      description = json['description']! as String,
+      isCost = json['is_cost']! as bool;
+
+  final String code, name, description;
+
+  /// False for a part of the funding, such as a grant.
+  final bool isCost;
+}
+
+class Work {
+  Work.fromJson(Json json)
+    : title = json['title']! as String,
+      owner = json['owner']! as String,
+      program = json['program']! as String,
+      reference = json['reference']! as String,
+      amounts = _list(json['amounts'], Amount.fromJson),
+      period = Period.fromJson(json['period']! as Json),
+      source = json['source']! as String;
+
+  /// Empty when the source does not say, except [title].
+  final String title, owner, program, reference;
+
+  /// One of each kind at most, only those that the source gives.
+  final List<Amount> amounts;
+
+  final Period period;
+
+  /// The code of a [WorkSource].
+  final String source;
+}
+
+class Amount {
+  Amount.fromJson(Json json)
+    : kind = json['kind']! as String,
+      value = json['value']! as String,
+      currency = json['currency']! as String,
+      withTax = json['with_tax'] as bool?;
+
+  /// The code of an [AmountKind].
+  final String kind;
+
+  /// The exact number.
+  final String value;
+
+  final String currency;
+
+  /// Null if the source does not say.
+  final bool? withTax;
 }

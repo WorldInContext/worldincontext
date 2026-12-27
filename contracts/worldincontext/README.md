@@ -1,7 +1,7 @@
 # Contrat de l'API de WorldInContext
 
 - [`v1/openapi.json`](v1/openapi.json) : l'API que consomme Flutter. Il est produit par le code Rust.
-- [`v1/catalog.toml`](v1/catalog.toml) : les requêtes du produit. La carte, la couverture, les indicateurs et les mandats réutilisent le SQL des contrats voisins sans le copier.
+- [`v1/catalog.toml`](v1/catalog.toml) : les requêtes du produit. La carte, la couverture et les mandats réutilisent le SQL des contrats voisins sans le copier.
 - [`v1/manifest.json`](v1/manifest.json) : les colonnes lues, exportées par Django.
 
 Les deux derniers suivent les [formats du pont Django/Rust](../django-rust-bridge/README.md).
@@ -11,8 +11,9 @@ Les deux derniers suivent les [formats du pont Django/Rust](../django-rust-bridg
 - **Clé d'un territoire :** dans la couverture, les indicateurs et les mandats, `subject_kind` vaut `territory` et `subject_key` est l'UUID du territoire, en minuscules. Un code comme `FRA` ne convient pas, car il peut changer de territoire avec le temps.
 - **Code d'un jeu de données :** `Dataset.code` (couverture) est égal à `Source.code` (indicateurs ou mandats). L'API ne montre un chiffre ou un dirigeant que si sa source est publiée pour ce domaine, ce territoire et ce jour. Un chiffre dont la source n'a pas de jeu de données de même code reste donc caché.
 - **Référence :** `SourceRule` (couverture) classe les sources par domaine et par territoire. L'API met en premier la source la mieux classée qui a un chiffre ce jour-là, avec `role` à `reference`. Elle montre toujours les autres après.
+- **Chiffre d'un seul jour :** une population au 1er janvier reste montrée jusqu'au chiffre suivant de sa série, un an au plus, avec `is_earlier`. `publish` déclare les mêmes jours comme couverts ; [`v1/figures.sql`](v1/figures.sql) applique la même règle.
 
-La fonction `publish` de [`python/backoffice`](../../python/backoffice/) respecte ces deux règles.
+La fonction `publish` de [`python/backoffice`](../../python/backoffice/) respecte ces règles.
 
 ## Mettre à jour les fichiers produits
 

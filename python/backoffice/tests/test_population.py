@@ -54,7 +54,7 @@ def files(tmp_path, settings, monkeypatch):
 
 
 @pytest.fixture
-def countries(db):
+def countries(world_loaded):
     scheme = CodeScheme.objects.create(key="iso-3166-1-alpha-3", name="ISO")
     found = {}
     for code in ("FRA", "DEU"):
@@ -109,7 +109,7 @@ def test_a_new_edition_revises_the_figures_and_keeps_the_rules(files, countries)
 
 
 def test_without_the_borders_the_import_says_what_to_do(files, db):
-    with pytest.raises(CommandError, match="import the borders first"):
+    with pytest.raises(CommandError, match="Needs first: natural-earth"):
         call_command("run_pipeline", "insee-population")
     assert not Observation.objects.exists()
 

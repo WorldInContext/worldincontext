@@ -21,3 +21,11 @@ final themes = [
   WorkspaceThemes.sepia.copyWith(label: 'Sépia'),
   WorkspaceThemes.mono.copyWith(label: 'Contrasté'),
 ];
+
+/// Searches offered in the titles of the public works, with commas between alternatives.
+const workSearches = [
+  (label: 'Ronds-points', search: 'rond-point, giratoire'),
+  (label: 'Voirie', search: 'voirie, chaussée, route'),
+  (label: 'Pistes cyclables', search: 'cyclable'),
+  (label: 'Écoles', search: 'école, groupe scolaire'),
+];

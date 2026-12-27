@@ -5,7 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart';
 import 'format.dart';
-import 'world_controller.dart';
+import 'loaded.dart';
 
 /// Who was in charge that day. Nothing at all when no source knows.
 List<Widget> governmentSection(

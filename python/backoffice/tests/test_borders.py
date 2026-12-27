@@ -191,7 +191,8 @@ def world(day, perspective="reference"):
     "order", [["natural-earth", "cliopatria"], ["cliopatria", "natural-earth"]]
 )
 def test_the_map_at_any_date(sources, order):
-    call_command("run_pipeline", *order)
+    for code in order:
+        call_command("run_pipeline", code)
     # The same state in both sources is one territory, whatever the order of the imports.
     assert Territory.objects.count() == 7
     germany = TerritoryName.objects.get(name="Allemagne").territory
@@ -222,7 +223,7 @@ def test_the_map_at_any_date(sources, order):
 @pytest.mark.django_db
 def test_what_cannot_be_recorded_is_listed(sources):
     call_command("run_pipeline", "cliopatria")
-    issue = Issue.objects.get()
+    issue = Issue.objects.get(run__pipeline__code="cliopatria")
     assert issue.key == "shape/Older/-300"
     assert "before year 1" in issue.reason
 
@@ -314,7 +315,7 @@ def test_the_administration_of_a_country_comes_first(france):
 
 @pytest.mark.django_db
 def test_an_official_source_needs_to_know_the_country(france):
-    with pytest.raises(CommandError, match="import the borders of the world first"):
+    with pytest.raises(CommandError, match="Needs first: natural-earth"):
         call_command("run_pipeline", "ign-france")
 
 
@@ -417,6 +418,60 @@ def test_a_new_source_is_not_an_event(sources, monkeypatch):
     assert name.name == "Puerto Rico"
     takeovers = TerritoryRelation.objects.current().filter(type__key="takes-over-land-of")
     assert not takeovers.filter(subject__label="Puerto Rico").exists()
+
+
+@pytest.mark.django_db
+def test_a_state_drawn_inside_another_is_restored_with_its_justification(sources, monkeypatch):
+    island = {"type": "Polygon", "coordinates": box(80, 80.05, 0, 0.05)["coordinates"]}
+    # The great power also covers a thin strip beyond the border of the state.
+    covering = {
+        "type": "MultiPolygon",
+        "coordinates": [box(39.9999, 60)["coordinates"], island["coordinates"]],
+    }
+    apart = {**covering, "coordinates": [box(50, 60)["coordinates"], island["coordinates"]]}
+    sources["cliopatria"] += [
+        polity("Czechoslovakia", 1947, 1968, box(40, 50), Wikidata="Q33946"),
+        polity("Czechoslovakia", 1991, 1991, box(40, 50), Wikidata="Q33946"),
+        polity("USSR", 1950, 1968, apart, Wikidata="Q15180"),
+        polity("USSR", 1969, 1990, covering, Wikidata="Q15180"),
+        polity("USSR", 1991, 1991, apart, Wikidata="Q15180"),
+    ]
+    call_command("run_pipeline", "natural-earth", "cliopatria")
+
+    def shape(label, day, perspective="reference"):
+        shapes = GeometryVersion.objects.as_of(day).filter(perspective__key=perspective)
+        return shapes.get(territory__label=label)
+
+    during = date(1980, 6, 1)
+    state, power = shape("Czechoslovakia", during), shape("USSR", during)
+    assert state.geometry.area == pytest.approx(100)
+    # Its land is taken from the other one, without the strip and with the island.
+    assert power.geometry.area == pytest.approx(100.0025)
+    for corrected in (state, power):
+        assert corrected.source.startswith("WorldInContext correction, Czechoslovakia 1969-1991")
+        assert "https://research.un.org/" in corrected.source
+    # The source is still there as it is, and the other years do not change.
+    assert shape("USSR", during, "cliopatria").geometry.area > 200
+    assert shape("USSR", date(1960, 6, 1)).source.startswith("Cliopatria")
+    names = TerritoryName.objects.as_of(during).filter(territory=state.territory)
+    assert names.get().name == "Czechoslovakia"
+    # It did not disappear in 1969, so nobody took it over.
+    relations = TerritoryRelation.objects.current().filter(type__key="takes-over-land-of")
+    assert not relations.filter(object=state.territory).exists()
+    # The corrections that match nothing in this small source are listed.
+    reasons = Issue.objects.filter(run__pipeline__code="border-corrections")
+    assert reasons.count() == 2
+    assert all("review this correction" in issue.reason for issue in reasons)
+
+    # Once the source draws the state again, the correction steps aside.
+    del sources["cliopatria"][-5:]
+    sources["cliopatria"] += [
+        polity("Czechoslovakia", 1947, 1991, box(40, 50), Wikidata="Q33946"),
+        polity("USSR", 1950, 1991, apart, Wikidata="Q15180"),
+    ]
+    call_command("run_pipeline", "cliopatria", allow_withdrawals=True)
+    assert shape("Czechoslovakia", during).source.startswith("Cliopatria")
+    assert shape("USSR", during).source.startswith("Cliopatria")
 
 
 def zipped(path, member, features, crs):

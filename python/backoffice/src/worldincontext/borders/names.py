@@ -3,6 +3,7 @@
 import re
 import unicodedata
 from collections import defaultdict
+from datetime import timedelta
 
 from data_bridge import Fact, Rejection
 from django_data_bridge import Pipeline
@@ -12,7 +13,7 @@ from django_geography_core.models import TerritoryCode, TerritoryName
 from worldincontext.providers.wikidata import WikidataProvider
 
 from .coverage import recorded_by
-from .facts import subtract
+from .facts import merge, subtract
 
 _ITEM = re.compile(r"Q[1-9][0-9]*")
 #: The language in which the sources of borders and Wikidata are compared.
@@ -22,6 +23,36 @@ _PRECISION = re.compile(r"\s*\([^()]*\)$")
 _MINOR_WORDS = {"the", "of", "and"}
 
 
+def names_during(territory_id, periods, pipeline):
+    """Facts that name a territory while its outline is known but not its name.
+
+    Each gap gets the name that follows it, or else the one that comes before. ``pipeline`` is
+    the code of the one that asks: its own names are not those of another source.
+    """
+    by_language = {}
+    others = TerritoryName.objects.current().filter(territory=territory_id)
+    for name in others.exclude(pk__in=recorded_by(pipeline, TerritoryName)).order_by("pk"):
+        by_language.setdefault(name.language, []).append(name)
+    for language, names in by_language.items():
+        starts = {name.valid.start: name for name in reversed(names)}
+        ends = {name.valid.end: name for name in reversed(names)}
+        for valid, _ in merge([(period, None) for period in periods]):
+            for gap in subtract(valid, [name.valid for name in names]):
+                name = starts.get(gap.end) or ends.get(gap.start)
+                if name is None:
+                    continue
+                yield Fact(
+                    f"name/{territory_id}/{language}/{gap.start}",
+                    NameFact(
+                        territory=territory_id,
+                        language=language,
+                        name=name.name,
+                        valid=gap,
+                        source=name.source,
+                    ),
+                )
+
+
 class WikidataNames(Pipeline):
     """The name of each territory over the period for which its Wikidata item is known.
 
@@ -29,15 +60,20 @@ class WikidataNames(Pipeline):
     used if two sources give this item to the territory, or if Wikidata also knows the item by
     one of the English names of the territory. The others are listed as issues.
 
-    A name from another source always wins, on the days it covers. Run it after the borders: it
-    names what they brought. It does not follow them by itself, because Wikidata may refuse to
-    answer.
+    A name from another source always wins, on the days it covers. It runs after the
+    borders of the world when they are loaded together, and names what they brought. It does not
+    follow them by itself, because Wikidata may refuse to answer.
     """
 
     code = "wikidata-names"
     name = "Noms français (Wikidata)"
     provider = WikidataProvider()
     languages = ("fr",)
+    needs = ("natural-earth", "cliopatria")
+    # They extend the names to the days that only they describe.
+    followed_by = ("ign-france", "bkg-germany", "census-united-states")
+    refresh_every = timedelta(days=30)
+    max_duration = timedelta(hours=1)  # Wikidata makes unidentified clients wait.
 
     def fetch(self, dataset, path):
         items = {code.code for code in self._codes() if _ITEM.fullmatch(code.code)}
