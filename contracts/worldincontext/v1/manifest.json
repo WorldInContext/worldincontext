@@ -337,6 +337,10 @@
     "django_public_works_place": {
       "model": "django_public_works.Place",
       "columns": {
+        "citation": {
+          "type": "text",
+          "null": false
+        },
         "code": {
           "type": "varchar(100)",
           "null": false

@@ -1,0 +1,42 @@
+{
+  "at": "2020-01-01",
+  "sources": [
+    {
+      "code": "sample-works",
+      "name": "Sample works",
+      "publisher": "Nobody",
+      "url": "https://example.org/works",
+      "license": "CC0",
+      "note": "Made up.",
+      "first_day": "2020-01-01",
+      "last_day": "2021-12-31"
+    }
+  ],
+  "point_sources": [
+    "Sample points, CC0"
+  ],
+  "places": [
+    {
+      "id": 1,
+      "scheme": "sample",
+      "code": "1",
+      "name": "Ville-Exemple",
+      "level": "municipality",
+      "point": [
+        6.03,
+        47.2
+      ],
+      "works": 2
+    },
+    {
+      "id": 2,
+      "scheme": "sample",
+      "code": "A",
+      "name": "Comté",
+      "level": "county",
+      "point": null,
+      "works": 1
+    }
+  ],
+  "works_without_place": 1
+}

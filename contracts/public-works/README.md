@@ -28,7 +28,7 @@ Toutes portent le préfixe `django_public_works_`.
 - `amounts` est une liste de `{"kind", "value", "currency", "with_tax"}`, avec au plus un montant par `kind`. `value` est un décimal exact, dans une chaîne. `with_tax` est nul si la source ne dit pas si les taxes sont comprises.
 - **Un montant absent n'a pas été donné par la source.** Un client ne doit jamais afficher zéro à sa place, ni le calculer.
 - Un coût prévu, un marché signé et un coût final sont trois `kind` différents : ne pas les comparer ni les additionner. Deux lignes peuvent aussi décrire les mêmes travaux, par exemple deux tranches ou deux aides : ne pas additionner les lignes.
-- Le point d'un lieu sert à placer un repère. `level` dit à quelle précision : un point de niveau `municipality` n'est pas l'emplacement des travaux. Sans point, le lieu est connu mais ne se dessine pas.
+- Le point d'un lieu sert à placer un repère. `level` dit à quelle précision : un point de niveau `municipality` n'est pas l'emplacement des travaux. Sans point, le lieu est connu mais ne se dessine pas. `citation` est à montrer avec les repères : des licences l'exigent.
 - Ne jamais montrer les travaux d'une source dont `is_published` est faux.
 - `scheme` et `code` relient un lieu à un territoire d'une autre application, et `owner_scheme` et `owner_code` un maître d'ouvrage à une organisation. Ce package ne résout ni l'un ni l'autre.
 
