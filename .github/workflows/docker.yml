@@ -8,6 +8,7 @@ on:
       - .dockerignore
       - contracts/worldincontext/**
       - python/backoffice/**
+      - python/django-data-bridge/**
       - rust/worldincontext-api/**
       - .github/workflows/docker.yml
   push:
@@ -48,6 +49,16 @@ jobs:
           }
           ! output=$(read_passwords)
           grep "permission denied" <<< "$output"
+      - name: The worker imports real borders
+        run: |
+          docker compose exec -T admin python manage.py run_pipeline natural-earth --enqueue
+          url="http://127.0.0.1:8080/v1/map?at=2026-01-01&perspective=reference&domain=population&language=fr"
+          for _ in {1..60}; do
+            count=$(curl --silent "$url" | jq '.features | length')
+            if [ "${count:-0}" -gt 200 ]; then exit 0; fi
+            sleep 5
+          done
+          exit 1
       - name: Starting again keeps the data
         run: |
           docker compose down

@@ -17,13 +17,7 @@ Une commande lance la base PostGIS, l'administration Django, l'API Rust et l'app
 
    La première fois, comptez plusieurs minutes : tout est téléchargé et compilé. Ensuite, seul ce qui a changé est refait.
 
-3. La base est vide. Pour voir quelque chose sur la carte, chargez l'exemple :
-
-   ```sh
-   docker compose exec admin python manage.py demo
-   ```
-
-   Ses contours sont dessinés à la main, ce ne sont pas de vraies frontières. Videz la base avant d'importer de vraies données.
+3. Ouvrez http://localhost:8090. La carte reste vide tant que les frontières ne sont pas importées, voir ci-dessous.
 
 | Adresse | Contenu |
 |---|---|
@@ -32,21 +26,43 @@ Une commande lance la base PostGIS, l'administration Django, l'API Rust et l'app
 | http://localhost:8080/v1/openapi.json | L'API |
 | `localhost:5433` | PostgreSQL, base `worldincontext`, compte `postgres` / `postgres` |
 
-## Vérifier les données
+## Importer les frontières
 
-Dans l'administration, ou directement en SQL :
+1. Dans l'[administration](http://localhost:8000/admin/django_data_bridge/pipelinestate/), cochez *Frontières actuelles* et *Frontières historiques*.
+2. Choisissez l'action *Run the selected pipelines*, puis cliquez sur *Run*. Le service `worker` télécharge les sources et les enregistre en quelques minutes.
+3. Suivez l'avancement dans [*Runs*](http://localhost:8000/admin/django_data_bridge/run/). Le calcul des fusions et scissions démarre seul à la fin.
+4. Rechargez l'application et choisissez *Frontières de référence*. Placez la date en 2025 ou après pour lire les noms en français : avant, ils n'existent qu'en anglais et l'application affiche des territoires sans nom.
+
+La même chose en ligne de commande :
 
 ```sh
-docker compose exec db psql -U postgres worldincontext
+docker compose exec admin python manage.py run_pipeline natural-earth cliopatria
 ```
 
+Les sources, leurs licences et leurs limites sont décrites dans le [back-office](../python/backoffice/README.md#les-frontières).
+
+## Vérifier les données
+
+**Dans l'administration :** *Runs* donne le nombre de faits créés, modifiés et mis de côté. *Issues* explique pourquoi un fait a été mis de côté.
+
+**Sur la carte :** l'application remonte jusqu'en 1950. Pour une date plus ancienne, interrogez l'API ou la base.
+
+```sh
+curl "http://localhost:8080/v1/map?at=1815-07-01&perspective=reference&domain=population&language=en"
+```
+
+**En SQL :** ouvrez la base avec `docker compose exec db psql -U postgres worldincontext`.
+
 ```sql
--- Les contours enregistrés, par point de vue et par source
-SELECT perspective.name, geometry.source, count(*)
+-- Le nombre de contours, par perspective et par source
+SELECT perspective.key, geometry.source, count(*)
 FROM geography_geometryversion AS geometry
 JOIN geography_perspective AS perspective ON perspective.id = geometry.perspective_id
+WHERE geometry.known_to IS NULL
 GROUP BY 1, 2;
 ```
+
+`docker compose exec admin python manage.py demo` ajoute un petit jeu d'essai dans une perspective à part, `demo` : des contours dessinés à la main et la population de la France en 1980 et 2020.
 
 ## Au quotidien
 
@@ -59,9 +75,9 @@ Lancez ces commandes à la racine du dépôt.
 | Lire les journaux, par exemple ceux de l'API | `docker compose logs --follow api` |
 | Lancer une commande Django | `docker compose exec admin python manage.py <commande>` |
 | Arrêter, en gardant les données | `docker compose down` |
-| **Effacer toutes les données** | `docker compose down --volumes` |
+| **Effacer toute la base** | `docker compose down --volumes` |
 
-Le code Python est partagé avec le conteneur : l'administration se recharge dès qu'un fichier change. Pour Rust, Flutter ou une nouvelle migration, relancez la commande de démarrage.
+Le code Python est partagé avec le conteneur : l'administration et le `worker` se rechargent dès qu'un fichier change. Pour Rust, Flutter ou une nouvelle migration, relancez la commande de démarrage.
 
 `migrate` et `api-access` s'arrêtent une fois leur travail terminé : l'état `Exited (0)` est normal.
 
@@ -75,4 +91,4 @@ Le code Python est partagé avec le conteneur : l'administration se recharge dè
 
 `migrate` crée la base, ses tables et le compte `admin`. `api-access` crée ensuite le compte PostgreSQL `wic_api`, qui peut seulement lire les colonnes du [manifeste](../contracts/worldincontext/README.md). L'API utilise ce compte, et l'application ne parle qu'à l'API.
 
-Pour ajouter un service Django, comme un *worker* pour les tâches de fond, reprenez `admin` dans [`compose.yaml`](../compose.yaml) avec une autre commande et sans port.
+`worker` exécute les imports demandés dans l'administration. Les fichiers téléchargés sont gardés dans `python/backoffice/media`.
