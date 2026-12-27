@@ -152,7 +152,10 @@ String placeLevelLabel(String level) => switch (level) {
   'address' => 'Adresse',
   'municipality' => 'Commune',
   'department' => 'Département',
+  'district' => 'Arrondissement',
+  'county' => 'Comté',
   'region' => 'Région',
+  'state' => 'État',
   'country' => 'Pays',
   _ => level,
 };
