@@ -99,7 +99,7 @@ Les cinq modèles de faits héritent de `VersionedRecord` : `correct`, `change`,
 `TerritoryLoader` (`django_geography_core.loading`) enregistre des faits (`TerritoryFact`, `ShapeFact`, `NameFact`…) et les révise quand la source change. C'est une destination pour [`django-data-bridge`](../django-data-bridge/), sans en dépendre.
 
 - Un territoire garde le même UUID dans toutes les bases où la même source est importée.
-- Deux sources qui donnent le même code externe à la même époque, ou juste avant ou après, décrivent le même territoire. Si plusieurs territoires conviennent, rien n'est fusionné.
+- Deux sources qui donnent le même code externe à la même époque, ou juste avant ou après, décrivent le même territoire. Si plusieurs territoires conviennent, rien n'est fusionné. Si deux sources ne se rejoignent que plus tard, parce que l'une a corrigé ses codes, leurs territoires sont réunis au chargement suivant et l'historique est gardé.
 - Un fait corrigé à la main n'est jamais écrasé.
 
 `find_takeovers` (`django_geography_core.succession`) déduit des contours quel territoire a repris les terres d'un autre : fusion, scission, absorption. C'est un constat géographique, pas une succession juridique.

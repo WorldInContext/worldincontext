@@ -16,12 +16,26 @@ python -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
 (cd .. && docker compose up -d --wait postgres)
 python manage.py migrate      # crée la base worldincontext et le compte admin / admin
-python manage.py run_pipeline natural-earth cliopatria ign-france bkg-germany census-united-states   # vraies frontières, environ deux minutes
-python manage.py run_pipeline wikidata-names             # noms français, environ cinq minutes
-python manage.py run_pipeline insee-population destatis-population census-population world-bank-population   # vraie population
+python manage.py run_pipeline --all   # charge toutes les sources, dans le bon ordre
 python manage.py runserver    # http://localhost:8000
 python manage.py db_worker    # dans un autre terminal : exécute les imports demandés dans l'administration
+python manage.py refresh_pipelines --every 5   # dans un troisième : actualise chaque source à son rythme
 ```
+
+La base démarre vide. Le bouton **Load everything** de l'[administration](http://localhost:8000/admin/django_data_bridge/pipelinestate/) fait la même chose que `run_pipeline --all`, en tâche de fond.
+
+## Garder les données à jour
+
+| Sources | Actualisation |
+|---|---|
+| Population (Insee, Destatis, Census Bureau, Banque mondiale) | Tous les 7 jours |
+| Contours de l'IGN, noms de Wikidata | Tous les 30 jours |
+| Natural Earth, Cliopatria, contours du BKG et du Census Bureau | Édition fixe : la nouvelle édition s'indique dans le code, et les bases existantes la chargent alors toutes seules |
+| Sources calculées | Après les sources dont elles dépendent, si quelque chose a changé |
+
+Seul ce qui a changé est enregistré, et l'ancienne version est gardée. Le rythme de chaque source se change dans l'administration. Les échecs et les retards y sont signalés en haut de la liste. Voir [`django-data-bridge`](../django-data-bridge/README.md#lactualisation-automatique).
+
+**Une base existante n'a jamais besoin d'être vidée.** Après une mise à jour du code, `migrate` puis `refresh_pipelines` suffisent.
 
 `python manage.py demo` ajoute un petit jeu d'essai, utilisé par les tests de l'API : des contours dessinés à la main, dans la perspective `demo`, et la population de la France en 1980 et 2020. Cette population vient de l'Insee et de la Banque mondiale.
 
@@ -58,15 +72,11 @@ Pour ajouter une source, écrivez un fournisseur dans `src/worldincontext/provid
 - **États-Unis.** Le Census Bureau publie les mêmes États et territoires dans chaque édition depuis 1990 ; seul le dessin des côtes change. L'édition la plus récente sert donc pour toute la période. Aucune source officielle de contours n'a été trouvée avant 1990. La part américaine des Grands Lacs n'est pas dessinée. Cliopatria dessinait l'Irak avec les États-Unis de 2006 à 2013, sans le dessiner à part : il est donc vide sur ces années.
 - **Noms.** Avant 2025, les noms français viennent de Wikidata. Cliopatria relie parfois un État à une mauvaise fiche, comme le Danemark à celle du roi Christophe II. Un nom n'est donc repris que si deux sources donnent la même fiche, ou si Wikidata la connaît aussi sous le nom anglais du territoire. Les autres restent sans nom français et sont listés dans les problèmes de l'import.
 
-Relancez `wikidata-names` après un import de frontières : il ne les suit pas tout seul, car Wikidata peut refuser de répondre. L'import respecte les attentes que demande Wikimedia. Pour un usage régulier, présentez-vous avec `DATA_BRIDGE_WIKIDATA_USER_AGENT`, par exemple `MonSite/1.0 (contact@example.org)` : les clients anonymes sont plus limités.
+`wikidata-names` passe après les sources mondiales dans un chargement complet, puis tous les 30 jours. Après un import de frontières lancé seul, relancez-le : il ne les suit pas tout seul, car Wikidata peut refuser de répondre. L'import respecte les attentes que demande Wikimedia. Pour un usage régulier, présentez-vous avec `DATA_BRIDGE_WIKIDATA_USER_AGENT`, par exemple `MonSite/1.0 (contact@example.org)` : les clients anonymes sont plus limités.
 
 [CShapes 2.0](https://icr.ethz.ch/data/cshapes/), plus précis depuis 1886, interdit l'usage commercial : il n'est pas utilisé.
 
 ## La population
-
-```sh
-python manage.py run_pipeline insee-population destatis-population census-population world-bank-population   # après les frontières
-```
 
 | Import | Source | Conditions | Contenu | Rôle |
 |---|---|---|---|---|
@@ -83,7 +93,7 @@ Un pays est retrouvé par son code ISO 3166-1 alpha-3, ou par sa fiche Wikidata 
 - **Allemagne.** Destatis compte au 31 décembre à minuit : le chiffre est enregistré au 1er janvier suivant, comme le fait Eurostat. Avant la réunification, l'Ouest et l'Est ont chacun leur fiche, avec leur partie de Berlin. Les recensements de 2011 et 2022 ont corrigé les chiffres sans réviser les années précédentes, d'où deux baisses apparentes.
 - **États-Unis.** Porto Rico et les autres territoires ne sont jamais comptés. L'Alaska et Hawaï le sont depuis 1950. De 1940 à 1979, les chiffres comprennent les forces armées à l'étranger. Chaque périmètre a sa propre série, et la fiche l'indique.
 - **Mise à jour.** Les imports allemand et américain cherchent eux-mêmes la dernière édition. Si un fichier change de forme, ils le signalent au lieu de deviner.
-- **Trous avant 2025.** Quelques territoires de la carte historique ne sont pas rattachés à un pays actuel : leur fiche ne s'ouvre pas. Ils sont bien plus nombreux dans une base dont les frontières datent d'avant ce rapprochement : réimportez alors tout dans une base vide, les frontières d'abord.
+- **Trous avant 2025.** Quelques territoires de la carte historique ne sont pas rattachés à un pays actuel : leur fiche ne s'ouvre pas.
 - **Année en cours.** L'Insee publie avant la Banque mondiale. L'application s'ouvre donc à la dernière date où la plupart des pays ont un chiffre ; après elle, la fiche d'un pays montre son dernier chiffre et dit qu'il est plus ancien.
 - **Mis de côté.** Les groupes de pays de la Banque mondiale (« Monde », « Zone euro ») et les pays sans code ISO sur la carte, comme le Kosovo, sont listés dans les problèmes de l'import.
 - **Pas d'écart calculé pour l'instant.** Les sources ne décrivent pas la population de la même façon, et l'Insee et Destatis comptent au 1er janvier quand la Banque mondiale compte au milieu de l'année : la comparaison répond « non comparable ».
@@ -91,7 +101,9 @@ Un pays est retrouvé par son code ISO 3166-1 alpha-3, ou par sa fiche Wikidata 
 
 ## Ajouter un import
 
-Tout import défini dans le module `pipelines` d'un sous-package de `worldincontext`, comme `borders/pipelines.py`, est déclaré automatiquement. Pour un nouveau domaine, créez `src/worldincontext/<domaine>/pipelines.py` : les réglages ne changent pas.
+Tout import défini dans le module `pipelines` d'un sous-package de `worldincontext`, comme `borders/pipelines.py`, est déclaré automatiquement, et fait partie du chargement complet. Pour un nouveau domaine, créez `src/worldincontext/<domaine>/pipelines.py` : les réglages ne changent pas.
+
+Donnez-lui son rythme (`refresh_every`) et ce qui doit passer avant lui (`needs`, `after`). Si vous modifiez plus tard les faits qu'il tire de la même source, augmentez sa `revision` : les bases existantes se mettront à jour. Voir [les attributs](../django-data-bridge/README.md#ordre-rythme-et-mise-à-jour).
 
 ## Publier des chiffres
 

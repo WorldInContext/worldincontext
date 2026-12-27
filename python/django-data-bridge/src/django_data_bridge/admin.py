@@ -66,7 +66,7 @@ class PipelineAdmin(ReadOnlyAdmin):
     list_display = [
         "name",
         "freshness_label",
-        "published_at",
+        "last_update",
         "next_refresh",
         "rhythm",
         "license",
@@ -77,7 +77,7 @@ class PipelineAdmin(ReadOnlyAdmin):
         "name",
         "code",
         "freshness_label",
-        "published_at",
+        "last_update",
         "next_refresh",
         "rhythm",
         "refresh_days",
@@ -95,6 +95,10 @@ class PipelineAdmin(ReadOnlyAdmin):
     def freshness_label(self, obj):
         level = freshness(obj, _declared(obj)).level
         return self.format_label(level.label, _FRESHNESS_COLORS[level], size="small")
+
+    @admin.display(description="last update", ordering="published_at")
+    def last_update(self, obj):
+        return obj.published_at
 
     @admin.display(description="next refresh")
     def next_refresh(self, obj):
@@ -142,6 +146,8 @@ class PipelineAdmin(ReadOnlyAdmin):
                 f"Late: {', '.join(names[Level.LATE])}. Check that refresh_pipelines and the "
                 "task worker are running.",
             )
+        if len(names[Level.NEVER]) == sum(map(len, names.values())):
+            messages.info(request, "There is no data yet: start with “Load everything”.")
         if pending := len(names[Level.RUNNING]) + len(names[Level.WAITING]):
             messages.info(request, f"Imports in progress: {pending} left.")
 

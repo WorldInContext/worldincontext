@@ -225,6 +225,7 @@ def test_the_admin_loads_everything_and_shows_how_fresh_it_is(admin_client, decl
     empty = admin_client.get(listing).text
     assert page in empty
     assert "never loaded" in empty
+    assert "There is no data yet" in empty
     assert not Run.objects.exists()
     assert "in the right order" in admin_client.get(page).text
     assert not Run.objects.exists()
@@ -237,6 +238,7 @@ def test_the_admin_loads_everything_and_shows_how_fresh_it_is(admin_client, decl
 
     shown = admin_client.get(listing).text
     assert "The last import failed: closed." in shown
+    assert "There is no data yet" not in shown
     assert "up to date" in shown
     assert "every 7 days" in shown
     state = PipelineState.objects.get(code="map")
