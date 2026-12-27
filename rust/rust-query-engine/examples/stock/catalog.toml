@@ -1,0 +1,23 @@
+catalog_version = 1
+
+[[query]]
+id = "parts_in_stock"
+version = 1
+sql = "parts_in_stock.sql"
+parameters = [
+    { name = "at_least", type = "integer" },
+    { name = "on_day", type = "date", required = false },
+]
+order_by = ["quantity desc", "code"]
+max_rows = 3
+timeout_ms = 1000
+output = { code = "text", quantity = "integer", price = "decimal", tags = "text[]" }
+
+[[query]]
+id = "slow"
+version = 1
+sql = "slow.sql"
+order_by = ["done"]
+max_rows = 1
+timeout_ms = 50
+output = { done = "boolean" }

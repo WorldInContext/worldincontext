@@ -1,0 +1,76 @@
+name: rust
+
+on:
+  pull_request:
+    paths: &paths
+      - rust/**
+      - python/**
+      - contracts/**
+      - .github/workflows/rust.yml
+  push:
+    branches: [main]
+    paths: *paths
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Tests on the database of the back office (PostgreSQL ${{ matrix.postgres }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        postgres: ["16", "17"]
+    services:
+      postgres:
+        image: postgis/postgis:${{ matrix.postgres }}-3.5
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: sudo apt-get update && sudo apt-get install --yes gdal-bin postgresql-client
+      - run: pip install -r requirements.txt
+        working-directory: python/backoffice
+      - name: Back office (includes the check of the manifest)
+        working-directory: python/backoffice
+        run: |
+          ruff check . && ruff format --check .
+          pytest
+      - name: The example manifest read by the Rust tests is up to date
+        working-directory: python/django-rust-bridge
+        env:
+          DATABASE: postgres
+        run: python manage.py export_manifest example/catalog/catalog.toml --check
+      - run: rust/dev/prepare-databases.sh
+      - run: cargo test --locked
+        working-directory: rust
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost/postgres
+
+  quality:
+    name: Quality and minimum Rust version
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install 1.94 --profile minimal && rustup toolchain install stable --profile minimal --component clippy,rustfmt
+      - run: cargo +stable fmt --check
+      - run: cargo +stable clippy --locked --all-targets -- -D warnings
+      - run: cargo +1.94 check --locked
+
+  dependencies:
+    name: Licenses and vulnerabilities of the dependencies
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          manifest-path: rust/Cargo.toml

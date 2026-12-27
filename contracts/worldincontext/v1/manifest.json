@@ -1,0 +1,407 @@
+{
+  "manifest_version": 1,
+  "database": "postgresql",
+  "tables": {
+    "django_data_coverage_coveragepolicy": {
+      "model": "django_data_coverage.CoveragePolicy",
+      "columns": {
+        "accepts_partial": {
+          "type": "boolean",
+          "null": false
+        },
+        "accepts_stale": {
+          "type": "boolean",
+          "null": false
+        },
+        "capability": {
+          "type": "varchar(100)",
+          "null": false
+        },
+        "domain": {
+          "type": "varchar(100)",
+          "null": false
+        },
+        "granularity": {
+          "type": "varchar(100)",
+          "null": false
+        }
+      }
+    },
+    "django_data_coverage_coveragerecord": {
+      "model": "django_data_coverage.CoverageRecord",
+      "columns": {
+        "audience": {
+          "type": "varchar(100)",
+          "null": false
+        },
+        "dataset_id": {
+          "type": "bigint",
+          "null": false
+        },
+        "domain": {
+          "type": "varchar(100)",
+          "null": false
+        },
+        "expires_at": {
+          "type": "timestamp with time zone",
+          "null": true
+        },
+        "granularity": {
+          "type": "varchar(100)",
+          "null": false
+        },
+        "is_complete": {
+          "type": "boolean",
+          "null": false
+        },
+        "stage": {
+          "type": "varchar(16)",
+          "null": false
+        },
+        "subject_key": {
+          "type": "varchar(200)",
+          "null": false
+        },
+        "subject_kind": {
+          "type": "varchar(100)",
+          "null": false
+        },
+        "valid_from": {
+          "type": "date",
+          "null": true
+        },
+        "valid_to": {
+          "type": "date",
+          "null": true
+        }
+      }
+    },
+    "django_data_coverage_dataset": {
+      "model": "django_data_coverage.Dataset",
+      "columns": {
+        "code": {
+          "type": "varchar(100)",
+          "null": false
+        },
+        "id": {
+          "type": "bigint",
+          "null": false
+        }
+      }
+    },
+    "django_indicators_indicatordefinition": {
+      "model": "django_indicators.IndicatorDefinition",
+      "columns": {
+        "code": {
+          "type": "varchar(100)",
+          "null": false
+        },
+        "id": {
+          "type": "bigint",
+          "null": false
+        }
+      }
+    },
+    "django_indicators_methodversion": {
+      "model": "django_indicators.MethodVersion",
+      "columns": {
+        "code": {
+          "type": "varchar(100)",
+          "null": false
+        },
+        "id": {
+          "type": "bigint",
+          "null": false
+        },
+        "version": {
+          "type": "varchar(50)",
+          "null": false
+        }
+      }
+    },
+    "django_indicators_observation": {
+      "model": "django_indicators.Observation",
+      "columns": {
+        "id": {
+          "type": "bigint",
+          "null": false
+        },
+        "known_from": {
+          "type": "timestamp with time zone",
+          "null": false
+        },
+        "known_to": {
+          "type": "timestamp with time zone",
+          "null": true
+        },
+        "method_id": {
+          "type": "bigint",
+          "null": true
+        },
+        "published_on": {
+          "type": "date",
+          "null": true
+        },
+        "series_id": {
+          "type": "bigint",
+          "null": false
+        },
+        "status": {
+          "type": "varchar(16)",
+          "null": false
+        },
+        "valid_from_earliest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_from_latest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_from_precision": {
+          "type": "varchar(16)",
+          "null": false
+        },
+        "valid_to_earliest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_to_latest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_to_precision": {
+          "type": "varchar(16)",
+          "null": false
+        },
+        "value": {
+          "type": "numeric(38, 12)",
+          "null": true
+        },
+        "value_decimals": {
+          "type": "smallint",
+          "null": true
+        }
+      }
+    },
+    "django_indicators_series": {
+      "model": "django_indicators.Series",
+      "columns": {
+        "dimensions": {
+          "type": "jsonb",
+          "null": false
+        },
+        "id": {
+          "type": "bigint",
+          "null": false
+        },
+        "indicator_id": {
+          "type": "bigint",
+          "null": false
+        },
+        "population": {
+          "type": "varchar(300)",
+          "null": false
+        },
+        "source_id": {
+          "type": "bigint",
+          "null": false
+        },
+        "subject_id": {
+          "type": "bigint",
+          "null": false
+        },
+        "unit_id": {
+          "type": "bigint",
+          "null": false
+        }
+      }
+    },
+    "django_indicators_source": {
+      "model": "django_indicators.Source",
+      "columns": {
+        "code": {
+          "type": "varchar(100)",
+          "null": false
+        },
+        "id": {
+          "type": "bigint",
+          "null": false
+        },
+        "license": {
+          "type": "varchar(200)",
+          "null": false
+        },
+        "name": {
+          "type": "varchar(300)",
+          "null": false
+        },
+        "publisher": {
+          "type": "varchar(200)",
+          "null": false
+        },
+        "url": {
+          "type": "varchar(500)",
+          "null": false
+        }
+      }
+    },
+    "django_indicators_subject": {
+      "model": "django_indicators.Subject",
+      "columns": {
+        "id": {
+          "type": "bigint",
+          "null": false
+        },
+        "key": {
+          "type": "varchar(200)",
+          "null": false
+        },
+        "kind": {
+          "type": "varchar(100)",
+          "null": false
+        }
+      }
+    },
+    "django_indicators_unit": {
+      "model": "django_indicators.Unit",
+      "columns": {
+        "code": {
+          "type": "varchar(100)",
+          "null": false
+        },
+        "id": {
+          "type": "bigint",
+          "null": false
+        }
+      }
+    },
+    "geography_geometryversion": {
+      "model": "geography.GeometryVersion",
+      "columns": {
+        "geometry": {
+          "type": "geometry(GEOMETRY,4326)",
+          "null": false
+        },
+        "id": {
+          "type": "bigint",
+          "null": false
+        },
+        "known_from": {
+          "type": "timestamp with time zone",
+          "null": false
+        },
+        "known_to": {
+          "type": "timestamp with time zone",
+          "null": true
+        },
+        "perspective_id": {
+          "type": "bigint",
+          "null": false
+        },
+        "territory_id": {
+          "type": "uuid",
+          "null": false
+        },
+        "valid_from_earliest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_from_latest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_from_precision": {
+          "type": "varchar(16)",
+          "null": false
+        },
+        "valid_to_earliest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_to_latest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_to_precision": {
+          "type": "varchar(16)",
+          "null": false
+        }
+      }
+    },
+    "geography_perspective": {
+      "model": "geography.Perspective",
+      "columns": {
+        "description": {
+          "type": "text",
+          "null": false
+        },
+        "id": {
+          "type": "bigint",
+          "null": false
+        },
+        "key": {
+          "type": "varchar(100)",
+          "null": false
+        },
+        "name": {
+          "type": "varchar(200)",
+          "null": false
+        }
+      }
+    },
+    "geography_territoryname": {
+      "model": "geography.TerritoryName",
+      "columns": {
+        "id": {
+          "type": "bigint",
+          "null": false
+        },
+        "known_from": {
+          "type": "timestamp with time zone",
+          "null": false
+        },
+        "known_to": {
+          "type": "timestamp with time zone",
+          "null": true
+        },
+        "language": {
+          "type": "varchar(35)",
+          "null": false
+        },
+        "name": {
+          "type": "varchar(200)",
+          "null": false
+        },
+        "territory_id": {
+          "type": "uuid",
+          "null": false
+        },
+        "valid_from_earliest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_from_latest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_from_precision": {
+          "type": "varchar(16)",
+          "null": false
+        },
+        "valid_to_earliest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_to_latest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_to_precision": {
+          "type": "varchar(16)",
+          "null": false
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,9 @@
+-e ../django-temporal-core
+-e ../django-geography-core
+-e ../django-indicators
+-e ../django-data-coverage
+-e ../django-rust-bridge
+psycopg[binary]
+pytest>=8
+pytest-django>=4.11
+ruff>=0.8

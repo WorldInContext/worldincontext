@@ -1,0 +1,36 @@
+{
+  "manifest_version": 1,
+  "database": "postgresql",
+  "tables": {
+    "stock_part": {
+      "model": "stock.Part",
+      "columns": {
+        "code": {
+          "type": "varchar(20)",
+          "null": false
+        },
+        "quantity": {
+          "type": "integer",
+          "null": true
+        },
+        "supplier_id": {
+          "type": "bigint",
+          "null": false
+        }
+      }
+    },
+    "stock_supplier": {
+      "model": "stock.Supplier",
+      "columns": {
+        "id": {
+          "type": "bigint",
+          "null": false
+        },
+        "name": {
+          "type": "varchar(100)",
+          "null": false
+        }
+      }
+    }
+  }
+}

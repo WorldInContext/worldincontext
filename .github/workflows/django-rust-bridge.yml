@@ -1,0 +1,21 @@
+name: django-rust-bridge
+
+on:
+  pull_request:
+    paths: &paths
+      - python/django-rust-bridge/**
+      - python/dev/**
+      - .github/workflows/django-rust-bridge.yml
+      - .github/workflows/django-package.yml
+  push:
+    branches: [main]
+    paths: *paths
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    uses: ./.github/workflows/django-package.yml
+    with:
+      package: django-rust-bridge
