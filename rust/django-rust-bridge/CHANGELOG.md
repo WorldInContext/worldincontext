@@ -4,4 +4,5 @@ Ce projet suit le [versionnage sémantique](https://semver.org/lang/fr/). Les fo
 
 ## 0.1.0 (non publiée)
 
-- Première version : vérification du manifeste version 1, route des requêtes exposées, erreurs structurées, ETag, CORS et droits PostgreSQL.
+- Connexion avec les comptes de Django : jetons renouvelables et révocables, limitation des essais. Le manifeste passe à la version 2.
+- Première version : vérification du manifeste, route des requêtes exposées, erreurs structurées, ETag, CORS et droits PostgreSQL.

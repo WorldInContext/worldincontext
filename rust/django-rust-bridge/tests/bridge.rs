@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use axum::Router;
 use axum::body::{Body, to_bytes};
 use axum::http::{HeaderMap, Request, StatusCode};
-use django_rust_bridge::{Bridge, Manifest};
+use django_rust_bridge::{Access, Bridge, Manifest};
 use serde_json::{Value, json};
 use sqlx::{AssertSqlSafe, Connection, Executor, PgConnection};
 use tower::ServiceExt;
@@ -45,7 +45,7 @@ async fn app(name: &str) -> Router {
     let url = database(name, "").await;
     let bridge = Bridge::connect(&url, &catalog()).await.unwrap();
     let origins = vec!["https://app.example".parse().unwrap()];
-    bridge.serve(Router::new(), origins)
+    bridge.serve(Router::new(), Router::new(), Access::Open, origins)
 }
 
 async fn send(app: &Router, request: Request<Body>) -> (StatusCode, HeaderMap, String) {
@@ -201,8 +201,8 @@ async fn refuses_a_manifest_it_cannot_trust() {
         (
             "version",
             "manifest.json",
-            r#""manifest_version": 1"#,
             r#""manifest_version": 2"#,
+            r#""manifest_version": 3"#,
             "not supported",
         ),
         (

@@ -1,0 +1,281 @@
+"""The sink of django-data-bridge, called here without it."""
+
+from datetime import date
+from types import SimpleNamespace
+from uuid import UUID
+
+import pytest
+from django.contrib.gis.geos import GEOSGeometry
+from django.db import transaction
+from django_temporal_core import PartialDate, TemporalRange
+
+from django_geography_core.loading import (
+    CodeFact,
+    NameFact,
+    RelationFact,
+    ShapeFact,
+    TerritoryFact,
+    TerritoryLoader,
+    TypeFact,
+)
+from django_geography_core.models import (
+    CodeScheme,
+    GeometryVersion,
+    Perspective,
+    RelationType,
+    Territory,
+    TerritoryCode,
+    TerritoryName,
+    TerritoryRelation,
+    TerritoryType,
+    TypeAssignment,
+)
+from django_geography_core.succession import find_takeovers
+
+pytestmark = pytest.mark.django_db(transaction=True)
+
+PAST = TemporalRange(date(1950, 1, 1), date(2000, 1, 1))
+NOW = TemporalRange(date(2000, 1, 1), PartialDate.open())
+
+
+@pytest.fixture(autouse=True)
+def vocabulary():
+    Perspective.objects.create(key="view", name="View")
+    CodeScheme.objects.create(key="register", name="Register")
+    TerritoryType.objects.create(key="zone", name="Zone")
+    RelationType.objects.create(key="part-of", name="part of")
+
+
+def box(west, east, south=0, north=10):
+    return GEOSGeometry(
+        f"POLYGON(({west} {south}, {east} {south}, {east} {north}, {west} {north}, {west} {south}))"
+    )
+
+
+def shape(territory, *bounds, valid=NOW, source="v1"):
+    return ShapeFact(
+        territory=territory,
+        perspective="view",
+        geometry=bytes(box(*bounds).wkb),
+        valid=valid,
+        source=source,
+    )
+
+
+def name(territory, text, valid=NOW):
+    return NameFact(territory=territory, language="en", name=text, valid=valid, source="v1")
+
+
+def load(created=None, updated=None, withdrawn=(), targets=None, source="test"):
+    changes = SimpleNamespace(
+        created=created or {}, updated=updated or {}, withdrawn=list(withdrawn)
+    )
+    with transaction.atomic():
+        return TerritoryLoader(source).apply(changes, targets or {})
+
+
+NORTH = TerritoryFact(label="North")
+
+
+def test_every_kind_of_fact_is_recorded():
+    facts = {
+        "north": NORTH,
+        "all": TerritoryFact(label="All"),
+        "name": name("north", "North"),
+        "shape": shape("north", 0, 10),
+        "code": CodeFact(territory="north", scheme="register", code="N", valid=NOW, source="v1"),
+        "type": TypeFact(
+            territory="north", type="zone", perspective="view", valid=NOW, source="v1"
+        ),
+        "relation": RelationFact(
+            subject="north",
+            type="part-of",
+            object="all",
+            perspective="view",
+            valid=NOW,
+            source="v1",
+        ),
+    }
+    targets, failures = load(facts)
+    assert failures == {}
+    assert targets.keys() == facts.keys()
+    north = Territory.objects.get(label="North")
+    assert targets["north"] == f"territory:{north.pk}"
+    for model in (TerritoryName, GeometryVersion, TerritoryCode, TypeAssignment):
+        assert model.objects.get().territory == north
+    assert str(TerritoryRelation.objects.get()) == "North part of All"
+
+
+def test_identifiers_are_the_same_in_every_database():
+    targets, _ = load({"north": NORTH})
+    first = Territory.objects.get()
+    first.delete()
+    assert load({"north": NORTH})[0] == targets
+    assert load({"north": NORTH}, source="other")[0] != targets
+
+
+def test_a_revision_keeps_the_history():
+    targets, _ = load(
+        {"north": NORTH, "name": name("north", "Nort"), "gone": name("north", "Old", PAST)}
+    )
+    before = TerritoryName.objects.get(name="Nort")
+    changed, failures = load(
+        updated={"name": name("north", "North")}, withdrawn=["gone"], targets=targets
+    )
+    assert failures == {}
+    current = TerritoryName.objects.current().get()
+    assert (current.name, current.record_id) == ("North", before.record_id)
+    assert changed == {"name": f"territoryname:{current.pk}"}
+    assert TerritoryName.objects.count() == 3
+
+
+def test_a_correction_made_by_hand_is_not_overwritten():
+    targets, _ = load(
+        {"north": NORTH, "name": name("north", "Nort"), "old": name("north", "O", PAST)}
+    )
+    for version in TerritoryName.objects.current():
+        version.correct(name=f"{version.name}, corrected")
+    _, failures = load(updated={"name": name("north", "North")}, withdrawn=["old"], targets=targets)
+    assert failures.keys() == {"name", "old"}
+    assert "by hand" in failures["name"]
+    names = TerritoryName.objects.current().values_list("name", flat=True)
+    assert set(names) == {"Nort, corrected", "O, corrected"}
+
+
+def test_one_bad_fact_does_not_stop_the_others():
+    good = {f"n{i}": TerritoryFact(label=f"N{i}") for i in range(9)}
+    good |= {f"name{i}": name(f"n{i}", f"N{i}") for i in range(9)}
+    bad = {
+        "too long": name("n1", "x" * 300, PAST),
+        "twice": name("n2", "Other"),
+        "nowhere": name("n99", "N99"),
+        "crossed": ShapeFact(
+            territory="n1",
+            perspective="view",
+            geometry=bytes(GEOSGeometry("POLYGON((0 0, 1 1, 1 0, 0 1, 0 0))").wkb),
+            valid=NOW,
+            source="v1",
+        ),
+        "unknown view": TypeFact(
+            territory="n1", type="zone", perspective="none", valid=NOW, source="v1"
+        ),
+    }
+    targets, failures = load(good | bad)
+    assert targets.keys() == good.keys()
+    assert failures.keys() == bad.keys()
+    assert "one_per_language" in failures["twice"]
+    assert TerritoryName.objects.count() == 9
+
+
+def test_a_revision_that_cannot_be_recorded_leaves_the_former_version():
+    targets, _ = load({"north": NORTH, "shape": shape("north", 0, 10)})
+    broken = shape("north", 170, 200)
+    moved, failures = load(updated={"shape": broken}, targets=targets)
+    assert "in_wgs84" in failures["shape"]
+    assert GeometryVersion.objects.current().get().geometry.extent == (0, 0, 10, 10)
+    # The next edition of the source still finds it.
+    assert moved["shape"] != targets["shape"]
+    _, failures = load(updated={"shape": shape("north", 0, 20)}, targets=targets | moved)
+    assert failures == {}
+    assert GeometryVersion.objects.current().get().geometry.extent == (0, 0, 20, 10)
+
+
+def coded(label, code, valid):
+    return {
+        label: TerritoryFact(label=label, codes=(("register", code, valid),)),
+        f"{label} code": CodeFact(
+            territory=label, scheme="register", code=code, valid=valid, source="v1"
+        ),
+    }
+
+
+@pytest.mark.parametrize("order", [("history", "today"), ("today", "history")])
+def test_two_sources_share_a_territory_that_has_the_same_code(order):
+    sources = {
+        "history": coded("Northland", "N", PAST),
+        "today": coded("North", "N", NOW) | coded("South", "S", NOW),
+    }
+    for source in order:
+        assert load(sources[source], source=source)[1] == {}
+    assert Territory.objects.count() == 2
+
+
+def test_a_code_reused_long_after_is_another_territory():
+    load(coded("Old", "N", TemporalRange(date(1900, 1, 1), date(1950, 1, 1))), source="history")
+    load(coded("New", "N", NOW), source="today")
+    assert Territory.objects.count() == 2
+
+
+def test_an_ambiguous_code_decides_nothing():
+    split = date(1990, 1, 1)
+    first, second = TemporalRange(PAST.start, split), TemporalRange(split, PAST.end)
+    load(coded("A", "N", first) | coded("B", "N", second), source="one")
+    load(coded("C", "N", PAST), source="two")
+    assert Territory.objects.count() == 3
+
+
+def takeovers(**options):
+    labels = dict(Territory.objects.values_list("pk", "label"))
+    return {
+        (labels[t.successor], labels[t.predecessor], str(t.on)): round(t.share_of_predecessor, 1)
+        for t in find_takeovers("view", **options)
+    }
+
+
+def territories(**shapes):
+    """Load ``label=[(west, east, valid), …]``."""
+    facts = {label: TerritoryFact(label=label) for label in shapes}
+    for label, versions in shapes.items():
+        for number, (west, east, valid) in enumerate(versions):
+            facts[f"{label} {number}"] = shape(label, west, east, valid=valid)
+    assert load(facts)[1] == {}
+
+
+def test_a_merger_then_a_split():
+    merged = TemporalRange(PartialDate.year(2000), PartialDate.year(2010))
+    before = TemporalRange(PartialDate.year(1950), PartialDate.year(2000))
+    after = TemporalRange(PartialDate.year(2010), PartialDate.open())
+    territories(
+        West=[(0, 10, before)],
+        East=[(10, 20, before)],
+        Union=[(0, 20, merged)],
+        Left=[(0, 5, after)],
+        Right=[(5, 20, after)],
+        Neighbour=[(20, 30, before), (20, 31, TemporalRange(PartialDate.year(2000), after.end))],
+    )
+    assert takeovers() == {
+        ("Union", "West", "2000"): 1,
+        ("Union", "East", "2000"): 1,
+        ("Left", "Union", "2010"): 0.2,
+        ("Right", "Union", "2010"): 0.8,
+    }
+
+
+def test_an_absorption_and_an_independence():
+    territories(
+        Big=[(0, 10, PAST), (0, 30, NOW)],
+        Absorbed=[(10, 20, PAST)],
+        Empire=[(40, 60, PAST), (50, 60, NOW)],
+        Free=[(40, 50, NOW)],
+        Island=[(80, 90, NOW)],
+    )
+    expected = {("Big", "Absorbed", "2000-01-01"): 1, ("Free", "Empire", "2000-01-01"): 0.5}
+    assert takeovers() == expected
+    assert takeovers(ignored=[date(2000, 1, 1)]) == {}
+
+
+def test_a_sliver_is_not_a_takeover():
+    territories(Old=[(0, 10, PAST)], New=[(0, 9.2, NOW)], Next=[(9.2, 30, PAST), (9.2, 31, NOW)])
+    assert takeovers() == {("New", "Old", "2000-01-01"): 0.9}
+
+
+def test_facts_can_refer_to_recorded_territories():
+    load({"a": NORTH, "b": TerritoryFact(label="South")})
+    ids = list(Territory.objects.values_list("pk", flat=True))
+    relation = RelationFact(
+        subject=ids[0], type="part-of", object=ids[1], perspective="view", valid=NOW, source="v1"
+    )
+    targets, failures = load({"r": relation}, source="computed")
+    assert failures == {}
+    assert isinstance(ids[0], UUID)
+    assert TerritoryRelation.objects.get().subject_id == ids[0]

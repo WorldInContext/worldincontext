@@ -49,7 +49,13 @@ services:
       interval: 5s
       retries: 12
 
-  # A worker for the background tasks goes here: like admin, with its own command and no port.
+  # Runs the imports requested in the admin.
+  worker:
+    <<: *backoffice
+    command: python manage.py db_worker
+    stop_grace_period: 2m  # let a running import finish
+    depends_on:
+      migrate: {condition: service_completed_successfully}
 
   # Gives the API an account that can only read, then stops.
   api-access:

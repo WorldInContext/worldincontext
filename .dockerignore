@@ -11,4 +11,5 @@
 **/.dart_tool
 **/.venv
 **/build
+**/media
 **/target

@@ -1,0 +1,81 @@
+import hashlib
+import json
+import threading
+import zipfile
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
+import pytest
+
+from data_bridge import DownloadError, download, read_geojson
+
+CONTENT = b"some data"
+DIGEST = hashlib.sha256(CONTENT).hexdigest()
+
+
+@pytest.fixture
+def server(monkeypatch):
+    """A local server that answers with the statuses of ``answers``, then with 200."""
+    monkeypatch.setenv("NO_PROXY", "127.0.0.1")
+    monkeypatch.setattr("time.sleep", lambda seconds: None)
+    answers, calls = [], []
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            status = answers.pop(0) if answers else 200
+            calls.append(status)
+            self.send_response(status)
+            self.send_header("Content-Length", str(len(CONTENT)))
+            self.end_headers()
+            self.wfile.write(CONTENT)
+
+        def log_message(self, *args):
+            pass
+
+    httpd = HTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{httpd.server_port}/", answers, calls
+    httpd.shutdown()
+    httpd.server_close()
+
+
+def test_download_retries_what_may_pass(server, tmp_path):
+    url, answers, calls = server
+    answers += [503, 429]
+    assert download(url, tmp_path / "file", sha256=DIGEST) == DIGEST
+    assert (tmp_path / "file").read_bytes() == CONTENT
+    assert calls == [503, 429, 200]
+
+
+def test_a_refusal_is_final(server, tmp_path):
+    url, answers, calls = server
+    answers += [404]
+    with pytest.raises(DownloadError, match="404"):
+        download(url, tmp_path / "file")
+    assert calls == [404]
+
+
+def test_failures_end_after_the_last_attempt(server, tmp_path):
+    url, answers, calls = server
+    answers += [500] * 9
+    with pytest.raises(DownloadError, match="500"):
+        download(url, tmp_path / "file")
+    assert len(calls) == 3
+
+
+@pytest.mark.parametrize("options", [{"sha256": "0" * 64}, {"max_bytes": 3}])
+def test_an_unexpected_file_is_refused(server, tmp_path, options):
+    with pytest.raises(DownloadError, match="expected SHA-256|larger"):
+        download(server[0], tmp_path / "file", **options)
+
+
+def test_geojson_can_be_zipped(tmp_path):
+    features = [{"type": "Feature", "properties": {"id": 1}, "geometry": None}]
+    plain, zipped = tmp_path / "a.geojson", tmp_path / "a.zip"
+    plain.write_text(json.dumps({"type": "FeatureCollection", "features": features}))
+    with zipfile.ZipFile(zipped, "w") as archive:
+        archive.write(plain, "a.geojson")
+    assert list(read_geojson(plain)) == list(read_geojson(zipped)) == features
+    with zipfile.ZipFile(zipped, "a") as archive:
+        archive.write(plain, "b.geojson")
+    with pytest.raises(ValueError, match="found 2"):
+        list(read_geojson(zipped))

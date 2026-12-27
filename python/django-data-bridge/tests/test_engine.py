@@ -1,0 +1,272 @@
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from io import StringIO
+
+import pytest
+from catalogue.models import Part, PriceSummary
+from catalogue.pipelines import Parts, PartSink
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Permission
+from django.core.management import CommandError, call_command
+from django.test import override_settings
+from django.urls import reverse
+
+from django_data_bridge import get_pipelines
+from django_data_bridge.engine import create_run, execute, start
+from django_data_bridge.models import Issue, PipelineState, RecordedFact, Run, Snapshot
+
+HEADER = "reference,price\n"
+CATALOGUE = HEADER + "bolt,1.50\nnut,0.50\nscrew,2.00\n"
+
+
+@pytest.fixture(autouse=True)
+def media(settings, tmp_path):
+    settings.MEDIA_ROOT = tmp_path
+
+
+@pytest.fixture
+def supplier(monkeypatch):
+    """A supplier whose catalogue the test can change."""
+    content = {"text": CATALOGUE, "downloads": 0}
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            content["downloads"] += 1
+            self.send_response(200 if content["text"] else 404)
+            self.end_headers()
+            self.wfile.write(content["text"].encode())
+
+        def log_message(self, *args):
+            pass
+
+    server = HTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    monkeypatch.setenv("NO_PROXY", "127.0.0.1")
+    monkeypatch.setenv("DATA_BRIDGE_PARTS_URL", f"http://127.0.0.1:{server.server_port}/p.csv")
+    yield content
+    server.shutdown()
+    server.server_close()
+
+
+def run(**options):
+    return execute(create_run("parts", **options))
+
+
+def counts(run):
+    assert run.status == "succeeded", run.error
+    return run.created, run.updated, run.withdrawn, run.unchanged, run.set_aside
+
+
+@pytest.mark.django_db
+def test_only_what_changed_is_recorded(supplier):
+    assert counts(run()) == (3, 0, 0, 0, 0)
+    assert counts(run()) == (0, 0, 0, 3, 0)
+    supplier["text"] = HEADER + "bolt,1.75\nnut,0.50\nwasher,0.10\n"
+    changed = run(allow_withdrawals=True)
+    assert counts(changed) == (1, 1, 1, 1, 0)
+    assert str(Part.objects.get(reference="bolt").price) == "1.75"
+    assert Part.objects.get(reference="screw").withdrawn
+    assert set(RecordedFact.objects.values_list("key", flat=True)) == {"bolt", "nut", "washer"}
+    assert RecordedFact.objects.get(key="bolt").run == changed
+
+
+@pytest.mark.django_db
+def test_the_file_is_kept_with_its_license(supplier):
+    snapshot = run().snapshot
+    assert (snapshot.license, snapshot.version) == ("CC0", "1")
+    assert snapshot.file.read().decode() == CATALOGUE
+    assert run().snapshot == snapshot
+
+
+@pytest.mark.django_db
+def test_a_file_with_a_known_checksum_is_downloaded_once(supplier, monkeypatch):
+    monkeypatch.setenv("DATA_BRIDGE_PARTS_SHA256", run().snapshot.sha256)
+    counts(run())
+    assert supplier["downloads"] == 1
+    kept = Snapshot.objects.get()
+    kept.file.storage.delete(kept.file.name)
+    counts(run())
+    assert supplier["downloads"] == 2
+
+
+@pytest.mark.django_db
+def test_facts_set_aside_do_not_stop_the_others_nor_erase_the_past(supplier, monkeypatch):
+    monkeypatch.setattr(Parts, "max_set_aside_share", 1)
+    run()
+    supplier["text"] = HEADER + "bolt,-1\nnut,\nscrew,3\nnail,-1\n"
+    second = run()
+    assert counts(second) == (0, 1, 0, 0, 3)
+    reasons = dict(Issue.objects.filter(run=second).values_list("key", "reason"))
+    assert reasons == {"bolt": "Negative price.", "nut": "No price.", "nail": "Negative price."}
+    assert str(Part.objects.get(reference="bolt").price) == "1.50"
+    assert not Part.objects.filter(withdrawn=True).exists()
+    # Once the source is repaired, the fact is recorded.
+    supplier["text"] = HEADER + "bolt,4\nnut,0.50\nscrew,3\n"
+    assert counts(run()) == (0, 1, 0, 2, 0)
+
+
+@pytest.mark.django_db
+def test_a_source_that_lost_its_content_changes_nothing(supplier):
+    run()
+    supplier["text"] = HEADER + "bolt,1.50\n"
+    refused = run()
+    assert refused.status == "failed"
+    assert "2 of the 3 facts" in refused.error
+    assert not Part.objects.filter(withdrawn=True).exists()
+    assert counts(run(allow_withdrawals=True)) == (0, 0, 2, 1, 0)
+
+
+@pytest.mark.django_db
+def test_a_source_that_makes_no_sense_changes_nothing(supplier):
+    run()
+    supplier["text"] = HEADER + "bolt,9\nnut,\nscrew,\n"
+    refused = run()
+    assert "2 facts cannot be used, out of 3. nut: No price." in refused.error
+    assert str(Part.objects.get(reference="bolt").price) == "1.50"
+
+
+@pytest.mark.django_db
+def test_a_failure_leaves_the_last_valid_data(supplier, monkeypatch):
+    run()
+    supplier["text"] = ""
+    failed = run()
+    assert failed.status == "failed"
+    assert "404" in failed.error
+    assert failed.finished_at
+
+    supplier["text"] = HEADER + "bolt,9\nnut,0.50\nscrew,2.00\n"
+    apply = PartSink.apply
+
+    def crash(self, changes, targets):
+        apply(self, changes, targets)
+        raise RuntimeError("disk full")
+
+    monkeypatch.setattr(PartSink, "apply", crash)
+    assert "disk full" in run().error
+    assert str(Part.objects.get(reference="bolt").price) == "1.50"
+
+
+@pytest.mark.django_db
+def test_a_run_is_executed_once(supplier):
+    first = run()
+    assert execute(first).created == 3
+    assert supplier["downloads"] == 1
+
+
+@pytest.mark.django_db
+def test_an_interruption_is_recorded(supplier, monkeypatch):
+    def stop(self, path):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr("catalogue.pipelines.PartsProvider.read", stop)
+    with pytest.raises(KeyboardInterrupt):
+        run()
+    assert Run.objects.get().status == "failed"
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_task_runs_what_follows(supplier):
+    start("parts")
+    assert list(Run.objects.order_by("id").values_list("pipeline__code", "status")) == [
+        ("parts", "succeeded"),
+        ("price-list", "succeeded"),
+    ]
+    assert str(PriceSummary.objects.get().highest) == "2.00"
+    supplier["text"] = ""
+    start("parts")
+    assert Run.objects.count() == 3
+
+
+@pytest.mark.django_db
+def test_the_command(supplier):
+    out = StringIO()
+    call_command("run_pipeline", stdout=out)
+    assert "parts: Parts of the supplier" in out.getvalue()
+    call_command("run_pipeline", "parts", "price-list", stdout=out)
+    assert "parts: 3 created, 0 updated" in out.getvalue()
+    assert Run.objects.count() == 2
+    with pytest.raises(CommandError, match="Unknown pipelines: x"):
+        call_command("run_pipeline", "x")
+    supplier["text"] = ""
+    with pytest.raises(CommandError, match="404"):
+        call_command("run_pipeline", "parts", stdout=out)
+    call_command("run_pipeline", "parts", "--enqueue", stdout=out)
+    assert Run.objects.first().status == "queued"
+
+
+def url(name, *args):
+    return reverse(f"admin:django_data_bridge_{name}", args=args)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_admin_runs_a_pipeline(admin_client, supplier, monkeypatch):
+    monkeypatch.setattr(Parts, "max_set_aside_share", 1)
+    state = PipelineState.objects.get_or_create(code="parts", defaults={"name": "Parts"})[0]
+    page = url("pipelinestate_run_view", state.pk)
+    asked = admin_client.get(page)
+    assert "in the background" in asked.text
+    assert not Run.objects.exists()
+    response = admin_client.post(page, {"action": "confirm"})
+    assert response.status_code == 302, response.text
+    assert Run.objects.last().status == "succeeded"
+    assert Run.objects.last().created_by
+    supplier["text"] = HEADER + "bolt,\n"
+    assert admin_client.post(page, {"action": "confirm"}).status_code == 302
+    assert Run.objects.filter(status="failed").count() == 1
+    forced = url("pipelinestate_run_allowing_withdrawals_view", state.pk)
+    assert admin_client.post(forced, {"action": "confirm"}).status_code == 302
+    run = Run.objects.filter(pipeline=state).first()
+    assert (run.status, run.withdrawn, run.set_aside) == ("succeeded", 2, 1)
+    action = {"action": "run_selected", "_selected_action": [state.pk]}
+    admin_client.post(url("pipelinestate_changelist"), action)
+    assert Run.objects.filter(pipeline=state).count() == 4
+    for page in (
+        url("pipelinestate_changelist"),
+        url("pipelinestate_change", state.pk),
+        url("run_changelist") + f"?pipeline__id__exact={state.pk}",
+        url("run_change", run.pk),
+        url("issue_changelist") + f"?run__id__exact={run.pk}",
+        url("snapshot_changelist"),
+    ):
+        assert admin_client.get(page).status_code == 200, page
+    assert "bolt" in admin_client.get(url("issue_changelist") + f"?run__id__exact={run.pk}").text
+
+
+@pytest.mark.django_db
+def test_running_needs_its_own_permission(client):
+    state = PipelineState.objects.get_or_create(code="parts", defaults={"name": "Parts"})[0]
+    user = get_user_model().objects.create_user("reader", password="x", is_staff=True)
+    user.user_permissions.add(Permission.objects.get(codename="view_pipelinestate"))
+    client.force_login(user)
+    assert "run-view" not in client.get(url("pipelinestate_change", state.pk)).text
+    for name in ("run_view", "run_allowing_withdrawals_view"):
+        page = url(f"pipelinestate_{name}", state.pk)
+        assert client.post(page, {"action": "confirm"}).status_code == 403
+    assert not Run.objects.exists()
+
+
+@pytest.mark.django_db
+def test_migrate_lists_the_pipelines():
+    call_command("migrate", verbosity=0)
+    assert set(PipelineState.objects.values_list("code", flat=True)) == {"parts", "price-list"}
+
+
+def test_mistakes_in_the_settings_are_reported():
+    from django_data_bridge.checks import check_pipelines
+
+    assert check_pipelines(None) == []
+    with override_settings(DATA_BRIDGE_PIPELINES=["catalogue.pipelines.Parts"]):
+        assert [error.id for error in check_pipelines(None)] == ["data_bridge.E002"]
+    with override_settings(DATA_BRIDGE_PIPELINES=["catalogue.nothing.Parts"]):
+        assert [error.id for error in check_pipelines(None)] == ["data_bridge.E001"]
+    with override_settings(DATA_BRIDGE_PIPELINES=["catalogue.pipelines.Parts"] * 2):
+        with pytest.raises(ValueError, match="Two pipelines"):
+            get_pipelines()
+
+
+def test_every_model_is_audited():
+    from django.apps import apps
+    from django_boosted.models import AuditMixin
+
+    models = apps.get_app_config("django_data_bridge").get_models()
+    assert all(issubclass(model, AuditMixin) for model in models)

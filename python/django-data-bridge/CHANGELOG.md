@@ -1,0 +1,7 @@
+# Journal des modifications
+
+Ce projet suit le [versionnage sémantique](https://semver.org/lang/fr/).
+
+## 0.1.0 (non publiée)
+
+- Première version : imports déclarés, exécutés en tâche de fond, depuis l’administration ou en ligne de commande, avec fichiers d’origine, historique des exécutions et faits mis de côté.

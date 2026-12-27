@@ -3,6 +3,9 @@
 -e ../django-indicators
 -e ../django-data-coverage
 -e ../django-rust-bridge
+-e ../python-data-bridge
+-e ../django-data-bridge
+django-tasks-db>=0.13,<0.14
 psycopg[binary]
 pytest>=8
 pytest-django>=4.11

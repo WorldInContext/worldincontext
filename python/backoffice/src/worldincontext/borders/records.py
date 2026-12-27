@@ -1,0 +1,29 @@
+"""What every provider of borders yields, whatever the format of its source."""
+
+from dataclasses import dataclass, field
+from typing import Any
+
+from django_temporal_core import TemporalRange
+
+
+@dataclass(frozen=True, kw_only=True)
+class BorderRecord:
+    """A territory over a period during which nothing said here changes."""
+
+    #: Identity of the territory in the source, the same from one period to the next.
+    territory: str
+    label: str
+    valid: TemporalRange
+    #: A GeoJSON geometry in WGS 84.
+    geometry: dict[str, Any]
+    #: Kind of territory, one of the keys of ``setup.TERRITORY_TYPES``.
+    type: str
+    #: Usual names by language.
+    names: dict[str, str] = field(default_factory=dict)
+    #: External codes by scheme, among ``setup.CODE_SCHEMES``.
+    codes: dict[str, str] = field(default_factory=dict)
+    #: True for a set of territories, such as an empire with its colonies. It covers others,
+    #: so it is not drawn with them.
+    is_group: bool = False
+    #: Groups this territory belongs to.
+    part_of: tuple[str, ...] = ()
