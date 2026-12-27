@@ -1471,6 +1471,7 @@
           "population",
           "dimensions",
           "period",
+          "is_earlier",
           "role",
           "source"
         ],
@@ -1482,6 +1483,10 @@
           "indicator": {
             "type": "string",
             "example": "population"
+          },
+          "is_earlier": {
+            "type": "boolean",
+            "description": "True when it was measured on a single day before the day asked, less than a year ago, and is\nstill the latest of its series: show its date. `certainly_valid` is then false."
           },
           "method": {
             "oneOf": [

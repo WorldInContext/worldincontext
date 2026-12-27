@@ -12,9 +12,9 @@ from django_data_bridge import Pipeline
 from django_parliament.loading import BallotFact, GroupFact, ParliamentLoader, SittingFact, TextFact
 from django_parliament.models import Chamber, Group, Sitting, Source, Text
 
+from worldincontext.politics.publication import publish_parliament
 from worldincontext.population.pipelines import find_country
 from worldincontext.providers.assemblee import CHAMBER, AssembleeProvider
-from worldincontext.publication import publish_parliament
 
 
 @dataclass(frozen=True)

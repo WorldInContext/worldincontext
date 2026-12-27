@@ -18,7 +18,8 @@ from django_parliament.models import Source
 from samples.data import load_population
 from townhall.data import load_works
 
-from worldincontext.publication import publish, publish_parliament
+from worldincontext.politics.publication import publish_parliament
+from worldincontext.publication import publish
 
 
 class Command(BaseCommand):
