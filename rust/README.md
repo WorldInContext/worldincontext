@@ -20,4 +20,4 @@ export DATABASE_URL=postgres://postgres:postgres@localhost/postgres
 cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
 ```
 
-`prepare-databases.sh` supprime d'abord les bases `wic_empty` et `wic_demo`. Les tests travaillent sur des copies, nommées `wic_test_…` et `bridge_…`, et créent le rôle `wic_test_reader`. Utilisez un serveur de développement.
+`prepare-databases.sh` supprime d'abord les bases `wic_empty` et `wic_demo`. Les tests travaillent sur des copies, nommées `wic_test_…` et `bridge_…`, et créent les rôles `wic_test_reader`, `wic_test_queries` et `wic_test_auth`. Utilisez un serveur de développement.

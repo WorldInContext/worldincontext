@@ -4,4 +4,5 @@ Ce projet suit le [versionnage sémantique](https://semver.org/lang/fr/). Le for
 
 ## 0.1.0 (non publiée)
 
-- Première version : la commande `export_manifest` et le format de manifeste version 1.
+- Modèle `Session` et son administration, pour voir et fermer les connexions à l'API. Le manifeste passe à la version 2, avec les tables nécessaires à la connexion.
+- Première version : la commande `export_manifest`.

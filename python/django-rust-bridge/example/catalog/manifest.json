@@ -1,5 +1,5 @@
 {
-  "manifest_version": 1,
+  "manifest_version": 2,
   "database": "postgresql",
   "tables": {
     "stock_part": {
@@ -29,6 +29,84 @@
         "name": {
           "type": "varchar(100)",
           "null": false
+        }
+      }
+    }
+  },
+  "auth": {
+    "user_table": "auth_user",
+    "user_columns": {
+      "id": "id",
+      "username": "username",
+      "password": "password",
+      "is_active": "is_active"
+    },
+    "session_table": "django_rust_bridge_session",
+    "tables": {
+      "auth_user": {
+        "model": "auth.User",
+        "columns": {
+          "id": {
+            "type": "integer",
+            "null": false
+          },
+          "is_active": {
+            "type": "boolean",
+            "null": false
+          },
+          "password": {
+            "type": "varchar(128)",
+            "null": false
+          },
+          "username": {
+            "type": "varchar(150)",
+            "null": false
+          }
+        }
+      },
+      "django_rust_bridge_session": {
+        "model": "django_rust_bridge.Session",
+        "columns": {
+          "access_expires_at": {
+            "type": "timestamp with time zone",
+            "null": false
+          },
+          "access_hash": {
+            "type": "varchar(64)",
+            "null": false
+          },
+          "created_at": {
+            "type": "timestamp with time zone",
+            "null": false
+          },
+          "expires_at": {
+            "type": "timestamp with time zone",
+            "null": false
+          },
+          "family_hash": {
+            "type": "varchar(64)",
+            "null": false
+          },
+          "id": {
+            "type": "bigint",
+            "null": false
+          },
+          "password_fingerprint": {
+            "type": "varchar(64)",
+            "null": false
+          },
+          "refresh_hash": {
+            "type": "varchar(64)",
+            "null": false
+          },
+          "refreshed_at": {
+            "type": "timestamp with time zone",
+            "null": false
+          },
+          "user_id": {
+            "type": "integer",
+            "null": false
+          }
         }
       }
     }

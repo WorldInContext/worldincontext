@@ -1,0 +1,364 @@
+//! Signs in with an account created by Django, admin / admin, which comes with `migrate`.
+
+mod common;
+
+use std::path::Path;
+use std::time::Duration;
+
+use axum::Router;
+use axum::body::{Body, to_bytes};
+use axum::http::{HeaderMap, Request};
+use common::{catalog, copy};
+use django_rust_bridge::{Access, Auth, AuthOptions, Bridge, Manifest};
+use serde_json::{Value, json};
+use sqlx::{AssertSqlSafe, Connection, Executor, PgConnection};
+use tower::ServiceExt;
+use worldincontext_api::app;
+
+const MAP: &str = "/v1/map?at=1980-06-01&perspective=demo&domain=population&language=fr";
+
+async fn start_with(name: &str, options: AuthOptions) -> (Router, PgConnection) {
+    let (url, mut database) = copy("wic_demo", name).await;
+    // One test keeps the password as `migrate` made it.
+    if name != "auth_routes" {
+        database.execute(QUICK_PASSWORD).await.unwrap();
+    }
+    let bridge = Bridge::connect(&url, &catalog()).await.unwrap();
+    let auth = Auth::connect(&url, &catalog(), options).await.unwrap();
+    (app(bridge, Access::Authenticated(auth), vec![]), database)
+}
+
+async fn start(name: &str) -> (Router, PgConnection) {
+    start_with(name, AuthOptions::default()).await
+}
+
+/// `admin` as well, but made by Django with 1000 iterations to keep the tests short.
+const QUICK_PASSWORD: &str = "UPDATE auth_user SET password =
+    'pbkdf2_sha256$1000$testsaltforadmin000000$7rVj+NlLl7OTWHUOdIJLf5bIG3A+IudGj3azgOjrczo='";
+
+async fn send(app: &Router, request: Request<Body>) -> (u16, HeaderMap, Value) {
+    let (parts, body) = app.clone().oneshot(request).await.unwrap().into_parts();
+    let body = to_bytes(body, usize::MAX).await.unwrap();
+    let body = serde_json::from_slice(&body).unwrap_or_default();
+    (parts.status.as_u16(), parts.headers, body)
+}
+
+async fn post(app: &Router, action: &str, body: Value) -> (u16, Value) {
+    let request = Request::post(format!("/v1/auth/{action}"))
+        .header("content-type", "application/json")
+        .body(body.to_string().into())
+        .unwrap();
+    let (status, _, body) = send(app, request).await;
+    (status, body)
+}
+
+async fn login(app: &Router, username: &str, password: &str) -> (u16, Value) {
+    post(
+        app,
+        "login",
+        json!({"username": username, "password": password}),
+    )
+    .await
+}
+
+async fn refresh(app: &Router, tokens: &Value) -> (u16, Value) {
+    post(
+        app,
+        "refresh",
+        json!({"refresh_token": tokens["refresh_token"]}),
+    )
+    .await
+}
+
+/// Status of the map, read with the access token of `tokens`.
+async fn read(app: &Router, tokens: &Value) -> u16 {
+    let token = tokens["access_token"].as_str().unwrap();
+    let request = Request::get(MAP).header("authorization", format!("Bearer {token}"));
+    send(app, request.body(Body::empty()).unwrap()).await.0
+}
+
+async fn signed_in(app: &Router) -> Value {
+    let (status, tokens) = login(app, "admin", "admin").await;
+    assert_eq!(status, 200, "{tokens}");
+    tokens
+}
+
+#[tokio::test]
+async fn everything_but_the_contract_needs_a_token() {
+    let (app, _) = start("auth_routes").await;
+    for (uri, authorization, expected) in [
+        (MAP, None, 401),
+        (MAP, Some("Bearer 0000"), 401),
+        (MAP, Some("Basic YWRtaW46YWRtaW4="), 401),
+        (
+            "/v1/territories/00000000-0000-4000-8000-000000000000?at=1980-06-01&domain=population&language=fr",
+            None,
+            401,
+        ),
+        ("/v1/queries/perspectives", None, 401),
+        ("/v1/openapi.json", None, 200),
+        ("/healthz", None, 200),
+    ] {
+        let mut request = Request::get(uri);
+        if let Some(value) = authorization {
+            request = request.header("authorization", value);
+        }
+        let (status, headers, body) = send(&app, request.body(Body::empty()).unwrap()).await;
+        assert_eq!(status, expected, "{uri}");
+        if expected == 401 {
+            assert_eq!(body["error"]["code"], "unauthenticated");
+            assert_eq!(headers["www-authenticate"], "Bearer");
+        }
+    }
+    let tokens = signed_in(&app).await;
+    assert_eq!(tokens["expires_in"], 900);
+    assert_eq!(read(&app, &tokens).await, 200);
+}
+
+#[tokio::test]
+async fn refused_sign_ins_all_look_the_same() {
+    let (app, mut database) = start("auth_refused").await;
+    database
+        .execute(
+            "INSERT INTO auth_user (username, password, is_active, is_superuser, is_staff,
+                 first_name, last_name, email, date_joined)
+             SELECT 'inactive', password, false, false, false, '', '', '', now() FROM auth_user
+             UNION ALL SELECT 'disabled', '!abc', true, false, false, '', '', '', now()
+             UNION ALL SELECT 'bcrypt', 'bcrypt$$2b$12$x', true, false, false, '', '', '', now()",
+        )
+        .await
+        .unwrap();
+    let mut answers = vec![login(&app, "admin", "wrong").await];
+    for name in ["unknown", "inactive", "disabled", "bcrypt", "Admin", "a\0"] {
+        answers.push(login(&app, name, "admin").await);
+    }
+    assert_eq!(answers[0].0, 401);
+    assert_eq!(answers[0].1["error"]["code"], "invalid_credentials");
+    assert!(
+        answers.iter().all(|answer| answer == &answers[0]),
+        "{answers:?}"
+    );
+
+    let (status, body) = post(
+        &app,
+        "login",
+        json!({"username": "admin", "pass": "secret"}),
+    )
+    .await;
+    assert_eq!(
+        (status, &body["error"]["code"]),
+        (422, &json!("invalid_body"))
+    );
+    assert!(!body.to_string().contains("secret"));
+}
+
+#[tokio::test]
+async fn refreshing_replaces_both_tokens() {
+    let (app, _) = start("auth_refresh").await;
+    let first = signed_in(&app).await;
+    let (status, second) = refresh(&app, &first).await;
+    assert_eq!(status, 200);
+    assert_eq!(
+        (read(&app, &first).await, read(&app, &second).await),
+        (401, 200)
+    );
+    let (_, third) = refresh(&app, &second).await;
+    // Any earlier token, not only the last one, reveals a theft and ends the session.
+    let (status, body) = refresh(&app, &first).await;
+    assert_eq!(
+        (status, &body["error"]["code"]),
+        (401, &json!("invalid_refresh_token"))
+    );
+    assert_eq!(read(&app, &third).await, 401);
+    assert_eq!(refresh(&app, &third).await.0, 401);
+}
+
+#[tokio::test]
+async fn a_token_used_twice_at_once_gives_new_tokens_at_most_once() {
+    let (app, _) = start("auth_race").await;
+    let tokens = signed_in(&app).await;
+    let (a, b) = tokio::join!(refresh(&app, &tokens), refresh(&app, &tokens));
+    let mut statuses = [a.0, b.0];
+    statuses.sort();
+    assert_eq!(statuses, [200, 401]);
+}
+
+#[tokio::test]
+async fn signing_out_ends_one_session() {
+    let (app, _) = start("auth_logout").await;
+    let (phone, laptop) = (signed_in(&app).await, signed_in(&app).await);
+    let body = json!({"refresh_token": phone["refresh_token"]});
+    assert_eq!(post(&app, "logout", body.clone()).await.0, 204);
+    assert_eq!(
+        (read(&app, &phone).await, read(&app, &laptop).await),
+        (401, 200)
+    );
+    assert_eq!(refresh(&app, &phone).await.0, 401);
+    assert_eq!(post(&app, "logout", body).await.0, 204);
+}
+
+#[tokio::test]
+async fn changes_made_in_django_apply_at_once() {
+    let (app, mut database) = start("auth_changes").await;
+    for change in [
+        "UPDATE auth_user SET is_active = false",
+        "UPDATE auth_user SET password = password || 'x'",
+        "DELETE FROM django_rust_bridge_session",
+    ] {
+        let tokens = signed_in(&app).await;
+        database
+            .execute("CREATE TABLE before AS SELECT * FROM auth_user")
+            .await
+            .unwrap();
+        database.execute(change).await.unwrap();
+        assert_eq!(read(&app, &tokens).await, 401, "{change}");
+        assert_eq!(refresh(&app, &tokens).await.0, 401, "{change}");
+        database
+            .execute(
+                "UPDATE auth_user SET is_active = before.is_active, password = before.password
+                 FROM before WHERE before.id = auth_user.id;
+                 DROP TABLE before",
+            )
+            .await
+            .unwrap();
+    }
+}
+
+#[tokio::test]
+async fn tokens_expire() {
+    let options = AuthOptions {
+        access_lifetime: Duration::ZERO,
+        ..AuthOptions::default()
+    };
+    let (app, _) = start_with("auth_access_expiry", options).await;
+    let tokens = signed_in(&app).await;
+    assert_eq!(
+        (read(&app, &tokens).await, refresh(&app, &tokens).await.0),
+        (401, 200)
+    );
+
+    let options = AuthOptions {
+        session_lifetime: Duration::ZERO,
+        ..AuthOptions::default()
+    };
+    let (app, mut database) = start_with("auth_session_expiry", options).await;
+    let tokens = signed_in(&app).await;
+    assert_eq!(
+        (read(&app, &tokens).await, refresh(&app, &tokens).await.0),
+        (401, 401)
+    );
+    // Expired sessions do not pile up.
+    signed_in(&app).await;
+    signed_in(&app).await;
+    let sessions = "SELECT count(*) FROM django_rust_bridge_session";
+    let sessions: i64 = sqlx::query_scalar(sessions)
+        .fetch_one(&mut database)
+        .await
+        .unwrap();
+    assert_eq!(sessions, 1);
+}
+
+#[tokio::test]
+async fn guessing_is_slowed_down() {
+    let options = AuthOptions {
+        client_ip_header: Some("x-real-ip".parse().unwrap()),
+        ..AuthOptions::default()
+    };
+    let (app, _) = start_with("auth_guessing", options).await;
+    let attempt = async |address: &str, password: &str| {
+        let body = json!({"username": "admin", "password": password}).to_string();
+        let request = Request::post("/v1/auth/login")
+            .header("content-type", "application/json")
+            .header("x-real-ip", address);
+        send(&app, request.body(body.into()).unwrap()).await
+    };
+    for _ in 0..5 {
+        assert_eq!(attempt("192.0.2.1", "wrong").await.0, 401);
+    }
+    let (status, headers, body) = attempt("192.0.2.1", "admin").await;
+    assert_eq!(
+        (status, &body["error"]["code"]),
+        (429, &json!("too_many_attempts"))
+    );
+    assert!(headers.contains_key("retry-after"));
+    assert_eq!(attempt("192.0.2.2", "admin").await.0, 200);
+}
+
+#[tokio::test]
+async fn tokens_are_neither_stored_nor_cached() {
+    let (app, mut database) = start("auth_secrets").await;
+    let request = Request::post("/v1/auth/login")
+        .header("content-type", "application/json")
+        .body(
+            json!({"username": "admin", "password": "admin"})
+                .to_string()
+                .into(),
+        );
+    let (_, headers, tokens) = send(&app, request.unwrap()).await;
+    assert_eq!(headers["cache-control"], "no-store");
+    let row = "SELECT s::text FROM django_rust_bridge_session AS s";
+    let row: String = sqlx::query_scalar(row)
+        .fetch_one(&mut database)
+        .await
+        .unwrap();
+    let refresh = tokens["refresh_token"].as_str().unwrap();
+    for secret in refresh.split('.').chain(tokens["access_token"].as_str()) {
+        assert_eq!(secret.len(), 64);
+        assert!(!row.contains(secret));
+    }
+}
+
+#[tokio::test]
+async fn two_limited_accounts_are_enough() {
+    let (url, mut database) = copy("wic_demo", "auth_limited").await;
+    let manifest = Manifest::load(catalog().with_file_name("manifest.json")).unwrap();
+    let (_, server) = url.rsplit_once('@').unwrap();
+    let sql = format!(
+        "DROP ROLE IF EXISTS wic_test_queries; DROP ROLE IF EXISTS wic_test_auth;
+         CREATE ROLE wic_test_queries LOGIN PASSWORD 'role';
+         CREATE ROLE wic_test_auth LOGIN PASSWORD 'role'; {} {}",
+        manifest.grants("wic_test_queries"),
+        manifest.auth_grants("wic_test_auth"),
+    );
+    database.execute(AssertSqlSafe(sql)).await.unwrap();
+    let url = |role: &str| format!("postgres://{role}:role@{server}");
+    let connect = async |role: &str, catalog: &Path| {
+        Auth::connect(&url(role), catalog, AuthOptions::default()).await
+    };
+
+    let bridge = Bridge::connect(&url("wic_test_queries"), &catalog())
+        .await
+        .unwrap();
+    let auth = connect("wic_test_auth", &catalog()).await.unwrap();
+    let app = app(bridge, Access::Authenticated(auth), vec![]);
+    let tokens = signed_in(&app).await;
+    let (_, tokens) = refresh(&app, &tokens).await;
+    assert_eq!(read(&app, &tokens).await, 200);
+
+    let mut role = PgConnection::connect(&url("wic_test_auth")).await.unwrap();
+    for sql in [
+        "SELECT email FROM auth_user",
+        "UPDATE auth_user SET is_superuser = true",
+    ] {
+        let error = role.execute(sql).await.unwrap_err().to_string();
+        assert!(error.contains("permission denied"), "{sql}: {error}");
+    }
+    // Missing rights are found at startup.
+    let error = connect("wic_test_queries", &catalog())
+        .await
+        .unwrap_err()
+        .to_string();
+    assert!(
+        error.contains("auth_user.password cannot be read"),
+        "{error}"
+    );
+    database
+        .execute("REVOKE DELETE ON django_rust_bridge_session FROM wic_test_auth")
+        .await
+        .unwrap();
+    let error = connect("wic_test_auth", &catalog())
+        .await
+        .unwrap_err()
+        .to_string();
+    assert!(error.contains("cannot be written"), "{error}");
+}

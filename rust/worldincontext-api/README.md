@@ -2,41 +2,67 @@
 
 L'API que consomme le client Flutter : une carte à une date, et ce qu'on peut y ouvrir. Elle lit la base du [back-office Django](../../python/backoffice/) et n'y écrit jamais.
 
-> **Il n'y a pas encore d'authentification : n'exposez pas cette API publiquement.** Par défaut, elle n'écoute que sur votre machine.
-
 ## Lancer
 
 Préparez la base avec `migrate` puis `demo`, comme dans [`python/backoffice`](../../python/backoffice/). Puis, depuis la racine du dépôt :
 
 ```sh
 export DATABASE_URL=postgres://postgres:postgres@localhost/worldincontext
-cargo run --manifest-path rust/Cargo.toml -p worldincontext-api
+AUTH=off cargo run --manifest-path rust/Cargo.toml -p worldincontext-api
 curl "http://127.0.0.1:8080/v1/map?at=1980-06-01&perspective=demo&domain=population&language=fr"
 ```
+
+`AUTH=off` supprime la connexion : la carte s'ouvre sans jeton et les routes `/v1/auth` n'existent pas. L'API refuse alors d'écouter ailleurs que sur votre machine. Ne placez jamais de proxy devant une API lancée ainsi.
+
+Dans un conteneur, l'API doit écouter sur `0.0.0.0`. Utilisez alors `AUTH=off-in-container`, et publiez le port sur votre machine seulement : `127.0.0.1:8080:8080`, pas `8080:8080`.
 
 | Variable | Rôle | Défaut |
 |---|---|---|
 | `DATABASE_URL` | Base à lire | obligatoire |
+| `AUTH_DATABASE_URL` | La même base, avec le compte qui connecte les utilisateurs | `DATABASE_URL` |
+| `AUTH` | `required`, ou `off` et `off-in-container` pour le développement local | `required` |
 | `LISTEN` | Adresse d'écoute | `127.0.0.1:8080` |
 | `ALLOWED_ORIGINS` | Origines des clients web, séparées par des virgules | aucune |
+| `CLIENT_IP_HEADER` | En-tête où votre proxy écrit l'adresse du client, par exemple `x-real-ip` | aucun |
 | `CATALOG` | Chemin du catalogue | `contracts/worldincontext/v1/catalog.toml` |
 | `RUST_LOG` | Filtre des journaux | `info` |
 
-Hors développement, donnez à l'API un compte PostgreSQL limité. Cette commande affiche les droits à accorder à un rôle existant :
+## Mettre en ligne
+
+1. Créez deux comptes PostgreSQL limités, pour qu'aucune requête de l'API ne puisse lire les mots de passe. Ces commandes affichent les droits à leur accorder :
+
+   ```sh
+   cargo run --manifest-path rust/Cargo.toml -p worldincontext-api -- grants wic_lecture          # DATABASE_URL
+   cargo run --manifest-path rust/Cargo.toml -p worldincontext-api -- auth-grants wic_connexion   # AUTH_DATABASE_URL
+   ```
+
+2. Placez l'API derrière un proxy HTTPS : elle ne chiffre pas elle-même, et les mots de passe y transitent.
+3. Faites écrire l'adresse du client par ce proxy, qui doit remplacer la valeur reçue, et indiquez l'en-tête dans `CLIENT_IP_HEADER`. Sinon tous les utilisateurs partagent la même limite d'essais.
+4. Supprimez le compte de développement `admin` / `admin`.
+
+## Connexion
 
 ```sh
-cargo run --manifest-path rust/Cargo.toml -p worldincontext-api -- grants mon_role
+curl -H "Content-Type: application/json" -d '{"username": "admin", "password": "admin"}' http://127.0.0.1:8080/v1/auth/login
+curl -H "Authorization: Bearer <access_token>" "http://127.0.0.1:8080/v1/queries/perspectives"
 ```
+
+Les comptes sont ceux du back-office. Tous les comptes actifs lisent les mêmes données. Le fonctionnement des jetons est décrit dans [`django-rust-bridge`](../django-rust-bridge/#connexion).
 
 ## Routes
 
 | Route | Contenu |
 |---|---|
+| `POST /v1/auth/login` | Connexion, avec `username` et `password` |
+| `POST /v1/auth/refresh` | Nouveaux jetons, avec `refresh_token` |
+| `POST /v1/auth/logout` | Déconnexion, avec `refresh_token` |
 | `GET /v1/map?at&perspective&domain&language` | Les territoires de ce jour, en GeoJSON, avec leurs capacités |
 | `GET /v1/territories/{id}?at&domain&language` | La fiche : noms, chiffres et sources |
 | `GET /v1/queries/perspectives` | Les perspectives proposées pour la carte |
 | `GET /v1/openapi.json` | Le [contrat complet](../../contracts/worldincontext/v1/openapi.json) |
 | `GET /healthz` | L'état du service |
+
+Toutes les autres routes demandent un jeton, sauf `openapi.json` et `healthz`.
 
 Pour le client :
 

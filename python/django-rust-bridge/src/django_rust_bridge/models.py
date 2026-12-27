@@ -1,0 +1,41 @@
+from django.conf import settings
+from django.db import models
+
+
+class Session(models.Model):
+    """A client signed in to the Rust API, which alone writes this table.
+
+    Delete a session to sign the client out at once. Deactivating the account or changing its
+    password does it too.
+    """
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    # Tokens are random: their SHA-256 is enough to recognise them, and cannot be used instead.
+    access_hash = models.CharField(
+        max_length=64, unique=True, db_comment="SHA-256 of the current access token."
+    )
+    access_expires_at = models.DateTimeField()
+    family_hash = models.CharField(
+        max_length=64,
+        unique=True,
+        db_comment="SHA-256 of the part shared by all the refresh tokens of this session.",
+    )
+    refresh_hash = models.CharField(
+        max_length=64, db_comment="SHA-256 of the part that changes at each refresh."
+    )
+    password_fingerprint = models.CharField(
+        max_length=64,
+        db_comment="SHA-256 of the stored password at sign-in: the session ends if it changes.",
+    )
+    created_at = models.DateTimeField()
+    refreshed_at = models.DateTimeField()
+    expires_at = models.DateTimeField(
+        db_index=True,
+        db_comment="Pushed back at each refresh. Expired rows are deleted at sign-in.",
+    )
+
+    class Meta:
+        ordering = ["-refreshed_at"]
+
+    def __str__(self):
+        return f"{self.user} ({self.created_at:%Y-%m-%d %H:%M})"

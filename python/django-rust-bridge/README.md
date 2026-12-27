@@ -7,7 +7,7 @@ Une API Rust lit les tables de Django sans passer par Django. Ce package produit
 - **Rien n'est exposé par défaut.** Le manifeste ne contient que les colonnes que vos requêtes déclarent. Un nouveau modèle ou un nouveau champ reste privé.
 - **Une incompatibilité se voit tôt.** Un champ renommé fait échouer l'export en CI, et une base qui ne correspond pas au manifeste empêche l'API de démarrer.
 
-Django garde les migrations, l'administration et toutes les écritures. La partie Rust, qui lit le manifeste et sert l'API, est dans [`rust/django-rust-bridge`](../../rust/django-rust-bridge/). Elle ne lit que PostgreSQL.
+Django garde les migrations, l'administration et les écritures. Seule exception : l'API écrit ses connexions dans la table `Session` de ce package. La partie Rust, qui lit le manifeste et sert l'API, est dans [`rust/django-rust-bridge`](../../rust/django-rust-bridge/). Elle ne lit que PostgreSQL.
 
 ## Installation
 
@@ -17,7 +17,7 @@ Il faut Python 3.12 et Django 6.0 ou 6.1. Le package n'est pas encore sur PyPI :
 pip install "django-rust-bridge @ git+https://github.com/worldincontext/worldincontext#subdirectory=python/django-rust-bridge"
 ```
 
-Ajoutez `"django_rust_bridge"` à `INSTALLED_APPS`. Le package n'a pas de modèle, donc pas de migration.
+Ajoutez `"django_rust_bridge"` à `INSTALLED_APPS`, avec `django.contrib.auth`, puis lancez `python manage.py migrate`.
 
 ## Démarrage
 
@@ -38,6 +38,12 @@ python manage.py export_manifest chemin/catalog.toml --check   # en CI : échoue
 
 Le dossier [`example/`](example/) contient un stock de pièces où le téléphone du fournisseur reste privé.
 
+## Connexions à l'API
+
+L'administration liste les sessions ouvertes sur l'API Rust. Supprimer une session déconnecte aussitôt l'appareil. Désactiver un compte ou changer son mot de passe ferme aussi ses sessions.
+
+Le manifeste indique où se trouvent les comptes, y compris avec un modèle d'utilisateur personnalisé. Les formats de mots de passe acceptés sont listés [côté Rust](../../rust/django-rust-bridge/README.md#mots-de-passe-pris-en-charge).
+
 ## API publique
 
 | Élément | Rôle |
@@ -55,7 +61,8 @@ Le dossier [`example/`](example/) contient un stock de pièces où le téléphon
 | Types des colonnes et colonnes nullables | Oui |
 | Clés, index et contraintes | Pas encore exportés |
 | Valeurs par défaut, `clean()`, signaux, managers, serializers | Non, et ils ne seront jamais traduits en Rust |
-| Comptes, groupes et permissions | Pas encore |
+| Comptes et mots de passe | Oui, pour se connecter |
+| Groupes et permissions | Pas encore |
 
 La commande n'a pas besoin des tables, mais avec MySQL le serveur doit être joignable. Les types dépendent de la base : exportez le manifeste avec la même sorte de base que la production.
 
