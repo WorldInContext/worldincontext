@@ -8,15 +8,15 @@ To add a source of the whole world, write a provider that yields ``BorderRecord`
 ``OfficialOutline`` and an ``OfficialBorders``. Every pipeline of this module is declared.
 """
 
-from datetime import date
+from datetime import date, timedelta
 
 from data_bridge import Fact, Rejection
 from django_data_bridge import Pipeline
 from django_data_bridge.pipelines import get_pipelines
 from django_data_coverage.models import Authority
 from django_data_coverage.ranking import SourceRanking
-from django_geography_core.loading import NameFact, RelationFact, ShapeFact, TerritoryLoader
-from django_geography_core.models import GeometryVersion, TerritoryCode, TerritoryName
+from django_geography_core.loading import RelationFact, ShapeFact, TerritoryLoader
+from django_geography_core.models import GeometryVersion, TerritoryCode
 from django_geography_core.succession import find_takeovers
 from django_temporal_core import PartialDate, TemporalRange
 
@@ -27,12 +27,14 @@ from worldincontext.providers.cliopatria import CliopatriaProvider
 from worldincontext.providers.ign import IgnProvider
 from worldincontext.providers.natural_earth import NaturalEarthProvider
 
-from .coverage import DOMAIN, SUBJECT, ensure_rule, publish_borders, recorded_by
+from .corrections import CORRECTIONS, OutlineMissing, correct
+from .coverage import DOMAIN, SUBJECT, ensure_rule, publish_borders
 from .facts import UnusableShape, border_facts, is_leftover, merge, subtract, unite
-from .names import WikidataNames
+from .names import WikidataNames, names_during
 from .setup import REFERENCE, TAKES_OVER, ensure_source_perspective, ensure_vocabulary
 
 __all__ = [
+    "BorderCorrections",
     "BorderTakeovers",
     "FranceBorders",
     "GermanyBorders",
@@ -45,6 +47,7 @@ __all__ = [
 
 #: Cliopatria describes the years up to 2024, Natural Earth the present.
 PRESENT = date(2025, 1, 1)
+_CORRECTIONS = "border-corrections"
 _REFERENCE = "reference-borders"
 _TAKEOVERS = "border-takeovers"
 
@@ -96,6 +99,51 @@ class HistoricalBorders(BorderPipeline):
     name = "Frontières historiques (Cliopatria)"
     provider = CliopatriaProvider()
     until = PRESENT
+    followed_by = (_CORRECTIONS,)
+
+
+class BorderCorrections(OutlineSource):
+    """The states that Cliopatria forgets or draws inside another, each with its justification.
+
+    Nothing is drawn by hand: see ``corrections``. They come before Cliopatria for the
+    territories they concern, and after the administration of a country.
+    """
+
+    code = _CORRECTIONS
+    name = "Corrections de WorldInContext (à partir de Cliopatria)"
+    # A new edition of Cliopatria can make them useless, or need a review of each.
+    max_withdrawn_share = 1
+    max_set_aside_share = 1
+
+    def prepare(self):
+        ensure_vocabulary()
+        ensure_source_perspective(self.code, self.name, "\n".join(c.source() for c in CORRECTIONS))
+
+    def facts(self, records, dataset):
+        for correction in CORRECTIONS:
+            try:
+                outlines = list(correct(correction, HistoricalBorders.code))
+            except (OutlineMissing, UnusableShape) as error:
+                yield Rejection(f"shape/{correction.wikidata}/{correction.since}", str(error))
+                continue
+            for outline in outlines:
+                yield Fact(
+                    f"shape/{outline.territory}/{outline.valid.start}",
+                    ShapeFact(
+                        territory=outline.territory,
+                        perspective=self.code,
+                        geometry=outline.geometry,
+                        valid=outline.valid,
+                        source=correction.source(),
+                    ),
+                )
+                yield from names_during(outline.territory, [outline.valid], self.code)
+
+    def finish(self, dataset):
+        credits = HistoricalBorders.provider.describe()
+        for territory_id in publish_borders(self.code, self.name, credits):
+            ensure_rule(self.code, self.authority, territory_id)
+            ensure_rule(HistoricalBorders.code, self.authority, territory_id, position=1)
 
 
 class OfficialBorders(OutlineSource):
@@ -105,6 +153,9 @@ class OfficialBorders(OutlineSource):
     """
 
     authority = Authority.OFFICIAL
+    needs = (PresentBorders.code,)
+    # A source of the world that comes later would find the names already taken.
+    after = (HistoricalBorders.code, WikidataNames.code)
 
     def facts(self, records, dataset):
         versions = {}
@@ -127,7 +178,7 @@ class OfficialBorders(OutlineSource):
                         source=dataset.citation,
                     ),
                 )
-            yield from self._earlier_names(territory_id, [valid for valid, _ in outlines])
+            yield from names_during(territory_id, [valid for valid, _ in outlines], self.code)
 
     def finish(self, dataset):
         for territory_id in publish_borders(self.code, self.name, dataset):
@@ -149,35 +200,13 @@ class OfficialBorders(OutlineSource):
             )
         return found
 
-    def _earlier_names(self, territory_id, periods):
-        """The first known names of a territory, from the day its outline starts before them."""
-        by_language = {}
-        others = TerritoryName.objects.current().filter(territory=territory_id)
-        for name in others.exclude(pk__in=recorded_by(self.code, TerritoryName)).order_by("pk"):
-            by_language.setdefault(name.language, []).append(name)
-        for language, names in by_language.items():
-            first = min(names, key=lambda name: name.valid.start.earliest or date.min)
-            for valid, _ in merge([(period, None) for period in periods]):
-                for gap in subtract(valid, [name.valid for name in names]):
-                    if gap.end != first.valid.start:
-                        continue
-                    yield Fact(
-                        f"name/{territory_id}/{language}/{gap.start}",
-                        NameFact(
-                            territory=territory_id,
-                            language=language,
-                            name=first.name,
-                            valid=gap,
-                            source=first.source,
-                        ),
-                    )
-
 
 class FranceBorders(OfficialBorders):
     code = "ign-france"
     name = "Frontières officielles de la France (IGN)"
     provider = IgnProvider()
     since = PRESENT
+    refresh_every = timedelta(days=30)
 
 
 class GermanyBorders(OfficialBorders):
@@ -186,6 +215,7 @@ class GermanyBorders(OfficialBorders):
     code = "bkg-germany"
     name = "Frontières officielles de l'Allemagne (BKG)"
     provider = BkgProvider()
+    needs = (PresentBorders.code, HistoricalBorders.code)  # West and East Germany
 
 
 class UnitedStatesBorders(OfficialBorders):

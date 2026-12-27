@@ -2,12 +2,14 @@
 
 import pkgutil
 from collections.abc import Iterable, Iterator, Mapping
+from datetime import timedelta
+from graphlib import TopologicalSorter
 from importlib import import_module
 from importlib.util import find_spec
 from pathlib import Path
 from typing import Any, Protocol
 
-from data_bridge import Changes, DataProvider, Dataset, Fact, Rejection
+from data_bridge import Changes, DataProvider, Dataset, Fact, Rejection, fingerprint
 from django.conf import settings
 from django.utils.module_loading import import_string
 
@@ -25,6 +27,9 @@ class Sink(Protocol):
         was left as it was: the others are still recorded. It can come with a target, if what
         was recorded for the fact has moved. Raise to give up everything.
 
+        A fact of ``changes.kept`` did not change: ignore it, or return its new target if it had
+        to be written elsewhere.
+
         Called in a transaction, on the default database.
         """
 
@@ -37,8 +42,21 @@ class Pipeline:
     name: str
     #: Where the data comes from, or None for data computed from the database.
     provider: DataProvider | None = None
-    #: Codes of the pipelines to run after each success, such as those that compute from it.
+    #: Codes of the pipelines to run after each success, such as those that compute from it. The
+    #: automatic refresh leaves them out when nothing changed.
     followed_by: tuple[str, ...] = ()
+    #: Codes of the pipelines that must have succeeded once before this one can run.
+    needs: tuple[str, ...] = ()
+    #: Codes of the pipelines to run first when they run together, even if they then fail.
+    after: tuple[str, ...] = ()
+    #: How often to ask the source again. None for a fixed edition or a computation: it then
+    #: runs again when its declaration changes, or when it follows another pipeline.
+    refresh_every: timedelta | None = None
+    #: Increase it when the facts would be different from the same source: databases that
+    #: already have them are then brought up to date.
+    revision: int = 1
+    #: A run that lasts longer is considered lost, because its worker was killed or restarted.
+    max_duration: timedelta = timedelta(minutes=30)
     #: Refuse a run that would withdraw more than this share of the facts. A source that
     #: suddenly loses half of its content is more often broken than right.
     max_withdrawn_share: float = 0.1
@@ -65,6 +83,12 @@ class Pipeline:
     def finish(self, dataset: Dataset | None):
         """Update what depends on the facts. Called in the transaction, after the sink."""
 
+    def signature(self) -> str:
+        """Changes when the code asks for another edition, or makes other facts from it."""
+        dataset = self.provider.describe() if self.provider else None
+        edition = [dataset.version, dataset.url, dataset.sha256] if dataset else []
+        return fingerprint([self.revision, *edition])
+
 
 def get_pipelines() -> dict[str, Pipeline]:
     """The pipelines of ``DATA_BRIDGE_PIPELINES``, by code and in that order.
@@ -80,6 +104,35 @@ def get_pipelines() -> dict[str, Pipeline]:
                 raise ValueError(f"Two pipelines have the code '{pipeline.code}'.")
             pipelines[pipeline.code] = pipeline
     return pipelines
+
+
+def in_order(codes: Iterable[str]) -> list[str]:
+    """``codes`` and all that follows them, each once and after those it depends on."""
+    pipelines = get_pipelines()
+    included, waiting = set(), list(codes)
+    while waiting:
+        code = waiting.pop()
+        if code not in included:
+            included.add(code)
+            waiting += pipelines[code].followed_by
+    before = {
+        code: {*pipelines[code].needs, *pipelines[code].after} & included
+        for code in pipelines
+        if code in included
+    }
+    for code in included:
+        for follower in pipelines[code].followed_by:
+            before[follower].add(code)
+    # Among those that can run at the same moment, keep the order of the declarations.
+    rank = {code: position for position, code in enumerate(pipelines)}
+    sorter = TopologicalSorter(before)
+    sorter.prepare()
+    ordered = []
+    while sorter.is_active():
+        ready = sorted(sorter.get_ready(), key=rank.get)
+        ordered += ready
+        sorter.done(*ready)
+    return ordered
 
 
 def _find(pattern) -> Iterator[type[Pipeline]]:
