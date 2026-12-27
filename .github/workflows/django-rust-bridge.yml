@@ -3,6 +3,7 @@ name: django-rust-bridge
 on:
   pull_request:
     paths: &paths
+      - contracts/django-rust-bridge/**
       - python/django-rust-bridge/**
       - python/dev/**
       - .github/workflows/django-rust-bridge.yml

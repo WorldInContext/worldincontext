@@ -1,0 +1,68 @@
+name: docker
+
+on:
+  pull_request:
+    paths: &paths
+      - compose.yaml
+      - docker/**
+      - .dockerignore
+      - contracts/worldincontext/**
+      - python/backoffice/**
+      - python/django-data-bridge/**
+      - rust/worldincontext-api/**
+      - .github/workflows/docker.yml
+  push:
+    branches: [main]
+    paths: *paths
+
+permissions:
+  contents: read
+
+jobs:
+  start:
+    name: Start the whole suite (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm]  # ARM like the recent Macs
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up --build --detach --wait
+      - run: docker compose exec -T admin python manage.py demo
+      - name: The API shows the data to the application
+        run: |
+          curl --fail --silent --show-error --dump-header headers --output map.json \
+            --header "Origin: http://localhost:8090" \
+            "http://127.0.0.1:8080/v1/map?at=1980-06-01&perspective=demo&domain=population&language=fr"
+          grep --ignore-case "access-control-allow-origin: http://localhost:8090" headers
+          test "$(jq '.features | length' map.json)" = 3
+      - name: The application and the admin answer
+        run: |
+          curl --fail --silent --show-error http://localhost:8090 | grep WorldInContext
+          curl --fail --silent --show-error --output /dev/null http://localhost:8000/admin/login/
+      - name: The account of the API cannot read the passwords
+        run: |
+          read_passwords() {
+            docker compose exec -T -e PGPASSWORD=wic_api db \
+              psql -h localhost -U wic_api worldincontext -c "SELECT password FROM auth_user" 2>&1
+          }
+          ! output=$(read_passwords)
+          grep "permission denied" <<< "$output"
+      - name: The worker imports real borders
+        run: |
+          docker compose exec -T admin python manage.py run_pipeline natural-earth --enqueue
+          url="http://127.0.0.1:8080/v1/map?at=2026-01-01&perspective=reference&domain=population&language=fr"
+          for _ in {1..60}; do
+            count=$(curl --silent "$url" | jq '.features | length')
+            if [ "${count:-0}" -gt 200 ]; then exit 0; fi
+            sleep 5
+          done
+          exit 1
+      - name: Starting again keeps the data
+        run: |
+          docker compose down
+          docker compose up --detach --wait
+          curl --fail --silent --show-error http://127.0.0.1:8080/v1/queries/perspectives | grep demo
+      - if: failure()
+        run: docker compose ps --all && docker compose logs

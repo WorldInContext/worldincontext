@@ -6,6 +6,8 @@ La carte du monde à une date. Seuls les territoires que l'API autorise s'ouvren
 
 ## Lancer
 
+Pour lancer tout le produit sans rien installer d'autre que Docker, voir [`docker`](../../docker/README.md). Sinon :
+
 Préparez la base de démonstration comme dans [`python/backoffice`](../../python/backoffice/), puis, depuis la racine du dépôt :
 
 ```sh

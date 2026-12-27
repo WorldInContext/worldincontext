@@ -1,8 +1,8 @@
 use axum::body::{Body, to_bytes};
-use axum::extract::rejection::{PathRejection, QueryRejection};
-use axum::extract::{FromRequestParts, Path, Query, Request, State};
+use axum::extract::rejection::{JsonRejection, PathRejection, QueryRejection};
+use axum::extract::{FromRequest, FromRequestParts, Path, Query, Request, State};
 use axum::http::{HeaderValue, Method, StatusCode, header};
-use axum::middleware::{Next, from_fn};
+use axum::middleware::{Next, from_fn, from_fn_with_state};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use axum::{Json, Router};
@@ -15,6 +15,7 @@ use tower_http::trace::{DefaultMakeSpan, DefaultOnResponse, TraceLayer};
 use tracing::Level;
 
 use crate::Bridge;
+use crate::auth::{self, Access};
 
 /// An error shown to the client: `{"error": {"code": …, "message": …}}`.
 ///
@@ -24,6 +25,8 @@ pub struct ApiError {
     pub status: StatusCode,
     pub code: &'static str,
     pub message: String,
+    /// For `Retry-After`, in seconds.
+    pub retry_after: Option<u64>,
 }
 
 #[derive(Debug, Deserialize, Serialize)]
@@ -43,6 +46,7 @@ impl ApiError {
             status,
             code,
             message: message.into(),
+            retry_after: None,
         }
     }
 
@@ -61,7 +65,15 @@ impl IntoResponse for ApiError {
             code: self.code.into(),
             message: self.message,
         };
-        (self.status, Json(ErrorBody { error })).into_response()
+        let mut response = (self.status, Json(ErrorBody { error })).into_response();
+        let headers = response.headers_mut();
+        if self.status == StatusCode::UNAUTHORIZED {
+            headers.insert(header::WWW_AUTHENTICATE, HeaderValue::from_static("Bearer"));
+        }
+        if let Some(seconds) = self.retry_after {
+            headers.insert(header::RETRY_AFTER, seconds.into());
+        }
+        response
     }
 }
 
@@ -102,6 +114,22 @@ impl From<PathRejection> for ApiError {
     }
 }
 
+impl From<JsonRejection> for ApiError {
+    fn from(rejection: JsonRejection) -> Self {
+        // The text of the rejection could quote a password.
+        Self::new(
+            rejection.status(),
+            "invalid_body",
+            "The body is not the JSON expected.",
+        )
+    }
+}
+
+/// `axum::Json`, with the errors of this API.
+#[derive(Debug, FromRequest)]
+#[from_request(via(Json), rejection(ApiError))]
+pub(crate) struct ApiJson<T>(pub T);
+
 /// `axum::extract::Query`, with the errors of this API.
 #[derive(Debug, FromRequestParts)]
 #[from_request(via(Query), rejection(ApiError))]
@@ -117,25 +145,44 @@ impl Bridge {
     ///
     /// Adds `/v1/queries/{id}` for the exposed queries, `/healthz`, errors in JSON, `ETag`,
     /// logs, and access for the web pages served from `allowed_origins`.
-    pub fn serve(self, routes: Router<Bridge>, allowed_origins: Vec<HeaderValue>) -> Router {
+    ///
+    /// With [`Access::Authenticated`], adds `/v1/auth/…` and requires a token for `routes` and
+    /// the queries. `public` routes never need one.
+    pub fn serve(
+        self,
+        routes: Router<Bridge>,
+        public: Router<Bridge>,
+        access: Access,
+        allowed_origins: Vec<HeaderValue>,
+    ) -> Router {
+        let mut routes = routes.route("/v1/queries/{id}", get(run_query));
+        if let Access::Authenticated(auth) = access {
+            routes = routes
+                .route_layer(from_fn_with_state(auth.clone(), auth::require))
+                .merge(auth::routes(auth));
+        }
         routes
-            .route("/v1/queries/{id}", get(run_query))
+            .merge(public)
             .route("/healthz", get(health))
             .fallback(async || ApiError::not_found())
             .method_not_allowed_fallback(async || {
                 ApiError::new(
                     StatusCode::METHOD_NOT_ALLOWED,
                     "method_not_allowed",
-                    "This API can only be read.",
+                    "This method is not allowed here.",
                 )
             })
             .layer(from_fn(revalidate))
             .layer(
                 CorsLayer::new()
                     .allow_origin(allowed_origins)
-                    .allow_methods([Method::GET])
-                    .allow_headers([header::IF_NONE_MATCH])
-                    .expose_headers([header::ETAG]),
+                    .allow_methods([Method::GET, Method::POST])
+                    .allow_headers([
+                        header::AUTHORIZATION,
+                        header::CONTENT_TYPE,
+                        header::IF_NONE_MATCH,
+                    ])
+                    .expose_headers([header::ETAG, header::RETRY_AFTER]),
             )
             .layer(
                 TraceLayer::new_for_http()
@@ -179,6 +226,9 @@ async fn health(State(bridge): State<Bridge>) -> Result<Json<Value>, ApiError> {
 
 /// Let clients keep an answer and ask whether it changed, instead of receiving it again.
 async fn revalidate(request: Request, next: Next) -> Response {
+    if request.method() != Method::GET {
+        return next.run(request).await;
+    }
     let known = request.headers().get(header::IF_NONE_MATCH).cloned();
     let response = next.run(request).await;
     if response.status() != StatusCode::OK {
@@ -190,10 +240,7 @@ async fn revalidate(request: Request, next: Next) -> Response {
         return StatusCode::INTERNAL_SERVER_ERROR.into_response();
     };
     let digest = Sha256::digest(&body);
-    let digest: String = digest[..16]
-        .iter()
-        .map(|byte| format!("{byte:02x}"))
-        .collect();
+    let digest = auth::hexadecimal(&digest[..16]);
     // Weak, since a proxy may compress the answer on its way.
     let tag = format!("W/\"{digest}\"");
     let unchanged = known
@@ -207,9 +254,10 @@ async fn revalidate(request: Request, next: Next) -> Response {
         header::ETAG,
         HeaderValue::from_str(&tag).expect("a digest in hexadecimal"),
     );
-    parts
-        .headers
-        .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-cache"));
+    parts.headers.insert(
+        header::CACHE_CONTROL,
+        HeaderValue::from_static("private, no-cache"),
+    );
     if unchanged {
         parts.status = StatusCode::NOT_MODIFIED;
         parts.headers.remove(header::CONTENT_LENGTH);

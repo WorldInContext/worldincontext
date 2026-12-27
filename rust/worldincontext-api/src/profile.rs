@@ -148,8 +148,10 @@ struct ObservationRow {
     responses(
         (status = 200, body = Profile),
         (status = 400, body = crate::ErrorBody, description = "`invalid_parameter`"),
+        (status = 401, body = crate::ErrorBody, description = "`unauthenticated`"),
         (status = 404, body = crate::ErrorBody, description = "`profile_unavailable`"),
-    )
+    ),
+    security(("bearer" = []))
 )]
 pub async fn profile(
     State(bridge): State<Bridge>,

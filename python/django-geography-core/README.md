@@ -94,6 +94,16 @@ Les cinq modèles de faits héritent de `VersionedRecord` : `correct`, `change`,
 - **Fusion, scission, succession :** ce sont des relations, une par paire de territoires, valides à partir de l'événement. Un successeur est un autre territoire, pas une nouvelle version du précédent.
 - **Contours contestés :** enregistrez un contour par perspective. La requête doit toujours nommer la perspective choisie.
 
+### Importer d'une source
+
+`TerritoryLoader` (`django_geography_core.loading`) enregistre des faits (`TerritoryFact`, `ShapeFact`, `NameFact`…) et les révise quand la source change. C'est une destination pour [`django-data-bridge`](../django-data-bridge/), sans en dépendre.
+
+- Un territoire garde le même UUID dans toutes les bases où la même source est importée.
+- Deux sources qui donnent le même code externe à la même époque, ou juste avant ou après, décrivent le même territoire. Si plusieurs territoires conviennent, rien n'est fusionné.
+- Un fait corrigé à la main n'est jamais écrasé.
+
+`find_takeovers` (`django_geography_core.succession`) déduit des contours quel territoire a repris les terres d'un autre : fusion, scission, absorption. C'est un constat géographique, pas une succession juridique.
+
 Le schéma lu par Rust est décrit dans le [contrat SQL](https://github.com/worldincontext/worldincontext/tree/main/contracts/geography-core).
 
 ## Administration et suivi
@@ -120,7 +130,8 @@ Les erreurs liées aux révisions sont celles de `django-temporal-core`.
 
 ## Limites de cette version
 
-- Aucune donnée réelle n'est fournie ni importée.
+- Aucune donnée réelle n'est fournie. Les frontières réelles sont importées par le [back-office](../backoffice/).
+- Les dates avant l'an 1 ne peuvent pas être enregistrées.
 - Il n'y a pas de simplification selon le zoom ni de tuiles vectorielles : `map.sql` renvoie les géométries complètes.
 - Il n'y a pas de modèle de couche cartographique (symbologie, légende, zoom).
 - Chaque perspective doit être complète : il n'y a pas de repli vers une autre perspective.

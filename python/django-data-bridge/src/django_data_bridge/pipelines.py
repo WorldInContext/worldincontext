@@ -1,0 +1,73 @@
+"""What a project declares: where data comes from, what it means, and where it goes."""
+
+from collections.abc import Iterable, Mapping
+from typing import Any, Protocol
+
+from data_bridge import Changes, DataProvider, Dataset, Fact, Rejection
+from django.conf import settings
+from django.utils.module_loading import import_string
+
+
+class Sink(Protocol):
+    """Where facts are recorded."""
+
+    def apply(
+        self, changes: Changes, targets: Mapping[str, str]
+    ) -> tuple[Mapping[str, str], Mapping[str, str]]:
+        """Record ``changes`` and return the new targets and the failures, by key.
+
+        A target is a short text that finds again what was written for a fact. ``targets``
+        holds those of all the facts recorded before. A failure is the reason why one fact
+        was left as it was: the others are still recorded. It can come with a target, if what
+        was recorded for the fact has moved. Raise to give up everything.
+
+        Called in a transaction, on the default database.
+        """
+
+
+class Pipeline:
+    """One import. Subclass it, and list the subclass in ``DATA_BRIDGE_PIPELINES``."""
+
+    #: Stable identifier: changing it would import everything again.
+    code: str
+    name: str
+    #: Where the data comes from, or None for data computed from the database.
+    provider: DataProvider | None = None
+    #: Codes of the pipelines to run after each success, such as those that compute from it.
+    followed_by: tuple[str, ...] = ()
+    #: Refuse a run that would withdraw more than this share of the facts. A source that
+    #: suddenly loses half of its content is more often broken than right.
+    max_withdrawn_share: float = 0.1
+    #: Refuse a run that would set aside more than this share of the facts it reads.
+    max_set_aside_share: float = 0.5
+
+    def facts(self, records: Iterable[Any], dataset: Dataset | None) -> Iterable[Fact | Rejection]:
+        """Turn the records of the provider into facts for the sink."""
+        return records
+
+    def get_sink(self) -> Sink:
+        raise NotImplementedError
+
+    def prepare(self):
+        """Create what the facts refer to. Called in the transaction, before the sink."""
+
+    def finish(self, dataset: Dataset | None):
+        """Update what depends on the facts. Called in the transaction, after the sink."""
+
+
+def get_pipelines() -> dict[str, Pipeline]:
+    """The pipelines of ``DATA_BRIDGE_PIPELINES``, by code and in that order."""
+    pipelines = {}
+    for path in getattr(settings, "DATA_BRIDGE_PIPELINES", []):
+        pipeline = import_string(path)()
+        if pipeline.code in pipelines:
+            raise ValueError(f"Two pipelines have the code '{pipeline.code}'.")
+        pipelines[pipeline.code] = pipeline
+    return pipelines
+
+
+def get_pipeline(code: str) -> Pipeline:
+    pipelines = get_pipelines()
+    if code not in pipelines:
+        raise LookupError(f"No pipeline '{code}' in DATA_BRIDGE_PIPELINES.")
+    return pipelines[code]

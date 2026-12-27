@@ -97,8 +97,10 @@ struct ShapeRow {
     responses(
         (status = 200, body = Map),
         (status = 400, body = crate::ErrorBody, description = "`invalid_parameter`"),
+        (status = 401, body = crate::ErrorBody, description = "`unauthenticated`"),
         (status = 404, body = crate::ErrorBody, description = "`unknown_perspective`"),
-    )
+    ),
+    security(("bearer" = []))
 )]
 pub async fn map(
     State(bridge): State<Bridge>,

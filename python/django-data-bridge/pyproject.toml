@@ -1,0 +1,60 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "django-data-bridge"
+version = "0.1.0"
+description = "Imports that run in the background, only record what changed, and can be explained, for Django on any database."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.12"
+dependencies = [
+    "Django>=6.0,<7.0",
+    "django-boosted>=1.4.1,<2",
+    "django-providerkit>=1.1.7,<2",
+    "python-data-bridge>=0.1,<0.2",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Framework :: Django :: 6.0",
+    "Framework :: Django :: 6.1",
+    "Programming Language :: Python :: 3",
+]
+
+[project.urls]
+Repository = "https://github.com/worldincontext/worldincontext"
+
+[dependency-groups]
+dev = [
+    "bandit>=1.8",
+    "psycopg[binary]",
+    "pytest>=8",
+    "pytest-cov>=6",
+    "pytest-django>=4.11",
+    "ruff>=0.8",
+]
+mysql = ["mysqlclient>=2.2.1"]  # apart, because it needs a C library
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/django_data_bridge"]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "settings"
+pythonpath = ["example", "../dev"]
+testpaths = ["tests"]
+
+[tool.coverage.run]
+source = ["django_data_bridge"]
+branch = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "DJ"]
+
+[tool.ruff.lint.per-file-ignores]
+"**/migrations/*" = ["E501"]

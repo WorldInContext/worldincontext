@@ -35,11 +35,11 @@ stock_supplier = ["id", "name"]
 - **SQL :** une seule instruction `SELECT`, écrite pour PostgreSQL, sans point-virgule final.
 - **`exposed` :** une requête non exposée ne sert qu'au code Rust de l'application, qui applique ses propres règles autour.
 
-## `manifest.json`, version 1
+## `manifest.json`, version 2
 
 ```json
 {
-  "manifest_version": 1,
+  "manifest_version": 2,
   "database": "postgresql",
   "tables": {
     "stock_supplier": {
@@ -49,8 +49,20 @@ stock_supplier = ["id", "name"]
         "name": {"type": "varchar(100)", "null": false}
       }
     }
+  },
+  "auth": {
+    "user_table": "auth_user",
+    "user_columns": {"id": "id", "username": "username", "password": "password", "is_active": "is_active"},
+    "session_table": "django_rust_bridge_session",
+    "tables": {}
   }
 }
 ```
 
-Il contient seulement les colonnes citées dans `reads`. Au démarrage, Rust vérifie que chacune existe dans la base, avec ce type et cette nullabilité, et que son compte peut la lire. La longueur d'un `varchar` et la précision d'un `numeric` ne sont pas comparées.
+`tables` contient seulement les colonnes citées dans `reads`. `auth` décrit à part ce qui sert à la connexion, dans le même format (`auth.tables` est abrégé ici) ; les requêtes n'y ont pas accès. `is_active` est nul si le modèle d'utilisateur n'a pas cette colonne. Au démarrage, Rust vérifie que chacune existe dans la base, avec ce type et cette nullabilité, et que son compte peut la lire. La longueur d'un `varchar` et la précision d'un `numeric` ne sont pas comparées.
+
+La version 1 n'avait pas `auth`.
+
+## Mots de passe
+
+[`v1/passwords.json`](v1/passwords.json) contient des mots de passe synthétiques, tels que Django les enregistre, avec la réponse attendue. Les tests Python et Rust les vérifient tous.

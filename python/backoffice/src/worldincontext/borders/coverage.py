@@ -1,0 +1,47 @@
+"""Say for which territories and days real borders are recorded."""
+
+from collections import defaultdict
+
+from django_data_bridge.models import RecordedFact
+from django_data_coverage.models import CoverageRecord, Dataset, Stage
+from django_geography_core.models import GeometryVersion
+
+from .facts import merge
+
+DOMAIN = "borders"
+
+
+def publish_borders(code, name, dataset):
+    """Recompute the coverage of a pipeline from the shapes it recorded."""
+    prefix = f"{GeometryVersion._meta.model_name}:"
+    targets = RecordedFact.objects.filter(pipeline__code=code, target__startswith=prefix)
+    pks = [int(target.removeprefix(prefix)) for target in targets.values_list("target", flat=True)]
+    periods = defaultdict(list)
+    for start in range(0, len(pks), 1000):
+        shapes = GeometryVersion.objects.current().filter(pk__in=pks[start : start + 1000])
+        for shape in shapes.defer("geometry"):
+            periods[shape.territory_id].append((shape.valid, None))
+    covered, _ = Dataset.objects.update_or_create(
+        code=code,
+        defaults={
+            "name": name,
+            "source": dataset.publisher,
+            "url": dataset.url,
+            "license": dataset.license,
+        },
+    )
+    covered.replace_coverage(
+        CoverageRecord(
+            domain=DOMAIN,
+            subject_kind="territory",
+            subject_key=str(territory_id),
+            granularity="outline",
+            # Only the days on which the territory certainly has this outline.
+            valid_from=valid.start.latest,
+            valid_to=valid.end.earliest,
+            stage=Stage.PUBLISHED,
+        )
+        for territory_id, ranges in periods.items()
+        for valid, _ in merge(ranges)
+        if not valid.end.earliest or valid.start.latest < valid.end.earliest
+    )
