@@ -60,11 +60,17 @@ Price.objects.as_of(date(2024, 4, 1))  # meilleures connaissances actuelles
 Price.objects.as_of(date(2024, 4, 1), known_at=t)  # ce que le système savait à l'instant t
 ```
 
-L'exemple complet est dans [`example/`](example/). Il lit les variables `PGHOST`, `PGUSER`, `PGPASSWORD` et `PGDATABASE` :
+L'exemple complet est dans [`example/`](example/), avec son administration Django. Depuis le dépôt :
 
 ```sh
-cd example && python manage.py migrate && python manage.py demo
+(cd .. && docker compose up -d --wait)  # PostgreSQL
+pip install -e . --group dev
+python manage.py migrate                # crée aussi le compte admin / admin, réservé au développement
+python manage.py demo                   # données d'exemple
+python manage.py runserver              # http://localhost:8000
 ```
+
+Les détails sont dans [`python/dev`](https://github.com/worldincontext/worldincontext/tree/main/python/dev).
 
 ## API publique
 
@@ -118,7 +124,7 @@ ruff check . && ruff format --check .
 pytest
 ```
 
-Les tests demandent un PostgreSQL accessible et doivent être lancés depuis le dépôt complet, car ils lisent les fixtures partagées de `contracts/`.
+Les tests demandent un PostgreSQL accessible et doivent être lancés depuis le dépôt complet, car ils utilisent `python/dev` et les fixtures partagées de `contracts/`.
 
 ## Licence
 

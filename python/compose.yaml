@@ -1,0 +1,15 @@
+# PostgreSQL for local development, shared by every package in python/.
+name: worldincontext-dev
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_PASSWORD: postgres
+    ports: ["127.0.0.1:${PGPORT:-5432}:5432"]
+    volumes: ["postgres:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "localhost", "-U", "postgres"]
+      interval: 2s
+      retries: 30
+volumes:
+  postgres:
