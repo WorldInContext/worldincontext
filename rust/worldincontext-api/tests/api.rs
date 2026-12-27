@@ -6,7 +6,7 @@ use axum::Router;
 use axum::body::{Body, to_bytes};
 use axum::http::Request;
 use common::{catalog, contracts, copy};
-use django_rust_bridge::{Bridge, Manifest};
+use django_rust_bridge::{Access, Bridge, Manifest};
 use serde_json::{Value, json};
 use sqlx::{AssertSqlSafe, Connection, Executor, PgConnection};
 use tower::ServiceExt;
@@ -16,7 +16,7 @@ use worldincontext_api::{ApiDoc, app};
 async fn start(name: &str) -> (Router, PgConnection) {
     let (url, database) = copy("wic_demo", name).await;
     let bridge = Bridge::connect(&url, &catalog()).await.unwrap();
-    (app(bridge, vec![]), database)
+    (app(bridge, Access::Open, vec![]), database)
 }
 
 async fn get(app: &Router, uri: &str) -> (u16, Value) {
@@ -245,7 +245,7 @@ async fn an_account_limited_to_the_manifest_is_enough() {
     let url = format!("postgres://wic_test_reader:reader@{server}");
 
     let bridge = Bridge::connect(&url, &catalog()).await.unwrap();
-    let app = app(bridge, vec![]);
+    let app = app(bridge, Access::Open, vec![]);
     let id = territory(&app, "1980-01-01", "France").await;
     let (status, body) = profile(&app, &id, "1980-01-01").await;
     assert_eq!((status, figures(&body).len()), (200, 2));

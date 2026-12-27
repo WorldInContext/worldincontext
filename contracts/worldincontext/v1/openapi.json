@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "WorldInContext",
-    "description": "Read-only API. No authentication yet: do not expose it publicly.",
+    "description": "Sign in with `POST /v1/auth/login`, then send the access token with every request. A server started for local development with `AUTH=off` needs no token and has no `/v1/auth` routes.",
     "license": {
       "name": "Apache-2.0",
       "identifier": "Apache-2.0"
@@ -10,6 +10,115 @@
     "version": "0.1.0"
   },
   "paths": {
+    "/v1/auth/login": {
+      "post": {
+        "tags": [],
+        "summary": "Sign in with an account of the back office.",
+        "operationId": "login",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Credentials"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Tokens"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_credentials`, whatever the reason",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`too_many_attempts`: see `Retry-After`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/logout": {
+      "post": {
+        "tags": [],
+        "summary": "Sign out. Both tokens stop working at once.",
+        "operationId": "logout",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshToken"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Signed out, or already was"
+          }
+        }
+      }
+    },
+    "/v1/auth/refresh": {
+      "post": {
+        "tags": [],
+        "summary": "Exchange a refresh token for new tokens. The previous ones stop working.",
+        "description": "Never send the same refresh token twice, even at the same time: it is taken for a theft, and\nthe user must sign in again.",
+        "operationId": "refresh",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshToken"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Tokens"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_refresh_token`: sign in again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/map": {
       "get": {
         "tags": [
@@ -80,6 +189,16 @@
               }
             }
           },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "404": {
             "description": "`unknown_perspective`",
             "content": {
@@ -90,7 +209,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
       }
     },
     "/v1/queries/{id}": {
@@ -128,8 +252,18 @@
               }
             }
           },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "404": {
-            "description": "No such query, or it is not public",
+            "description": "No such query, or it is not exposed",
             "content": {
               "application/json": {
                 "schema": {
@@ -138,7 +272,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
       }
     },
     "/v1/territories/{id}": {
@@ -211,6 +350,16 @@
               }
             }
           },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "404": {
             "description": "`profile_unavailable`",
             "content": {
@@ -221,7 +370,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
       }
     }
   },
@@ -276,6 +430,21 @@
             "type": "string",
             "description": "`unavailable`, `identified`, `collecting`, `stale`, `partial` or `available`.\n\nIt only describes the data: use `capabilities` to decide what can be opened.",
             "example": "available"
+          }
+        }
+      },
+      "Credentials": {
+        "type": "object",
+        "required": [
+          "username",
+          "password"
+        ],
+        "properties": {
+          "password": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
           }
         }
       },
@@ -604,6 +773,17 @@
           }
         }
       },
+      "RefreshToken": {
+        "type": "object",
+        "required": [
+          "refresh_token"
+        ],
+        "properties": {
+          "refresh_token": {
+            "type": "string"
+          }
+        }
+      },
       "Source": {
         "type": "object",
         "required": [
@@ -632,6 +812,51 @@
             "description": "Empty if there is none."
           }
         }
+      },
+      "Tokens": {
+        "type": "object",
+        "description": "Treat both tokens as secrets, and as opaque: their form can change.",
+        "required": [
+          "token_type",
+          "access_token",
+          "expires_in",
+          "refresh_token",
+          "refresh_expires_in"
+        ],
+        "properties": {
+          "access_token": {
+            "type": "string",
+            "description": "To send in `Authorization: Bearer …`."
+          },
+          "expires_in": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Life of the access token, in seconds.",
+            "example": 900,
+            "minimum": 0
+          },
+          "refresh_expires_in": {
+            "type": "integer",
+            "format": "int64",
+            "description": "In seconds.",
+            "example": 2592000,
+            "minimum": 0
+          },
+          "refresh_token": {
+            "type": "string",
+            "description": "Works once: each refresh gives a new one."
+          },
+          "token_type": {
+            "type": "string",
+            "example": "Bearer"
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "bearer": {
+        "type": "http",
+        "scheme": "bearer"
       }
     }
   }

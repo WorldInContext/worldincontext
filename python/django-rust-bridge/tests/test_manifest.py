@@ -19,13 +19,27 @@ def write(path, reads):
 
 def test_only_what_the_queries_read_is_in_the_manifest():
     manifest = build_manifest(CATALOG)
-    assert (manifest["manifest_version"], manifest["database"]) == (1, connection.vendor)
+    assert (manifest["manifest_version"], manifest["database"]) == (2, connection.vendor)
     part, supplier = manifest["tables"]["stock_part"], manifest["tables"]["stock_supplier"]
     assert part["model"] == "stock.Part"
     assert set(part["columns"]) == {"code", "quantity", "supplier_id"}
     assert part["columns"]["code"] == {"type": "varchar(20)", "null": False}
     assert part["columns"]["quantity"]["null"] is True
     assert set(supplier["columns"]) == {"id", "name"}  # not the private phone number
+
+
+def test_signing_in_is_described_apart():
+    manifest = build_manifest(CATALOG)
+    auth = manifest["auth"]
+    assert auth["user_columns"] == {
+        "id": "id",
+        "username": "username",
+        "password": "password",
+        "is_active": "is_active",
+    }
+    assert set(auth["tables"]["auth_user"]["columns"]) == set(auth["user_columns"].values())
+    assert auth["session_table"] in auth["tables"]
+    assert not auth["tables"].keys() & manifest["tables"].keys()
 
 
 def test_reads_of_several_queries_are_merged(tmp_path):
