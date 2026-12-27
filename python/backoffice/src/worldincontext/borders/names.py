@@ -12,7 +12,7 @@ from django_geography_core.models import TerritoryCode, TerritoryName
 from worldincontext.providers.wikidata import WikidataProvider
 
 from .coverage import recorded_by
-from .facts import subtract
+from .facts import merge, subtract
 
 _ITEM = re.compile(r"Q[1-9][0-9]*")
 #: The language in which the sources of borders and Wikidata are compared.
@@ -20,6 +20,36 @@ _COMMON = "en"
 #: What Wikidata adds to tell two items apart, as in "Federal Republic of Germany (1949–1990)".
 _PRECISION = re.compile(r"\s*\([^()]*\)$")
 _MINOR_WORDS = {"the", "of", "and"}
+
+
+def names_during(territory_id, periods, pipeline):
+    """Facts that name a territory while its outline is known but not its name.
+
+    Each gap gets the name that follows it, or else the one that comes before. ``pipeline`` is
+    the code of the one that asks: its own names are not those of another source.
+    """
+    by_language = {}
+    others = TerritoryName.objects.current().filter(territory=territory_id)
+    for name in others.exclude(pk__in=recorded_by(pipeline, TerritoryName)).order_by("pk"):
+        by_language.setdefault(name.language, []).append(name)
+    for language, names in by_language.items():
+        starts = {name.valid.start: name for name in reversed(names)}
+        ends = {name.valid.end: name for name in reversed(names)}
+        for valid, _ in merge([(period, None) for period in periods]):
+            for gap in subtract(valid, [name.valid for name in names]):
+                name = starts.get(gap.end) or ends.get(gap.start)
+                if name is None:
+                    continue
+                yield Fact(
+                    f"name/{territory_id}/{language}/{gap.start}",
+                    NameFact(
+                        territory=territory_id,
+                        language=language,
+                        name=name.name,
+                        valid=gap,
+                        source=name.source,
+                    ),
+                )
 
 
 class WikidataNames(Pipeline):
