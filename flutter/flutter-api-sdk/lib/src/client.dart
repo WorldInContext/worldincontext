@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import 'exceptions.dart';
+import 'session.dart';
 
 /// Cancels the requests it was given to.
 class Cancellation {
@@ -16,12 +17,13 @@ class Cancellation {
   }
 }
 
-/// Reads JSON objects from a REST API. Every failure is an [ApiException].
+/// Exchanges JSON objects with a REST API. Every failure is an [ApiException].
 class ApiClient {
   ApiClient(
     this.baseUrl, {
     http.Client? httpClient,
     this.headers,
+    this.session,
     this.timeout = const Duration(seconds: 20),
     this.cacheSize = 64,
   }) : _http = httpClient ?? http.Client();
@@ -29,9 +31,11 @@ class ApiClient {
   /// For example `https://example.org/api`.
   final Uri baseUrl;
 
-  /// Headers added to each request, such as `Authorization`. Asked again every time, so a
-  /// token can be renewed there.
+  /// Headers added to each request. Asked again every time, so they can change.
   final Future<Map<String, String>> Function()? headers;
+
+  /// Adds the token of the user to each request.
+  final ApiSession? session;
 
   /// The longest time for a whole answer.
   final Duration timeout;
@@ -52,7 +56,32 @@ class ApiClient {
     required T Function(Map<String, Object?> json) decode,
     Cancellation? cancellation,
   }) async {
-    final body = await _read(_url(path, query), cancellation);
+    final body = await _authorized('GET', _url(path, query), cancellation);
+    return _decode(body, decode);
+  }
+
+  /// Sends [body] to [path] and reads the object of the answer.
+  Future<T> post<T>(
+    List<String> path, {
+    required Map<String, Object?> body,
+    required T Function(Map<String, Object?> json) decode,
+    Cancellation? cancellation,
+  }) async => _decode(
+    await _authorized('POST', _url(path, const {}), cancellation, body),
+    decode,
+  );
+
+  /// Sends [body] to [path], when the answer has no content.
+  Future<void> send(
+    List<String> path, {
+    required Map<String, Object?> body,
+    Cancellation? cancellation,
+  }) => _authorized('POST', _url(path, const {}), cancellation, body);
+
+  static T _decode<T>(
+    String body,
+    T Function(Map<String, Object?> json) decode,
+  ) {
     try {
       return decode(jsonDecode(body) as Map<String, Object?>);
     } on Object catch (error) {
@@ -65,7 +94,39 @@ class ApiClient {
     queryParameters: query.isEmpty ? null : query,
   );
 
-  Future<String> _read(Uri url, Cancellation? cancellation) async {
+  /// Sends the request again, once, if the API refused a token that could be renewed.
+  Future<String> _authorized(
+    String method,
+    Uri url,
+    Cancellation? cancellation, [
+    Map<String, Object?>? content,
+  ]) async {
+    final session = this.session;
+    if (session == null) {
+      return _request(method, url, cancellation, content, null);
+    }
+    final token = await session.token();
+    try {
+      return await _request(method, url, cancellation, content, token);
+    } on ApiErrorResponse catch (error) {
+      if (error.status != 401 || !await session.renew(token)) rethrow;
+      return _request(
+        method,
+        url,
+        cancellation,
+        content,
+        await session.token(),
+      );
+    }
+  }
+
+  Future<String> _request(
+    String method,
+    Uri url,
+    Cancellation? cancellation,
+    Map<String, Object?>? content,
+    String? token,
+  ) async {
     final stop = Completer<void>();
     void abort() {
       if (!stop.isCompleted) stop.complete();
@@ -74,11 +135,14 @@ class ApiClient {
     final timer = Timer(timeout, abort);
     unawaited(cancellation?._completer.future.then((_) => abort()));
     try {
-      final sent = await headers?.call() ?? const <String, String>{};
+      final sent = {
+        ...?await headers?.call(),
+        if (token != null) 'Authorization': 'Bearer $token',
+      };
       final key = (url, jsonEncode(sent));
-      final known = _cache[key];
+      final known = method == 'GET' ? _cache[key] : null;
       final request = http.AbortableRequest(
-        'GET',
+        method,
         url,
         abortTrigger: stop.future,
       );
@@ -87,6 +151,11 @@ class ApiClient {
         ...sent,
         'If-None-Match': ?known?.etag,
       });
+      if (content != null) {
+        request
+          ..headers['Content-Type'] = 'application/json'
+          ..body = jsonEncode(content);
+      }
       final response = await http.Response.fromStream(
         await _http.send(request),
       );
@@ -95,8 +164,10 @@ class ApiClient {
         return known.body;
       }
       final body = utf8.decode(response.bodyBytes, allowMalformed: true);
-      if (response.statusCode != 200) throw _error(response.statusCode, body);
-      if (response.headers['etag'] case final etag?) {
+      if (response.statusCode < 200 || response.statusCode > 299) {
+        throw _error(response, body);
+      }
+      if (response.headers['etag'] case final etag? when method == 'GET') {
         _keep(key, (etag: etag, body: body));
       }
       return body;
@@ -120,7 +191,10 @@ class ApiClient {
     if (_cache.length > cacheSize) _cache.remove(_cache.keys.first);
   }
 
-  static ApiErrorResponse _error(int status, String body) {
+  static ApiErrorResponse _error(http.Response response, String body) {
+    final status = response.statusCode;
+    final seconds = int.tryParse(response.headers['retry-after'] ?? '');
+    final retryAfter = seconds == null ? null : Duration(seconds: seconds);
     Object? json;
     try {
       json = jsonDecode(body);
@@ -129,11 +203,17 @@ class ApiClient {
     }
     return switch (json) {
       {'error': {'code': final String code, 'message': final String message}} =>
-        ApiErrorResponse(status: status, code: code, message: message),
+        ApiErrorResponse(
+          status: status,
+          code: code,
+          message: message,
+          retryAfter: retryAfter,
+        ),
       _ => ApiErrorResponse(
         status: status,
         code: 'http_$status',
         message: 'The answer is not an error of this API.',
+        retryAfter: retryAfter,
       ),
     };
   }

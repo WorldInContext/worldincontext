@@ -91,6 +91,19 @@ class WorldController extends ChangeNotifier {
     _notify();
   }
 
+  /// Forgets everything but the day, when the user leaves.
+  void clear() {
+    _mapRequest?.cancel();
+    _profileRequest?.cancel();
+    _perspectives = const Loaded.nothing();
+    _perspective = null;
+    _map = const Loaded.nothing();
+    _openId = null;
+    _openNames = const [];
+    _profile = const Loaded.nothing();
+    _notify();
+  }
+
   /// Asks again for what failed.
   void retry() {
     if (_perspectives.error != null) {

@@ -2,8 +2,6 @@
 
 La carte du monde à une date. Seuls les territoires que l'API autorise s'ouvrent ; leur fiche donne chaque chiffre avec sa source. L'application ne parle qu'à [l'API Rust](../../rust/worldincontext-api/), jamais à Django.
 
-> **L'application n'a pas encore d'écran de connexion.** Utilisez-la sur votre machine uniquement, avec une API sans authentification (`AUTH=off`).
-
 ## Lancer
 
 Préparez la base de démonstration comme dans [`python/backoffice`](../../python/backoffice/), puis, depuis la racine du dépôt :
@@ -11,7 +9,7 @@ Préparez la base de démonstration comme dans [`python/backoffice`](../../pytho
 ```sh
 export DATABASE_URL=postgres://postgres:postgres@localhost/worldincontext
 export ALLOWED_ORIGINS=http://localhost:8090    # nécessaire pour la version web
-AUTH=off cargo run --manifest-path rust/Cargo.toml -p worldincontext-api
+cargo run --manifest-path rust/Cargo.toml -p worldincontext-api
 ```
 
 Dans un autre terminal :
@@ -21,9 +19,22 @@ cd flutter/worldincontext
 flutter run -d chrome --web-port 8090    # ou -d linux, -d macos, -d windows
 ```
 
+Connectez-vous avec un compte du back-office, par exemple `admin` / `admin` en développement. Avec `AUTH=off` devant `cargo run`, l'API n'a pas de comptes et la carte s'ouvre directement.
+
 `--dart-define=API_URL=https://…` choisit une autre adresse que `http://127.0.0.1:8080`. Sur l'émulateur Android, votre machine est `http://10.0.2.2:8080`.
 
 Pour une version web qui ne télécharge rien chez Google, ajoutez `--no-web-resources-cdn` à `flutter build web`. La police Roboto est incluse ; un caractère qu'elle n'a pas serait encore cherché sur Google Fonts.
+
+## Connexion
+
+L'application demande un compte seulement si l'API l'exige. Le jeton d'accès est renouvelé tout seul ; si la session est fermée côté serveur, l'écran de connexion revient.
+
+- **Windows, macOS, Linux, Android et iOS :** la session est gardée dans le trousseau du système. Sans trousseau, elle dure jusqu'à la fermeture de l'application.
+- **Web :** la session reste en mémoire, donc recharger la page demande de se reconnecter. Un navigateur n'a pas d'endroit à l'abri des scripts, et deux onglets qui partagent un jeton fermeraient la session.
+
+En ligne, `API_URL` doit être une adresse HTTPS : le mot de passe y transite.
+
+Pour compiler la version Linux, installez aussi `libsecret-1-dev`.
 
 ## Apparence
 

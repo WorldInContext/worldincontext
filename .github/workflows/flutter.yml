@@ -65,7 +65,7 @@ jobs:
       - *flutter
       - name: Install the Linux libraries
         if: matrix.target == 'linux'
-        run: sudo apt-get update && sudo apt-get install --yes ninja-build libgtk-3-dev
+        run: sudo apt-get update && sudo apt-get install --yes ninja-build libgtk-3-dev libsecret-1-dev
       - uses: actions/setup-java@v4
         if: matrix.target == 'apk'
         with:
