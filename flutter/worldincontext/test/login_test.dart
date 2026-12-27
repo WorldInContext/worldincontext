@@ -51,6 +51,7 @@ class FakeApi {
     return _ok(
       fixture(switch (route) {
         '/v1/queries/perspectives' => 'perspectives',
+        '/v1/timeline' => 'timeline',
         '/v1/map' => 'map-2020',
         _ => 'france-2020',
       }),
@@ -99,7 +100,10 @@ void main() {
     );
     final session = ApiSession(client(), store: store);
     await session.restore();
-    world = WorldController(WorldApi(client(session)), day: DateTime.utc(2020));
+    world = WorldController(
+      WorldApi(client(session)),
+      today: DateTime.utc(2026, 12, 27),
+    );
     await tester.pumpWidget(
       WorldApp(
         themes: ThemeController(themes: themes, settings: settings),

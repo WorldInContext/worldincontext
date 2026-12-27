@@ -1,9 +1,9 @@
 import 'package:flutter_geo_workspace/flutter_geo_workspace.dart';
 import 'package:flutter_workspace_kit/flutter_workspace_kit.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart';
-import 'config.dart';
 import 'format.dart';
 import 'side_panel.dart';
 import 'world_controller.dart';
@@ -110,7 +110,6 @@ class _MapArea extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final territories = world.map.value?.territories ?? const <Territory>[];
-    final now = DateTime.now();
     return Column(
       children: [
         Expanded(
@@ -143,7 +142,7 @@ class _MapArea extends StatelessWidget {
                   left: 16,
                   right: 16,
                   bottom: 16,
-                  child: _Legend(perspective: map.perspective),
+                  child: _Legend(map: map),
                 ),
               if (world.map.loading)
                 const Positioned(
@@ -157,32 +156,90 @@ class _MapArea extends StatelessWidget {
             ],
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
-          child: TimeCursor(
-            day: world.day,
-            firstYear: firstYear,
-            lastDay: DateTime.utc(now.year, now.month, now.day),
-            bookmarks: bookmarks,
-            format: formatDay,
-            onChanged: world.goTo,
-            labels: const TimeCursorLabels(
-              year: 'Année',
-              previousYear: 'Année précédente',
-              nextYear: 'Année suivante',
-              chooseDay: 'Choisir un jour',
+        if (world.period case (:final first, :final last))
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+            child: TimeCursor(
+              day: world.day,
+              firstDay: first,
+              lastDay: last,
+              bookmarks: world.shortcuts,
+              format: formatDay,
+              onChanged: world.goTo,
+              labels: const TimeCursorLabels(
+                year: 'Année',
+                previousYear: 'Année précédente',
+                nextYear: 'Année suivante',
+                chooseDay: 'Choisir un jour',
+              ),
             ),
           ),
-        ),
       ],
     );
   }
 }
 
+/// The credit of the borders is always visible. The rest leaves the map free on a phone.
 class _Legend extends StatelessWidget {
-  const _Legend({required this.perspective});
+  const _Legend({required this.map});
 
-  final Perspective perspective;
+  final WorldMap map;
+
+  @override
+  Widget build(BuildContext context) {
+    final sources = map.sources.map(shortCitation).join(' ; ');
+    return LayoutBuilder(
+      builder: (context, constraints) => Align(
+        alignment: Alignment.bottomLeft,
+        child: Surface(
+          variant: Variant.glass,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: DefaultTextStyle.merge(
+            style: const TextStyle(fontSize: 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 4,
+              children: [
+                if (constraints.maxWidth >= 500) _Key(map: map),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 4,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        'Frontières : '
+                        '${sources.isEmpty ? map.perspective.name : sources}',
+                      ),
+                    ),
+                    ActionButton(
+                      label: 'À propos de la carte',
+                      icon: Icons.info_outline,
+                      iconOnly: true,
+                      variant: Variant.plain,
+                      size: ControlSize.small,
+                      onPressed: () => showModal<void>(
+                        context,
+                        title: 'À propos de la carte',
+                        builder: (_) => _AboutMap(map: map),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// What the colours and the names of the map mean.
+class _Key extends StatelessWidget {
+  const _Key({required this.map});
+
+  final WorldMap map;
 
   @override
   Widget build(BuildContext context) {
@@ -202,30 +259,52 @@ class _Legend extends StatelessWidget {
         Text(label),
       ],
     );
-    final description = perspective.description;
-    return Align(
-      alignment: Alignment.bottomLeft,
-      child: Surface(
-        variant: Variant.glass,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        child: DefaultTextStyle.merge(
-          style: const TextStyle(fontSize: 12),
-          child: Wrap(
-            spacing: 16,
-            runSpacing: 4,
-            children: [
-              entry(style.open, style.openBorder, 'Fiche à ouvrir'),
-              entry(style.land, style.landBorder, 'Sans fiche'),
-              Text(
-                [
-                  'Frontières : ${perspective.name}',
-                  if (description.isNotEmpty) description,
-                ].join('. '),
-              ),
-            ],
-          ),
+    return Wrap(
+      spacing: 16,
+      runSpacing: 4,
+      children: [
+        entry(style.open, style.openBorder, 'Fiche à ouvrir'),
+        entry(style.land, style.landBorder, 'Sans fiche'),
+        if (map.territories.any(
+          (territory) => territory.names.language != null,
+        ))
+          const Text('Noms étrangers quand le français manque'),
+      ],
+    );
+  }
+}
+
+class _AboutMap extends StatelessWidget {
+  const _AboutMap({required this.map});
+
+  final WorldMap map;
+
+  @override
+  Widget build(BuildContext context) {
+    final WorldMap(:perspective, :sources) = map;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 12,
+      children: [
+        Text(
+          perspective.name,
+          style: const TextStyle(fontWeight: FontWeight.w700),
         ),
-      ),
+        if (perspective.description.isNotEmpty) Text(perspective.description),
+        _Key(map: map),
+        if (sources.isNotEmpty) const Text('Sources à cette date :'),
+        for (final source in sources) ...[
+          SelectableText(source),
+          if (citationLink(source) case final link?)
+            ActionButton(
+              label: 'Voir la source',
+              icon: Icons.open_in_new,
+              variant: Variant.tonal,
+              size: ControlSize.small,
+              onPressed: () => launchUrl(link),
+            ),
+        ],
+      ],
     );
   }
 }

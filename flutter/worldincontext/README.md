@@ -4,6 +4,8 @@ La carte du monde à une date. Seuls les territoires que l'API autorise s'ouvren
 
 ## Lancer
 
+Pour lancer tout le produit sans rien installer d'autre que Docker, voir [`docker`](../../docker/README.md). Sinon :
+
 Préparez la base de démonstration comme dans [`python/backoffice`](../../python/backoffice/), puis, depuis la racine du dépôt :
 
 ```sh
@@ -36,6 +38,14 @@ En ligne, `API_URL` doit être une adresse HTTPS : le mot de passe y transite.
 
 Pour compiler la version Linux, installez aussi `libsecret-1-dev`.
 
+## Dates
+
+Le curseur va du premier au dernier jour que couvrent les frontières du point de vue choisi, d'après l'API. L'année se tape aussi au clavier. Les raccourcis mènent aux années avec des fiches et à quelques repères, à changer dans la liste `landmarks` de [`config.dart`](lib/src/config.dart). La carte s'ouvre sur la dernière année qui a des fiches, sinon sur le dernier jour connu.
+
+## Noms et sources
+
+Un territoire sans nom en français garde son nom dans une autre langue, l'anglais de préférence, avec la mention « Nom en anglais ». La carte cite toujours les sources de ses frontières, car certaines licences l'exigent, comme CC BY 4.0 pour Cliopatria. Le bouton d'information donne la citation entière et son lien.
+
 ## Apparence
 
 Le bouton **Apparence** choisit clair, sombre ou système, un thème, les deux couleurs, l'arrondi et les bordures. Le choix est gardé sur l'appareil.
@@ -52,8 +62,9 @@ flutter test
 
 ## Limites de cette version
 
+- Pas de date avant notre ère : l'API ne les enregistre pas encore.
 - Les contours de démonstration sont dessinés à la main.
-- L'API ne dit pas quelles dates ont des données : les raccourcis 1980 et 2020 sont écrits dans `config.dart`.
+- Le curseur connaît le début et la fin des frontières, pas les trous éventuels entre les deux.
 - L'interface est en français, avec un seul domaine, la population.
 - Les paquets ne sont pas signés pour les magasins d'applications.
 

@@ -22,11 +22,11 @@ GeoMap(
 
 TimeCursor(
   day: day,
-  firstYear: 1950,
+  firstDay: DateTime.utc(1950),
   lastDay: DateTime.utc(2026, 12, 31),
   bookmarks: const [1980, 2020],
   format: formatDay,
-  onChanged: goTo, // quand le curseur est relâché
+  onChanged: goTo, // quand le curseur est relâché ou l'année validée
 );
 ```
 

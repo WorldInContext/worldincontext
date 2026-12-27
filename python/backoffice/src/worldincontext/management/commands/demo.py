@@ -3,7 +3,15 @@ from datetime import date
 from atlas.management.commands.demo import Command as Outlines
 from django.core.management.base import BaseCommand
 from django.db import transaction
-from django_data_coverage.models import CoveragePolicy, CoverageRecord, Dataset, Stage
+from django_data_coverage.models import (
+    Authority,
+    CoveragePolicy,
+    CoverageRecord,
+    Dataset,
+    Role,
+    SourceRule,
+    Stage,
+)
 from django_geography_core.models import Territory
 from samples.data import load_population
 
@@ -22,8 +30,24 @@ class Command(BaseCommand):
         CoveragePolicy.objects.create(
             domain="population", capability="open_profile", granularity="country"
         )
-        for series in load_population(key=str(france.pk)):
+        insee, world_bank = (
             publish(series.source, domain="population", granularity="country")
+            for series in load_population(key=str(france.pk))
+        )
+        population = {"domain": "population", "subject_kind": "territory"}
+        SourceRule.objects.create(
+            dataset=insee,
+            subject_key=str(france.pk),
+            authority=Authority.OFFICIAL,
+            note="France: Insee is its national statistics office.",
+            **population,
+        )
+        SourceRule.objects.create(
+            dataset=world_bank,
+            authority=Authority.INTERNATIONAL,
+            support=Role.VALIDATION,
+            **population,
+        )
 
         announced = Dataset.objects.create(code="demo-announced", name="Announced only")
         announced.replace_coverage(

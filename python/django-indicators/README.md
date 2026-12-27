@@ -88,6 +88,7 @@ python manage.py runserver              # http://localhost:8000
 | `Subject` | Ce que le chiffre décrit : `kind` et `key` désignent un objet d'une autre application |
 | `Series` | Indicateur, sujet, source, unité, population et dimensions : des observations qui ne diffèrent que par leur période |
 | `Observation` | Un chiffre d'une série. Hérite de `VersionedRecord` : `correct`, `retract`, `as_of`, `published_on` |
+| `SeriesComparison` | Le résultat de la comparaison de deux séries, et sa relecture |
 
 `Subject` ne dépend d'aucune application. Pour un territoire, on peut utiliser `kind="territory"` et l'identifiant stable du territoire comme `key`.
 
@@ -114,6 +115,12 @@ Dans `values()` et `values_list()`, `value` a toujours 12 décimales ; `value_de
 
 Le schéma lu par d'autres langages est décrit dans le [contrat SQL](https://github.com/worldincontext/worldincontext/tree/main/contracts/indicators).
 
+## Comparer deux séries
+
+`django_indicators.comparison.compare_series(reference, other, tolerance=Decimal("0.01"))` cherche les écarts de plus de 1 % entre deux séries du même indicateur et du même sujet. Il ne modifie aucun chiffre.
+
+Une différence de périmètre n'est pas un écart. Si l'unité, la population ou la ventilation diffèrent, ou si aucune période n'est exactement la même, le résultat est `not_comparable`, avec la raison. C'est à l'application de choisir les séries à comparer et d'enregistrer le résultat dans `SeriesComparison`, que l'administration affiche et permet de marquer comme relu.
+
 ## Administration et suivi
 
 Tous les modèles enregistrent qui les a créés et modifiés, avec la clé primaire de l'utilisateur seulement ; voir [« Qui a écrit quoi »](../django-temporal-core/README.md#qui-a-écrit-quoi). Dans l'administration, un chiffre peut être corrigé ou retiré, et son historique consulté. Des boutons mènent d'un indicateur, d'un sujet ou d'une source à ses séries, puis d'une série à ses chiffres.
@@ -133,7 +140,7 @@ Les autres erreurs temporelles sont décrites dans `django-temporal-core`.
 
 ## Limites de cette version
 
-- Pas d'agrégation, de conversion d'unités ou de monnaie, ni de contrôle de comparabilité entre deux séries. Avant de comparer, regardez l'unité, la population et la méthode.
+- Pas d'agrégation, de conversion d'unités ou de monnaie, et `compare_series` ne regarde ni la méthode, ni le sens du texte de `population`.
 - `population` est un texte libre : deux formulations différentes donnent deux séries.
 - Les dimensions d'une série sont du JSON vérifié par `save()`. `bulk_create` est donc refusé pour les séries. `update` et le SQL direct contournent cette vérification et l'immuabilité des séries.
 - Rien n'interdit deux périodes qui se chevauchent dans une série, par exemple un mois et son année.

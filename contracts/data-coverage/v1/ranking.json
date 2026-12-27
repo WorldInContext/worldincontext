@@ -1,0 +1,41 @@
+{
+  "rules": [
+    {"dataset": "world", "domain": "population", "subject_kind": "territory", "subject_key": "", "authority": "international", "position": 0, "support": "validation"},
+    {"dataset": "atlas", "domain": "population", "subject_kind": "territory", "subject_key": "", "authority": "community", "position": 0, "support": "enrichment"},
+    {"dataset": "french-office", "domain": "population", "subject_kind": "territory", "subject_key": "FRA", "authority": "official", "position": 0, "support": "enrichment"},
+    {"dataset": "atlas", "domain": "population", "subject_kind": "territory", "subject_key": "ITA", "authority": "community", "position": -1, "support": "enrichment"},
+    {"dataset": "atlas", "domain": "borders", "subject_kind": "territory", "subject_key": "", "authority": "international", "position": 0, "support": "enrichment"}
+  ],
+  "cases": [
+    {
+      "name": "the official source of the subject is the reference",
+      "domain": "population", "subject_kind": "territory", "subject_key": "FRA",
+      "codes": ["atlas", "french-office", "world"],
+      "expected": [["french-office", "reference", "official"], ["world", "validation", "international"], ["atlas", "enrichment", "community"]]
+    },
+    {
+      "name": "without an official source, the next one is the reference",
+      "domain": "population", "subject_kind": "territory", "subject_key": "DEU",
+      "codes": ["atlas", "world"],
+      "expected": [["world", "reference", "international"], ["atlas", "enrichment", "community"]]
+    },
+    {
+      "name": "a rule without data does not take the place of the reference",
+      "domain": "population", "subject_kind": "territory", "subject_key": "FRA",
+      "codes": ["world"],
+      "expected": [["world", "reference", "international"]]
+    },
+    {
+      "name": "a position comes before the authority, and a rule for a subject replaces the general one",
+      "domain": "population", "subject_kind": "territory", "subject_key": "ITA",
+      "codes": ["atlas", "world"],
+      "expected": [["atlas", "reference", "community"], ["world", "validation", "international"]]
+    },
+    {
+      "name": "another type of data has its own order, and datasets without a rule come last",
+      "domain": "borders", "subject_kind": "territory", "subject_key": "FRA",
+      "codes": ["aaa", "atlas", "french-office"],
+      "expected": [["atlas", "reference", "international"], ["aaa", "enrichment", null], ["french-office", "enrichment", null]]
+    }
+  ]
+}

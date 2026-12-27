@@ -17,6 +17,7 @@ Toutes portent le préfixe `django_indicators_`.
 | `methodversion` | `code`, `version`, `description`, `url` |
 | `dimension`, `dimensionvalue` | `code`, `name`, et `dimension_id` pour les valeurs |
 | `indicatordefinition_dimensions` | Dimensions permises pour un indicateur |
+| `seriescomparison` | Suivi interne des écarts entre deux séries : hors contrat, ne pas publier |
 
 ## Règles
 

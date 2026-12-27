@@ -89,6 +89,39 @@
         }
       }
     },
+    "django_data_coverage_sourcerule": {
+      "model": "django_data_coverage.SourceRule",
+      "columns": {
+        "authority": {
+          "type": "varchar(16)",
+          "null": false
+        },
+        "dataset_id": {
+          "type": "bigint",
+          "null": false
+        },
+        "domain": {
+          "type": "varchar(100)",
+          "null": false
+        },
+        "position": {
+          "type": "smallint",
+          "null": false
+        },
+        "subject_key": {
+          "type": "varchar(200)",
+          "null": false
+        },
+        "subject_kind": {
+          "type": "varchar(100)",
+          "null": false
+        },
+        "support": {
+          "type": "varchar(16)",
+          "null": false
+        }
+      }
+    },
     "django_indicators_indicatordefinition": {
       "model": "django_indicators.IndicatorDefinition",
       "columns": {
@@ -297,6 +330,10 @@
         },
         "perspective_id": {
           "type": "bigint",
+          "null": false
+        },
+        "source": {
+          "type": "text",
           "null": false
         },
         "territory_id": {

@@ -6,6 +6,8 @@ Le projet Django du produit : il réunit les bibliothèques de `python/` dans un
 
 ## Lancer
 
+Pour lancer tout le produit sans rien installer d'autre que Docker, voir [`docker`](../../docker/README.md). Sinon :
+
 Il faut Python 3.12, GDAL et PostGIS ; voir [`python/dev`](../dev/README.md#bibliothèques-géographiques).
 
 ```sh
@@ -58,6 +60,14 @@ publish(source, domain="population", granularity="country")
 `publish` recalcule la couverture d'une source à partir de ses chiffres actuels. Appelez-la après chaque import ou correction. Une source appartient à un seul domaine : un second appel avec un autre domaine remplace le premier.
 
 Les chiffres dont la source n'est pas publiée restent invisibles dans l'API.
+
+## Quelle source passe en premier
+
+L'ordre se règle par type de donnée et par territoire, dans l'administration : « Source rules ». Pour chaque cas, la source officielle est la référence si elle a un chiffre ce jour-là ; sinon, la suivante prend sa place et l'application dit qu'elle n'est pas officielle. Les autres sources restent visibles : elles complètent la référence (`enrichment`) ou la vérifient (`validation`). Voir [`django-data-coverage`](../django-data-coverage/README.md#quelle-source-croire-dabord).
+
+Un import crée ses règles avec `get_or_create`, pour ne jamais écraser le choix d'un administrateur.
+
+`python manage.py run_pipeline source-comparison` compare les sources de vérification à la référence. Les écarts de plus de 1 % sont dans « Series comparisons », à relire. Un résultat qui change est à relire de nouveau. Lancez-le aussi après avoir changé une règle.
 
 ## Tests
 

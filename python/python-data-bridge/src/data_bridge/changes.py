@@ -5,6 +5,7 @@ import json
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field, fields, is_dataclass
 from datetime import date
+from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
@@ -57,7 +58,7 @@ def _plain(value):
         return hashlib.sha256(value).hexdigest()
     if isinstance(value, date):
         return value.isoformat()
-    if isinstance(value, UUID):
+    if isinstance(value, UUID | Decimal):  # 0.10 is not 0.1: the source is more precise.
         return str(value)
     raise TypeError(f"Cannot fingerprint a {type(value).__name__}.")
 

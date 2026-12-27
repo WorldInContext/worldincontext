@@ -4,6 +4,8 @@ L'API que consomme le client Flutter : une carte à une date, et ce qu'on peut y
 
 ## Lancer
 
+Pour lancer tout le produit sans rien installer d'autre que Docker, voir [`docker`](../../docker/README.md). Sinon :
+
 Préparez la base avec `migrate`, puis `demo` ou les vraies frontières (perspective `reference`), comme dans [`python/backoffice`](../../python/backoffice/). Puis, depuis la racine du dépôt :
 
 ```sh
@@ -40,6 +42,10 @@ Dans un conteneur, l'API doit écouter sur `0.0.0.0`. Utilisez alors `AUTH=off-i
 3. Faites écrire l'adresse du client par ce proxy, qui doit remplacer la valeur reçue, et indiquez l'en-tête dans `CLIENT_IP_HEADER`. Sinon tous les utilisateurs partagent la même limite d'essais.
 4. Supprimez le compte de développement `admin` / `admin`.
 
+## Ordre des chiffres
+
+Dans une fiche, les chiffres de la source de référence viennent en premier (`role` vaut `reference`), puis ceux des autres sources (`enrichment` ou `validation`). `source.authority` dit si la source est officielle pour ce territoire. L'ordre vient de l'administration de Django et change sans redémarrer l'API.
+
 ## Connexion
 
 ```sh
@@ -57,6 +63,7 @@ Les comptes sont ceux du back-office. Tous les comptes actifs lisent les mêmes 
 | `POST /v1/auth/refresh` | Nouveaux jetons, avec `refresh_token` |
 | `POST /v1/auth/logout` | Déconnexion, avec `refresh_token` |
 | `GET /v1/map?at&perspective&domain&language` | Les territoires de ce jour, en GeoJSON, avec leurs capacités |
+| `GET /v1/timeline?perspective&domain` | La période couverte par les frontières, et celles où des fiches s'ouvrent |
 | `GET /v1/territories/{id}?at&domain&language` | La fiche : noms, chiffres et sources |
 | `GET /v1/queries/perspectives` | Les perspectives proposées pour la carte |
 | `GET /v1/openapi.json` | Le [contrat complet](../../contracts/worldincontext/v1/openapi.json) |
@@ -68,6 +75,8 @@ Pour le client :
 
 - Un territoire est cliquable si `coverage.capabilities` contient `open_profile`. Le statut sert seulement à l'affichage.
 - L'API vérifie de nouveau à l'ouverture. Une fiche refusée répond 404 `profile_unavailable`, sans dire si des données existent. Cela peut arriver entre l'affichage et le clic.
+- `names` est vide si le nom n'existe pas dans la langue demandée. `other_names` donne alors ceux des autres langues : affichez-les avec leur langue.
+- Affichez `context.sources` sur la carte : certaines licences l'exigent.
 - La perspective est obligatoire et doit être indiquée à l'utilisateur.
 - Une fiche peut avoir plusieurs chiffres pour le même indicateur, un par source. Ils ne mesurent pas toujours la même chose : ne les additionnez pas.
 - `value` est une chaîne, pour rester exacte. Si elle est nulle, `status` dit pourquoi : n'affichez jamais zéro à la place.
@@ -75,7 +84,7 @@ Pour le client :
 ## Limites de cette version
 
 - Pas de tuiles vectorielles ni de simplification : la carte renvoie les contours complets.
-- La carte n'indique pas la source de chaque contour, seulement la perspective.
+- La carte cite les sources de ses contours, mais n'indique pas celle de chacun.
 - L'API montre toujours les meilleures connaissances actuelles : pas encore de paramètre `known_at`.
 - Le lien entre un domaine et ses indicateurs est écrit dans le code, en attendant les configurations publiées par Django. Seul `population` existe.
 - Seules les données publiques sont servies.

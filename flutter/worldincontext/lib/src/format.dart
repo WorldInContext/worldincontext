@@ -46,8 +46,35 @@ String _bound(Bound bound) {
       : 'entre le ${formatDay(earliest)} et le ${formatDay(latest)}';
 }
 
-String formatNames(List<String> names) =>
-    names.isEmpty ? 'Territoire sans nom connu' : names.join(' ou ');
+String formatNames(Names names) => names.known.isEmpty
+    ? 'Territoire sans nom connu'
+    : names.known.join(' ou ');
+
+/// `Nom en anglais`, or null for a name in French.
+String? nameLanguageNote(Names names) => switch (names.language) {
+  null => null,
+  'en' => 'Nom en anglais',
+  'de' => 'Nom en allemand',
+  'es' => 'Nom en espagnol',
+  'it' => 'Nom en italien',
+  final code => 'Nom dans une autre langue ($code)',
+};
+
+/// A citation without its web address, which is given apart.
+String shortCitation(String citation) => citation
+    .replaceAll(_address, '')
+    .replaceAll(RegExp(r'\s+'), ' ')
+    .replaceAll(RegExp(r'[\s,;]+$'), '')
+    .trim();
+
+/// The first web page of a citation.
+Uri? citationLink(String citation) =>
+    switch (RegExp(r'https?://[^\s,;)]+').stringMatch(citation)) {
+      null => null,
+      final address => Uri.tryParse(address),
+    };
+
+final _address = RegExp(r',?\s*https?://[^\s,;)]+');
 
 /// The words of the API, in French. A new one is shown as it is.
 String coverageLabel(String status) => switch (status) {
@@ -70,6 +97,21 @@ String figureStatusLabel(String status) => switch (status) {
   'not_collected' => 'Non collecté',
   'suppressed' => 'Non diffusé par la source',
   _ => status,
+};
+
+String roleLabel(String role) => switch (role) {
+  'reference' => 'Référence',
+  'enrichment' => 'Complément',
+  'validation' => 'Vérification',
+  _ => role,
+};
+
+String authorityLabel(String? authority) => switch (authority) {
+  'official' => 'Source officielle',
+  'international' => 'Organisme international',
+  'community' => 'Recherche ou projet collaboratif',
+  null => 'Source non classée',
+  _ => authority,
 };
 
 String indicatorLabel(String code) => switch (code) {

@@ -80,6 +80,7 @@ python manage.py runserver    # http://localhost:8000
 |---|---|
 | `Dataset` | Un jeu de données, avec sa source et sa licence. `replace_coverage` remplace toute sa couverture |
 | `CoverageRecord` | Ce jeu couvre ce sujet, dans ce domaine, sur cette période. Calculé, donc en lecture seule dans l'administration |
+| `SourceRule` | La place d'un jeu de données parmi les autres, pour un domaine et un sujet. Modifiable dans l'administration |
 | `CoveragePolicy` | Ce qu'une donnée publiée permet dans un domaine. Modifiable dans l'administration, avec effet immédiat |
 
 `subject_kind` et `subject_key` désignent un objet d'une autre application, comme `Subject` dans `django-indicators`. `valid_to` est le premier jour qui n'est plus couvert.
@@ -100,6 +101,33 @@ Une règle peut exiger une `granularity`. Par exemple, `open_profile` exige `cou
 Quand plusieurs enregistrements concernent un sujet, le statut est le meilleur, dans l'ordre du tableau. Les capacités s'additionnent. Une donnée partielle ou périmée n'ouvre rien, sauf si la règle a `accepts_partial` ou `accepts_stale`.
 
 Le statut ne suffit pas pour décider d'ouvrir : un sujet `available` sans règle correspondante reste fermé. Utilisez `can()`, dans l'interface comme dans l'API.
+
+### Quelle source croire d'abord
+
+Pour un même type de donnée, chaque pays peut avoir sa source officielle, ou n'en avoir aucune. `SourceRule` le dit, et `SourceRanking` en déduit l'ordre et le rôle de chaque source :
+
+```python
+from django_data_coverage.models import SourceRule
+from django_data_coverage.ranking import SourceRanking
+
+population = {"domain": "population", "subject_kind": "territory"}
+SourceRule.objects.create(dataset=insee, subject_key="FRA", authority="official", **population)
+# Sans subject_key, la règle vaut pour tous les sujets.
+SourceRule.objects.create(
+    dataset=world_bank, authority="international", support="validation", **population
+)
+
+ranking = SourceRanking("population", "territory")  # une seule requête, pour tous les sujets
+ranking.rank("FRA", ["world-bank", "insee"])  # insee : reference ; world-bank : validation
+ranking.rank("DEU", ["world-bank"])[0].is_official  # False : référence faute de mieux
+```
+
+- Donnez à `rank` les jeux qui ont une donnée sur le sujet. Le premier est la référence (`reference`).
+- Les autres complètent la référence (`enrichment`) ou servent à la vérifier (`validation`), selon `support`.
+- L'ordre est `official`, `international`, `community`, puis les jeux sans règle. `position` permet d'y déroger : `-1` passe devant tout le monde.
+- Une règle pour un sujet remplace la règle générale du même jeu de données.
+
+Le classement ne supprime, ne mélange et ne cache aucune donnée.
 
 ### Données réservées
 

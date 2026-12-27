@@ -289,3 +289,46 @@ class Observation(VersionedRecord):
         if loaded.get("value") is not None and loaded.get("value_decimals") is not None:
             instance.value = ExactDecimalField.restore(instance.value, instance.value_decimals)
         return instance
+
+
+class SeriesComparison(AuditedModel):
+    """What comparing a series with the one taken as reference has shown.
+
+    It never changes a figure. See ``django_indicators.comparison``.
+    """
+
+    class Outcome(models.TextChoices):
+        AGREEMENT = "agreement"
+        GAP = "gap"
+        #: The two series do not measure the same thing, or never at the same time.
+        NOT_COMPARABLE = "not_comparable"
+
+    reference = models.ForeignKey(Series, on_delete=models.CASCADE, related_name="comparisons")
+    other = models.ForeignKey(Series, on_delete=models.CASCADE, related_name="+")
+    outcome = models.CharField(max_length=16, choices=Outcome)
+    detail = models.TextField(blank=True, db_comment="The gaps, or why nothing was compared.")
+    compared = models.PositiveIntegerField(
+        default=0, db_comment="Periods for which both series have a figure."
+    )
+    gaps = models.PositiveIntegerField(default=0, db_comment="Periods beyond the tolerance.")
+    largest_gap = models.DecimalField(
+        max_digits=30,
+        decimal_places=6,
+        null=True,
+        db_comment="Largest difference, as a share of the reference; NULL if nothing compared.",
+    )
+    is_reviewed = models.BooleanField(
+        default=False, db_comment="Whether someone looked at this result."
+    )
+    note = models.TextField(blank=True, help_text="What the review concluded.")
+
+    class Meta:
+        ordering = ["reference", "other"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["reference", "other"], name="%(app_label)s_%(class)s_unique"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.reference} ↔ {self.other.source}"

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_api_sdk/flutter_api_sdk.dart';
+import 'package:flutter_geo_workspace/flutter_geo_workspace.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_workspace_kit/flutter_workspace_kit.dart';
 import 'package:material_ui/material_ui.dart';
@@ -45,6 +46,7 @@ class FakeClient implements ApiClient {
     final year = day.split('-').first;
     final name = switch (kind) {
       'queries' => 'perspectives',
+      'timeline' => 'timeline',
       'map' => year == '2020' ? 'map-2020' : 'map-1980',
       _ => 'france-$year',
     };
@@ -78,7 +80,10 @@ void main() {
       ..physicalSize = size
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    world = WorldController(WorldApi(client), day: DateTime.utc(2020));
+    world = WorldController(
+      WorldApi(client),
+      today: DateTime.utc(2026, 12, 27),
+    );
     appearance = ThemeController(themes: themes, settings: settings);
     final session = ApiSession(client);
     addTearDown(session.close);
@@ -117,7 +122,7 @@ void main() {
     await tester.tap(find.widgetWithText(ListRow, 'Allemagne'));
     await tester.pumpAndSettle();
     expect(world.openId, isNull);
-    expect(client.requests, ['queries', 'map 2020-01-01']);
+    expect(client.requests, ['queries', 'timeline', 'map 2020-01-01']);
   });
 
   testWidgets('a profile refused after a change of date is explained', (
@@ -164,6 +169,34 @@ void main() {
     expect(find.textContaining('personnes'), findsOneWidget);
   });
 
+  testWidgets('the reference comes first and says if it is official', (
+    tester,
+  ) async {
+    await start(tester);
+    await openFrance(tester);
+    final reference = find.text('Référence · Source officielle');
+    final other = find.text('Vérification · Organisme international');
+    expect(
+      tester.getTopLeft(reference).dy,
+      lessThan(tester.getTopLeft(other).dy),
+    );
+    expect(find.textContaining('Aucun chiffre d’une source'), findsNothing);
+  });
+
+  testWidgets('a reference that is not official is never called so', (
+    tester,
+  ) async {
+    final json = fixture('france-2020');
+    final figures = json['figures']! as List<Object?>;
+    figures.removeAt(0);
+    (figures.single! as Json)['role'] = 'reference';
+    client.overrides['france-2020'] = json;
+    await start(tester);
+    await openFrance(tester);
+    expect(find.text('Référence · Organisme international'), findsOneWidget);
+    expect(find.textContaining('Aucun chiffre d’une source'), findsOneWidget);
+  });
+
   testWidgets('a source that is not a web page has no link', (tester) async {
     final json = fixture('france-2020');
     for (final figure in json['figures']! as List<Object?>) {
@@ -176,6 +209,81 @@ void main() {
     expect(find.text('Voir la source'), findsNothing);
   });
 
+  testWidgets('a name in English is used and marked when French is missing', (
+    tester,
+  ) async {
+    final json = fixture('map-2020');
+    final feature = (json['features']! as List<Object?>).first! as Json;
+    (feature['properties']! as Json)
+      ..['names'] = <String>[]
+      ..['other_names'] = [
+        {'language': 'de', 'name': 'Frankreich'},
+        {'language': 'en', 'name': 'French Republic'},
+      ];
+    client.overrides['map-2020'] = json;
+    await start(tester);
+    final row = find.widgetWithText(ListRow, 'French Republic');
+    expect(row, findsOneWidget);
+    expect(
+      find.descendant(of: row, matching: find.text('Nom en anglais')),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Frankreich'), findsNothing);
+    expect(find.textContaining('sans nom'), findsNothing);
+  });
+
+  testWidgets('the cursor follows the period of the borders', (tester) async {
+    client.overrides['timeline'] = {
+      'first_day': '0001-01-01',
+      'last_day': '2024-12-31',
+      'profiles': <Object?>[],
+    };
+    await start(tester);
+    expect(world.day, DateTime.utc(2024, 12, 31));
+    expect(world.shortcuts, [1, 500, 1000, 1500, 1800, 1900, 2024]);
+    await tester.enterText(find.byType(TextField), '117');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(find.text('Territoires au 1er janvier 117'), findsOneWidget);
+    expect(client.requests.last, 'map 0117-01-01');
+  });
+
+  testWidgets('without borders there is no cursor', (tester) async {
+    client.overrides['timeline'] = {
+      'first_day': null,
+      'last_day': null,
+      'profiles': <Object?>[],
+    };
+    await start(tester);
+    expect(find.byType(TimeCursor), findsNothing);
+    expect(world.day, DateTime.utc(2026, 12, 27));
+  });
+
+  testWidgets('the shortcuts lead to the profiles', (tester) async {
+    await start(tester);
+    expect(world.shortcuts, [1980, 2020, 2026]);
+    expect(world.day, DateTime.utc(2020));
+  });
+
+  testWidgets('the sources of the borders are credited on the map', (
+    tester,
+  ) async {
+    final json = fixture('map-2020');
+    (json['context']! as Json)['sources'] = [
+      'Old Atlas 1.2, CC BY 4.0, https://example.org/atlas (repaired)',
+    ];
+    client.overrides['map-2020'] = json;
+    await start(tester);
+    expect(
+      find.text('Frontières : Old Atlas 1.2, CC BY 4.0 (repaired)'),
+      findsOneWidget,
+    );
+    await tester.tap(find.bySemanticsLabel('À propos de la carte'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('https://example.org/atlas'), findsOneWidget);
+    expect(find.text('Voir la source'), findsOneWidget);
+  });
+
   testWidgets('the user chooses between several perspectives', (tester) async {
     Json row(String name) => {'key': name, 'name': name, 'description': ''};
     client.overrides['perspectives'] = {
@@ -185,7 +293,7 @@ void main() {
     expect(client.requests, ['queries']);
     await tester.tap(find.text('B'));
     await tester.pumpAndSettle();
-    expect(client.requests, ['queries', 'map 2020-01-01']);
+    expect(client.requests, ['queries', 'timeline', 'map 2020-01-01']);
     expect(find.widgetWithText(ListRow, 'France'), findsOneWidget);
   });
 
