@@ -23,9 +23,13 @@ final themes = [
 ];
 
 /// Searches offered in the titles of the public works, with commas between alternatives.
+/// The titles are in the language of their country: French, German or English.
 const workSearches = [
-  (label: 'Ronds-points', search: 'rond-point, giratoire'),
-  (label: 'Voirie', search: 'voirie, chaussée, route'),
-  (label: 'Pistes cyclables', search: 'cyclable'),
-  (label: 'Écoles', search: 'école, groupe scolaire'),
+  (
+    label: 'Ronds-points',
+    search: 'rond-point, giratoire, kreisverkehr, roundabout',
+  ),
+  (label: 'Voirie', search: 'voirie, chaussée, route, straßen, highway'),
+  (label: 'Pistes cyclables', search: 'cyclable, radweg, bike, bicycle'),
+  (label: 'Écoles', search: 'école, groupe scolaire, schule, school'),
 ];

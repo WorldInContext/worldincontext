@@ -109,10 +109,14 @@ Un pays est retrouvé par son code ISO 3166-1 alpha-3, ou par sa fiche Wikidata 
 |---|---|---|---|
 | `dgcl-works` | [DGCL, projets aidés par l'État](https://www.data.gouv.fr/datasets/6176785207139a929a2776fe) | Sans compte ni clé ; Licence Ouverte 2.0 | 214 000 projets des collectivités françaises, de 2018 à 2025, du rond-point au groupe scolaire : intitulé, coût hors taxe, subvention, maître d'ouvrage |
 | `ign-places` | [IGN, ADMIN EXPRESS](https://www.data.gouv.fr/datasets/admin-express/) | Sans compte ni clé ; Licence Ouverte 2.0 | Nom des communes et des départements, et point de chaque mairie |
+| `oeffentliche-vergabe-works` | [Datenservice Öffentlicher Einkauf](https://oeffentlichevergabe.de/) | Sans compte ni clé ; CC0 | 64 800 marchés publics de travaux attribués en Allemagne depuis décembre 2022 : intitulé, montant du marché, acheteur, dates prévues |
+| `usaspending-highway-works` | [USAspending.gov](https://www.usaspending.gov/) | Sans compte ni clé ; domaine public | 293 800 travaux routiers aidés par l'État fédéral américain depuis octobre 2017 : intitulé, financement, aide fédérale, maître d'ouvrage |
+| `bkg-places` | [BKG, VG250](https://gdz.bkg.bund.de/) | Sans compte ni clé ; dl-de/by-2-0 | Nom des communes et des arrondissements d'Allemagne, et un point par commune |
+| `census-places` | [Census Bureau, Gazetteer](https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.html) | Sans compte ni clé ; domaine public | Nom des comtés des États-Unis, et un point dans chacun |
 
 Les travaux ne dépendent pas des frontières. L'API les donne avec `/v1/works` et `/v1/works/places/{id}` ; `search=rond-point,giratoire` cherche dans les intitulés.
 
-À savoir :
+À savoir pour la France :
 
 - **Coût prévu.** C'est celui que la collectivité a déclaré pour obtenir l'aide, pas le coût final : la source ne le donne pas. Un coût vide ou à zéro est enregistré comme absent. Les montants issus d'une division sont arrondis au centime.
 - **Pas toute la dépense publique.** Seuls les projets aidés par la DETR, la DSIL, la DPV ou la DSID y sont. Une route nationale ou un projet payé par la seule commune n'y est pas.
@@ -120,6 +124,22 @@ Les travaux ne dépendent pas des frontières. L'API les donne avec `/v1/works` 
 - **Date.** C'est l'année de l'aide, pas celle des travaux.
 - **Ne pas additionner.** Un même projet peut avoir plusieurs lignes : une par tranche, par année ou par aide.
 - **Sans identifiant.** La source n'en donne pas. Un projet est reconnu d'une édition à l'autre par son année, son aide, son maître d'ouvrage et son intitulé : si l'intitulé change, c'est un autre projet.
+
+À savoir pour l'Allemagne :
+
+- **Montant du marché.** C'est celui de l'offre retenue, pas le coût final. Beaucoup d'acheteurs ne le publient pas, ou écrivent 0 ou 1 : il est alors enregistré comme absent. Un lot qui a plusieurs offres retenues n'a pas de montant non plus.
+- **Un lot, une ligne.** Un chantier est souvent découpé par corps de métier : le toit, l'électricité, la peinture.
+- **Lieu.** La source donne un arrondissement et un nom de ville écrit à la main. La commune n'est retenue que si ce nom est celui d'une seule commune de l'arrondissement ; sinon, seul l'arrondissement est enregistré, sans point.
+- **Date.** Ce sont les dates prévues au marché. Quand elles manquent, c'est l'année du marché.
+- **Personnes.** Les avis nomment des contacts et des entreprises, parfois des particuliers. Rien de cela n'est gardé, même dans le fichier téléchargé.
+
+À savoir pour les États-Unis :
+
+- **Financement prévu.** C'est le total que la source publie : l'aide fédérale et la part des autres financeurs. Ce n'est pas le coût final. Un total négatif, après une correction, est enregistré comme absent.
+- **Seulement les routes aidées.** Une route payée par le seul État ou la seule ville n'y est pas. Le programme paie aussi des études et de l'entretien.
+- **Lieu.** Le comté, ou seulement l'État, qui n'a pas de point. Le repère est un point du comté, pas l'emplacement des travaux.
+- **Date.** L'année de l'aide, car la source donne rarement le début des travaux.
+- **Peu de données récentes.** La source ne publie qu'un millier d'aides nouvelles pour octobre 2025 à septembre 2026, contre 35 000 l'année d'avant. Une carte presque vide en 2026 ne veut pas dire moins de travaux.
 
 Pour ajouter un pays, écrivez un fournisseur qui produit des `WorkFact`, puis un import de quelques lignes dans `works/pipelines.py`. Le modèle, l'API et la recherche ne changent pas. Voir [`django-public-works`](../django-public-works/README.md).
 

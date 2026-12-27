@@ -401,16 +401,19 @@ void main() {
       await show(tester);
       await tester.tap(find.text('Ronds-points'));
       await tester.pumpAndSettle();
-      expect(client.requests.last, 'works 2020-01-01 rond-point, giratoire');
+      expect(
+        client.requests.last,
+        'works 2020-01-01 ${workSearches.first.search}',
+      );
       await openTown(tester);
       expect(
         client.requests.last,
-        'works-town 2020-01-01 rond-point, giratoire',
+        'works-town 2020-01-01 ${workSearches.first.search}',
       );
       await tester.tap(find.bySemanticsLabel('Revenir à la liste'));
       await tester.pumpAndSettle();
-      expect(world.works.search, 'rond-point, giratoire');
-      expect(find.text('rond-point, giratoire'), findsWidgets);
+      expect(world.works.search, workSearches.first.search);
+      expect(find.text(workSearches.first.search), findsOneWidget);
     });
 
     testWidgets('a day without works leads to those of the source', (
