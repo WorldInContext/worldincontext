@@ -36,7 +36,7 @@ class Command(BaseCommand):
         name.change(on=date(1995, 1, 1), value="Durand Alimentation")
         site = Site.objects.create(
             kind=SiteKind.objects.create(key="headquarters", name="Headquarters"),
-            country="FRA",
+            country="FR",
             place="Dijon",
             latitude="47.32167",
             longitude="5.04139",

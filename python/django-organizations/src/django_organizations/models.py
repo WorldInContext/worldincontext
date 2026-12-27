@@ -153,7 +153,7 @@ class Site(SourcedVersion):
 
     kind = models.ForeignKey(SiteKind, on_delete=models.PROTECT, related_name="sites")
     country = models.CharField(
-        max_length=3, blank=True, db_comment="ISO 3166-1 alpha-3, in capitals; empty if unknown."
+        max_length=2, blank=True, db_comment="ISO 3166-1 alpha-2, in capitals; empty if unknown."
     )
     place = models.CharField(
         max_length=300, blank=True, db_comment="Name of the town, as the source gives it."

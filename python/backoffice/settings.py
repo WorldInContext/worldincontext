@@ -9,7 +9,8 @@ from devproject.settings import INSTALLED_APPS, postgres
 # The demo command reuses the sample data of the libraries.
 PYTHON = Path(__file__).resolve().parents[1]
 sys.path += [
-    str(PYTHON / name / "example") for name in ("django-geography-core", "django-indicators")
+    str(PYTHON / name / "example")
+    for name in ("django-geography-core", "django-indicators", "django-public-works")
 ]
 
 INSTALLED_APPS = [
@@ -18,6 +19,7 @@ INSTALLED_APPS = [
     "django_temporal_core",
     "django_geography_core",
     "django_indicators",
+    "django_public_works",
     "django_data_coverage",
     "django_organizations",
     "django_rust_bridge",

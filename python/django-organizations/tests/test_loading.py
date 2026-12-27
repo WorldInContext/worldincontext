@@ -76,7 +76,7 @@ def test_every_kind_of_fact_is_recorded_with_its_origin():
             "1/site": SiteFact(
                 organization="1",
                 kind="headquarters",
-                country="FRA",
+                country="FR",
                 latitude=Decimal("48.85"),
                 longitude=Decimal("2.35"),
                 valid=SINCE_1990,

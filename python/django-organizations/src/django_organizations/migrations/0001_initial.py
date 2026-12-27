@@ -817,8 +817,8 @@ class Migration(migrations.Migration):
                     "country",
                     models.CharField(
                         blank=True,
-                        db_comment="ISO 3166-1 alpha-3, in capitals; empty if unknown.",
-                        max_length=3,
+                        db_comment="ISO 3166-1 alpha-2, in capitals; empty if unknown.",
+                        max_length=2,
                     ),
                 ),
                 (
