@@ -1,0 +1,45 @@
+{
+  "name": "world-bank-life-expectancy",
+  "display_name": "Espérance de vie de tous les pays (Banque mondiale, sans code)",
+  "publisher": "World Bank",
+  "license": "CC BY 4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "citation": "The World Bank: World Development Indicators: Life expectancy at birth, total (years) (SP.DYN.LE00.IN)",
+  "site_url": "https://data.worldbank.org/indicator/SP.DYN.LE00.IN",
+  "documentation_url": "https://datahelpdesk.worldbank.org/knowledgebase/articles/889392",
+  "config": {
+    "url": "https://api.worldbank.org/v2/country/all/indicator/SP.DYN.LE00.IN",
+    "params": {"format": "json"},
+    "format": "json",
+    "records": "1",
+    "pagination": {
+      "kind": "page",
+      "param": "page",
+      "size_param": "per_page",
+      "size": 10000,
+      "total": "0.pages"
+    },
+    "fields": {
+      "country": {"path": "countryiso3code"},
+      "label": {"path": "country.value"},
+      "period": {"path": "date"},
+      "value": {"path": "value", "type": "decimal", "decimals": 2},
+      "population": {"constant": "Espérance de vie à la naissance, femmes et hommes"},
+      "published_on": {"path": "/0.lastupdated", "type": "date"}
+    },
+    "rules": [
+      {"path": "countryiso3code", "test": "filled"},
+      {"path": "value", "test": "filled"}
+    ]
+  },
+  "figures": {
+    "indicator": {"code": "life-expectancy", "name": "Espérance de vie"},
+    "unit": {"code": "year", "name": "ans"},
+    "code_scheme": "iso-3166-1-alpha-3",
+    "period": "year",
+    "authority": "international",
+    "support": "validation",
+    "official_for": [],
+    "refresh_days": 7
+  }
+}
