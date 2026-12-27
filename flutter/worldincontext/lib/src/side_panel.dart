@@ -34,7 +34,11 @@ class SidePanel extends StatelessWidget {
         final map when map.territories.isEmpty => const Empty(
           'Aucun territoire connu à cette date.',
         ),
-        final map => _Territories(map: map, onOpen: world.open),
+        final map => _Territories(
+          map: map,
+          indicator: world.indicatorOf(map.indicator),
+          onOpen: world.open,
+        ),
       },
     );
   }
@@ -73,9 +77,17 @@ class _PerspectivePanel extends StatelessWidget {
 }
 
 class _Territories extends StatelessWidget {
-  const _Territories({required this.map, required this.onOpen});
+  const _Territories({
+    required this.map,
+    required this.indicator,
+    required this.onOpen,
+  });
 
   final WorldMap map;
+
+  /// Null if no indicator is published.
+  final Indicator? indicator;
+
   final ValueChanged<Territory> onOpen;
 
   @override
@@ -86,28 +98,50 @@ class _Territories extends StatelessWidget {
     final territories = {
       for (final territory in map.territories) territory.id: territory,
     }.values.toList()..sort((a, b) => sorted(a).compareTo(sorted(b)));
+    final gaps = territories
+        .where((territory) => territory.figure?.value == null)
+        .length;
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (indicator case final indicator?)
+          Padding(
+            padding: const EdgeInsets.all(8),
+            child: Text(
+              '${indicator.name} (${indicator.unit.label}). '
+              '${gaps == 0 ? 'Chaque territoire a un chiffre.' : '${formatCount(gaps, 'territoire', 'territoires')} sans chiffre à cette date.'}',
+            ),
+          ),
         for (final territory in territories)
           ListRow(
             label: formatNames(territory.names),
-            detail: nameLanguageNote(territory.names),
+            detail: _detail(territory),
             leading: Icon(
-              territory.coverage.canOpen
-                  ? Icons.article_outlined
-                  : Icons.lock_outline,
+              territory.canOpen ? Icons.article_outlined : Icons.lock_outline,
             ),
-            trailing: Tag(
-              territory.coverage.lastDay == null
-                  ? coverageLabel(territory.coverage.status)
-                  : 'Plus ancien',
-              tone: territory.coverage.canOpen ? Tone.success : Tone.neutral,
-            ),
-            onTap: territory.coverage.canOpen ? () => onOpen(territory) : null,
+            trailing: indicator == null ? null : _figure(territory),
+            onTap: territory.canOpen ? () => onOpen(territory) : null,
           ),
       ],
     );
   }
+
+  String? _detail(Territory territory) {
+    final details = [
+      ?nameLanguageNote(territory.names),
+      if (territory.coverage.lastDay != null) 'Chiffre plus ancien',
+    ];
+    return details.isEmpty ? null : details.join(' · ');
+  }
+
+  Widget _figure(Territory territory) => switch (territory.figure) {
+    null => Tag(coverageLabel(territory.coverage.status)),
+    MapFigure(value: null, :final status) => Tag(figureStatusLabel(status)),
+    MapFigure(:final value?) => Text(
+      formatNumber(roundNumber(value, indicator!.decimals)),
+      style: const TextStyle(fontWeight: FontWeight.w600),
+    ),
+  };
 }
 
 class _ProfilePanel extends StatelessWidget {
@@ -148,42 +182,109 @@ class _ProfilePanel extends StatelessWidget {
     );
   }
 
-  List<Widget> _figures(Profile profile) => [
-    if (profile.coverage.lastDay != null && profile.figures.isNotEmpty)
-      Notice(
-        icon: Icons.history,
-        tone: Tone.warning,
-        message:
-            'Aucun chiffre à cette date. Le dernier connu est plus ancien : '
-            '${formatPeriod(profile.figures.first.period)}.',
-      ),
-    ..._cards(profile.figures),
-  ];
+  /// The indicator of the map in full, then the others in a line each.
+  List<Widget> _figures(Profile profile) {
+    final chosen = world.indicator?.code;
+    final others = profile.indicators.where((one) => one.indicator != chosen);
+    return [
+      for (final one in profile.indicators)
+        if (one.indicator == chosen) ..._detailed(one),
+      if (others.isNotEmpty)
+        const Text(
+          'Autres indicateurs',
+          style: TextStyle(fontWeight: FontWeight.w700),
+        ),
+      for (final one in others)
+        // One published since the start of the application has no name here yet.
+        if (world.indicatorOf(one.indicator) case final indicator?)
+          _OtherIndicator(
+            indicator: indicator,
+            figures: one.figures,
+            onTap: () => world.chooseIndicator(indicator),
+          ),
+    ];
+  }
 
-  List<Widget> _cards(List<Figure> figures) => [
-    if (figures.isEmpty) const Empty('Aucun chiffre publié à cette date.'),
-    if (figures.isNotEmpty &&
-        !figures.any((figure) => figure.source.isOfficial))
-      const Notice(
-        icon: Icons.info_outline,
-        message:
-            'Aucun chiffre d’une source officielle du pays à cette date. '
-            'La référence affichée vient d’une autre source.',
+  List<Widget> _detailed(IndicatorFigures found) {
+    final figures = found.figures;
+    final indicator = world.indicator!;
+    return [
+      Text(
+        indicator.name,
+        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
       ),
-    if (figures.length > 1)
-      const Notice(
-        icon: Icons.info_outline,
-        message:
-            'Ces chiffres viennent de séries différentes. Ils ne mesurent pas toujours '
-            'la même chose : ne les additionnez pas.',
-      ),
-    for (final figure in figures) _FigureCard(figure),
-  ];
+      if (indicator.definition.isNotEmpty) Text(indicator.definition),
+      if (figures.isEmpty) const Empty('Aucun chiffre publié à cette date.'),
+      if (found.lastDay != null && figures.isNotEmpty)
+        Notice(
+          icon: Icons.history,
+          tone: Tone.warning,
+          message:
+              'Aucun chiffre à cette date. Le dernier connu est plus ancien : '
+              '${formatPeriod(figures.first.period)}.',
+        ),
+      if (figures.isNotEmpty &&
+          !figures.any((figure) => figure.source.isOfficial))
+        const Notice(
+          icon: Icons.info_outline,
+          message:
+              'Aucun chiffre d’une source officielle du pays à cette date. '
+              'La référence affichée vient d’une autre source.',
+        ),
+      if (figures.length > 1)
+        const Notice(
+          icon: Icons.info_outline,
+          message:
+              'Ces chiffres viennent de séries différentes. Ils ne mesurent pas toujours '
+              'la même chose : ne les additionnez pas.',
+        ),
+      for (final figure in figures) _FigureCard(indicator, figure),
+    ];
+  }
 }
 
-class _FigureCard extends StatelessWidget {
-  const _FigureCard(this.figure);
+/// The reference of an indicator that is not the one of the map. Choosing it shows the rest.
+class _OtherIndicator extends StatelessWidget {
+  const _OtherIndicator({
+    required this.indicator,
+    required this.figures,
+    required this.onTap,
+  });
 
+  final Indicator indicator;
+  final List<Figure> figures;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final figure = figures.firstOrNull;
+    return ListRow(
+      label: indicator.name,
+      detail: figure == null
+          ? 'Aucun chiffre à cette date'
+          : '${formatPeriod(figure.period)} · ${figure.source.publisher}',
+      trailing: figure == null
+          ? null
+          : Text(
+              _written(indicator, figure),
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+      onTap: onTap,
+    );
+  }
+}
+
+/// `74,3 ans`, or why there is no figure.
+String _written(Indicator indicator, Figure figure) => switch (figure.value) {
+  null => figureStatusLabel(figure.status),
+  final value =>
+    '${formatNumber(roundNumber(value, indicator.decimals))}\u00A0${figure.unit.label}',
+};
+
+class _FigureCard extends StatelessWidget {
+  const _FigureCard(this.indicator, this.figure);
+
+  final Indicator indicator;
   final Figure figure;
 
   @override
@@ -201,20 +302,20 @@ class _FigureCard extends StatelessWidget {
             '${roleLabel(figure.role)} · ${authorityLabel(source.authority)}',
             tone: source.isOfficial ? Tone.success : Tone.neutral,
           ),
-          Text('${indicatorLabel(figure.indicator)}, ${formatPeriod(period)}'),
+          Text('${indicator.name}, ${formatPeriod(period)}'),
           Text(
-            value == null
-                ? figureStatusLabel(figure.status)
-                : '${formatNumber(value)} ${unitLabel(figure.unit)}',
+            _written(indicator, figure),
             style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
           ),
+          if (value != null && roundNumber(value, indicator.decimals) != value)
+            detail('Valeur publiée : ${formatNumber(value)}'),
           if (value != null && figure.status != 'reported')
             Tag(figureStatusLabel(figure.status), tone: Tone.warning),
           if (!period.certain && !figure.isEarlier)
             const Tag('Période incertaine à cette date', tone: Tone.warning),
           Text(
             figure.population.isEmpty
-                ? 'La source ne précise pas qui est compté.'
+                ? 'La source ne précise pas ce qui est compté.'
                 : figure.population,
           ),
           for (final MapEntry(:key, :value) in figure.dimensions.entries)

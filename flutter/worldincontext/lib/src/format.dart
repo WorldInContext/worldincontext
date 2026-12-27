@@ -21,6 +21,29 @@ String formatNumber(String number) {
   ].join();
 }
 
+/// Rounds a number to at most [decimals], without converting it.
+String roundNumber(String number, int? decimals) {
+  final match = RegExp(r'^(-?)(\d+)\.(\d+)$').firstMatch(number);
+  if (match == null || decimals == null || match[3]!.length <= decimals) {
+    return number;
+  }
+  final kept = BigInt.parse(match[2]! + match[3]!.substring(0, decimals));
+  final up = match[3]!.codeUnitAt(decimals) >= '5'.codeUnitAt(0);
+  final digits = '${up ? kept + BigInt.one : kept}'.padLeft(decimals + 1, '0');
+  final whole = digits.substring(0, digits.length - decimals);
+  final sign = RegExp('^0+\$').hasMatch(digits) ? '' : match[1]!;
+  return decimals == 0
+      ? '$sign$whole'
+      : '$sign$whole.${digits.substring(whole.length)}';
+}
+
+/// `67,6 M`, for a place where the exact number does not fit. Small ones stay exact.
+String formatShort(num number) => number.abs() < 10000
+    ? formatNumber(_plain(number))
+    : NumberFormat.compact(locale: 'fr').format(number);
+
+String _plain(num number) => '$number'.replaceFirst(RegExp(r'\.0$'), '');
+
 /// `1er janvier 1980`, `année 1980`, or both ends when they are not that simple.
 String formatPeriod(Period period) {
   final Period(:from, :to) = period;
@@ -112,16 +135,6 @@ String authorityLabel(String? authority) => switch (authority) {
   'community' => 'Recherche ou projet collaboratif',
   null => 'Source non classée',
   _ => authority,
-};
-
-String indicatorLabel(String code) => switch (code) {
-  'population' => 'Population',
-  _ => code,
-};
-
-String unitLabel(String code) => switch (code) {
-  'person' => 'personnes',
-  _ => code,
 };
 
 /// `271 336,50 € HT`. The cents are left out when there are none.

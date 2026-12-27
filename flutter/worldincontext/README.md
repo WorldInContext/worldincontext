@@ -44,6 +44,12 @@ Le curseur va du premier au dernier jour que couvrent les frontières du point d
 
 Quand tous les chiffres d'un pays sont plus anciens que la date choisie, sa fiche s'ouvre sur les derniers connus et le signale.
 
+## Indicateurs
+
+La carte colore les territoires selon un indicateur, et la fiche d'un pays les donne tous : celui de la carte en entier, les autres en une ligne qui y mène. Un indicateur ajouté et publié dans l'administration apparaît tout seul, avec son nom, son unité, ses décimales, son ordre et ses couleurs. **Aucun code d'indicateur ne doit être écrit dans l'application.** Voir [Afficher un indicateur sans code](../../python/backoffice/README.md#afficher-un-indicateur-sans-code).
+
+Les couleurs sont calculées d'après le thème, en clair comme en sombre, avec la `ColorScale` de [`flutter-workspace-kit`](../flutter-workspace-kit/). Leurs limites viennent de l'API et ne changent pas avec la date.
+
 ## Travaux publics
 
 Le bouton **Travaux publics** remplace les fiches par les travaux connus à la date choisie. Les repères proches se regroupent et s'écartent quand on zoome. Le panneau cherche dans les titres, liste les lieux, y compris ceux sans repère, et ouvre leurs travaux avec chaque montant donné par la source. Un coût absent est écrit « Coût non communiqué », et rien n'est additionné.
@@ -73,7 +79,8 @@ flutter test
 - Pas de date avant notre ère : l'API ne les enregistre pas encore.
 - Les contours de démonstration sont dessinés à la main.
 - Le curseur connaît le début et la fin des frontières, pas les trous éventuels entre les deux.
-- L'interface est en français, avec un seul domaine, la population.
+- L'interface est en français. Le nom d'un indicateur est celui saisi dans l'administration, dans une seule langue.
+- La liste des indicateurs est lue à l'ouverture : rechargez l'application après une publication.
 - Les paquets ne sont pas signés pour les magasins d'applications.
 
 ## Licence

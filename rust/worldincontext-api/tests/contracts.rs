@@ -3,13 +3,14 @@
 
 mod common;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 
 use common::{catalog, contracts, copy};
 use django_rust_bridge::Bridge;
 use serde::Deserialize;
 use serde_json::{Value, json};
+use sqlx::{Executor, PgConnection};
 
 fn fixtures(contract: &str) -> Value {
     let path = contracts().join(contract).join("v1/fixtures.json");
@@ -22,6 +23,21 @@ fn given<'a>(parameters: &[(&'a str, &'a Value)]) -> Vec<(&'a str, &'a str)> {
     given
         .filter_map(|(name, value)| Some((*name, value.as_str()?)))
         .collect()
+}
+
+/// Makes a published indicator of every domain that has a policy.
+async fn publish_domains(database: &mut PgConnection) {
+    let indicators = "INSERT INTO django_indicators_indicatordefinition (code, name, definition)
+         SELECT DISTINCT domain, domain, '' FROM django_data_coverage_coveragepolicy
+         ON CONFLICT (code) DO NOTHING";
+    let displays = "INSERT INTO django_indicators_indicatordisplay (indicator_id, unit_id,
+             is_published, position, label, scale, classes, limits, color, low_color)
+         SELECT indicator.id, unit.id, true, 1, '', 'quantiles', 6, '', '', ''
+         FROM django_indicators_indicatordefinition AS indicator, django_indicators_unit AS unit
+         WHERE unit.code = 'person' ON CONFLICT (indicator_id) DO NOTHING";
+    for sql in [indicators, displays] {
+        database.execute(sql).await.unwrap();
+    }
 }
 
 #[tokio::test]
@@ -50,6 +66,7 @@ async fn data_coverage() {
     .execute(&mut database)
     .await
     .unwrap();
+    publish_domains(&mut database).await;
 
     let bridge = Bridge::connect(&url, &catalog()).await.unwrap();
     let cases = fixtures["cases"].as_array().unwrap();
@@ -84,25 +101,29 @@ async fn data_coverage() {
         }
         assert_eq!(json!(actual), case["expected"], "{}", case["name"]);
 
-        // published_sources.sql repeats the conditions of capabilities.sql: they must agree.
-        for (key, expected) in case["expected"].as_object().unwrap() {
-            for policy in fixtures["policies"].as_array().unwrap() {
-                let capability = policy["capability"].as_str().unwrap();
-                let mut parameters = parameters.clone();
-                parameters.retain(|(name, _)| *name != "subject_key");
-                parameters.extend([("subject_key", key.as_str()), ("capability", capability)]);
-                let sources: Vec<Value> = snapshot
-                    .fetch("published_sources", &parameters)
-                    .await
-                    .unwrap();
-                let granted = expected["capabilities"].as_array().unwrap();
-                assert_eq!(
-                    !sources.is_empty(),
-                    granted.iter().any(|value| value == capability),
-                    "{}: {key} {capability}",
-                    case["name"]
-                );
-            }
+        // openings.sql repeats the conditions of capabilities.sql: they must agree. It also has
+        // the subjects whose data has ended, with their last day.
+        for policy in fixtures["policies"].as_array().unwrap() {
+            let capability = policy["capability"].as_str().unwrap();
+            let mut parameters = parameters.clone();
+            let domain = parameters.iter().position(|(name, _)| *name == "domain");
+            let (_, domain) = parameters.remove(domain.unwrap());
+            parameters.push(("capability", capability));
+            let rows: Vec<Value> = snapshot.fetch("openings", &parameters).await.unwrap();
+            let rows = rows.iter();
+            let open: BTreeSet<_> = rows
+                .filter(|row| row["indicator"] == domain && row["last_day"].is_null())
+                .map(|row| row["subject_key"].as_str().unwrap())
+                .collect();
+            let subjects = case["expected"].as_object().unwrap().iter();
+            let expected: BTreeSet<_> = subjects
+                .filter(|(_, subject)| {
+                    let granted = subject["capabilities"].as_array().unwrap();
+                    granted.iter().any(|value| value == capability)
+                })
+                .map(|(key, _)| key.as_str())
+                .collect();
+            assert_eq!(open, expected, "{}: {capability}", case["name"]);
         }
     }
 }
@@ -204,21 +225,35 @@ async fn geography() {
     }
 }
 
+/// figures.sql repeats the order of source_rules.sql.
 #[tokio::test]
 async fn source_rules() {
     let (url, mut database) = copy("wic_empty", "source_rules").await;
     let path = contracts().join("data-coverage/v1/ranking.json");
     let fixtures: Value = serde_json::from_str(&fs::read_to_string(path).unwrap()).unwrap();
+    // Every source has the same figure about every subject. Each case publishes some of them.
     for sql in [
         "INSERT INTO django_data_coverage_dataset (code, name, source, url, license)
-         SELECT DISTINCT row->>'dataset', '', '', '', ''
-         FROM jsonb_array_elements($1->'rules') AS row",
+         SELECT DISTINCT code, '', '', '', '' FROM (
+             SELECT row->>'dataset' FROM jsonb_array_elements($1->'rules') AS row
+             UNION SELECT jsonb_array_elements_text(row->'codes')
+             FROM jsonb_array_elements($1->'cases') AS row) AS known (code)",
         "INSERT INTO django_data_coverage_sourcerule (dataset_id, domain, subject_kind,
              subject_key, authority, position, support, note)
          SELECT dataset.id, row->>'domain', row->>'subject_kind', row->>'subject_key',
              row->>'authority', (row->>'position')::smallint, row->>'support', ''
          FROM jsonb_array_elements($1->'rules') AS row
          JOIN django_data_coverage_dataset AS dataset ON dataset.code = row->>'dataset'",
+        "INSERT INTO django_data_coverage_coveragepolicy
+             (domain, capability, granularity, accepts_partial, accepts_stale)
+         SELECT DISTINCT row->>'domain', 'open_profile', '', false, false
+         FROM jsonb_array_elements($1->'cases') AS row",
+        "INSERT INTO django_indicators_source (code, name, publisher, url, license)
+         SELECT code, '', '', '', '' FROM django_data_coverage_dataset
+         WHERE $1::jsonb IS NOT NULL",
+        "INSERT INTO django_indicators_subject (kind, key, label)
+         SELECT DISTINCT row->>'subject_kind', row->>'subject_key', ''
+         FROM jsonb_array_elements($1->'cases') AS row",
     ] {
         sqlx::query(sql)
             .bind(&fixtures)
@@ -226,30 +261,62 @@ async fn source_rules() {
             .await
             .unwrap();
     }
+    publish_domains(&mut database).await;
+    for sql in [
+        "INSERT INTO django_indicators_series (indicator_id, subject_id, source_id, unit_id,
+             population, dimensions, dimensions_key)
+         SELECT display.indicator_id, subject.id, source.id, display.unit_id, '', '{}', 'total'
+         FROM django_indicators_indicatordisplay AS display, django_indicators_subject AS subject,
+             django_indicators_source AS source",
+        "INSERT INTO django_indicators_observation (series_id, value, value_decimals, status,
+             record_id, known_from, valid_from_earliest, valid_from_latest, valid_from_precision,
+             valid_to_earliest, valid_to_latest, valid_to_precision)
+         SELECT id, 1, 0, 'reported', gen_random_uuid(), now(),
+             '2020-01-01', '2020-01-01', 'day', '2021-01-01', '2021-01-01', 'day'
+         FROM django_indicators_series",
+    ] {
+        database.execute(sql).await.unwrap();
+    }
     let bridge = Bridge::connect(&url, &catalog()).await.unwrap();
     for case in fixtures["cases"].as_array().unwrap() {
-        let parameters = ["domain", "subject_kind", "subject_key"].map(|name| (name, &case[name]));
+        let clear = "DELETE FROM django_data_coverage_coveragerecord";
+        database.execute(clear).await.unwrap();
+        sqlx::query(
+            "INSERT INTO django_data_coverage_coveragerecord (dataset_id, domain, subject_kind,
+                 subject_key, granularity, stage, is_complete, audience)
+             SELECT id, $1->>'domain', $1->>'subject_kind', $1->>'subject_key', '', 'published',
+                 true, ''
+             FROM django_data_coverage_dataset WHERE $1->'codes' ? code",
+        )
+        .bind(case)
+        .execute(&mut database)
+        .await
+        .unwrap();
+        let mut parameters = given(&[
+            ("indicator", &case["domain"]),
+            ("subject_kind", &case["subject_kind"]),
+            ("subject_key", &case["subject_key"]),
+        ]);
+        parameters.extend([
+            ("day", "2020-06-01"),
+            ("at", "2026-01-01T00:00:00Z"),
+            ("capability", "open_profile"),
+        ]);
         let mut snapshot = bridge.engine().snapshot().await.unwrap();
-        let rows: Vec<Value> = snapshot
-            .fetch("source_rules", &given(&parameters))
-            .await
-            .unwrap();
-        let codes = case["codes"].as_array().unwrap();
+        let rows: Vec<Value> = snapshot.fetch("figures", &parameters).await.unwrap();
         // The first source with data is the reference, and those without a rule come last.
-        let rows = rows.iter().filter(|row| codes.contains(&row["code"]));
         let actual: Vec<_> = rows
+            .iter()
             .enumerate()
             .map(|(index, row)| {
-                let role = if index == 0 {
-                    &json!("reference")
-                } else {
-                    &row["support"]
+                let role = match &row["support"] {
+                    _ if index == 0 => &json!("reference"),
+                    Value::Null => &json!("enrichment"),
+                    support => support,
                 };
-                json!([row["code"], role, row["authority"]])
+                json!([row["source"], role, row["authority"]])
             })
             .collect();
-        let expected = case["expected"].as_array().unwrap().iter();
-        let expected: Vec<_> = expected.filter(|row| !row[2].is_null()).cloned().collect();
-        assert_eq!(actual, expected, "{}", case["name"]);
+        assert_eq!(json!(actual), case["expected"], "{}", case["name"]);
     }
 }

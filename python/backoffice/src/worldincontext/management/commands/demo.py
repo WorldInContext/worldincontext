@@ -34,7 +34,7 @@ class Command(BaseCommand):
             domain="population", capability="open_profile", granularity="country"
         )
         insee, world_bank = (
-            publish(series.source, domain="population", granularity="country")
+            publish(series.source, granularity="country")
             for series in load_population(key=str(france.pk))
         )
         population = {"domain": "population", "subject_kind": "territory"}

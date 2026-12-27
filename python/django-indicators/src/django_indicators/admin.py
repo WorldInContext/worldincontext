@@ -10,6 +10,7 @@ from .models import (
     Dimension,
     DimensionValue,
     IndicatorDefinition,
+    IndicatorDisplay,
     MethodVersion,
     Observation,
     ObservationStatus,
@@ -47,10 +48,35 @@ class SourceAdmin(CodeAdmin):
     series = related_list_link("Series", "django_indicators.series", "source")
 
 
+class IndicatorDisplayInline(admin.StackedInline):
+    model = IndicatorDisplay
+    autocomplete_fields = ["unit"]
+    fields = [
+        ("is_published", "position"),
+        "label",
+        ("unit", "decimals"),
+        ("scale", "classes"),
+        "limits",
+        ("color", "low_color"),
+    ]
+
+
 @admin.register(IndicatorDefinition)
 class IndicatorDefinitionAdmin(CodeAdmin):
+    list_display = ["code", "name", "is_published", "position"]
+    list_filter = ["display__is_published"]
+    list_select_related = ["display"]
+    inlines = [IndicatorDisplayInline]
     filter_horizontal = ["dimensions"]
     series = related_list_link("Series", "django_indicators.series", "indicator")
+
+    @admin.display(description="published", boolean=True, ordering="display__is_published")
+    def is_published(self, obj):
+        return hasattr(obj, "display") and obj.display.is_published
+
+    @admin.display(description="order", ordering="display__position")
+    def position(self, obj):
+        return obj.display.position if hasattr(obj, "display") else None
 
 
 class UndeletableAdmin(ReferenceAdmin):

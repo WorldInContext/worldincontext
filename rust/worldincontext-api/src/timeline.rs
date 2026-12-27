@@ -6,6 +6,7 @@ use time::Date;
 use utoipa::{IntoParams, ToSchema};
 
 use crate::coverage::{OPEN_PROFILE, TERRITORY, now};
+use crate::indicators::check_published;
 use crate::map::known_perspective;
 
 #[derive(Deserialize, IntoParams)]
@@ -15,8 +16,9 @@ pub struct TimelineRequest {
     /// Key of the viewpoint on borders: see the query `perspectives`.
     #[param(example = "demo")]
     perspective: String,
+    /// Code of an indicator, from `/v1/indicators`. Without it, only the borders are described.
     #[param(example = "population")]
-    domain: String,
+    indicator: Option<String>,
 }
 
 /// The days worth offering to the user.
@@ -26,11 +28,11 @@ pub struct Timeline {
     first_day: Option<Date>,
     /// Last day with borders. Null if some are still valid.
     last_day: Option<Date>,
-    /// Day to show first: the most recent one when most territories with data can be opened.
-    /// Null if no profile can.
+    /// Day to show first: the most recent one when most territories with figures have one.
+    /// Null if there are none.
     start_day: Option<Date>,
-    /// When at least one profile can be opened, from the oldest. They do not touch each other.
-    profiles: Vec<DayRange>,
+    /// When at least one territory has a figure, from the oldest. They do not touch each other.
+    figures: Vec<DayRange>,
 }
 
 #[derive(Deserialize)]
@@ -47,7 +49,7 @@ struct DayRange {
 }
 
 #[derive(Deserialize)]
-struct ProfilePeriod {
+struct FigurePeriod {
     valid_from: Option<Date>,
     valid_to: Option<Date>,
 }
@@ -57,7 +59,7 @@ struct StartDay {
     day: Date,
 }
 
-/// The period that the map covers, and when profiles can be opened.
+/// The period that the map covers, and when the indicator has figures.
 #[utoipa::path(
     get,
     path = "/v1/timeline",
@@ -66,7 +68,7 @@ struct StartDay {
         (status = 200, body = Timeline),
         (status = 400, body = crate::ErrorBody, description = "`invalid_parameter`"),
         (status = 401, body = crate::ErrorBody, description = "`unauthenticated`"),
-        (status = 404, body = crate::ErrorBody, description = "`unknown_perspective`"),
+        (status = 404, body = crate::ErrorBody, description = "`unknown_perspective` or `unknown_indicator`"),
     ),
     security(("bearer" = []))
 )]
@@ -79,16 +81,21 @@ pub async fn timeline(
     let borders: Vec<BorderPeriod> = snapshot
         .fetch("border_period", &[("perspective", &request.perspective)])
         .await?;
-    let now = now();
-    let parameters = [
-        ("domain", &*request.domain),
-        ("subject_kind", TERRITORY),
-        ("capability", OPEN_PROFILE),
-        ("at", &now),
-        ("perspective", &request.perspective),
-    ];
-    let periods: Vec<ProfilePeriod> = snapshot.fetch("profile_periods", &parameters).await?;
-    let start: Vec<StartDay> = snapshot.fetch("start_day", &parameters).await?;
+    let mut periods: Vec<FigurePeriod> = Vec::new();
+    let mut start: Vec<StartDay> = Vec::new();
+    if let Some(indicator) = &request.indicator {
+        check_published(&mut snapshot, indicator).await?;
+        let now = now();
+        let parameters = [
+            ("domain", &**indicator),
+            ("subject_kind", TERRITORY),
+            ("capability", OPEN_PROFILE),
+            ("at", &now),
+            ("perspective", &request.perspective),
+        ];
+        periods = snapshot.fetch("profile_periods", &parameters).await?;
+        start = snapshot.fetch("start_day", &parameters).await?;
+    }
     let (first_day, last_day) = borders
         .first()
         .map_or((None, None), |row| (row.first_day, row.last_day));
@@ -100,7 +107,7 @@ pub async fn timeline(
         first_day,
         last_day,
         start_day: start.first().map(|row| row.day),
-        profiles: joined(ranges.collect()),
+        figures: joined(ranges.collect()),
     }))
 }
 

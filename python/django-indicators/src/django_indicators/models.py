@@ -2,12 +2,14 @@ import hashlib
 import json
 
 from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
 from django.db.models import Q
 from django_temporal_core import ImmutableHistoryError, OnePerPeriod
 from django_temporal_core.audit import AuditedModel
 from django_temporal_core.models import VersionedRecord
 
+from . import scales
 from .fields import DecimalsField, ExactDecimalField
 
 
@@ -289,6 +291,126 @@ class Observation(VersionedRecord):
         if loaded.get("value") is not None and loaded.get("value_decimals") is not None:
             instance.value = ExactDecimalField.restore(instance.value, instance.value_decimals)
         return instance
+
+
+class Scale(models.TextChoices):
+    """How the figures of an indicator are put into classes, each with its colour."""
+
+    QUANTILES = scales.QUANTILES, "As many figures in each class"
+    EQUAL = scales.EQUAL, "Classes of the same width"
+    GROWING = scales.GROWING, "Each class wider than the one before, for figures above 0"
+    MANUAL = "manual", "The limits typed below"
+
+
+#: Written like this by save(), whatever the database.
+_TOTAL_KEY = hashlib.sha256(b"{}").hexdigest()
+_is_color = RegexValidator(r"^#[0-9a-fA-F]{6}\Z", "Write a colour like #2E9E5B.")
+
+
+class IndicatorDisplay(AuditedModel):
+    """How an application shows an indicator to its readers, and whether it does.
+
+    The figures do not depend on it. An indicator without a display is not shown.
+    """
+
+    indicator = models.OneToOneField(
+        IndicatorDefinition, on_delete=models.CASCADE, related_name="display"
+    )
+    is_published = models.BooleanField(
+        "published", default=False, help_text="Readers see the indicator and its figures."
+    )
+    position = models.PositiveSmallIntegerField(
+        "order", default=100, help_text="The smallest comes first, and is shown at the start."
+    )
+    label = models.CharField(
+        max_length=200, blank=True, help_text="Name for the readers. Empty for the usual name."
+    )
+    unit = models.ForeignKey(
+        Unit,
+        on_delete=models.PROTECT,
+        related_name="+",
+        help_text="Only the figures in this unit are compared on a map. Its symbol, or else its "
+        "name, is written after them.",
+    )
+    decimals = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+        validators=[MaxValueValidator(12)],
+        help_text="Most decimals to show. Empty to show the figures as they were published.",
+    )
+    scale = models.CharField(max_length=16, choices=Scale, default=Scale.QUANTILES)
+    classes = models.PositiveSmallIntegerField(
+        "number of colours",
+        default=6,
+        validators=[MinValueValidator(2), MaxValueValidator(9)],
+        help_text="Not used with typed limits.",
+    )
+    limits = models.CharField(
+        max_length=300,
+        blank=True,
+        help_text="Where each colour starts after the first one, such as: 50 60 70.5. "
+        "Computed from the figures, unless the scale says that they are typed.",
+        db_comment="Increasing numbers separated by spaces; a class includes its limit.",
+    )
+    color = models.CharField(
+        "colour",
+        max_length=7,
+        blank=True,
+        validators=[_is_color],
+        help_text="Colour of the highest figures, such as #2E9E5B. Empty for that of the theme.",
+    )
+    low_color = models.CharField(
+        "colour of the lowest figures",
+        max_length=7,
+        blank=True,
+        validators=[_is_color],
+        help_text="For figures with two sides, such as a growth. They meet at 0.",
+    )
+
+    class Meta:
+        verbose_name = "display"
+        verbose_name_plural = "display"
+        ordering = ["position", "indicator"]
+
+    def __str__(self):
+        return self.label or str(self.indicator)
+
+    def clean(self):
+        super().clean()
+        if self.scale != Scale.MANUAL:
+            return
+        try:
+            limits = scales.read_limits(self.limits)
+        except (ArithmeticError, ValueError):
+            limits = []
+        if not 1 <= len(limits) <= 8:
+            raise ValidationError(
+                {"limits": "Type 1 to 8 increasing numbers, separated by spaces: 50 60 70.5"}
+            )
+
+    def save(self, *args, **kwargs):
+        self.limits = self._get_limits()
+        super().save(*args, **kwargs)
+
+    def refresh_limits(self):
+        """Compute the limits again. Call it when the figures have changed."""
+        if self.limits != self._get_limits():
+            self.save()
+
+    refresh_limits.alters_data = True
+
+    def _get_limits(self):
+        if self.scale == Scale.MANUAL:
+            return " ".join(self.limits.split())
+        # Of every period, so that a colour means the same on every date.
+        figures = Observation.objects.current().filter(
+            series__indicator=self.indicator_id,
+            series__unit=self.unit_id,
+            series__dimensions_key=_TOTAL_KEY,
+            value__isnull=False,
+        )
+        values = figures.order_by().values_list("value", flat=True)
+        return scales.write_limits(scales.compute_limits(values, self.scale, self.classes))
 
 
 class SeriesComparison(AuditedModel):
