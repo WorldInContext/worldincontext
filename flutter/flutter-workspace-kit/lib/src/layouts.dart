@@ -15,6 +15,7 @@ class Panel extends StatelessWidget {
     this.actions = const [],
     this.footer,
     this.scrollable = false,
+    this.fill = false,
     this.variant = Variant.outlined,
     this.tone = Tone.neutral,
     this.padding,
@@ -28,6 +29,9 @@ class Panel extends StatelessWidget {
 
   /// Scrolls the body between a fixed header and footer. The height must then be bounded.
   final bool scrollable;
+
+  /// Takes all the height, with the footer at the end. Only with [scrollable].
+  final bool fill;
 
   final Variant variant;
   final Tone tone;
@@ -83,7 +87,10 @@ class Panel extends StatelessWidget {
             const Divider(),
           ],
           if (scrollable)
-            Flexible(child: SingleChildScrollView(child: body))
+            Flexible(
+              fit: fill ? FlexFit.tight : FlexFit.loose,
+              child: SingleChildScrollView(child: body),
+            )
           else
             body,
           if (footer case final footer?) ...[

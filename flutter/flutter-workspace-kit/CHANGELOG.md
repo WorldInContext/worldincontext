@@ -5,3 +5,5 @@
 - Thèmes clairs et sombres calculés à partir de deux couleurs, avec rayon, bordure et espacement.
 - Réglages de l'utilisateur : thème, mode clair/sombre/système et personnalisation.
 - Widgets et mises en page dessinés par des variantes extensibles.
+- Fenêtres superposées : modale, confirmation, panneau glissant, menus, bulle et message.
+- Champs de saisie et formulaire avec vérifications, résumé des erreurs et erreurs du serveur.

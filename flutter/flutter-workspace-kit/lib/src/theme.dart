@@ -114,6 +114,8 @@ class WorkspaceTheme {
       scaffoldBackgroundColor: colors.background,
       cardTheme: CardThemeData(shape: outlined, elevation: 0),
       dialogTheme: DialogThemeData(shape: outlined),
+      datePickerTheme: DatePickerThemeData(shape: outlined),
+      timePickerTheme: TimePickerThemeData(shape: outlined),
       dividerTheme: DividerThemeData(
         color: colors.border,
         thickness: borderWidth,
@@ -123,6 +125,20 @@ class WorkspaceTheme {
         border: OutlineInputBorder(borderRadius: tokens.corners),
       ),
       popupMenuTheme: PopupMenuThemeData(shape: outlined),
+      menuTheme: MenuThemeData(
+        style: MenuStyle(
+          backgroundColor: WidgetStatePropertyAll(colors.surface),
+          shape: WidgetStatePropertyAll(outlined),
+        ),
+      ),
+      tooltipTheme: TooltipThemeData(
+        decoration: BoxDecoration(
+          color: colors.text,
+          borderRadius: tokens.corners,
+        ),
+        textStyle: TextStyle(color: on(colors.text), fontSize: 12),
+        waitDuration: const Duration(milliseconds: 400),
+      ),
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: ButtonStyle(shape: WidgetStatePropertyAll(shape)),
       ),

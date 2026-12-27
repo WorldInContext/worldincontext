@@ -1,6 +1,9 @@
 import 'package:flutter_workspace_kit/flutter_workspace_kit.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'fields.dart';
+import 'overlays.dart';
+
 /// A variant that the package does not have: square, with a thick line around.
 final ribbon = Variant(
   (tokens, tone) => Variant.tonal
@@ -282,6 +285,9 @@ class _Widgets extends StatelessWidget {
             ),
           ],
         ),
+        const OverlaysPanel(),
+        const FormPanel(),
+        const MoreFieldsPanel(),
       ],
     ),
   );
