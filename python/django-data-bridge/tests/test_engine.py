@@ -174,7 +174,7 @@ def test_the_task_runs_what_follows(supplier):
     assert str(PriceSummary.objects.get().highest) == "2.00"
     supplier["text"] = ""
     start("parts")
-    assert Run.objects.count() == 3
+    assert list(Run.objects.values_list("status", flat=True)[:2]) == ["skipped", "failed"]
 
 
 @pytest.mark.django_db

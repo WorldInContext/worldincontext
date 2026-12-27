@@ -47,7 +47,7 @@ _PRESENT_STATES_SINCE = {
 #: territory whose name changed. Checked by hand: the outlines cover each other, and never exist
 #: together. A state that split, merged or had another land is not here, such as Czechoslovakia
 #: or the USSR.
-_EARLIER_NAMES = {
+EARLIER_NAMES = {
     "French Fourth Republic": ("French Fifth Republic", 1945, 1957),
     "Kingdom of Afghanistan": ("Afghanistan", 1926, 1972),
     "Republic of Afghanistan": ("Afghanistan", 1973, 1978),
@@ -149,7 +149,7 @@ class CliopatriaProvider(DataProvider):
 
 def _state(row):
     """The name that identifies the state, whatever its regime."""
-    state, since, until = _EARLIER_NAMES.get(row["Name"], (None, 0, 0))
+    state, since, until = EARLIER_NAMES.get(row["Name"], (None, 0, 0))
     return state if state and since <= row["FromYear"] <= until else row["Name"]
 
 

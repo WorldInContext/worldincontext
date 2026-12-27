@@ -1,8 +1,24 @@
 import hashlib
 
 from django.db import models
+from django.db.models import Count, Exists, F, Max, Q
 
 from .audit import AuditedModel
+
+
+class PipelineQuerySet(models.QuerySet):
+    def with_activity(self):
+        """Add what ``schedule.Freshness`` needs to know about the runs."""
+        failed = Q(runs__status=Run.Status.FAILED) & (
+            Q(published_at=None) | Q(runs__finished_at__gt=F("published_at"))
+        )
+        return self.annotate(
+            running=Count("runs", filter=Q(runs__status=Run.Status.RUNNING)),
+            queued=Count("runs", filter=Q(runs__status=Run.Status.QUEUED)),
+            failures=Count("runs", filter=failed),
+            failed_at=Max("runs__finished_at", filter=failed),
+            is_automatic=Exists(Batch.objects.filter(reason=Batch.Reason.EVERYTHING)),
+        )
 
 
 class PipelineState(AuditedModel):
@@ -14,6 +30,21 @@ class PipelineState(AuditedModel):
     published_at = models.DateTimeField(
         null=True, editable=False, db_comment="When a run last recorded its result."
     )
+    signature = models.CharField(
+        max_length=64,
+        blank=True,
+        editable=False,
+        db_comment="Digest of the declaration of the pipeline that recorded this result.",
+    )
+    refresh_days = models.PositiveSmallIntegerField(
+        "refresh every (days)",
+        null=True,
+        blank=True,
+        help_text="Leave empty for the rhythm of the pipeline. 0 stops the automatic refresh.",
+        db_comment="Chosen by an administrator. Null for the rhythm declared in the code.",
+    )
+
+    objects = PipelineQuerySet.as_manager()
 
     class Meta:
         verbose_name = "pipeline"
@@ -54,6 +85,29 @@ class Snapshot(AuditedModel):
         return f"{self.provider} {self.version}".strip()
 
 
+class Batch(AuditedModel):
+    """Pipelines requested together. All their runs are planned from the start, in order."""
+
+    class Reason(models.TextChoices):
+        EVERYTHING = "everything", "load everything"
+        SELECTION = "selection", "requested pipelines"
+        REFRESH = "refresh", "automatic refresh"
+
+    reason = models.CharField(max_length=16, choices=Reason, default=Reason.SELECTION)
+
+    class Meta:
+        verbose_name_plural = "batches"
+        ordering = ["-id"]
+
+    def __str__(self):
+        return f"#{self.pk} {self.get_reason_display()}"
+
+
+class RunQuerySet(models.QuerySet):
+    def pending(self):
+        return self.filter(status__in=[Run.Status.QUEUED, Run.Status.RUNNING])
+
+
 class Run(AuditedModel):
     """One execution of a pipeline. ``created_by`` says who asked for it."""
 
@@ -62,7 +116,12 @@ class Run(AuditedModel):
         RUNNING = "running"
         SUCCEEDED = "succeeded"
         FAILED = "failed"
+        SKIPPED = "skipped"
 
+    batch = models.ForeignKey(Batch, on_delete=models.CASCADE, null=True, related_name="runs")
+    is_requested = models.BooleanField(
+        default=True, db_comment="False if it only follows another run of the batch."
+    )
     pipeline = models.ForeignKey(PipelineState, on_delete=models.PROTECT, related_name="runs")
     status = models.CharField(max_length=16, choices=Status, default=Status.QUEUED)
     step = models.CharField(
@@ -82,6 +141,8 @@ class Run(AuditedModel):
         default=0, db_comment="Facts that could not be used: see the issues."
     )
     error = models.TextField(blank=True)
+
+    objects = RunQuerySet.as_manager()
 
     class Meta:
         ordering = ["-id"]

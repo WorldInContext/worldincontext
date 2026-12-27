@@ -1,12 +1,13 @@
 """Say for which territories and days real borders are recorded."""
 
 from collections import defaultdict
+from uuid import UUID
 
 from django_data_bridge.models import RecordedFact
 from django_data_coverage.models import CoverageRecord, Dataset, SourceRule, Stage
 from django_geography_core.models import GeometryVersion
 
-from .facts import merge
+from .facts import merge, territory_key
 
 DOMAIN = "borders"
 SUBJECT = "territory"
@@ -28,6 +29,16 @@ def recorded_by(code, model):
     prefix = f"{model._meta.model_name}:"
     targets = RecordedFact.objects.filter(pipeline__code=code, target__startswith=prefix)
     return [int(target.removeprefix(prefix)) for target in targets.values_list("target", flat=True)]
+
+
+def recorded_territories(code):
+    """The UUID of each territory that a pipeline gives, by its identity in the source."""
+    prefix = territory_key("")
+    facts = RecordedFact.objects.filter(pipeline__code=code, key__startswith=prefix)
+    return {
+        key.removeprefix(prefix): UUID(target.partition(":")[2])
+        for key, target in facts.values_list("key", "target")
+    }
 
 
 def publish_borders(code, name, dataset):

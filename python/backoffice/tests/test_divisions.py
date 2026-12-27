@@ -406,5 +406,5 @@ def test_each_level_has_its_own_map(divisions):
 
 @pytest.mark.django_db
 def test_the_divisions_need_their_country(divisions):
-    with pytest.raises(CommandError, match="import the borders of the world first"):
+    with pytest.raises(CommandError, match="Needs first: natural-earth"):
         call_command("run_pipeline", "ign-france-divisions")

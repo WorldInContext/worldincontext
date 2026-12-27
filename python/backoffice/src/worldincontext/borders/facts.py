@@ -73,7 +73,7 @@ def border_facts(records, *, source, outlines="", since=date.min, until=None):
             yield Fact(
                 _shape_key(territory, valid),
                 ShapeFact(
-                    territory=_key(territory),
+                    territory=territory_key(territory),
                     perspective=perspective,
                     geometry=geometry,
                     valid=valid,
@@ -95,21 +95,29 @@ def border_facts(records, *, source, outlines="", since=date.min, until=None):
                     yield Fact(
                         key,
                         TypeFact(
-                            territory=_key(territory), type=kind, perspective=perspective, **common
+                            territory=territory_key(territory),
+                            type=kind,
+                            perspective=perspective,
+                            **common,
                         ),
                     )
                 case "name", language, name:
                     yield Fact(
                         key,
-                        NameFact(territory=_key(territory), language=language, name=name, **common),
+                        NameFact(
+                            territory=territory_key(territory),
+                            language=language,
+                            name=name,
+                            **common,
+                        ),
                     )
                 case "part-of", whole, perspective:
                     yield Fact(
                         key,
                         RelationFact(
-                            subject=_key(territory),
+                            subject=territory_key(territory),
                             type=PART_OF,
-                            object=_key(whole),
+                            object=territory_key(whole),
                             perspective=perspective,
                             **common,
                         ),
@@ -128,16 +136,22 @@ def border_facts(records, *, source, outlines="", since=date.min, until=None):
             yield Fact(
                 key,
                 CodeFact(
-                    territory=_key(territory), scheme=scheme, code=code, valid=valid, source=source
+                    territory=territory_key(territory),
+                    scheme=scheme,
+                    code=code,
+                    valid=valid,
+                    source=source,
                 ),
             )
     for territory, label in labels.items():
         if isinstance(territory, UUID):
             continue
-        yield Fact(_key(territory), TerritoryFact(label=label, codes=tuple(kept[territory])))
+        yield Fact(
+            territory_key(territory), TerritoryFact(label=label, codes=tuple(kept[territory]))
+        )
 
 
-def _key(territory):
+def territory_key(territory):
     """What the other facts call the territory: the key of its own fact, or its UUID."""
     return territory if isinstance(territory, UUID) else f"territory/{territory}"
 

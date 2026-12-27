@@ -3,6 +3,7 @@
 import re
 import unicodedata
 from collections import defaultdict
+from datetime import timedelta
 
 from data_bridge import Fact, Rejection
 from django_data_bridge import Pipeline
@@ -59,15 +60,21 @@ class WikidataNames(Pipeline):
     used if two sources give this item to the territory, or if Wikidata also knows the item by
     one of the English names of the territory. The others are listed as issues.
 
-    A name from another source always wins, on the days it covers. Run it after the borders: it
-    names what they brought. It does not follow them by itself, because Wikidata may refuse to
-    answer.
+    A name from another source always wins, on the days it covers. It runs after the
+    borders of the world when they are loaded together, and names what they brought. It does not
+    follow them by itself, because Wikidata may refuse to answer.
     """
 
     code = "wikidata-names"
     name = "Noms français (Wikidata)"
     provider = WikidataProvider()
     languages = ("fr",)
+    needs = ("natural-earth", "cliopatria")
+    # They extend the names to the days that only they describe.
+    followed_by = ("border-corrections", "ign-france", "bkg-germany", "census-united-states")
+    refresh_every = timedelta(days=30)
+    revision = 2  # Cliopatria gives the items of a state to one territory.
+    max_duration = timedelta(hours=1)  # Wikidata makes unidentified clients wait.
 
     def fetch(self, dataset, path):
         items = {code.code for code in self._codes() if _ITEM.fullmatch(code.code)}

@@ -57,6 +57,14 @@ services:
     depends_on:
       migrate: {condition: service_completed_successfully}
 
+  # Refreshes each source at its own rhythm, once the data has been loaded.
+  scheduler:
+    <<: *backoffice
+    command: python manage.py refresh_pipelines --every 5
+    restart: unless-stopped
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+
   # Gives the API its two database accounts, then stops.
   api-access:
     build:
