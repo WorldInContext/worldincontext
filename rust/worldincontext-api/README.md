@@ -4,6 +4,8 @@ L'API que consomme le client Flutter : une carte à une date, et ce qu'on peut y
 
 ## Lancer
 
+Pour lancer tout le produit sans rien installer d'autre que Docker, voir [`docker`](../../docker/README.md). Sinon :
+
 Préparez la base avec `migrate`, puis `demo` ou les vraies frontières (perspective `reference`), comme dans [`python/backoffice`](../../python/backoffice/). Puis, depuis la racine du dépôt :
 
 ```sh
