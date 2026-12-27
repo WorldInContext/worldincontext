@@ -8,9 +8,16 @@ from django_temporal_core import TemporalRange
 
 @dataclass(frozen=True, kw_only=True)
 class OfficialOutline:
-    """The outline of a country according to its own administration, in one or several parts."""
+    """The outline of a country according to its own administration, in one or several parts.
+
+    ``country`` or ``wikidata`` says which territory it is.
+    """
 
     valid: TemporalRange
+    #: ISO 3166-1 alpha-3 code of a country of today.
+    country: str = ""
+    #: Wikidata item of a territory that no longer exists.
+    wikidata: str = ""
     #: GeoJSON geometries in WGS 84, such as one for each region.
     parts: tuple[dict[str, Any], ...]
 

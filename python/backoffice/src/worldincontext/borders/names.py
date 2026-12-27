@@ -6,17 +6,19 @@ from collections import defaultdict
 
 from data_bridge import Fact, Rejection
 from django_data_bridge import Pipeline
-from django_data_bridge.models import RecordedFact
 from django_geography_core.loading import NameFact, TerritoryLoader
 from django_geography_core.models import TerritoryCode, TerritoryName
 
 from worldincontext.providers.wikidata import WikidataProvider
 
-from .facts import overlap
+from .coverage import recorded_by
+from .facts import subtract
 
 _ITEM = re.compile(r"Q[1-9][0-9]*")
 #: The language in which the sources of borders and Wikidata are compared.
 _COMMON = "en"
+#: What Wikidata adds to tell two items apart, as in "Federal Republic of Germany (1949–1990)".
+_PRECISION = re.compile(r"\s*\([^()]*\)$")
 _MINOR_WORDS = {"the", "of", "and"}
 
 
@@ -27,8 +29,9 @@ class WikidataNames(Pipeline):
     used if two sources give this item to the territory, or if Wikidata also knows the item by
     one of the English names of the territory. The others are listed as issues.
 
-    A name from another source always wins. Run it after the borders: it names what they
-    brought. It does not follow them by itself, because Wikidata may refuse to answer.
+    A name from another source always wins, on the days it covers. Run it after the borders: it
+    names what they brought. It does not follow them by itself, because Wikidata may refuse to
+    answer.
     """
 
     code = "wikidata-names"
@@ -48,10 +51,8 @@ class WikidataNames(Pipeline):
         for code in self._codes():
             confirmed = len(sources[code.territory_id, code.code]) > 1
             for language in self.languages:
-                if any(
-                    overlap(code.valid, valid)
-                    for valid in taken.get((code.territory_id, language), ())
-                ):
+                unnamed = subtract(code.valid, taken.get((code.territory_id, language), ()))
+                if not unnamed:
                     continue
                 key = f"name/{code.territory_id}/{language}/{code.code}/{code.valid.start}"
                 item = items.get(code.code) or {"labels": {}, "aliases": {}}
@@ -69,17 +70,18 @@ class WikidataNames(Pipeline):
                         f"not {' or '.join(map(repr, expected.values()))}.",
                     )
                     continue
-                yield Fact(
-                    key,
-                    NameFact(
-                        territory=code.territory_id,
-                        language=language,
-                        # Wikidata writes "duché de Bavière": here it stands alone.
-                        name=name[0].upper() + name[1:],
-                        valid=code.valid,
-                        source=f"{dataset.citation}wiki/{code.code}",
-                    ),
-                )
+                for valid in unnamed:
+                    yield Fact(
+                        f"name/{code.territory_id}/{language}/{code.code}/{valid.start}",
+                        NameFact(
+                            territory=code.territory_id,
+                            language=language,
+                            # Wikidata writes "duché de Bavière": here it stands alone.
+                            name=name[0].upper() + name[1:],
+                            valid=valid,
+                            source=f"{dataset.citation}wiki/{code.code}",
+                        ),
+                    )
 
     def get_sink(self):
         return TerritoryLoader(self.code)
@@ -95,9 +97,7 @@ class WikidataNames(Pipeline):
         return known
 
     def _names_of_others(self):
-        prefix = f"{TerritoryName._meta.model_name}:"
-        targets = RecordedFact.objects.filter(pipeline__code=self.code)
-        mine = {int(t.removeprefix(prefix)) for t in targets.values_list("target", flat=True)}
+        mine = set(recorded_by(self.code, TerritoryName))
         taken = {}
         for name in TerritoryName.objects.current().filter(language__in=self.languages):
             if name.pk not in mine:
@@ -107,5 +107,10 @@ class WikidataNames(Pipeline):
 
 def _words(text):
     """What identifies a name, whatever its accents, its capitals and the order of its words."""
-    plain = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode().lower()
+    plain = (
+        unicodedata.normalize("NFKD", _PRECISION.sub("", text))
+        .encode("ascii", "ignore")
+        .decode()
+        .lower()
+    )
     return frozenset(re.findall(r"[a-z0-9]+", plain)) - _MINOR_WORDS or text

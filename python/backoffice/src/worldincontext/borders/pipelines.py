@@ -15,26 +15,31 @@ from django_data_bridge import Pipeline
 from django_data_bridge.pipelines import get_pipelines
 from django_data_coverage.models import Authority
 from django_data_coverage.ranking import SourceRanking
-from django_geography_core.loading import RelationFact, ShapeFact, TerritoryLoader
-from django_geography_core.models import GeometryVersion, TerritoryCode
+from django_geography_core.loading import NameFact, RelationFact, ShapeFact, TerritoryLoader
+from django_geography_core.models import GeometryVersion, TerritoryCode, TerritoryName
 from django_geography_core.succession import find_takeovers
 from django_temporal_core import PartialDate, TemporalRange
 
+from worldincontext.providers.bkg import BkgProvider
+from worldincontext.providers.census import SINCE as CENSUS_SINCE
+from worldincontext.providers.census import CensusProvider
 from worldincontext.providers.cliopatria import CliopatriaProvider
 from worldincontext.providers.ign import IgnProvider
 from worldincontext.providers.natural_earth import NaturalEarthProvider
 
-from .coverage import DOMAIN, SUBJECT, ensure_rule, publish_borders
-from .facts import UnusableShape, border_facts, merge, subtract, unite
+from .coverage import DOMAIN, SUBJECT, ensure_rule, publish_borders, recorded_by
+from .facts import UnusableShape, border_facts, is_leftover, merge, subtract, unite
 from .names import WikidataNames
 from .setup import REFERENCE, TAKES_OVER, ensure_source_perspective, ensure_vocabulary
 
 __all__ = [
     "BorderTakeovers",
     "FranceBorders",
+    "GermanyBorders",
     "HistoricalBorders",
     "PresentBorders",
     "ReferenceBorders",
+    "UnitedStatesBorders",
     "WikidataNames",
 ]
 
@@ -49,6 +54,8 @@ class OutlineSource(Pipeline):
 
     followed_by = (_REFERENCE,)
     authority = Authority.COMMUNITY
+    #: The day on which the map starts to rely on this source, if nothing happened that day.
+    since: date | None = None
 
     def get_sink(self):
         return TerritoryLoader(self.code)
@@ -65,7 +72,6 @@ class OutlineSource(Pipeline):
 class BorderPipeline(OutlineSource):
     """Borders of the world from one source, over the period for which the map relies on it."""
 
-    since = date.min
     until = None
 
     def facts(self, records, dataset):
@@ -73,7 +79,7 @@ class BorderPipeline(OutlineSource):
             records,
             source=dataset.citation,
             outlines=self.code,
-            since=self.since,
+            since=self.since or date.min,
             until=self.until,
         )
 
@@ -93,56 +99,104 @@ class HistoricalBorders(BorderPipeline):
 
 
 class OfficialBorders(OutlineSource):
-    """The outline of one country, from its own administration.
+    """The outlines of a country, today and in the past, from its own administration.
 
-    The country must already be known, from a source of the whole world.
+    The territories must already be known, from a source of the whole world.
     """
 
     authority = Authority.OFFICIAL
-    #: ISO 3166-1 alpha-3 code.
-    country: str
 
     def facts(self, records, dataset):
-        territory_id = self._territory_id()
-        versions = []
+        versions = {}
         for record in records:
+            of_territory = versions.setdefault(self._territory_id(record), [])
             try:
-                versions.append((record.valid, unite(record.parts)))
+                of_territory.append((record.valid, unite(record.parts)))
             except UnusableShape as error:
-                yield Rejection(f"shape/{record.valid.start}", str(error))
-        for valid, geometry in merge(versions):
-            yield Fact(
-                f"shape/{valid.start}",
-                ShapeFact(
-                    territory=territory_id,
-                    perspective=self.code,
-                    geometry=geometry,
-                    valid=valid,
-                    source=dataset.citation,
-                ),
-            )
+                key = f"shape/{record.country or record.wikidata}/{record.valid.start}"
+                yield Rejection(key, str(error))
+        for territory_id, outlines in versions.items():
+            for valid, geometry in merge(outlines):
+                yield Fact(
+                    f"shape/{territory_id}/{valid.start}",
+                    ShapeFact(
+                        territory=territory_id,
+                        perspective=self.code,
+                        geometry=geometry,
+                        valid=valid,
+                        source=dataset.citation,
+                    ),
+                )
+            yield from self._earlier_names(territory_id, [valid for valid, _ in outlines])
 
     def finish(self, dataset):
-        publish_borders(self.code, self.name, dataset)
-        ensure_rule(self.code, self.authority, self._territory_id())
+        for territory_id in publish_borders(self.code, self.name, dataset):
+            ensure_rule(self.code, self.authority, territory_id)
 
-    def _territory_id(self):
-        codes = TerritoryCode.objects.current().filter(
-            scheme__key="iso-3166-1-alpha-3", code=self.country, valid_to_latest=None
-        )
-        found = codes.values_list("territory_id", flat=True).first()
+    def _territory_id(self, record):
+        codes = TerritoryCode.objects.current()
+        if record.country:
+            codes = codes.filter(
+                scheme__key="iso-3166-1-alpha-3", code=record.country, valid_to_latest=None
+            )
+        else:
+            codes = codes.filter(scheme__key="wikidata", code=record.wikidata)
+        found = codes.order_by("pk").values_list("territory_id", flat=True).first()
         if found is None:
             raise LookupError(
-                f"No territory has the code {self.country}: import the borders of the world first."
+                f"No territory has the code {record.country or record.wikidata}: "
+                "import the borders of the world first."
             )
         return found
+
+    def _earlier_names(self, territory_id, periods):
+        """The first known names of a territory, from the day its outline starts before them."""
+        by_language = {}
+        others = TerritoryName.objects.current().filter(territory=territory_id)
+        for name in others.exclude(pk__in=recorded_by(self.code, TerritoryName)).order_by("pk"):
+            by_language.setdefault(name.language, []).append(name)
+        for language, names in by_language.items():
+            first = min(names, key=lambda name: name.valid.start.earliest or date.min)
+            for valid, _ in merge([(period, None) for period in periods]):
+                for gap in subtract(valid, [name.valid for name in names]):
+                    if gap.end != first.valid.start:
+                        continue
+                    yield Fact(
+                        f"name/{territory_id}/{language}/{gap.start}",
+                        NameFact(
+                            territory=territory_id,
+                            language=language,
+                            name=first.name,
+                            valid=gap,
+                            source=first.source,
+                        ),
+                    )
 
 
 class FranceBorders(OfficialBorders):
     code = "ign-france"
     name = "Frontières officielles de la France (IGN)"
     provider = IgnProvider()
-    country = "FRA"
+    since = PRESENT
+
+
+class GermanyBorders(OfficialBorders):
+    """Its first days are those of real events: they are not a change of source."""
+
+    code = "bkg-germany"
+    name = "Frontières officielles de l'Allemagne (BKG)"
+    provider = BkgProvider()
+
+
+class UnitedStatesBorders(OfficialBorders):
+    code = "census-united-states"
+    name = "Frontières officielles des États-Unis (Census Bureau)"
+    provider = CensusProvider()
+    since = CENSUS_SINCE
+
+
+def _outline_sources():
+    return [p for p in get_pipelines().values() if isinstance(p, OutlineSource)]
 
 
 class ReferenceBorders(Pipeline):
@@ -159,7 +213,7 @@ class ReferenceBorders(Pipeline):
     max_withdrawn_share = 1
 
     def facts(self, records, dataset):
-        sources = [p.code for p in get_pipelines().values() if isinstance(p, OutlineSource)]
+        sources = [source.code for source in _outline_sources()]
         outlines = {}
         shapes = GeometryVersion.objects.current().filter(perspective__key__in=sources)
         for shape in shapes.select_related("perspective").order_by("pk"):
@@ -172,6 +226,8 @@ class ReferenceBorders(Pipeline):
                 chosen = by_source[ranked.code]
                 for shape in chosen:
                     for valid in subtract(shape.valid, taken):
+                        if valid != shape.valid and is_leftover(valid):
+                            continue
                         yield Fact(
                             f"shape/{territory_id}/{valid.start}",
                             ShapeFact(
@@ -201,7 +257,7 @@ class BorderTakeovers(Pipeline):
 
     def facts(self, records, dataset):
         # On the day the map changes source, outlines change but the world does not.
-        ignored = {border.since for border in (PresentBorders, HistoricalBorders)}
+        ignored = {source.since for source in _outline_sources() if source.since}
         for takeover in find_takeovers(REFERENCE, ignored=ignored):
             yield Fact(
                 f"{takeover.successor}/{takeover.predecessor}",

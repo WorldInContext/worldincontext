@@ -2,7 +2,7 @@
 
 import json
 from collections import defaultdict
-from datetime import date
+from datetime import date, timedelta
 
 from data_bridge import Fact, Rejection
 from django.contrib.gis.gdal import GDALException
@@ -198,6 +198,18 @@ def _outside(whole, period):
     if period.end.latest and (whole.end.latest or date.max) > period.end.latest:
         parts.append(TemporalRange(period.end, whole.end))
     return parts
+
+
+def is_leftover(valid):
+    """Whether what a better source leaves of a period only comes from the imprecision of years.
+
+    A source that works by years says that West Germany ended during 1991. Once another one says
+    3 October 1990, nothing is left to draw after that day.
+    """
+    if {valid.start.precision, valid.end.precision} <= {"day", "open"}:
+        return False
+    start, end = valid.start.latest, valid.end.earliest
+    return bool(start and end) and end - start < timedelta(days=365)
 
 
 def _possibly_overlap(one, other):

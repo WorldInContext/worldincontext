@@ -39,7 +39,7 @@ class Wikidata:
             french, english = self.names[item]
             entities[item] = {
                 "labels": {"fr": {"value": french}, "en": {"value": "Something else"}},
-                "aliases": {"en": [{"value": f"The {english}"}]},
+                "aliases": {"en": [{"value": f"The {english} (1900–1950)"}]},
             }
         response._content = json.dumps({"entities": entities}).encode()
         return response
@@ -126,6 +126,7 @@ def test_names_fill_what_other_sources_leave(wikidata, monkeypatch):
     assert current() == [
         (five.pk, "Cinq", "[1900, 1950)"),
         (five.pk, "Cinq", "[1950, 1960)"),
+        (two.pk, "Deux", "[1900, 1940)"),
         (two.pk, "Déjà nommé", str(TemporalRange(PartialDate.year(1940), PartialDate.open()))),
         (one.pk, "Un", "[1900, 1950)"),
     ]
@@ -137,8 +138,8 @@ def test_names_fill_what_other_sources_leave(wikidata, monkeypatch):
 
     # Its own names are not those of another source.
     call_command("run_pipeline", "wikidata-names")
-    assert Run.objects.first().unchanged == 3
+    assert Run.objects.first().unchanged == 4
 
     wikidata.names["Q1"] = ("premier", "One")
     call_command("run_pipeline", "wikidata-names")
-    assert [row[1] for row in current()] == ["Cinq", "Cinq", "Déjà nommé", "Premier"]
+    assert [row[1] for row in current()] == ["Cinq", "Cinq", "Deux", "Déjà nommé", "Premier"]
