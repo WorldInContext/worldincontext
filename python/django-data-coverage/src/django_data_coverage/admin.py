@@ -1,0 +1,69 @@
+from django.contrib import admin
+from django.urls import reverse
+from django_boosted import AdminBoostModel, admin_boost_link
+
+from .models import CoveragePolicy, CoverageRecord, Dataset, Stage
+
+AUDIT = ["created_by", "created_at", "updated_by", "updated_at"]
+
+
+@admin.register(Dataset)
+class DatasetAdmin(AdminBoostModel):
+    list_display = ["code", "name", "source", "computed_at"]
+    search_fields = ["code", "name", "source"]
+
+    def get_readonly_fields(self, request, obj=None):
+        return [*(["code"] if obj else []), "computed_at", *AUDIT]
+
+    @admin_boost_link("Coverage", permission="django_data_coverage.view_coveragerecord")
+    def coverage_link(self, request, obj):
+        url = reverse(
+            "admin:django_data_coverage_coveragerecord_changelist",
+            current_app=self.admin_site.name,
+        )
+        return f"{url}?dataset__id__exact={obj.pk}"
+
+
+@admin.register(CoveragePolicy)
+class CoveragePolicyAdmin(AdminBoostModel):
+    list_display = ["domain", "capability", "granularity", "accepts_partial", "accepts_stale"]
+    list_filter = ["domain"]
+    search_fields = ["domain", "capability"]
+    readonly_fields = AUDIT
+
+
+@admin.register(CoverageRecord)
+class CoverageRecordAdmin(AdminBoostModel):
+    """Read-only: an edit would be lost at the next Dataset.replace_coverage()."""
+
+    list_display = [
+        "subject_key",
+        "stage_label",
+        "valid_from",
+        "valid_to",
+        "domain",
+        "granularity",
+        "is_complete",
+        "expires_at",
+        "audience",
+        "dataset",
+        "subject_kind",
+    ]
+    list_filter = ["stage", "is_complete", "domain", "subject_kind", "dataset"]
+    list_select_related = ["dataset"]
+    search_fields = ["subject_key"]
+
+    _COLORS = {Stage.PUBLISHED: "success", Stage.VALIDATED: "info", Stage.INTEGRATED: "info"}
+
+    @admin.display(description="stage", ordering="stage")
+    def stage_label(self, obj):
+        return self.format_label(obj.get_stage_display(), self._COLORS.get(obj.stage, "default"))
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
