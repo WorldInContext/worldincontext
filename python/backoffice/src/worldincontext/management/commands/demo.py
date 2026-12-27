@@ -14,12 +14,15 @@ from django_data_coverage.models import (
 )
 from django_geography_core.models import Territory
 from samples.data import load_population
+from townhall.data import load_works
 
 from worldincontext.publication import publish
 
 
 class Command(BaseCommand):
-    help = "Load hand-drawn outlines and the population of France in 1980 and 2020."
+    help = (
+        "Load hand-drawn outlines and the population of France in 1980 and 2020, and made-up works."
+    )
 
     @transaction.atomic
     def handle(self, **options):
@@ -63,4 +66,5 @@ class Command(BaseCommand):
                 )
             ]
         )
+        load_works()
         self.stdout.write(f"France: {france.pk}")
