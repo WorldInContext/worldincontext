@@ -409,7 +409,7 @@ def test_a_new_source_is_not_an_event(sources, monkeypatch):
         OfficialOutline(country="USA", valid=days(since), parts=(box(-100, -70),)),
         OfficialOutline(country="PRI", valid=days(since), parts=(box(-65, -60),)),
     ]
-    official(monkeypatch, "census.CensusProvider", outlines)
+    official(monkeypatch, "census_borders.CensusBordersProvider", outlines)
     call_command("run_pipeline", "natural-earth", "cliopatria", "census-united-states")
     assert ("Puerto Rico", True) not in world(date(1989, 12, 31))
     assert ("Puerto Rico", True) in world(since)
@@ -475,20 +475,20 @@ def test_the_reforms_of_districts_do_not_move_the_border_of_germany(tmp_path):
 
 
 def test_the_territories_of_the_united_states_are_apart(tmp_path):
-    from worldincontext.providers.census import CensusProvider
+    from worldincontext.providers.census_borders import CensusBordersProvider
 
     states = [
         ({"STATEFP": code}, box(west, west + 1)) for code, west in (("06", 0), ("11", 1), ("72", 5))
     ]
     path = zipped(tmp_path / "a.zip", "cb_2025_us_state_5m.shp", states, "EPSG:4269")
-    outlines = {outline.country: outline for outline in CensusProvider().read(path)}
+    outlines = {outline.country: outline for outline in CensusBordersProvider().read(path)}
     assert {code: len(outline.parts) for code, outline in outlines.items()} == {"USA": 2, "PRI": 1}
     assert str(outlines["USA"].valid) == "[1990-01-01, ..)"
 
 
 def test_providerkit_discovers_the_providers():
     names = {provider.name for provider in get_providers(lib_name="worldincontext")}
-    assert names >= {"natural_earth", "cliopatria", "wikidata", "ign", "bkg", "census"}
+    assert names >= {"natural_earth", "cliopatria", "wikidata", "ign", "bkg", "census_borders"}
 
 
 def test_france_and_norway_have_an_iso_code_but_dependencies_do_not_borrow_one(tmp_path):

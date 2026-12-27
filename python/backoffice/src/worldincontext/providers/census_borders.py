@@ -19,10 +19,10 @@ _FILE = "cb_2025_us_state_5m"
 _TERRITORIES = {"60": "ASM", "66": "GUM", "69": "MNP", "72": "PRI", "78": "VIR"}
 
 
-class CensusProvider(DataProvider):
+class CensusBordersProvider(DataProvider):
     """The United States and its inhabited territories, simplified for small scales."""
 
-    name = "census"
+    name = "census_borders"
     display_name = "U.S. Census Bureau, Cartographic Boundary Files"
     site_url = "https://www.census.gov/"
     documentation_url = (

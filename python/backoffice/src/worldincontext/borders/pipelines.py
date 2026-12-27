@@ -21,8 +21,8 @@ from django_geography_core.succession import find_takeovers
 from django_temporal_core import PartialDate, TemporalRange
 
 from worldincontext.providers.bkg import BkgProvider
-from worldincontext.providers.census import SINCE as CENSUS_SINCE
-from worldincontext.providers.census import CensusProvider
+from worldincontext.providers.census_borders import SINCE as CENSUS_SINCE
+from worldincontext.providers.census_borders import CensusBordersProvider
 from worldincontext.providers.cliopatria import CliopatriaProvider
 from worldincontext.providers.ign import IgnProvider
 from worldincontext.providers.natural_earth import NaturalEarthProvider
@@ -191,7 +191,7 @@ class GermanyBorders(OfficialBorders):
 class UnitedStatesBorders(OfficialBorders):
     code = "census-united-states"
     name = "Frontières officielles des États-Unis (Census Bureau)"
-    provider = CensusProvider()
+    provider = CensusBordersProvider()
     since = CENSUS_SINCE
 
 

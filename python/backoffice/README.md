@@ -16,7 +16,7 @@ python -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
 (cd .. && docker compose up -d --wait postgres)
 python manage.py migrate      # crée la base worldincontext et le compte admin / admin
-python manage.py run_pipeline natural-earth cliopatria ign-france   # vraies frontières, environ deux minutes
+python manage.py run_pipeline natural-earth cliopatria ign-france bkg-germany census-united-states   # vraies frontières, environ deux minutes
 python manage.py run_pipeline wikidata-names             # noms français, environ cinq minutes
 python manage.py run_pipeline insee-population world-bank-population   # vraie population
 python manage.py runserver    # http://localhost:8000

@@ -36,8 +36,14 @@ Une commande lance la base PostGIS, l'administration Django, l'API Rust et l'app
 La même chose en ligne de commande :
 
 ```sh
-docker compose exec admin python manage.py run_pipeline natural-earth cliopatria ign-france bkg-germany census-united-states wikidata-names
+docker compose exec admin python manage.py run_pipeline natural-earth cliopatria ign-france wikidata-names
 docker compose exec admin python manage.py run_pipeline insee-population world-bank-population
+```
+
+Puis les frontières officielles de l'Allemagne et des États-Unis :
+
+```sh
+docker compose exec admin python manage.py run_pipeline bkg-germany census-united-states
 ```
 
 Les sources, leurs licences et leurs limites sont décrites dans le [back-office](../python/backoffice/README.md#les-frontières).
