@@ -251,7 +251,7 @@ LEI_RECORD = {
             "registeredAs": "111 111 111",
             "category": "GENERAL",
             "status": "ACTIVE",
-            "creationDate": "1955-01-01T00:00:00Z",
+            "creationDate": "1954-12-31T23:00:00Z",
             "expiration": {"date": None, "reason": None},
         }
     },
@@ -273,6 +273,9 @@ def test_gleif_links_the_codes_of_a_company(world_index, tmp_path):
     (company,) = provider.read(path)
     assert company.codes == (("siren", LARGE), ("lei", LEI))
     assert company.life.end.precision == "open"
+    # Midnight in Paris, or in New York.
+    assert company.life.start.earliest == date(1955, 1, 1)
+    assert gleif._day("1955-01-01T05:00:00Z").earliest == date(1955, 1, 1)
 
 
 def test_nothing_is_asked_when_no_lei_is_known(monkeypatch, tmp_path):

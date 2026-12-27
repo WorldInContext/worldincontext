@@ -2,7 +2,7 @@
 
 import hashlib
 import json
-from datetime import date
+from datetime import datetime, timedelta
 from itertools import batched
 
 import requests
@@ -87,7 +87,10 @@ def _content(entity):
 
 
 def _day(text):
-    return PartialDate.day(date.fromisoformat(text[:10])) if text else PartialDate.unknown()
+    """A day. The source gives midnight in the country, but written in universal time."""
+    if not text:
+        return PartialDate.unknown()
+    return PartialDate.day((datetime.fromisoformat(text) + timedelta(hours=12)).date())
 
 
 def _record(lei, entity):
