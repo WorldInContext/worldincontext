@@ -7,6 +7,8 @@ from django_temporal_core import TemporalRange
 
 from worldincontext.population.records import PopulationRecord
 
+MID_YEAR_RESIDENTS = "Population résidente, estimée au milieu de l'année"
+
 
 class WorldBankPopulationProvider(DataProvider):
     """The population of every country since 1960, from the World Development Indicators.
@@ -42,6 +44,6 @@ class WorldBankPopulationProvider(DataProvider):
                 label=row["country"]["value"],
                 valid=TemporalRange.whole_year(int(row["date"])),
                 value=Decimal(row["value"]),
-                population="Population résidente, estimée au milieu de l'année",
+                population=MID_YEAR_RESIDENTS,
                 published_on=published_on,
             )
