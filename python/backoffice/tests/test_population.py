@@ -49,7 +49,7 @@ def files(tmp_path, settings, monkeypatch):
         path.write_text(text)
         return f"{hash(text):x}".strip("-").zfill(64)
 
-    monkeypatch.setattr("django_data_bridge.engine.download", fake_download)
+    monkeypatch.setattr("data_bridge.provider.download", fake_download)
     return answers
 
 

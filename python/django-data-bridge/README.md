@@ -61,7 +61,7 @@ class Parts(Pipeline):
         return PartSink()
 ```
 
-`PartSink` écrit dans vos modèles ; voir [l'exemple complet](example/catalogue/pipelines.py) et la description de `Sink` dans [`pipelines.py`](src/django_data_bridge/pipelines.py). Un import sans `provider` calcule ses faits à partir de la base.
+`PartSink` écrit dans vos modèles ; voir [l'exemple complet](example/catalogue/pipelines.py) et la description de `Sink` dans [`pipelines.py`](src/django_data_bridge/pipelines.py). Un import sans `provider` calcule ses faits à partir de la base. Si ce qu'il faut demander à la source dépend de la base, redéfinissez `fetch`.
 
 ## Lancer un import
 

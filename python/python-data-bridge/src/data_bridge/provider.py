@@ -7,6 +7,8 @@ from typing import Any
 
 from providerkit import ProviderBase
 
+from .download import download
+
 
 @dataclass(frozen=True)
 class Dataset:
@@ -72,6 +74,15 @@ class DataProvider(ProviderBase):
             license_url=self.license_url,
             citation=self.citation,
         )
+
+    def fetch(self, dataset: Dataset, path: Path, **query: Any) -> str:
+        """Write the dataset to ``path`` and return its SHA-256.
+
+        Override it for a source that is not one file, such as an API to query in several
+        requests: write all the answers to ``path``, in an order that never changes. ``query``
+        is what the caller wants from such a source.
+        """
+        return download(dataset.url, path, sha256=dataset.sha256)
 
     def read(self, path: Path) -> Iterator[Any]:
         """Yield the records of the file, one at a time.

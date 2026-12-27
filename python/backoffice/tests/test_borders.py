@@ -88,8 +88,10 @@ def test_a_code_for_two_territories_at_once_is_set_aside():
     records = [coded("A"), coded("(A)", is_group=True)]
     assert [code.territory for code in facts(records, CodeFact)] == ["territory/A"]
     # A code may pass from one territory to the next, even during an uncertain year.
-    records = [coded("A", valid=years(1900, 1909)), coded("B", valid=years(1911, 1920))]
+    records = [coded("A", valid=years(1900, 1909)), coded("B", valid=years(1910, 1920))]
     assert len(facts(records, CodeFact)) == 2
+    records = [coded("A", valid=years(1900, 1910)), coded("B", valid=years(1909, 1920))]
+    assert facts(records, CodeFact) == []
 
 
 def test_outlines_are_repaired_only_if_it_does_not_change_them():
@@ -164,7 +166,7 @@ def sources(tmp_path, settings, monkeypatch):
         # As if each content was the one expected.
         return f"{hash(plain.read_text()):x}".strip("-").zfill(64)
 
-    monkeypatch.setattr("django_data_bridge.engine.download", fake_download)
+    monkeypatch.setattr("data_bridge.provider.download", fake_download)
     monkeypatch.setattr("data_bridge.DataProvider._get_config_or_env", lambda *a, **k: None)
     for provider in ("natural_earth.NaturalEarth", "cliopatria.Cliopatria"):
         monkeypatch.setattr(f"worldincontext.providers.{provider}Provider.dataset_sha256", "")
@@ -250,7 +252,7 @@ def test_a_new_edition_only_revises_what_moved(sources):
 def test_providerkit_discovers_the_providers():
     names = {provider.name for provider in get_providers(lib_name="worldincontext")}
     assert names == {
-        "natural_earth", "cliopatria", "insee_population", "world_bank_population",
+        "natural_earth", "cliopatria", "wikidata", "insee_population", "world_bank_population",
     }  # fmt: skip
 
 
@@ -266,3 +268,17 @@ def test_france_and_norway_have_an_iso_code_but_dependencies_do_not_borrow_one(t
     path.write_text(json.dumps({"type": "FeatureCollection", "features": rows}))
     codes = [r.codes["iso-3166-1-alpha-3"] for r in NaturalEarthProvider().read(path)]
     assert codes == ["FRA", "AUS", ""]
+
+
+def test_present_states_get_their_own_wikidata_item(tmp_path):
+    from worldincontext.providers.cliopatria import CliopatriaProvider
+
+    rows = [
+        polity("Denmark", 1945, 2024, None, Wikidata="Q350186"),  # A king of the 14th century.
+        polity("Kingdom of Great Britain", 1709, 1756, None, Wikidata="Q23666"),
+        polity("Kingdom of Great Britain", 1820, 1839, None, Wikidata="Q23666"),
+    ]
+    path = tmp_path / "a.geojson"
+    path.write_text(json.dumps({"type": "FeatureCollection", "features": rows}))
+    items = [record.codes["wikidata"] for record in CliopatriaProvider().read(path)]
+    assert items == ["Q35", "Q23666", "Q145"]

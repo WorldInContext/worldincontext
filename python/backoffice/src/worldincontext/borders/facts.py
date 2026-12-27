@@ -136,13 +136,19 @@ def _rival(claim, claims):
     for _, other, period, other_is_group in claims:
         if other == territory or (other_is_group and not is_group):
             continue
-        if period.start.earliest < _last(valid) and valid.start.earliest < _last(period):
+        if overlap(valid, period):
             return other
     return None
 
 
-def _last(valid):
-    return valid.end.latest or date.max
+def overlap(one, other):
+    """Whether both are certainly valid on a same day.
+
+    During an uncertain year of transition, both are possible: that is not a conflict.
+    """
+    starts = (period.start.latest or date.min for period in (one, other))
+    ends = (period.end.earliest or date.max for period in (one, other))
+    return max(starts) < min(ends)
 
 
 def clip(valid, since, until):
