@@ -1,9 +1,11 @@
 """The sources of population. The official one of a country is its reference.
 
 To add the official source of another country, write a provider that yields
-``PopulationRecord`` and a pipeline with ``official_for``.
+``PopulationRecord`` and a pipeline with ``official_for``. For the parts of a country, see
+``DivisionPopulation``.
 """
 
+from collections import defaultdict
 from datetime import timedelta
 
 from data_bridge import Fact, Rejection
@@ -13,10 +15,14 @@ from django_geography_core.models import TerritoryCode
 from django_indicators.loading import ObservationFact, ObservationLoader
 from django_indicators.models import IndicatorDefinition, Source, Unit
 
+from worldincontext.population.divisions import CodesOfTheDay
 from worldincontext.population.records import ISO, WIKIDATA
 from worldincontext.providers.census import CensusPopulationProvider
+from worldincontext.providers.census_divisions_population import CensusDivisionsPopulationProvider
 from worldincontext.providers.destatis import DestatisPopulationProvider
+from worldincontext.providers.destatis_divisions import DestatisDivisionsProvider
 from worldincontext.providers.insee import InseePopulationProvider
+from worldincontext.providers.insee_divisions import InseeDivisionsProvider
 from worldincontext.providers.united_nations import UnitedNationsPopulationProvider
 from worldincontext.providers.world_bank import WorldBankPopulationProvider
 from worldincontext.publication import publish
@@ -24,6 +30,8 @@ from worldincontext.publication import publish
 DOMAIN = "population"
 KIND = "territory"
 LEVEL = "country"
+#: Any part of a country: a region or a county.
+DIVISION = "division"
 #: Codes that sources add to ISO 3166-1, for countries that have none on the map.
 _ADDED_TO_ISO = {"XKX": ("Q1246", WIKIDATA)}  # Kosovo
 
@@ -54,6 +62,7 @@ class PopulationPipeline(Pipeline):
     indicator = "population"
     unit = "person"
     domain = DOMAIN
+    level = LEVEL
 
     def facts(self, records, dataset):
         territories = {}
@@ -72,21 +81,24 @@ class PopulationPipeline(Pipeline):
                     )
             if len(territories[country]) != 1:
                 continue
-            yield Fact(
-                record.key,
-                ObservationFact(
-                    indicator=self.indicator,
-                    subject_kind=KIND,
-                    subject_key=territories[country][0],
-                    label=record.label,
-                    unit=self.unit,
-                    population=record.population,
-                    valid=record.valid,
-                    value=record.value,
-                    status=record.status,
-                    published_on=record.published_on,
-                ),
-            )
+            yield self.to_fact(record, territories[country][0])
+
+    def to_fact(self, record, territory):
+        return Fact(
+            record.key,
+            ObservationFact(
+                indicator=self.indicator,
+                subject_kind=KIND,
+                subject_key=territory,
+                label=record.label,
+                unit=self.unit,
+                population=record.population,
+                valid=record.valid,
+                value=record.value,
+                status=record.status,
+                published_on=record.published_on,
+            ),
+        )
 
     def get_sink(self):
         return ObservationLoader(self.code)
@@ -111,11 +123,11 @@ class PopulationPipeline(Pipeline):
 
     def finish(self, dataset):
         published = publish(
-            Source.objects.get(code=self.code), domain=self.domain, granularity=LEVEL
+            Source.objects.get(code=self.code), domain=self.domain, granularity=self.level
         )
         # Never overwritten: an administrator can change these rules.
         CoveragePolicy.objects.get_or_create(
-            domain=self.domain, capability="open_profile", granularity=LEVEL
+            domain=self.domain, capability="open_profile", granularity=self.level
         )
         subjects = {"": ""}
         if self.official_for:
@@ -186,3 +198,68 @@ class UnitedNationsPopulation(PopulationPipeline):
     # After the World Bank, which prefers the figures of the national offices when it can.
     position = 1
     page = UnitedNationsPopulationProvider.site_url
+
+
+class DivisionPopulation(PopulationPipeline):
+    """The parts of one country, such as its regions, from its administration.
+
+    A code is looked up on the day of the figure. The figures that a source gives for a division
+    that did not exist yet, or no longer, are set aside.
+    """
+
+    authority = Authority.OFFICIAL
+    level = DIVISION
+    after = ()
+    #: The source gives a place its present code in the past too.
+    has_present_codes = False
+    # Large files, published once a year.
+    refresh_every = timedelta(days=30)
+    revision = 1
+
+    def facts(self, records, dataset):
+        schemes, unknown = {}, defaultdict(list)
+        for record in records:
+            if isinstance(record, Rejection):
+                yield record
+                continue
+            if record.scheme not in schemes:
+                schemes[record.scheme] = CodesOfTheDay(record.scheme)
+            day = record.coded_on or record.valid.start.earliest
+            found = schemes[record.scheme].find(
+                record.country, day, is_present=self.has_present_codes
+            )
+            if len(found) == 1:
+                yield self.to_fact(record, found[0])
+            else:
+                unknown[record.scheme, record.country, record.label, len(found)].append(day)
+        for (scheme, code, label, count), days in unknown.items():
+            yield Rejection(
+                f"{scheme}/{code}/{count}/{label}",
+                f"{count} territories have the code {code} ({label}) on the days of "
+                f"{len(days)} figures, from {min(days)} to {max(days)}.",
+            )
+
+
+class FranceDivisionsPopulation(DivisionPopulation):
+    code = "insee-divisions-population"
+    name = "Population des régions et départements de France (Insee)"
+    provider = InseeDivisionsProvider()
+    needs = ("ign-france-divisions",)
+    page = "https://www.insee.fr/fr/statistiques/8721456"
+
+
+class GermanyDivisionsPopulation(DivisionPopulation):
+    code = "destatis-divisions-population"
+    name = "Population des Länder et Kreise d'Allemagne (Destatis)"
+    provider = DestatisDivisionsProvider()
+    needs = ("bkg-germany-divisions",)
+    page = DestatisDivisionsProvider.documentation_url
+
+
+class UnitedStatesDivisionsPopulation(DivisionPopulation):
+    code = "census-divisions-population"
+    name = "Population des États et comtés des États-Unis (Census Bureau)"
+    provider = CensusDivisionsPopulationProvider()
+    has_present_codes = True
+    needs = ("census-united-states-divisions",)
+    page = CensusDivisionsPopulationProvider.site_url

@@ -11,12 +11,16 @@ from django_data_coverage.gaps import missing_periods
 from django_data_coverage.models import CoverageGap
 from django_geography_core.models import GeometryVersion, Territory
 
-from worldincontext.population.pipelines import DOMAIN, KIND, LEVEL
+from worldincontext.borders.setup import LEVELS, REFERENCE
+from worldincontext.population.pipelines import DOMAIN, KIND
 
-PERSPECTIVE = "reference"
-#: Domain and level of detail, with the first day to look at: before it, no source is imported
-#: for most countries, and the list would only say so.
-EXPECTED = {(DOMAIN, LEVEL): date(1950, 1, 1)}
+#: Domain and map, with the first day to look at: before it, no source is imported for most
+#: territories, and the list would only say so.
+EXPECTED = {
+    (DOMAIN, REFERENCE): date(1950, 1, 1),
+    (DOMAIN, LEVELS[1]): date(1975, 1, 1),
+    (DOMAIN, LEVELS[2]): date(1975, 1, 1),
+}
 #: The borders are dated to the year: a shorter gap is only the doubt on the day they changed.
 SHORTEST = timedelta(days=366)
 
@@ -55,9 +59,13 @@ class MissingData(Pipeline):
     def facts(self, records, dataset):
         tomorrow = timezone.localdate() + timedelta(days=1)
         labels = {str(pk): label for pk, label in Territory.objects.values_list("pk", "label")}
-        for (domain, level), since in EXPECTED.items():
-            expected = list(_shown(since, tomorrow))
-            for key, start, end in missing_periods(domain, KIND, expected, granularity=level):
+        seen = set()
+        for (domain, perspective), since in EXPECTED.items():
+            # Puerto Rico is both a country and a division: it is listed once.
+            shown = _shown(perspective, since, tomorrow)
+            expected = [period for period in shown if (domain, period[0]) not in seen]
+            seen |= {(domain, key) for key, _, _ in expected}
+            for key, start, end in missing_periods(domain, KIND, expected):
                 if end - start < SHORTEST:
                     continue
                 yield Fact(
@@ -77,10 +85,10 @@ class MissingData(Pipeline):
         return GapSink()
 
 
-def _shown(since, until):
-    """When each territory is on the map, between two days."""
+def _shown(perspective, since, until):
+    """When each territory is on a map, between two days."""
     periods = defaultdict(list)
-    shapes = GeometryVersion.objects.current().filter(perspective__key=PERSPECTIVE)
+    shapes = GeometryVersion.objects.current().filter(perspective__key=perspective)
     for key, start, end in shapes.values_list(
         "territory_id", "valid_from_earliest", "valid_to_latest"
     ):
