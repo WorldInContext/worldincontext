@@ -1,0 +1,25 @@
+name: django-geography-core
+
+on:
+  pull_request:
+    paths: &paths
+      - python/django-geography-core/**
+      - python/django-temporal-core/**
+      - python/dev/**
+      - contracts/geography-core/**
+      - .github/workflows/django-geography-core.yml
+      - .github/workflows/django-package.yml
+  push:
+    branches: [main]
+    paths: *paths
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    uses: ./.github/workflows/django-package.yml
+    with:
+      package: django-geography-core
+      local-dependencies: django-temporal-core
+      postgis: true

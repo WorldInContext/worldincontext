@@ -1,8 +1,9 @@
-# PostgreSQL for local development, shared by every package in python/.
+# PostgreSQL with PostGIS for local development, shared by every package in python/.
 name: worldincontext-dev
 services:
   postgres:
-    image: postgres:17
+    image: postgis/postgis:17-3.5
+    platform: linux/amd64  # the only one published; emulated elsewhere
     environment:
       POSTGRES_PASSWORD: postgres
     ports: ["127.0.0.1:${PGPORT:-5432}:5432"]

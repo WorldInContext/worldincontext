@@ -42,11 +42,11 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 USE_TZ = True
 
 
-def postgres(name):
+def postgres(name, engine="django.db.backends.postgresql"):
     """The defaults match python/compose.yaml; the usual PG* variables override them."""
     return {
         "default": {
-            "ENGINE": "django.db.backends.postgresql",
+            "ENGINE": engine,
             "NAME": os.environ.get("PGDATABASE", name),
             "USER": os.environ.get("PGUSER", "postgres"),
             "PASSWORD": os.environ.get("PGPASSWORD", "postgres"),

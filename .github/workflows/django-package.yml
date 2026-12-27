@@ -8,9 +8,20 @@ on:
         description: Directory name in python/, which is also the distribution name.
         type: string
         required: true
+      local-dependencies:
+        description: Space-separated directory names in python/ to install first.
+        type: string
+        default: ""
+      postgis:
+        description: Test against PostGIS, with GDAL installed.
+        type: boolean
+        default: false
 
 permissions:
   contents: read
+
+env:
+  LOCAL_DEPENDENCIES: ${{ inputs.local-dependencies }}
 
 jobs:
   test:
@@ -27,7 +38,7 @@ jobs:
           - {python: "3.13", django: "6.1", postgres: "17"}
     services:
       postgres:
-        image: postgres:${{ matrix.postgres }}
+        image: ${{ inputs.postgis && format('postgis/postgis:{0}-3.5', matrix.postgres) || format('postgres:{0}', matrix.postgres) }}
         env:
           POSTGRES_PASSWORD: postgres
         ports: ["5432:5432"]
@@ -38,6 +49,11 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: python -m pip install --upgrade "pip>=25.1"
+      - name: Install GDAL
+        if: inputs.postgis
+        run: sudo apt-get update && sudo apt-get install --yes gdal-bin
+      - name: Install the dependencies from this repository
+        run: for name in $LOCAL_DEPENDENCIES; do pip install -e "../$name"; done
       - run: pip install -e . --group dev "Django~=${{ matrix.django }}.0"
       - name: Development setup (migrate creates the admin account)
         run: python manage.py migrate | tee /dev/stderr | grep -q "Created superuser"
@@ -57,6 +73,8 @@ jobs:
         with:
           python-version: "3.13"
       - run: python -m pip install --upgrade "pip>=25.1"
+      - name: Install the dependencies from this repository
+        run: for name in $LOCAL_DEPENDENCIES; do pip install -e "../$name"; done
       - run: pip install -e . --group dev pip-audit
       - run: ruff check . ../dev && ruff format --check . ../dev
       - run: bandit -q -r src
@@ -80,6 +98,7 @@ jobs:
           PACKAGE: ${{ inputs.package }}
         run: |
           python -m venv "$RUNNER_TEMP/venv"
+          for name in $LOCAL_DEPENDENCIES; do "$RUNNER_TEMP/venv/bin/pip" install "../$name"; done
           "$RUNNER_TEMP/venv/bin/pip" install dist/*.whl "psycopg[binary]"
           cd "$RUNNER_TEMP"
           venv/bin/python - <<'PY'
