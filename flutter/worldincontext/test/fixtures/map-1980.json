@@ -66,13 +66,16 @@
         ]
       },
       "properties": {
-        "territory_id": "56392f00-a756-47a2-a2e5-a83ba2799069",
+        "territory_id": "851a7847-a947-4788-828a-e200b9cc543e",
         "names": [
           "France"
         ],
         "other_names": [],
         "certainly_valid": true,
         "opens_profile": true,
+        "open_domains": [
+          "government"
+        ],
         "coverage": {
           "status": "available",
           "capabilities": [
@@ -148,13 +151,14 @@
         ]
       },
       "properties": {
-        "territory_id": "83b12441-efed-471f-905e-26a7db59e712",
+        "territory_id": "8fafb085-b357-4a66-96c8-14c5342efccb",
         "names": [
           "Allemagne de l'Ouest"
         ],
         "other_names": [],
         "certainly_valid": true,
         "opens_profile": false,
+        "open_domains": [],
         "coverage": {
           "status": "identified",
           "capabilities": [],
@@ -198,13 +202,14 @@
         ]
       },
       "properties": {
-        "territory_id": "c67d074c-9c9b-4976-90b9-c6707921b9ea",
+        "territory_id": "b2b59824-1e4c-40ba-9c82-5e78617df5bd",
         "names": [
           "Allemagne de l'Est"
         ],
         "other_names": [],
         "certainly_valid": true,
         "opens_profile": false,
+        "open_domains": [],
         "coverage": {
           "status": "unavailable",
           "capabilities": [],

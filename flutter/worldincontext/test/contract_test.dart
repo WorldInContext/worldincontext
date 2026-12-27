@@ -76,6 +76,8 @@ void main() {
     ('map-2020', 'Map'),
     ('france-1980', 'Profile'),
     ('france-2020', 'Profile'),
+    ('government-1980', 'Government'),
+    ('government-2020', 'Government'),
     ('works-2020', 'WorkPlaces'),
     ('works-town-2020', 'PlaceWorks'),
     ('companies-1980', 'Companies'),

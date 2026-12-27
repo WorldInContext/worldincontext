@@ -75,7 +75,7 @@ class Failure extends StatelessWidget {
     if (error case ApiErrorResponse(code: 'profile_unavailable')) {
       return const Notice(
         icon: Icons.event_busy,
-        title: 'Pas de fiche à cette date',
+        title: 'Pas de chiffre à cette date',
         message: 'Choisissez une autre date.',
       );
     }

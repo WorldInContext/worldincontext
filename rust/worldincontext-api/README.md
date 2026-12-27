@@ -66,6 +66,7 @@ Les comptes sont ceux du back-office. Tous les comptes actifs lisent les mêmes 
 | `GET /v1/map?at&perspective&indicator&language` | Les territoires de ce jour, en GeoJSON, avec le chiffre de l'indicateur et ce qui s'ouvre |
 | `GET /v1/timeline?perspective&indicator` | La période couverte par les frontières, celles où l'indicateur a des chiffres, et le jour à montrer en premier |
 | `GET /v1/territories/{id}?at&language` | La fiche : noms, puis chiffres et sources de chaque indicateur |
+| `GET /v1/territories/{id}/government?at` | Qui gouverne ce jour-là : les fonctions, leurs titulaires et les sources qui le disent |
 | `GET /v1/companies?at&perspective&territory_id&limit` | Les sociétés de ce jour, là où était leur siège, les plus grandes d'abord |
 | `GET /v1/companies/{id}` | Toute l'histoire d'une société, avec la source de chaque fait |
 | `GET /v1/queries/perspectives` | Les perspectives proposées pour la carte |
@@ -77,10 +78,11 @@ Toutes les autres routes demandent un jeton, sauf `openapi.json` et `healthz`.
 Pour le client :
 
 - N'écrivez aucun code d'indicateur dans le client : un administrateur en ajoute, en retire et change leur affichage. Un indicateur retiré répond 404 `unknown_indicator`.
-- Un territoire est cliquable si `opens_profile` est vrai : au moins un indicateur a un chiffre, même plus ancien. `coverage` ne concerne que l'indicateur de la carte et sert à l'affichage.
+- Un territoire est cliquable si `opens_profile` est vrai : au moins un indicateur a un chiffre, même plus ancien. Il l'est aussi si `open_domains` contient `government` : ses dirigeants sont connus, avec ou sans chiffre. `coverage` ne concerne que l'indicateur de la carte et sert à l'affichage.
 - `figure` est le premier chiffre de la fiche, s'il est un total dans l'unité de l'indicateur. S'il est nul, dites qu'il n'y a pas de chiffre.
 - `last_day` est rempli quand tous les chiffres d'un indicateur s'arrêtent avant la date demandée. Ceux donnés sont alors de ce jour-là : dites qu'ils sont plus anciens. Un trou entre deux périodes reste vide.
 - `start_day` est le jour le plus récent où plus de la moitié du meilleur nombre de territoires a un chiffre. Il se calcule à partir des données.
+- Dans `government`, plusieurs personnes pour une fonction qui n'est pas partagée (`is_shared` faux) veulent dire que les sources se contredisent, ou que la date du changement est mal connue : montrez-les toutes. Une liste vide veut dire « non documenté », pas « personne ».
 - L'API vérifie de nouveau à l'ouverture. Une fiche refusée répond 404 `profile_unavailable`, sans dire si des données existent. Cela peut arriver entre l'affichage et le clic.
 - `names` est vide si le nom n'existe pas dans la langue demandée. `other_names` donne alors ceux des autres langues : affichez-les avec leur langue.
 - Affichez `context.sources` et `context.figure_sources` sur la carte : certaines licences l'exigent.

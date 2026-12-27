@@ -66,13 +66,16 @@
         ]
       },
       "properties": {
-        "territory_id": "56392f00-a756-47a2-a2e5-a83ba2799069",
+        "territory_id": "851a7847-a947-4788-828a-e200b9cc543e",
         "names": [
           "France"
         ],
         "other_names": [],
         "certainly_valid": true,
         "opens_profile": true,
+        "open_domains": [
+          "government"
+        ],
         "coverage": {
           "status": "available",
           "capabilities": [
@@ -152,13 +155,14 @@
         ]
       },
       "properties": {
-        "territory_id": "48c937fd-ea56-4e2c-bc68-05ba094f2655",
+        "territory_id": "8da78177-801e-4019-89c0-44533c391119",
         "names": [
           "Allemagne"
         ],
         "other_names": [],
         "certainly_valid": true,
         "opens_profile": false,
+        "open_domains": [],
         "coverage": {
           "status": "unavailable",
           "capabilities": [],

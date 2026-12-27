@@ -32,6 +32,28 @@ void main() {
     expect(formatNumber('1e6'), '1e6');
   });
 
+  test('times in office are written as people say them', () {
+    const open = (null, null, 'open');
+    final cases = {
+      period(day('2017-05-14'), open): 'depuis le 14 mai 2017',
+      period(day('1959-01-08'), day('1962-04-14')):
+          'du 8 janvier 1959 au 14 avril 1962',
+      period(
+        ('2014-01-01', '2014-12-31', 'year'),
+        ('2020-05-01', '2020-05-31', 'month'),
+      ): 'de 2014 à mai 2020',
+      period(('2010-01-01', '2019-12-31', 'decade'), open):
+          'depuis 2010\u20132019',
+      period(day('2001-03-18'), ('2001-03-19', '2008-03-16', 'approximate')):
+          'du 18 mars 2001 à une date inconnue, au plus tard le 16 mars 2008',
+      period((null, null, 'unknown'), day('1980-01-01')):
+          'd’une date inconnue au 1er janvier 1980',
+    };
+    for (final MapEntry(:key, :value) in cases.entries) {
+      expect(formatTerm(key), value);
+    }
+  });
+
   test('periods are written as people say them', () {
     expect(
       formatPeriod(period(day('1980-01-01'), day('1980-01-02'))),

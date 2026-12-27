@@ -34,7 +34,7 @@ Seul ce qui a changé est enregistré, et l'ancienne version est gardée. Le ryt
 
 **Une base existante n'a jamais besoin d'être vidée.** Après une mise à jour du code, `migrate` puis `refresh_pipelines` suffisent.
 
-`python manage.py demo` ajoute un petit jeu d'essai, utilisé par les tests de l'API : des contours dessinés à la main, dans la perspective `demo`, la population de la France en 1980 et 2020, et des travaux inventés. Cette population vient de l'Insee et de la Banque mondiale.
+`python manage.py demo` ajoute un petit jeu d'essai, utilisé par les tests de l'API : des contours dessinés à la main, dans la perspective `demo`, la population et les dirigeants de la France en 1980 et 2020, et des travaux inventés. Cette population vient de l'Insee et de la Banque mondiale.
 
 ## Les frontières
 
@@ -163,6 +163,39 @@ Les travaux ne dépendent pas des frontières. L'API les donne avec `/v1/works` 
 - **Peu de données récentes.** La source ne publie qu'un millier d'aides nouvelles pour octobre 2025 à septembre 2026, contre 35 000 l'année d'avant. Une carte presque vide en 2026 ne veut pas dire moins de travaux.
 
 Pour ajouter un pays, écrivez un fournisseur qui produit des `WorkFact`, puis un import de quelques lignes dans `works/pipelines.py`. Le modèle, l'API et la recherche ne changent pas. Voir [`django-public-works`](../django-public-works/README.md).
+
+## Qui gouverne
+
+```sh
+python manage.py run_pipeline france-mayors france-local-executives france-governments united-states-executives
+python manage.py run_pipeline wikidata-heads wikidata-ministers   # quelques minutes chacun
+```
+
+| Import | Source | Licence | Contenu | Rôle |
+|---|---|---|---|---|
+| `france-mayors` | [Répertoire national des élus](https://www.data.gouv.fr/datasets/repertoire-national-des-elus-1/), ministère de l'Intérieur | Licence Ouverte 2.0 | Les maires en exercice | Officielle |
+| `france-local-executives` | La même | Licence Ouverte 2.0 | Les présidents de région et de département en exercice | Officielle |
+| `france-governments` | [Gouvernements de la Ve République](https://www.data.gouv.fr/datasets/historique-des-gouvernements-de-la-veme-republique) | Licence Ouverte 2.0 | Présidents, Premiers ministres et ministres, de 1959 à 2024 | Communautaire |
+| `united-states-executives` | [unitedstates/congress-legislators](https://github.com/unitedstates/congress-legislators) | CC0 | Présidents et vice-présidents depuis 1789 | Communautaire |
+| `wikidata-heads` | [Wikidata](https://www.wikidata.org/) | CC0 | Chefs d'État et de gouvernement, gouverneurs, présidents de région et maires, de tous les territoires connus | Communautaire |
+| `wikidata-ministers` | La même | CC0 | Les ministres de tous les pays et régions | Communautaire |
+
+Importez d'abord les frontières. Un maire est rattaché à sa commune par le code Insee, l'Ags ou le Fips qu'elle avait pendant le mandat : les problèmes de l'import disent combien de lieux ont un code inconnu, avec des exemples. **Sans contours de communes, `france-mayors` n'enregistre rien et le dit dans ses problèmes.** Il les trouve à l'actualisation qui suit leur import.
+
+Les sources se complètent. Si deux d'entre elles donnent la même personne pour la même fonction, elle n'apparaît qu'une fois, avec ses deux sources. Si elles se contredisent, les deux réponses restent visibles et la source officielle passe devant. L'API les donne avec `/v1/territories/{id}/government?at=`.
+
+À savoir :
+
+- **Vie publique seulement.** Le répertoire des élus et le fichier américain contiennent la date de naissance, le sexe ou la profession : ces colonnes sont retirées avant d'écrire le fichier sur le disque.
+- **Maires d'hier.** Le répertoire ne donne que les élus d'aujourd'hui. L'historique se construit à chaque import : quelqu'un qui n'y est plus garde son mandat, avec une fin. Avant, seul Wikidata répond, et surtout pour les grandes villes.
+- **Alsace.** Le répertoire donne le président de la Collectivité européenne d'Alsace, que l'Insee code `6AE`. Ce lieu n'est pas dans les frontières importées : il est mis de côté.
+- **Allemagne et États-Unis.** Aucune liste officielle et réutilisable de tous les maires n'a été trouvée : ils viennent de Wikidata, avec des trous.
+- **Gouvernements français.** Le fichier s'arrête en 2024. Les fonctions encore en cours à cette date sont mises de côté, faute de savoir quand elles ont fini ; Wikidata prend la suite.
+- **Fins manquantes.** Quand une source oublie la fin d'un mandat, elle est placée entre son début et l'arrivée du suivant, et `certainly_valid` est faux. Un ancien mandat que rien ne borne est mis de côté.
+- **Erreurs de Wikidata.** Tout le monde peut y écrire : quelques ministres d'un Land y sont rangés avec ceux de l'Allemagne, et environ 7 000 mandats sans date de début sont mis de côté. Chaque mandat garde le lien vers la page qui le dit.
+- **Pays d'alors.** Un dirigeant va au territoire que Wikidata indique. Ceux d'un État disparu sont sur sa fiche, pas sur celle du pays actuel.
+
+Pour ajouter une source ou un pays, écrivez un fournisseur qui produit des `OfficeRecord`, puis un import de quelques lignes dans `government/pipelines.py`. Une nouvelle fonction s'ajoute dans `government/setup.py`. Le modèle, l'API et l'application ne changent pas. Voir [`django-mandates`](../django-mandates/README.md).
 
 ## Ajouter une source sans code
 

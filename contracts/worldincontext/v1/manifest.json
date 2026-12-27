@@ -378,6 +378,179 @@
         }
       }
     },
+    "django_mandates_office": {
+      "model": "django_mandates.Office",
+      "columns": {
+        "code": {
+          "type": "varchar(100)",
+          "null": false
+        },
+        "id": {
+          "type": "bigint",
+          "null": false
+        },
+        "is_shared": {
+          "type": "boolean",
+          "null": false
+        },
+        "role_id": {
+          "type": "bigint",
+          "null": false
+        },
+        "subject_key": {
+          "type": "varchar(200)",
+          "null": false
+        },
+        "subject_kind": {
+          "type": "varchar(100)",
+          "null": false
+        }
+      }
+    },
+    "django_mandates_person": {
+      "model": "django_mandates.Person",
+      "columns": {
+        "family_name": {
+          "type": "varchar(150)",
+          "null": false
+        },
+        "id": {
+          "type": "uuid",
+          "null": false
+        },
+        "name": {
+          "type": "varchar(300)",
+          "null": false
+        },
+        "same_as_id": {
+          "type": "uuid",
+          "null": true
+        }
+      }
+    },
+    "django_mandates_role": {
+      "model": "django_mandates.Role",
+      "columns": {
+        "id": {
+          "type": "bigint",
+          "null": false
+        },
+        "key": {
+          "type": "varchar(100)",
+          "null": false
+        },
+        "name": {
+          "type": "varchar(200)",
+          "null": false
+        },
+        "position": {
+          "type": "smallint",
+          "null": false
+        }
+      }
+    },
+    "django_mandates_source": {
+      "model": "django_mandates.Source",
+      "columns": {
+        "code": {
+          "type": "varchar(100)",
+          "null": false
+        },
+        "id": {
+          "type": "bigint",
+          "null": false
+        },
+        "license": {
+          "type": "varchar(200)",
+          "null": false
+        },
+        "name": {
+          "type": "varchar(300)",
+          "null": false
+        },
+        "publisher": {
+          "type": "varchar(200)",
+          "null": false
+        },
+        "url": {
+          "type": "varchar(500)",
+          "null": false
+        }
+      }
+    },
+    "django_mandates_term": {
+      "model": "django_mandates.Term",
+      "columns": {
+        "constituency": {
+          "type": "varchar(300)",
+          "null": false
+        },
+        "end_reason": {
+          "type": "varchar(300)",
+          "null": false
+        },
+        "evidence": {
+          "type": "varchar(500)",
+          "null": false
+        },
+        "id": {
+          "type": "bigint",
+          "null": false
+        },
+        "known_from": {
+          "type": "timestamp with time zone",
+          "null": false
+        },
+        "known_to": {
+          "type": "timestamp with time zone",
+          "null": true
+        },
+        "office_id": {
+          "type": "bigint",
+          "null": false
+        },
+        "person_id": {
+          "type": "uuid",
+          "null": false
+        },
+        "published_on": {
+          "type": "date",
+          "null": true
+        },
+        "source_id": {
+          "type": "bigint",
+          "null": false
+        },
+        "title": {
+          "type": "varchar(500)",
+          "null": false
+        },
+        "valid_from_earliest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_from_latest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_from_precision": {
+          "type": "varchar(16)",
+          "null": false
+        },
+        "valid_to_earliest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_to_latest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_to_precision": {
+          "type": "varchar(16)",
+          "null": false
+        }
+      }
+    },
     "django_public_works_amountkind": {
       "model": "django_public_works.AmountKind",
       "columns": {

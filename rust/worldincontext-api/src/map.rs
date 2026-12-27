@@ -12,7 +12,7 @@ use time::macros::format_description;
 use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
-use crate::coverage::{Coverage, coverage, now, openings};
+use crate::coverage::{Coverage, OPEN_PROFILE, TERRITORY, coverage, now, openings};
 use crate::indicators::{Period, check_published, figures};
 use crate::names::{OtherName, other_names};
 
@@ -124,11 +124,21 @@ struct FeatureProperties {
     certainly_valid: bool,
     /// Whether the profile opens on that day, for this indicator or another one.
     opens_profile: bool,
+    /// What else can be opened on that day, with or without figures, such as `government`: see
+    /// `/v1/territories/{id}/government`.
+    #[schema(example = json!(["government"]))]
+    open_domains: Vec<String>,
     /// For the indicator asked.
     coverage: Coverage,
     /// In the unit of the indicator. Null if the territory has no figure to compare on that day:
     /// say so, and never take it for 0.
     figure: Option<MapFigure>,
+}
+
+#[derive(Deserialize)]
+struct DomainRow {
+    subject_key: String,
+    domain: String,
 }
 
 #[derive(Deserialize)]
@@ -199,6 +209,22 @@ pub async fn map(
     let others = other_names(&mut snapshot, &request.at, &request.language, None).await?;
     let now = now();
     let open = openings(&mut snapshot, None, &request.at, &now).await?;
+    let rows: Vec<DomainRow> = snapshot
+        .fetch(
+            "open_domains",
+            &[
+                ("subject_kind", TERRITORY),
+                ("day", &request.at),
+                ("at", &now),
+                ("capability", OPEN_PROFILE),
+                ("perspective", &request.perspective),
+            ],
+        )
+        .await?;
+    let mut domains: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for row in rows {
+        domains.entry(row.subject_key).or_default().push(row.domain);
+    }
     let mut covered = BTreeMap::new();
     let mut found = BTreeMap::new();
     if let Some(indicator) = &request.indicator {
@@ -249,6 +275,7 @@ pub async fn map(
                 properties: FeatureProperties {
                     territory_id: shape.territory_id,
                     opens_profile: open.contains_key(&key),
+                    open_domains: domains.get(&key).cloned().unwrap_or_default(),
                     figure: compared.get(&key).cloned(),
                     // A territory can have several shapes on that day.
                     other_names: others.get(&shape.territory_id).cloned().unwrap_or_default(),
