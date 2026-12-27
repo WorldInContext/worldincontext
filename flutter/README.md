@@ -22,3 +22,5 @@ for package in flutter-workspace-kit flutter-workspace-kit/example flutter-geo-w
   (cd $package && flutter test)
 done
 ```
+
+La CI lance les tests et compile les versions web, Linux et Android. Les versions Windows, macOS et iOS sont en pause : lancez-les à la main dans l'onglet **Actions**, avec **flutter** puis **Run workflow**.
