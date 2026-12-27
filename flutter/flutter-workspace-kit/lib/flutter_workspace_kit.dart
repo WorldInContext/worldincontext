@@ -6,5 +6,6 @@ export 'src/controller.dart';
 export 'src/layouts.dart';
 export 'src/palette.dart';
 export 'src/theme.dart';
+export 'src/theme_settings_view.dart';
 export 'src/variant.dart';
 export 'src/widgets.dart';

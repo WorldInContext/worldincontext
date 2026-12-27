@@ -1,0 +1,133 @@
+{
+  "type": "FeatureCollection",
+  "context": {
+    "at": "2020-01-01",
+    "domain": "population",
+    "language": "fr",
+    "perspective": {
+      "key": "demo",
+      "name": "Demonstration",
+      "description": ""
+    }
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "id": 1,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -4.8,
+              48.4
+            ],
+            [
+              2.5,
+              51.1
+            ],
+            [
+              8.2,
+              49
+            ],
+            [
+              7.5,
+              43.8
+            ],
+            [
+              3.1,
+              42.4
+            ],
+            [
+              -1.8,
+              43.4
+            ],
+            [
+              -1.2,
+              46
+            ],
+            [
+              -4.8,
+              48.4
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "territory_id": "e5dfc894-6854-410e-9d98-1d4cb0eb41a2",
+        "names": [
+          "France"
+        ],
+        "certainly_valid": true,
+        "coverage": {
+          "status": "available",
+          "capabilities": [
+            "open_profile"
+          ]
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 4,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              6,
+              51.8
+            ],
+            [
+              8.6,
+              54.9
+            ],
+            [
+              10.9,
+              54
+            ],
+            [
+              14.2,
+              53.9
+            ],
+            [
+              15,
+              51
+            ],
+            [
+              12.3,
+              50.2
+            ],
+            [
+              13.8,
+              48.8
+            ],
+            [
+              13,
+              47.5
+            ],
+            [
+              7.6,
+              47.6
+            ],
+            [
+              6,
+              51.8
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "territory_id": "d9dffffd-4405-4951-b535-65e0c2339c05",
+        "names": [
+          "Allemagne"
+        ],
+        "certainly_valid": true,
+        "coverage": {
+          "status": "unavailable",
+          "capabilities": []
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,107 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:worldincontext/src/api.dart';
+
+typedef Json = Map<String, Object?>;
+
+Json read(String path) => jsonDecode(File(path).readAsStringSync()) as Json;
+
+/// The differences between [value] and an OpenAPI [schema]; enough for this contract.
+Iterable<String> problems(
+  Object? value,
+  Json schema,
+  Json schemas,
+  String path,
+) sync* {
+  if (schema[r'$ref'] case final String reference) {
+    schema = schemas[reference.split('/').last]! as Json;
+  }
+  if (schema['oneOf'] case final List<Object?> options) {
+    final fits = options.any(
+      (option) => problems(value, option! as Json, schemas, path).isEmpty,
+    );
+    if (!fits) yield '$path: $value fits no option';
+    return;
+  }
+  final types = switch (schema['type']) {
+    final List<Object?> types => types,
+    final type => [type],
+  };
+  final type = switch (value) {
+    null => 'null',
+    String() => 'string',
+    bool() => 'boolean',
+    int() => 'integer',
+    List() => 'array',
+    _ => 'object',
+  };
+  if (!types.contains(type)) {
+    yield '$path is $type instead of $types';
+  } else if (value is Json && schema['properties'] != null) {
+    final properties = schema['properties']! as Json;
+    for (final name in schema['required']! as List<Object?>) {
+      if (!value.containsKey(name)) yield '$path.$name is missing';
+    }
+    for (final MapEntry(:key, value: item) in value.entries) {
+      final expected = properties[key];
+      if (expected == null) {
+        yield '$path.$key is not in the contract';
+      } else {
+        yield* problems(item, expected as Json, schemas, '$path.$key');
+      }
+    }
+  } else if (value is List<Object?>) {
+    for (final item in value) {
+      yield* problems(item, schema['items']! as Json, schemas, '$path[]');
+    }
+  }
+}
+
+/// The fixtures are answers of the real API. If its contract changes, this test fails until
+/// they are recorded again, and the tests of the application then show what breaks.
+void main() {
+  final contract = read('../../contracts/worldincontext/v1/openapi.json');
+  final schemas = (contract['components']! as Json)['schemas']! as Json;
+
+  for (final (file, schema) in [
+    ('perspectives', 'QueryResult'),
+    ('map-1980', 'Map'),
+    ('map-2020', 'Map'),
+    ('france-1980', 'Profile'),
+    ('france-2020', 'Profile'),
+    ('unavailable', 'ErrorBody'),
+  ]) {
+    test('$file.json follows the contract', () {
+      final json = read('test/fixtures/$file.json');
+      expect(
+        problems(json, schemas[schema]! as Json, schemas, schema),
+        isEmpty,
+      );
+    });
+  }
+
+  test('the routes and parameters used are in the contract', () {
+    final paths = contract['paths']! as Json;
+    Set<Object?> required(String path) => {
+      for (final parameter
+          in ((paths[path]! as Json)['get']! as Json)['parameters']!
+              as List<Object?>)
+        if ((parameter! as Json)['required'] == true)
+          (parameter as Json)['name'],
+    };
+    expect(required('/v1/map'), {'at', 'perspective', 'domain', 'language'});
+    expect(required('/v1/territories/{id}'), {
+      'id',
+      'at',
+      'domain',
+      'language',
+    });
+    expect(required('/v1/queries/{id}'), {'id'});
+  });
+
+  test('a day is written as the API expects', () {
+    expect(isoDay(DateTime.utc(1980, 6, 1)), '1980-06-01');
+  });
+}

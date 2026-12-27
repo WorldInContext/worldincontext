@@ -1,0 +1,214 @@
+import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_geo_workspace/flutter_geo_workspace.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_workspace_kit/flutter_workspace_kit.dart';
+import 'package:material_ui/material_ui.dart';
+
+GeoShape square(num west, num south, num size) => GeoShape.fromGeoJson({
+  'type': 'Polygon',
+  'coordinates': [
+    [
+      [west, south],
+      [west + size, south],
+      [west + size, south + size],
+      [west, south + size],
+      [west, south],
+    ],
+  ],
+});
+
+Future<void> show(WidgetTester tester, Widget child) => tester.pumpWidget(
+  MaterialApp(
+    theme: WorkspaceThemes.atlas.data(Brightness.light),
+    home: Scaffold(body: child),
+  ),
+);
+
+void main() {
+  // Side by side: the first is on the left half of the screen, the second on the right.
+  final features = [
+    MapFeature(id: 'closed', label: 'Closed', shape: square(-10, 0, 10)),
+    MapFeature(
+      id: 'open',
+      label: 'Open',
+      shape: square(0, 0, 10),
+      enabled: true,
+    ),
+  ];
+  const left = Offset(330, 290);
+  const right = Offset(470, 290);
+
+  testWidgets('only a feature that is enabled can be chosen', (tester) async {
+    final chosen = <String>[];
+    await show(tester, GeoMap(features: features, onSelected: chosen.add));
+    await tester.pumpAndSettle();
+
+    Future<void> tap(Offset position) async {
+      await tester.tapAt(position);
+      await tester.pump(kDoubleTapTimeout);
+    }
+
+    await tap(left);
+    await tap(const Offset(20, 20));
+    expect(chosen, isEmpty);
+    await tap(right);
+    expect(chosen, ['open']);
+  });
+
+  testWidgets('the pointer shows what can be chosen', (tester) async {
+    await show(tester, GeoMap(features: features, onSelected: (_) {}));
+    await tester.pumpAndSettle();
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    MouseCursor? cursor() =>
+        RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1);
+
+    await mouse.moveTo(right);
+    await tester.pumpAndSettle();
+    expect(cursor(), SystemMouseCursors.click);
+    await mouse.moveTo(left);
+    await tester.pumpAndSettle();
+    expect(cursor(), isNot(SystemMouseCursors.click));
+  });
+
+  testWidgets('the view goes to the first features, then stays', (
+    tester,
+  ) async {
+    MapCamera camera() =>
+        MapCamera.of(tester.element(find.byType(PolygonLayer<MapFeature>)));
+    await show(tester, GeoMap(features: const [], onSelected: (_) {}));
+    await tester.pumpAndSettle();
+    final world = camera().zoom;
+
+    await show(tester, GeoMap(features: features, onSelected: (_) {}));
+    await tester.pumpAndSettle();
+    final near = camera().zoom;
+    expect(near, greaterThan(world));
+
+    await tester.tap(find.bySemanticsLabel('Zoom in'));
+    await tester.pumpAndSettle();
+    expect(camera().zoom, near + 1);
+
+    await show(tester, GeoMap(features: [features.first], onSelected: (_) {}));
+    await tester.pumpAndSettle();
+    expect(camera().zoom, near + 1);
+  });
+
+  test('outlines are visible in every theme', () {
+    for (final theme in WorkspaceThemes.all) {
+      for (final brightness in Brightness.values) {
+        final style = MapStyle.from(theme.tokens(brightness));
+        for (final line in [
+          style.landBorder,
+          style.openBorder,
+          style.selectedBorder,
+        ]) {
+          expect(
+            contrastRatio(line, style.water),
+            greaterThanOrEqualTo(3),
+            reason: '${theme.id} $brightness',
+          );
+        }
+      }
+    }
+  });
+
+  testWidgets('a theme can choose the colours of the map', (tester) async {
+    const water = Color(0xFF123456);
+    final theme = WorkspaceThemes.atlas.copyWith(
+      extensions: [(tokens) => MapStyle.from(tokens).copyWith(water: water)],
+    );
+    late MapStyle style;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: theme.data(Brightness.light),
+        home: Builder(
+          builder: (context) {
+            style = MapStyle.of(context);
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+    expect(style.water, water);
+  });
+
+  group('TimeCursor', () {
+    late List<DateTime> chosen;
+
+    Future<void> showCursor(WidgetTester tester, DateTime day) {
+      chosen = [];
+      return show(
+        tester,
+        TimeCursor(
+          day: day,
+          firstYear: 1950,
+          lastDay: DateTime.utc(2026, 12, 27),
+          bookmarks: const [1980],
+          format: (day) => day.toIso8601String().substring(0, 10),
+          onChanged: chosen.add,
+        ),
+      );
+    }
+
+    testWidgets('gives a day once the slider is released', (tester) async {
+      await showCursor(tester, DateTime.utc(1990, 10, 3));
+      expect(find.text('1990-10-03'), findsOneWidget);
+
+      final slider = tester.getCenter(find.byType(Slider));
+      final finger = await tester.startGesture(slider);
+      await finger.moveBy(const Offset(60, 0));
+      await tester.pump();
+      expect(chosen, isEmpty);
+      await finger.up();
+      await tester.pump();
+      expect(chosen.single.isUtc, isTrue);
+      expect(chosen.single, DateTime.utc(chosen.single.year));
+      expect(chosen.single.year, greaterThan(1990));
+    });
+
+    testWidgets('moves by a year, to a bookmark, or with the keyboard', (
+      tester,
+    ) async {
+      await showCursor(tester, DateTime.utc(1990));
+      await tester.tap(find.bySemanticsLabel('Next year'));
+      await tester.tap(find.bySemanticsLabel('Previous year'));
+      await tester.tap(find.text('1980'));
+      expect(chosen.map((day) => day.year), [1991, 1989, 1980]);
+
+      Focus.of(
+        tester.element(
+          find.descendant(
+            of: find.byType(Slider),
+            matching: find.byType(CompositedTransformTarget),
+          ),
+        ),
+      ).requestFocus();
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      expect(chosen, hasLength(4));
+    });
+
+    testWidgets('stops at both ends', (tester) async {
+      await showCursor(tester, DateTime.utc(2026, 6));
+      await tester.tap(find.bySemanticsLabel('Next year'));
+      expect(chosen, isEmpty);
+      await showCursor(tester, DateTime.utc(1950));
+      await tester.tap(find.bySemanticsLabel('Previous year'));
+      expect(chosen, isEmpty);
+    });
+
+    testWidgets('gives any day from the calendar', (tester) async {
+      await showCursor(tester, DateTime.utc(1990, 10, 3));
+      await tester.tap(find.text('1990-10-03'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('17'));
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      expect(chosen, [DateTime.utc(1990, 10, 17)]);
+    });
+  });
+}

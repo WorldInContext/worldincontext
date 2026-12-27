@@ -1,0 +1,16 @@
+name: flutter_api_sdk
+description: A small typed client for JSON REST APIs, with stable errors, cancellation and ETag.
+version: 0.1.0
+repository: https://github.com/worldincontext/worldincontext/tree/main/flutter/flutter-api-sdk
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  http: ^1.7.0
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  test: ^1.26.0

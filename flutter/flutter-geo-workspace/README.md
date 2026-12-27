@@ -1,0 +1,58 @@
+# flutter-geo-workspace
+
+Une carte dont seuls certains éléments s'ouvrent, et un curseur temporel. Les couleurs viennent du thème de [`flutter-workspace-kit`](../flutter-workspace-kit/). La carte est dessinée par [`flutter_map`](https://pub.dev/packages/flutter_map).
+
+La bibliothèque ne décide pas de ce qui est disponible ni du tracé des frontières : elle affiche ce que l'application lui donne.
+
+## Démarrage
+
+```dart
+GeoMap(
+  features: [
+    MapFeature(
+      id: 'north',
+      label: 'Secteur nord',
+      shape: GeoShape.fromGeoJson(geometry),
+      enabled: true, // cliquable
+    ),
+  ],
+  selectedId: opened,
+  onSelected: open,
+);
+
+TimeCursor(
+  day: day,
+  firstYear: 1950,
+  lastDay: DateTime.utc(2026, 12, 31),
+  bookmarks: const [1980, 2020],
+  format: formatDay,
+  onChanged: goTo, // quand le curseur est relâché
+);
+```
+
+- Un élément qui ne s'ouvre pas reste visible, et le clic ne fait rien.
+- `uncertain` dessine le contour en pointillés.
+- Un lecteur d'écran ne peut pas lire une carte : donnez aussi les éléments dans une liste.
+- Les textes sont en anglais par défaut. `GeoMapLabels` et `TimeCursorLabels` les remplacent.
+
+## Couleurs
+
+`MapStyle` calcule l'eau, les territoires et les contours à partir du thème, en clair comme en sombre. Pour en choisir une, ajoutez une extension au thème :
+
+```dart
+theme.copyWith(
+  extensions: [
+    (tokens) => MapStyle.from(tokens).copyWith(water: const Color(0xFF0B2233)),
+  ],
+);
+```
+
+## Limites de cette version
+
+- Pas de tuiles, de choroplèthes ni de comparaison entre deux dates.
+- Géométries lues : points, polygones et leurs collections. Une ligne est refusée.
+- Projection Web Mercator : les surfaces proches des pôles paraissent trop grandes.
+
+## Licence
+
+Apache 2.0.

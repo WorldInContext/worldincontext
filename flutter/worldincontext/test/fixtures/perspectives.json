@@ -1,0 +1,11 @@
+{
+  "query": "perspectives",
+  "rows": [
+    {
+      "description": "",
+      "key": "demo",
+      "name": "Demonstration"
+    }
+  ],
+  "version": 1
+}

@@ -1,0 +1,83 @@
+import 'package:intl/intl.dart';
+
+import 'api.dart';
+
+/// `1er janvier 1980`.
+String formatDay(DateTime day) =>
+    '${day.day == 1 ? '1er' : day.day} ${DateFormat('MMMM y', 'fr').format(day)}';
+
+/// Groups the digits of a number without converting it, so it stays exact.
+String formatNumber(String number) {
+  final match = RegExp(r'^(-?)(\d+)(?:\.(\d+))?$').firstMatch(number);
+  if (match == null) return number;
+  final whole = match[2]!.replaceAllMapped(
+    RegExp(r'\d(?=(\d{3})+$)'),
+    (digit) => '${digit[0]}\u00A0',
+  );
+  return [
+    if (match[1]!.isNotEmpty) '\u2212',
+    whole,
+    if (match[3] case final decimals?) ',$decimals',
+  ].join();
+}
+
+/// `1er janvier 1980`, `année 1980`, or both ends when they are not that simple.
+String formatPeriod(Period period) {
+  final Period(:from, :to) = period;
+  if (from.precision == 'day' && to.precision == 'day') {
+    final start = from.earliest!;
+    final end = to.earliest!.subtract(const Duration(days: 1));
+    if (end == start) return formatDay(start);
+    if (start == DateTime.utc(start.year) &&
+        to.earliest == DateTime.utc(start.year + 1)) {
+      return 'année ${start.year}';
+    }
+    return 'du ${formatDay(start)} au ${formatDay(end)}';
+  }
+  return 'début : ${_bound(from)}, fin : ${_bound(to)}';
+}
+
+String _bound(Bound bound) {
+  if (bound.precision == 'open') return 'aucune';
+  final Bound(:earliest, :latest) = bound;
+  if (earliest == null || latest == null) return 'inconnue';
+  return earliest == latest
+      ? formatDay(earliest)
+      : 'entre le ${formatDay(earliest)} et le ${formatDay(latest)}';
+}
+
+String formatNames(List<String> names) =>
+    names.isEmpty ? 'Territoire sans nom connu' : names.join(' ou ');
+
+/// The words of the API, in French. A new one is shown as it is.
+String coverageLabel(String status) => switch (status) {
+  'available' => 'Disponible',
+  'partial' => 'Partiel',
+  'stale' => 'Périmé',
+  'collecting' => 'Collecte en cours',
+  'identified' => 'Source identifiée',
+  'unavailable' => 'Aucune donnée',
+  _ => status,
+};
+
+String figureStatusLabel(String status) => switch (status) {
+  'reported' => 'Publié',
+  'provisional' => 'Provisoire',
+  'estimated' => 'Estimé',
+  'forecast' => 'Prévision',
+  'missing' => 'Donnée manquante',
+  'not_applicable' => 'Sans objet',
+  'not_collected' => 'Non collecté',
+  'suppressed' => 'Non diffusé par la source',
+  _ => status,
+};
+
+String indicatorLabel(String code) => switch (code) {
+  'population' => 'Population',
+  _ => code,
+};
+
+String unitLabel(String code) => switch (code) {
+  'person' => 'personnes',
+  _ => code,
+};

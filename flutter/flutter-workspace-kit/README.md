@@ -91,6 +91,7 @@ expect(ocean.tokens(Brightness.dark).palette.contrastProblems(), isEmpty);
 | `ActionButton` | Bouton avec texte, icône ou les deux |
 | `ListRow` | Ligne d'une liste |
 | `Tag`, `Notice` | Étiquette et message |
+| `ThemeSettingsView` | Tous les réglages d'apparence, à placer dans un panneau ou un dialogue |
 
 Ils partagent deux réglages :
 
@@ -115,7 +116,7 @@ Les widgets de Flutter (`Slider`, `SegmentedButton`, menus, dialogues) suivent a
 
 - `glass` laisse voir 14 % du fond. Son contraste dépend donc de ce qu'il recouvre.
 - Pas encore de panneaux déplaçables, de tableaux, de graphiques ni de formulaires.
-- Les textes affichés, comme le nom d'un thème, sont fournis par l'application.
+- Les textes affichés, comme le nom d'un thème, sont fournis par l'application. `ThemeSettingsView` a des textes anglais par défaut.
 - Le package n'est pas sur pub.dev. En version 0.x, l'API peut changer ; le journal le signale.
 
 ## Contribuer

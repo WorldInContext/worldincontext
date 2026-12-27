@@ -40,10 +40,10 @@ void main() {
 
     controller.customize(radius: 21);
     await tester.pumpAndSettle();
-    expect(find.text('Radius: 21'), findsOneWidget);
+    expect(find.text('Corners: 21'), findsOneWidget);
 
     await tester.tap(find.bySemanticsLabel('Forget my changes'));
     await tester.pumpAndSettle();
-    expect(find.text('Radius: 8'), findsOneWidget);
+    expect(find.text('Corners: 8'), findsOneWidget);
   });
 }

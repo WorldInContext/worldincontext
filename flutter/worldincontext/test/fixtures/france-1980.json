@@ -1,0 +1,77 @@
+{
+  "territory_id": "e5dfc894-6854-410e-9d98-1d4cb0eb41a2",
+  "at": "1980-01-01",
+  "domain": "population",
+  "language": "fr",
+  "names": [
+    "France"
+  ],
+  "coverage": {
+    "status": "available",
+    "capabilities": [
+      "open_profile"
+    ]
+  },
+  "figures": [
+    {
+      "indicator": "population",
+      "value": "53731387",
+      "status": "reported",
+      "unit": "person",
+      "population": "Population au 1er janvier, France métropolitaine",
+      "dimensions": {},
+      "period": {
+        "from": {
+          "earliest": "1980-01-01",
+          "latest": "1980-01-01",
+          "precision": "day"
+        },
+        "to": {
+          "earliest": "1980-01-02",
+          "latest": "1980-01-02",
+          "precision": "day"
+        },
+        "certainly_valid": true
+      },
+      "published_on": "2024-01-16",
+      "method": null,
+      "source": {
+        "code": "insee-bilan-demographique-2023",
+        "name": "Bilan démographique 2023 - Tableaux rétrospectifs",
+        "publisher": "Insee",
+        "url": "https://www.insee.fr/fr/statistiques/7746154",
+        "license": ""
+      }
+    },
+    {
+      "indicator": "population",
+      "value": "55274184",
+      "status": "reported",
+      "unit": "person",
+      "population": "",
+      "dimensions": {},
+      "period": {
+        "from": {
+          "earliest": "1980-01-01",
+          "latest": "1980-01-01",
+          "precision": "day"
+        },
+        "to": {
+          "earliest": "1981-01-01",
+          "latest": "1981-01-01",
+          "precision": "day"
+        },
+        "certainly_valid": true
+      },
+      "published_on": null,
+      "method": null,
+      "source": {
+        "code": "world-bank-sp.pop.totl",
+        "name": "World Development Indicators, SP.POP.TOTL",
+        "publisher": "World Bank",
+        "url": "https://fred.stlouisfed.org/data/POPTOTFRA647NWDB",
+        "license": ""
+      }
+    }
+  ]
+}
