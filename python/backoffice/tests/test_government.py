@@ -1,6 +1,7 @@
 import csv
 import io
 import json
+import re
 from datetime import date, timedelta
 from types import SimpleNamespace
 
@@ -237,7 +238,7 @@ def said(statement, person, start=None, end=None, **more):
 
 @pytest.fixture
 def wikidata(monkeypatch, settings, tmp_path):
-    """Answers like both services of Wikidata, without the network."""
+    """Answers like the query service of Wikidata, without the network."""
     settings.MEDIA_ROOT = tmp_path / "media"
     fake = SimpleNamespace(heads=[], codes={}, positions=[], ministers=[], failures=[], names={})
 
@@ -252,7 +253,7 @@ def wikidata(monkeypatch, settings, tmp_path):
         if fake.failures:
             return answer({}, fake.failures.pop())
         query = data["query"]
-        if "SELECT DISTINCT ?position ?place" in query:
+        if "SELECT DISTINCT ?position" in query:
             rows = fake.positions
         elif "ps:P39 ?position" in query:
             rows = fake.ministers
@@ -260,24 +261,29 @@ def wikidata(monkeypatch, settings, tmp_path):
             rows = [r for code, r in fake.codes.items() if f"wdt:{code} " in query]
         else:
             rows = [row for property_, row in fake.heads if f"ps:{property_} " in query]
+        rows = [
+            row
+            | {
+                f"{name}Label": fake.names.get(row[name], f"Nom {row[name]}")
+                for name in ("person", "position", "place")
+                if name in row
+            }
+            for row in rows
+        ]
         cells = [
             {
-                name: {"value": f"http://www.wikidata.org/entity/{v}" if v[0] in "Qs" else v}
+                name: {
+                    "value": f"http://www.wikidata.org/entity/{v}"
+                    if re.match(r"Q|statement/", v)
+                    else v
+                }
                 for name, v in row.items()
             }
             for row in rows
         ]
         return answer({"results": {"bindings": cells}})
 
-    def get(session, url, params, timeout):
-        entities = {
-            item: {"labels": {"fr": {"value": fake.names.get(item, f"Nom {item}")}}}
-            for item in params["ids"].split("|")
-        }
-        return answer({"entities": entities})
-
     monkeypatch.setattr("requests.Session.post", post)
-    monkeypatch.setattr("requests.Session.get", get)
     monkeypatch.setattr("time.sleep", lambda seconds: None)
     return fake
 
@@ -324,13 +330,14 @@ def test_wikidata_ministers(places, wikidata):
         {"position": "Q71", "place": "Q99999"},
         {"position": "Q72", "place": "Q142"},
     ]
-    wikidata.names = {"Q71": "ministre de la Mer"}
+    wikidata.names = {"Q71": "ministre de la Mer", "Q17": "Q17"}
     wikidata.ministers = [
         said("a", "Q11", ("2017-01-01", "9"), position="Q71"),
         said("b", "Q12", ("2020-07-06", "11"), position="Q71"),
         said("c", "Q13", ("1990-07-06", "11"), position="Q72"),
         said("d", "Q14", position="Q72"),
         said("e", "Q16", ("-0050-07-06", "11"), position="Q72"),
+        said("f", "Q17", ("1990-07-06", "11"), position="Q72"),
     ]
     run("wikidata-ministers")
     # The first one left when the second one came, at the latest.
@@ -340,7 +347,12 @@ def test_wikidata_ministers(places, wikidata):
     assert first.valid.end == PartialDate.between(date(2017, 1, 2), date(2020, 7, 6))
     assert who(places["France"]) == [("government-member", "Nom Q12", "wikidata-ministers")]
     reasons = " ".join(Issue.objects.values_list("reason", flat=True))
-    for reason in ("no end to this old term", "does not say when", "'-0050"):
+    for reason in (
+        "no end to this old term",
+        "does not say when",
+        "'-0050",
+        "Q17 (Nom Q142) has no name",
+    ):
         assert reason in reasons
 
 

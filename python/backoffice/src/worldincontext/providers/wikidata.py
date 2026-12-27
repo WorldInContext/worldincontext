@@ -34,13 +34,6 @@ class WikidataProvider(DataProvider):
 
     def fetch(self, dataset, path, *, items=(), languages=("fr",)):
         """Write the labels and aliases of ``items``, such as ``Q142``, in ``languages``."""
-        found = self.ask(items, languages)
-        content = json.dumps(found, ensure_ascii=False, sort_keys=True, indent=0).encode()
-        path.write_bytes(content)
-        return hashlib.sha256(content).hexdigest()
-
-    def ask(self, items, languages):
-        """The labels and aliases of ``items`` in ``languages``, by item."""
         found = {}
         with requests.Session() as session:
             session.headers["User-Agent"] = (
@@ -49,7 +42,9 @@ class WikidataProvider(DataProvider):
             # One request after the other, as Wikimedia asks.
             for batch in batched(sorted(set(items)), _BATCH):
                 found |= self._ask(session, batch, languages)
-        return found
+        content = json.dumps(found, ensure_ascii=False, sort_keys=True, indent=0).encode()
+        path.write_bytes(content)
+        return hashlib.sha256(content).hexdigest()
 
     def _ask(self, session, items, languages):
         query = {

@@ -42,6 +42,8 @@ _DATES = """
   OPTIONAL { ?s pq:P582 ?anyEnd }
   OPTIONAL { ?person wdt:P570 ?died }
 """
+#: Fills ``?xLabel`` for each ``?x`` that is selected. An item without a label gives its number.
+_LABELS = f'SERVICE wikibase:label {{ bd:serviceParam wikibase:language "{",".join(_LANGUAGES)}" }}'
 
 
 class WikidataGovernmentProvider(DataProvider):
@@ -92,26 +94,9 @@ class WikidataGovernmentProvider(DataProvider):
             for row in rows
         ]
 
-    def _labels(self, items):
-        """The label of each item, in the first of ``_LANGUAGES`` that it has.
-
-        From the other service of Wikidata: names would take most of what this one allows.
-        """
-        found = WikidataProvider().ask(items, _LANGUAGES)
-        return {
-            item: next(labels[language] for language in _LANGUAGES if language in labels)
-            for item, texts in found.items()
-            if (labels := texts["labels"])
-        }
-
     def _write(self, path, rows):
         """Keep what is needed, sorted, so that the same answers make the same file."""
         rows = {(row["scheme"], row["code"], row["statement"]): row for row in rows}
-        items = {row[name] for row in rows.values() for name in ("person", "position", "place")}
-        labels = self._labels(items - {""})
-        for row in rows.values():
-            for name in ("person", "position", "place"):
-                row[f"{name}_label"] = labels.get(row[name], "")
         content = json.dumps(
             [rows[key] for key in sorted(rows)], ensure_ascii=False, sort_keys=True, indent=0
         ).encode()
@@ -127,9 +112,9 @@ class WikidataGovernmentProvider(DataProvider):
             "code": code,
             "role": role,
             "statement": row["s"].removeprefix("statement/"),
-            "place": row["place"],
-            "person": row["person"],
-            "position": row.get("position", ""),
+            **_named(row, "place"),
+            **_named(row, "person"),
+            **_named(row, "position"),
             "start": row.get("start", ""),
             "start_precision": row.get("startPrecision", ""),
             "end": row.get("end", ""),
@@ -181,11 +166,14 @@ class WikidataHeadsProvider(WikidataGovernmentProvider):
         rows = []
         with self._open() as session:
             for property_, role in _HEADS.items():
-                select = "SELECT ?place ?code ?s ?person ?position"
+                select = (
+                    "SELECT ?place ?placeLabel ?code ?s ?person ?personLabel "
+                    "?position ?positionLabel"
+                )
                 dates = " ?start ?startPrecision ?end ?endPrecision ?anyEnd ?died WHERE {"
                 says = (
                     f" ?place p:{property_} ?s . ?s ps:{property_} ?person ."
-                    f" OPTIONAL {{ ?s pq:P39 ?position }} {_DATES} }}"
+                    f" OPTIONAL {{ ?s pq:P39 ?position }} {_DATES} {_LABELS} }}"
                 )
                 known = sorted(item for item in set(items) if _ITEM.fullmatch(item))
                 for batch in batched(known, 200):
@@ -220,24 +208,25 @@ class WikidataMinistersProvider(WikidataGovernmentProvider):
         with self._open() as session:
             answer = self._ask(
                 session,
-                "SELECT DISTINCT ?position ?place WHERE { "
+                "SELECT DISTINCT ?position ?positionLabel ?place ?placeLabel WHERE { "
                 f"?position wdt:P279* wd:{_MINISTER} ; wdt:P1001 ?place . "
                 # The head of the government is already known as such.
-                "FILTER NOT EXISTS { ?place wdt:P1313|wdt:P1906 ?position } }",
+                f"FILTER NOT EXISTS {{ ?place wdt:P1313|wdt:P1906 ?position }} {_LABELS} }}",
             )
             places = {}
             for row in answer:
                 if row["place"] in wanted:
-                    places.setdefault(row["position"], []).append(row["place"])
+                    places.setdefault(row["position"], []).append(row)
             for batch in batched(sorted(places), 200):
                 answer = self._ask(
                     session,
-                    "SELECT ?position ?s ?person ?start ?startPrecision ?end ?endPrecision "
+                    "SELECT ?position ?s ?person ?personLabel "
+                    "?start ?startPrecision ?end ?endPrecision "
                     f"?anyEnd ?died WHERE {{ VALUES ?position {{ {_values(batch)} }} "
-                    f"?s ps:P39 ?position . ?person p:P39 ?s . {_DATES} }}",
+                    f"?s ps:P39 ?position . ?person p:P39 ?s . {_DATES} {_LABELS} }}",
                 )
                 rows += [
-                    self._row({**row, "place": place}, "wikidata", place, "government-member")
+                    self._row({**row, **place}, "wikidata", place["place"], "government-member")
                     for row in answer
                     for place in places[row["position"]]
                 ]
@@ -245,6 +234,12 @@ class WikidataMinistersProvider(WikidataGovernmentProvider):
 
     def _evidence(self, row):
         return f"https://www.wikidata.org/wiki/{row['person']}#P39"
+
+
+def _named(row, name):
+    """An item and its label, which is empty rather than the number of the item."""
+    item, label = row.get(name, ""), row.get(f"{name}Label", "")
+    return {name: item, f"{name}_label": "" if label == item else label}
 
 
 def _values(items):
