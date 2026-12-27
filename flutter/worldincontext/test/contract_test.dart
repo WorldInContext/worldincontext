@@ -50,10 +50,13 @@ Iterable<String> problems(
     String() => 'string',
     bool() => 'boolean',
     int() => 'integer',
+    double() => 'number',
     List() => 'array',
     _ => 'object',
   };
-  if (!types.contains(type)) {
+  // A number can be written without decimals.
+  if (!types.contains(type) &&
+      !(type == 'integer' && types.contains('number'))) {
     yield '$path is $type instead of $types';
   } else if (value is Json && schema['properties'] != null) {
     final properties = schema['properties']! as Json;
@@ -92,6 +95,8 @@ void main() {
     ('ballots', 'Ballot'),
     ('votes', 'PersonVotes'),
     ('report', 'Report'),
+    ('works-2020', 'WorkPlaces'),
+    ('works-town-2020', 'PlaceWorks'),
     ('unavailable', 'ErrorBody'),
     ('tokens', 'Tokens'),
   ]) {
@@ -133,6 +138,8 @@ void main() {
       'chamber',
       'sitting',
     });
+    expect(required('/v1/works'), {'at'});
+    expect(required('/v1/works/places/{id}'), {'id', 'at'});
   });
 
   test('the routes of the session are in the contract', () {

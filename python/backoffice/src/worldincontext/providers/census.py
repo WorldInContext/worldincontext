@@ -21,9 +21,10 @@ _VINTAGE = re.compile(r'href="2020-(\d{4})/"')
 _ABROAD = "Population résidente et forces armées à l'étranger au 1er juillet"
 _STATES = "50 États et district de Columbia"
 _NOT_COUNTED = "sans Porto Rico ni les autres territoires"
+RESIDENTS = f"Population résidente au 1er juillet, {_STATES}, {_NOT_COUNTED}"
 #: Who is counted, from the notes of the source: first year, and words to show.
 _SCOPES = (
-    (1980, f"Population résidente au 1er juillet, {_STATES}, {_NOT_COUNTED}"),
+    (1980, RESIDENTS),
     (1950, f"{_ABROAD}, Alaska et Hawaï compris, {_NOT_COUNTED}"),
     (1940, f"{_ABROAD}, sans l'Alaska ni Hawaï, {_NOT_COUNTED}"),
     (1900, f"Population résidente au 1er juillet, sans l'Alaska ni Hawaï, {_NOT_COUNTED}"),

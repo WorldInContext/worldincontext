@@ -634,3 +634,105 @@ django_parliament_speech = ["sitting_id", "position", "participant_id", "speaker
 django_parliament_sitting = ["id", "code", "chamber_id"]
 django_parliament_chamber = ["id", "code"]
 django_parliament_participant = ["id", "scheme", "code"]
+
+[[query]]
+id = "work_places"
+version = 1
+sql = "../../public-works/v1/places.sql"
+parameters = [
+    { name = "valid_at", type = "date" },
+    { name = "search", type = "text", required = false },
+]
+order_by = ["id"]
+max_rows = 100000
+timeout_ms = 10000
+[query.output]
+id = "integer"
+scheme = "text"
+code = "text"
+name = "text"
+level = "text"
+latitude = "decimal"
+longitude = "decimal"
+citation = "text"
+works = "integer"
+[query.reads]
+django_public_works_work = [
+    "source_id", "place_id", "title_search", "valid_from_earliest", "valid_to_latest", "known_to",
+]
+django_public_works_source = ["id", "is_published"]
+django_public_works_place = [
+    "id", "scheme", "code", "name", "level", "latitude", "longitude", "citation",
+]
+
+[[query]]
+id = "works_of_place"
+version = 1
+sql = "../../public-works/v1/works.sql"
+parameters = [
+    { name = "place_id", type = "integer" },
+    { name = "valid_at", type = "date" },
+    { name = "search", type = "text", required = false },
+]
+order_by = ["id"]
+max_rows = 10000
+timeout_ms = 5000
+[query.output]
+id = "integer"
+reference = "text"
+title = "text"
+owner_name = "text"
+program = "text"
+category_scheme = "text"
+category_code = "text"
+amounts = "json"
+valid_from_earliest = "date"
+valid_from_latest = "date"
+valid_from_precision = "text"
+valid_to_earliest = "date"
+valid_to_latest = "date"
+valid_to_precision = "text"
+certainly_valid = "boolean"
+published_on = "date"
+source = "text"
+[query.reads]
+django_public_works_work = [
+    "id", "source_id", "place_id", "reference", "title", "title_search", "owner_name", "program",
+    "category_scheme", "category_code", "amounts", "published_on",
+    "valid_from_earliest", "valid_from_latest", "valid_from_precision",
+    "valid_to_earliest", "valid_to_latest", "valid_to_precision", "known_to",
+]
+django_public_works_source = ["id", "code", "is_published"]
+
+[[query]]
+id = "work_sources"
+version = 1
+sql = "../../public-works/v1/sources.sql"
+order_by = ["code"]
+max_rows = 1000
+timeout_ms = 5000
+[query.output]
+code = "text"
+name = "text"
+publisher = "text"
+url = "text"
+license = "text"
+note = "text"
+first_day = "date"
+last_day = "date"
+[query.reads]
+django_public_works_work = ["source_id", "valid_from_earliest", "valid_to_latest", "known_to"]
+django_public_works_source = [
+    "id", "code", "name", "publisher", "url", "license", "note", "is_published",
+]
+
+[[query]]
+id = "work_amount_kinds"
+version = 1
+sql = "../../public-works/v1/amount_kinds.sql"
+order_by = ["position", "code"]
+max_rows = 1000
+timeout_ms = 2000
+output = { code = "text", name = "text", description = "text", is_cost = "boolean", position = "integer" }
+[query.reads]
+django_public_works_amountkind = ["code", "name", "description", "is_cost", "position"]

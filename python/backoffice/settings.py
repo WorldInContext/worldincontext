@@ -10,7 +10,12 @@ from devproject.settings import INSTALLED_APPS, postgres
 PYTHON = Path(__file__).resolve().parents[1]
 sys.path += [
     str(PYTHON / name / "example")
-    for name in ("django-geography-core", "django-indicators", "django-parliament")
+    for name in (
+        "django-geography-core",
+        "django-indicators",
+        "django-parliament",
+        "django-public-works",
+    )  # fmt: skip
 ]
 
 INSTALLED_APPS = [
@@ -20,6 +25,7 @@ INSTALLED_APPS = [
     "django_geography_core",
     "django_indicators",
     "django_parliament",
+    "django_public_works",
     "django_data_coverage",
     "django_rust_bridge",
     "django_providerkit",

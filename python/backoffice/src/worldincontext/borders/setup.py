@@ -22,6 +22,8 @@ PERSPECTIVES = {
         "Boundary Files. "
         "Ailleurs, jusqu'à fin 2024 : Cliopatria (Seshat Global History Databank, "
         "CC BY 4.0, adapté), dont les dates sont à l'année près. "
+        "Quelques États que Cliopatria oublie ou dessine dans un autre sont rétablis, avec leur "
+        "justification dans les sources. "
         "Autres territoires à partir de 2025 : Natural Earth "
         "(domaine public). Une zone vide n'est pas documentée par la source ; elle n'était pas "
         "forcément inhabitée.",

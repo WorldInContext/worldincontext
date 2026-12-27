@@ -2,6 +2,7 @@
 -e ../django-geography-core
 -e ../django-indicators
 -e ../django-parliament
+-e ../django-public-works
 -e ../django-data-coverage
 -e ../django-rust-bridge
 -e ../python-data-bridge

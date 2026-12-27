@@ -23,7 +23,7 @@ python manage.py runserver    # http://localhost:8000
 python manage.py db_worker    # dans un autre terminal : exécute les imports demandés dans l'administration
 ```
 
-`python manage.py demo` ajoute un petit jeu d'essai, utilisé par les tests de l'API : des contours dessinés à la main, dans la perspective `demo`, et la population de la France en 1980 et 2020. Cette population vient de l'Insee et de la Banque mondiale.
+`python manage.py demo` ajoute un petit jeu d'essai, utilisé par les tests de l'API : des contours dessinés à la main, dans la perspective `demo`, la population de la France en 1980 et 2020, et des travaux inventés. Cette population vient de l'Insee et de la Banque mondiale.
 
 ## Les frontières
 
@@ -34,6 +34,7 @@ python manage.py db_worker    # dans un autre terminal : exécute les imports de
 | `ign-france` | [IGN, ADMIN EXPRESS](https://www.data.gouv.fr/datasets/admin-express/) | Licence Ouverte 2.0 | France depuis 2025 |
 | `bkg-germany` | [BKG, VG-Hist](https://sgx.geodatenzentrum.de/web_public/gdz/dokumentation/deu/vg-hist.pdf) 2026 | CC BY 4.0 | RFA et RDA depuis le 7 octobre 1949, Allemagne depuis le 3 octobre 1990 |
 | `census-united-states` | [Census Bureau, Cartographic Boundary Files](https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.2025.html) 2025, 1:5 000 000 | Libre, en citant la source | États-Unis, Porto Rico, Guam, Samoa américaines, îles Mariannes du Nord et îles Vierges depuis 1990 |
+| `border-corrections` | Contours de Cliopatria à d'autres dates, pour les États qu'elle oublie | CC BY 4.0 | Trois cas justifiés ; relancé après `cliopatria` |
 | `reference-borders` | La mieux classée des sources ci-dessus | | Toute la période ; relancé après chaque import |
 | `border-takeovers` | Calculé à partir des contours | | Toute la période ; relancé après chaque import |
 | `wikidata-names` | [Wikidata](https://www.wikidata.org/) | CC0 | Partout où la fiche du territoire est connue |
@@ -50,12 +51,13 @@ Pour ajouter une source, écrivez un fournisseur dans `src/worldincontext/provid
 À savoir avant de se fier à la carte :
 
 - **Dates à l'année près** dans Cliopatria. Pendant une année de changement, l'ancien contour et le nouveau sont tous deux possibles : `certainly_valid` est faux. Une source officielle datée au jour près remplace ces dates, mais pas celles des voisins : la Sarre rejoint la RFA le 1er janvier 1957, et ne quitte la France de Cliopatria qu'en 1958.
-- **Contrôle de fait.** Cliopatria dessine qui contrôle un territoire, selon ses auteurs. Ainsi, la Tchécoslovaquie est comprise dans l'URSS de 1969 à 1990.
+- **Contrôle de fait.** Cliopatria dessine qui contrôle un territoire, selon ses auteurs. Ainsi, le Viêt Nam du Sud est compris dans les États-Unis de 1967 à 1972, et la Roumanie dans l'URSS en 1945 et 1946.
+- **Corrections.** Un État membre de l'ONU ne doit ni manquer ni être dessiné dans un autre. Trois cas sont corrigés dans `borders/corrections.py` : la Tchécoslovaquie (1969 à 1990, dans l'URSS), le Salvador (1979 à 1991, absent) et l'Irak (2006 à 2013, dans les États-Unis). Rien n'est dessiné à la main : l'État reprend le contour que Cliopatria lui donne juste avant ou après, et l'autre État est dessiné sans ces terres. La justification et sa source accompagnent chaque contour : la carte les affiche parmi ses sources. L'original reste dans la perspective `cliopatria`. Pour annuler une correction, mettez Cliopatria devant dans les règles de sources du territoire. Pour en ajouter une, ajoutez une `Correction` avec sa raison et une page qui la prouve.
 - **Lacunes.** Une zone vide n'est pas documentée par la source. Les entités disparues avant l'an 1 sont listées dans les problèmes de l'import.
 - **Voisins de sources différentes.** Leurs contours ne se touchent pas exactement : entre la France de l'IGN et ses voisins de Natural Earth, plus simplifiés, il reste de petits chevauchements et de petits vides. Les chevauchements vont de quelques centaines de km² avec Natural Earth à 2 000 km² autour de l'Allemagne et 14 000 km² entre les États-Unis et le Canada avec Cliopatria, plus grossier. Ils ne sont pas corrigés.
 - **Rupture en 2025.** Au changement de source, les contours et le nombre de territoires changent (petits États et dépendances en plus) sans que le monde ait changé.
 - **Allemagne.** Le BKG ne sépare la RFA et la RDA qu'à partir du 7 octobre 1949. Berlin-Ouest est dessiné avec la RFA et Berlin-Est avec la RDA. Les changements sont ceux du BKG : retour de la Sarre (1957), des zones administrées par la Belgique (1958), le Luxembourg (1959) et les Pays-Bas (1963), échanges entre la RFA et la RDA. Les réformes d'arrondissements ne comptent pas comme des changements.
-- **États-Unis.** Le Census Bureau publie les mêmes États et territoires dans chaque édition depuis 1990 ; seul le dessin des côtes change. L'édition la plus récente sert donc pour toute la période. Aucune source officielle de contours n'a été trouvée avant 1990. La part américaine des Grands Lacs n'est pas dessinée. Cliopatria dessinait l'Irak avec les États-Unis de 2006 à 2013, sans le dessiner à part : il est donc vide sur ces années.
+- **États-Unis.** Le Census Bureau publie les mêmes États et territoires dans chaque édition depuis 1990 ; seul le dessin des côtes change. L'édition la plus récente sert donc pour toute la période. Aucune source officielle de contours n'a été trouvée avant 1990. La part américaine des Grands Lacs n'est pas dessinée.
 - **Noms.** Avant 2025, les noms français viennent de Wikidata. Cliopatria relie parfois un État à une mauvaise fiche, comme le Danemark à celle du roi Christophe II. Un nom n'est donc repris que si deux sources donnent la même fiche, ou si Wikidata la connaît aussi sous le nom anglais du territoire. Les autres restent sans nom français et sont listés dans les problèmes de l'import.
 
 Relancez `wikidata-names` après un import de frontières : il ne les suit pas tout seul, car Wikidata peut refuser de répondre. L'import respecte les attentes que demande Wikimedia. Pour un usage régulier, présentez-vous avec `DATA_BRIDGE_WIKIDATA_USER_AGENT`, par exemple `MonSite/1.0 (contact@example.org)` : les clients anonymes sont plus limités.
@@ -86,7 +88,8 @@ Un pays est retrouvé par son code ISO 3166-1 alpha-3, ou par sa fiche Wikidata 
 - **Trous avant 2025.** Quelques territoires de la carte historique ne sont pas rattachés à un pays actuel : leur fiche ne s'ouvre pas. Ils sont bien plus nombreux dans une base dont les frontières datent d'avant ce rapprochement : réimportez alors tout dans une base vide, les frontières d'abord.
 - **Année en cours.** L'Insee publie avant la Banque mondiale. L'application s'ouvre donc à la dernière date où la plupart des pays ont un chiffre ; après elle, la fiche d'un pays montre son dernier chiffre et dit qu'il est plus ancien.
 - **Mis de côté.** Les groupes de pays de la Banque mondiale (« Monde », « Zone euro ») et les pays sans code ISO sur la carte, comme le Kosovo, sont listés dans les problèmes de l'import.
-- **Pas d'écart calculé pour l'instant.** Les sources ne décrivent pas la population de la même façon, et l'Insee et Destatis comptent au 1er janvier quand la Banque mondiale compte au milieu de l'année : la comparaison répond « non comparable ».
+- **Vérification.** Après chaque import, les chiffres officiels sont comparés à ceux de la Banque mondiale, et tout écart de plus de 1 % est signalé dans l'administration. Pour la France (depuis 2014) et l'Allemagne (depuis 1991), c'est la moyenne de deux 1er janvier qui est comparée, comme la Banque mondiale la calcule ; pour les États-Unis, le chiffre du 1er juillet (depuis 1980). Le reste est « non comparable » : la métropole seule, les années où la population comptée diffère ou n'est pas documentée. Les équivalences et leurs sources sont dans `population/comparable.py`.
+- **Une vérification, pas une preuve.** La Banque mondiale reprend souvent les chiffres officiels : un accord montre que l'import est juste, pas que deux comptages indépendants concordent.
 - **Date de publication.** C'est celle de la dernière mise à jour de la source quand le chiffre a été importé. Le Census Bureau ne la donne pas.
 
 ## La vie politique
@@ -122,6 +125,30 @@ La source est [l'Assemblée nationale](https://data.assemblee-nationale.fr/), so
 - **Gros fichiers.** Leur serveur coupe parfois l'envoi. Le téléchargement reprend où il s'est arrêté.
 
 Pour ajouter une chambre, d'un autre pays ou d'une autre assemblée, écrivez un fournisseur qui produit les faits de [`django-parliament`](../django-parliament/), puis des imports de quelques lignes dans `politics/pipelines.py`, avec leur `House`. L'API et l'application n'ont pas à changer.
+
+## Les travaux publics
+
+```sh
+python manage.py run_pipeline ign-places dgcl-works   # environ deux minutes, dans n'importe quel ordre
+```
+
+| Import | Source | Conditions | Contenu |
+|---|---|---|---|
+| `dgcl-works` | [DGCL, projets aidés par l'État](https://www.data.gouv.fr/datasets/6176785207139a929a2776fe) | Sans compte ni clé ; Licence Ouverte 2.0 | 214 000 projets des collectivités françaises, de 2018 à 2025, du rond-point au groupe scolaire : intitulé, coût hors taxe, subvention, maître d'ouvrage |
+| `ign-places` | [IGN, ADMIN EXPRESS](https://www.data.gouv.fr/datasets/admin-express/) | Sans compte ni clé ; Licence Ouverte 2.0 | Nom des communes et des départements, et point de chaque mairie |
+
+Les travaux ne dépendent pas des frontières. L'API les donne avec `/v1/works` et `/v1/works/places/{id}` ; `search=rond-point,giratoire` cherche dans les intitulés.
+
+À savoir :
+
+- **Coût prévu.** C'est celui que la collectivité a déclaré pour obtenir l'aide, pas le coût final : la source ne le donne pas. Un coût vide ou à zéro est enregistré comme absent. Les montants issus d'une division sont arrondis au centime.
+- **Pas toute la dépense publique.** Seuls les projets aidés par la DETR, la DSIL, la DPV ou la DSID y sont. Une route nationale ou un projet payé par la seule commune n'y est pas.
+- **Lieu.** C'est la commune qui porte le projet, dessinée à sa mairie, jamais l'emplacement exact. Les projets d'une intercommunalité ou d'un département (15 %) n'ont que le département : ils n'ont pas de point. Environ 1 300 projets ont un code de commune inconnu de l'IGN, donc pas de point non plus.
+- **Date.** C'est l'année de l'aide, pas celle des travaux.
+- **Ne pas additionner.** Un même projet peut avoir plusieurs lignes : une par tranche, par année ou par aide.
+- **Sans identifiant.** La source n'en donne pas. Un projet est reconnu d'une édition à l'autre par son année, son aide, son maître d'ouvrage et son intitulé : si l'intitulé change, c'est un autre projet.
+
+Pour ajouter un pays, écrivez un fournisseur qui produit des `WorkFact`, puis un import de quelques lignes dans `works/pipelines.py`. Le modèle, l'API et la recherche ne changent pas. Voir [`django-public-works`](../django-public-works/README.md).
 
 ## Ajouter un import
 

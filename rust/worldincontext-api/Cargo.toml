@@ -18,6 +18,7 @@ time.workspace = true
 tokio.workspace = true
 tracing.workspace = true
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+unicode-normalization = "0.1"
 utoipa = { version = "6", features = ["time", "uuid"] }
 uuid.workspace = true
 

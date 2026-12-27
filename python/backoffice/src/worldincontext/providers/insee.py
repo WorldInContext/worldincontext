@@ -6,9 +6,10 @@ from data_bridge import DataProvider, Rejection
 
 from worldincontext.population.records import PopulationRecord, on_first_day
 
+WHOLE_FRANCE = "Population au 1er janvier, France (avec Mayotte à partir de 2014)"
 #: What each series of the BDM counts, the widest area first.
 _SERIES = {
-    "001641586": "Population au 1er janvier, France (avec Mayotte à partir de 2014)",
+    "001641586": WHOLE_FRANCE,
     "000067670": "Population au 1er janvier, France métropolitaine",
 }
 #: OBS_STATUS, in the documentation of the service. The status O has no figure.

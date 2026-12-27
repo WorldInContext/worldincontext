@@ -123,7 +123,11 @@ Le schéma lu par d'autres langages est décrit dans le [contrat SQL](https://gi
 
 `django_indicators.comparison.compare_series(reference, other, tolerance=Decimal("0.01"))` cherche les écarts de plus de 1 % entre deux séries du même indicateur et du même sujet. Il ne modifie aucun chiffre.
 
-Une différence de périmètre n'est pas un écart. Si l'unité, la population ou la ventilation diffèrent, ou si aucune période n'est exactement la même, le résultat est `not_comparable`, avec la raison. C'est à l'application de choisir les séries à comparer et d'enregistrer le résultat dans `SeriesComparison`, que l'administration affiche et permet de marquer comme relu.
+Une différence de périmètre n'est pas un écart. Si l'unité, la population ou la ventilation diffèrent, ou si aucune période n'est exactement la même, le résultat est `not_comparable`, avec la raison.
+
+Si la documentation des deux sources montre qu'elles comptent la même population avec d'autres mots, déclarez-le : `same_population=SamePopulation(reason="…")`. `since` écarte les années où le périmètre différait, et `mean_of_januaries` compare la moyenne de deux 1er janvier consécutifs au chiffre de l'année. La raison est écrite au début du résultat.
+
+C'est à l'application de choisir les séries à comparer et d'enregistrer le résultat dans `SeriesComparison`, que l'administration affiche et permet de marquer comme relu.
 
 ## Administration et suivi
 
@@ -144,7 +148,7 @@ Les autres erreurs temporelles sont décrites dans `django-temporal-core`.
 
 ## Limites de cette version
 
-- Pas d'agrégation, de conversion d'unités ou de monnaie, et `compare_series` ne regarde ni la méthode, ni le sens du texte de `population`.
+- Pas d'agrégation, de conversion d'unités ou de monnaie, et `compare_series` ne regarde ni la méthode, ni le sens du texte de `population` : une équivalence se déclare avec `SamePopulation`.
 - `population` est un texte libre : deux formulations différentes donnent deux séries.
 - Les dimensions d'une série sont du JSON vérifié par `save()`. `bulk_create` est donc refusé pour les séries. `update` et le SQL direct contournent cette vérification et l'immuabilité des séries.
 - Rien n'interdit deux périodes qui se chevauchent dans une série, par exemple un mois et son année.
