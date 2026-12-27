@@ -482,6 +482,182 @@
         }
       }
     },
+    "django_public_works_amountkind": {
+      "model": "django_public_works.AmountKind",
+      "columns": {
+        "code": {
+          "type": "varchar(100)",
+          "null": false
+        },
+        "description": {
+          "type": "text",
+          "null": false
+        },
+        "is_cost": {
+          "type": "boolean",
+          "null": false
+        },
+        "name": {
+          "type": "varchar(200)",
+          "null": false
+        },
+        "position": {
+          "type": "smallint",
+          "null": false
+        }
+      }
+    },
+    "django_public_works_place": {
+      "model": "django_public_works.Place",
+      "columns": {
+        "code": {
+          "type": "varchar(100)",
+          "null": false
+        },
+        "id": {
+          "type": "bigint",
+          "null": false
+        },
+        "latitude": {
+          "type": "numeric(8, 6)",
+          "null": true
+        },
+        "level": {
+          "type": "varchar(50)",
+          "null": false
+        },
+        "longitude": {
+          "type": "numeric(9, 6)",
+          "null": true
+        },
+        "name": {
+          "type": "varchar(300)",
+          "null": false
+        },
+        "scheme": {
+          "type": "varchar(100)",
+          "null": false
+        }
+      }
+    },
+    "django_public_works_source": {
+      "model": "django_public_works.Source",
+      "columns": {
+        "code": {
+          "type": "varchar(100)",
+          "null": false
+        },
+        "id": {
+          "type": "bigint",
+          "null": false
+        },
+        "is_published": {
+          "type": "boolean",
+          "null": false
+        },
+        "license": {
+          "type": "varchar(200)",
+          "null": false
+        },
+        "name": {
+          "type": "varchar(300)",
+          "null": false
+        },
+        "note": {
+          "type": "text",
+          "null": false
+        },
+        "publisher": {
+          "type": "varchar(200)",
+          "null": false
+        },
+        "url": {
+          "type": "varchar(500)",
+          "null": false
+        }
+      }
+    },
+    "django_public_works_work": {
+      "model": "django_public_works.Work",
+      "columns": {
+        "amounts": {
+          "type": "jsonb",
+          "null": false
+        },
+        "category_code": {
+          "type": "varchar(100)",
+          "null": false
+        },
+        "category_scheme": {
+          "type": "varchar(50)",
+          "null": false
+        },
+        "id": {
+          "type": "bigint",
+          "null": false
+        },
+        "known_to": {
+          "type": "timestamp with time zone",
+          "null": true
+        },
+        "owner_name": {
+          "type": "varchar(300)",
+          "null": false
+        },
+        "place_id": {
+          "type": "bigint",
+          "null": true
+        },
+        "program": {
+          "type": "varchar(200)",
+          "null": false
+        },
+        "published_on": {
+          "type": "date",
+          "null": true
+        },
+        "reference": {
+          "type": "varchar(200)",
+          "null": false
+        },
+        "source_id": {
+          "type": "bigint",
+          "null": false
+        },
+        "title": {
+          "type": "text",
+          "null": false
+        },
+        "title_search": {
+          "type": "text",
+          "null": false
+        },
+        "valid_from_earliest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_from_latest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_from_precision": {
+          "type": "varchar(16)",
+          "null": false
+        },
+        "valid_to_earliest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_to_latest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_to_precision": {
+          "type": "varchar(16)",
+          "null": false
+        }
+      }
+    },
     "geography_geometryversion": {
       "model": "geography.GeometryVersion",
       "columns": {

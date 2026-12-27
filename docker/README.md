@@ -46,6 +46,12 @@ Puis les frontières officielles de l'Allemagne et des États-Unis :
 docker compose exec admin python manage.py run_pipeline bkg-germany census-united-states
 ```
 
+Et ceux qui gouvernent, présidents, Premiers ministres et ministres :
+
+```sh
+docker compose exec admin python manage.py run_pipeline france-governments united-states-executives wikidata-heads wikidata-ministers
+```
+
 Les sources, leurs licences et leurs limites sont décrites dans le [back-office](../python/backoffice/README.md#les-frontières).
 
 ## Vérifier les données

@@ -522,10 +522,215 @@
           }
         ]
       }
+    },
+    "/v1/works": {
+      "get": {
+        "tags": [
+          "works"
+        ],
+        "summary": "Where there are public works on a day, and how many.",
+        "operationId": "places",
+        "parameters": [
+          {
+            "name": "at",
+            "in": "query",
+            "description": "Day to show: the works whose period contains it.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2025-06-01"
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "description": "Words to find in the titles, whatever their accents and punctuation. Separate\nalternatives with commas.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "rond-point, giratoire"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkPlaces"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_parameter`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/v1/works/places/{id}": {
+      "get": {
+        "tags": [
+          "works"
+        ],
+        "summary": "The public works of a place, with their amounts.",
+        "description": "The list is empty for a place that does not exist.",
+        "operationId": "of_place",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "`id` of a place of `/v1/works`",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "description": "Day to show: the works whose period contains it.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2025-06-01"
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "description": "Words to find in the titles, whatever their accents and punctuation. Separate\nalternatives with commas.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "rond-point, giratoire"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaceWorks"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_parameter`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
     "schemas": {
+      "Amount": {
+        "type": "object",
+        "required": [
+          "kind",
+          "value",
+          "currency"
+        ],
+        "properties": {
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217 code.",
+            "example": "EUR"
+          },
+          "kind": {
+            "type": "string",
+            "description": "See `amount_kinds`. Amounts of different kinds cannot be compared.",
+            "example": "planned_cost"
+          },
+          "value": {
+            "type": "string",
+            "description": "Exact number, in a string so that it is not rounded.",
+            "example": "271336.00"
+          },
+          "with_tax": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Whether taxes are included. Null if the source does not say."
+          }
+        }
+      },
+      "AmountKind": {
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "description",
+          "is_cost"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "planned_cost"
+          },
+          "description": {
+            "type": "string"
+          },
+          "is_cost": {
+            "type": "boolean",
+            "description": "False for a part of the funding, such as a grant."
+          },
+          "name": {
+            "type": "string",
+            "example": "Coût prévu"
+          }
+        }
+      },
       "Bound": {
         "type": "object",
         "description": "A date known more or less precisely. Both dates are null if it is `open` or `unknown`.",
@@ -550,6 +755,22 @@
           "precision": {
             "type": "string",
             "description": "`day`, `month`, `year`, `decade`, `century`, `approximate`, `open` or `unknown`."
+          }
+        }
+      },
+      "Category": {
+        "type": "object",
+        "required": [
+          "scheme",
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "scheme": {
+            "type": "string",
+            "example": "cpv"
           }
         }
       },
@@ -983,7 +1204,7 @@
       },
       "Period": {
         "type": "object",
-        "description": "Reference period: `from` is included, `to` is not.",
+        "description": "Period of a figure, a term of office or works: `from` is included, `to` is not.",
         "required": [
           "from",
           "to",
@@ -1018,6 +1239,35 @@
           },
           "name": {
             "type": "string"
+          }
+        }
+      },
+      "PlaceWorks": {
+        "type": "object",
+        "description": "The works of a place on a day.",
+        "required": [
+          "at",
+          "amount_kinds",
+          "works"
+        ],
+        "properties": {
+          "amount_kinds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AmountKind"
+            },
+            "description": "What the kinds of amounts mean, in the order to show them."
+          },
+          "at": {
+            "type": "string",
+            "format": "date"
+          },
+          "works": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Work"
+            },
+            "description": "Several can describe the same works, such as two phases or two grants: never add them."
           }
         }
       },
@@ -1265,6 +1515,207 @@
           "token_type": {
             "type": "string",
             "example": "Bearer"
+          }
+        }
+      },
+      "Work": {
+        "type": "object",
+        "required": [
+          "id",
+          "reference",
+          "title",
+          "owner",
+          "program",
+          "amounts",
+          "period",
+          "source"
+        ],
+        "properties": {
+          "amounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Amount"
+            },
+            "description": "Only what the source gives, one amount of each kind at most. When there is no cost, say\nso: never show 0."
+          },
+          "category": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Category",
+                "description": "Type of works, only if the source states it."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "owner": {
+            "type": "string",
+            "description": "The public body in charge. Empty if the source does not say."
+          },
+          "period": {
+            "$ref": "#/components/schemas/Period"
+          },
+          "program": {
+            "type": "string",
+            "description": "Funding programme. Empty if there is none."
+          },
+          "published_on": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "reference": {
+            "type": "string",
+            "description": "Identifier in the source. Empty if it gives none."
+          },
+          "source": {
+            "type": "string",
+            "description": "Code of the source, among those of the places."
+          },
+          "title": {
+            "type": "string",
+            "description": "In the words of the source."
+          }
+        }
+      },
+      "WorkPlace": {
+        "type": "object",
+        "required": [
+          "id",
+          "scheme",
+          "code",
+          "name",
+          "level",
+          "works"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "level": {
+            "type": "string",
+            "description": "How precise the place is, such as `municipality` or `department`. The works are somewhere\nin it: only `address` is their own location.",
+            "example": "municipality"
+          },
+          "name": {
+            "type": "string",
+            "description": "Empty if it is not known."
+          },
+          "point": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "number",
+              "format": "double"
+            },
+            "description": "Longitude and latitude of the mark to draw. Null if there is nothing to draw: then give\nthe place in a list."
+          },
+          "scheme": {
+            "type": "string",
+            "description": "Register of the code.",
+            "example": "insee-commune"
+          },
+          "works": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Number of works on that day."
+          }
+        }
+      },
+      "WorkPlaces": {
+        "type": "object",
+        "description": "The places with public works on a day.",
+        "required": [
+          "at",
+          "sources",
+          "places",
+          "works_without_place"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date"
+          },
+          "places": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkPlace"
+            }
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkSource"
+            },
+            "description": "Every published source, even without works on that day. Always show those of the works:\nsome licences require it."
+          },
+          "works_without_place": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Works whose source gives no place at all."
+          }
+        }
+      },
+      "WorkSource": {
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "publisher",
+          "url",
+          "license",
+          "note"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "first_day": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "First day with works. Null if there is no limit."
+          },
+          "last_day": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Last day with works, included. Null if there is no limit."
+          },
+          "license": {
+            "type": "string",
+            "description": "Empty if it is not known."
+          },
+          "name": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string",
+            "description": "What a reader must know, such as which works the source leaves out."
+          },
+          "publisher": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "description": "Empty if there is none."
           }
         }
       }

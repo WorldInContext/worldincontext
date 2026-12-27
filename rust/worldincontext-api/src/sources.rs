@@ -9,7 +9,7 @@ use utoipa::ToSchema;
 
 use crate::coverage::{OPEN_PROFILE, TERRITORY};
 
-/// Reference period: `from` is included, `to` is not.
+/// Period of a figure, a term of office or works: `from` is included, `to` is not.
 #[derive(Serialize, ToSchema)]
 pub struct Period {
     pub from: Bound,

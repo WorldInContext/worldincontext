@@ -1,0 +1,24 @@
+name: django-public-works
+
+on:
+  pull_request:
+    paths: &paths
+      - python/django-public-works/**
+      - python/django-temporal-core/**
+      - python/dev/**
+      - contracts/public-works/**
+      - .github/workflows/django-public-works.yml
+      - .github/workflows/django-package.yml
+  push:
+    branches: [main]
+    paths: *paths
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    uses: ./.github/workflows/django-package.yml
+    with:
+      package: django-public-works
+      local-dependencies: django-temporal-core

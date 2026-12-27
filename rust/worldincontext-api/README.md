@@ -65,6 +65,7 @@ Les comptes sont ceux du back-office. Tous les comptes actifs lisent les mêmes 
 | `GET /v1/map?at&perspective&domain&language` | Les territoires de ce jour, en GeoJSON, avec leurs capacités |
 | `GET /v1/timeline?perspective&domain` | La période couverte par les frontières, celles où des fiches s'ouvrent, et le jour à montrer en premier |
 | `GET /v1/territories/{id}?at&domain&language` | La fiche : noms, chiffres et sources |
+| `GET /v1/territories/{id}/government?at` | Qui gouverne ce jour-là : les fonctions, leurs titulaires et les sources qui le disent |
 | `GET /v1/queries/perspectives` | Les perspectives proposées pour la carte |
 | `GET /v1/openapi.json` | Le [contrat complet](../../contracts/worldincontext/v1/openapi.json) |
 | `GET /healthz` | L'état du service |
@@ -75,6 +76,8 @@ Pour le client :
 
 - Un territoire est cliquable si `coverage.capabilities` contient `open_profile`, ou si `coverage.last_day` est rempli. Le statut sert seulement à l'affichage.
 - `coverage.last_day` est rempli quand toutes les données du territoire s'arrêtent avant la date demandée. La fiche donne alors les chiffres de ce jour-là : dites qu'ils sont plus anciens. Un trou entre deux périodes de données reste fermé.
+- `open_domains`, sur chaque territoire de la carte, liste ce qui s'ouvre ce jour-là : `population`, `government`. Un pays peut avoir des dirigeants connus et aucun chiffre.
+- Dans `government`, plusieurs personnes pour une fonction qui n'est pas partagée (`is_shared` faux) veulent dire que les sources se contredisent, ou que la date du changement est mal connue : montrez-les toutes. Une liste vide veut dire « non documenté », pas « personne ».
 - `start_day` est le jour le plus récent où plus de la moitié du meilleur nombre de territoires s'ouvre. Il se calcule à partir des données.
 - L'API vérifie de nouveau à l'ouverture. Une fiche refusée répond 404 `profile_unavailable`, sans dire si des données existent. Cela peut arriver entre l'affichage et le clic.
 - `names` est vide si le nom n'existe pas dans la langue demandée. `other_names` donne alors ceux des autres langues : affichez-les avec leur langue.
@@ -88,7 +91,7 @@ Pour le client :
 - Pas de tuiles vectorielles ni de simplification : la carte renvoie les contours complets.
 - La carte cite les sources de ses contours, mais n'indique pas celle de chacun.
 - L'API montre toujours les meilleures connaissances actuelles : pas encore de paramètre `known_at`.
-- Le lien entre un domaine et ses indicateurs est écrit dans le code, en attendant les configurations publiées par Django. Seul `population` existe.
+- Le lien entre un domaine et ses indicateurs est écrit dans le code, en attendant les configurations publiées par Django. Seul `population` a des chiffres.
 - Seules les données publiques sont servies.
 
 ## Licence

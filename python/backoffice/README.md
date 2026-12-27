@@ -19,11 +19,12 @@ python manage.py migrate      # crée la base worldincontext et le compte admin 
 python manage.py run_pipeline natural-earth cliopatria ign-france bkg-germany census-united-states   # vraies frontières, environ deux minutes
 python manage.py run_pipeline wikidata-names             # noms français, environ cinq minutes
 python manage.py run_pipeline insee-population destatis-population census-population world-bank-population   # vraie population
+python manage.py run_pipeline france-governments united-states-executives wikidata-heads wikidata-ministers   # qui gouverne, environ dix minutes
 python manage.py runserver    # http://localhost:8000
 python manage.py db_worker    # dans un autre terminal : exécute les imports demandés dans l'administration
 ```
 
-`python manage.py demo` ajoute un petit jeu d'essai, utilisé par les tests de l'API : des contours dessinés à la main, dans la perspective `demo`, et la population de la France en 1980 et 2020. Cette population vient de l'Insee et de la Banque mondiale.
+`python manage.py demo` ajoute un petit jeu d'essai, utilisé par les tests de l'API : des contours dessinés à la main, dans la perspective `demo`, la population et les dirigeants de la France en 1980 et 2020, et des travaux inventés. Cette population vient de l'Insee et de la Banque mondiale.
 
 ## Les frontières
 
@@ -86,8 +87,64 @@ Un pays est retrouvé par son code ISO 3166-1 alpha-3, ou par sa fiche Wikidata 
 - **Trous avant 2025.** Quelques territoires de la carte historique ne sont pas rattachés à un pays actuel : leur fiche ne s'ouvre pas. Ils sont bien plus nombreux dans une base dont les frontières datent d'avant ce rapprochement : réimportez alors tout dans une base vide, les frontières d'abord.
 - **Année en cours.** L'Insee publie avant la Banque mondiale. L'application s'ouvre donc à la dernière date où la plupart des pays ont un chiffre ; après elle, la fiche d'un pays montre son dernier chiffre et dit qu'il est plus ancien.
 - **Mis de côté.** Les groupes de pays de la Banque mondiale (« Monde », « Zone euro ») et les pays sans code ISO sur la carte, comme le Kosovo, sont listés dans les problèmes de l'import.
-- **Pas d'écart calculé pour l'instant.** Les sources ne décrivent pas la population de la même façon, et l'Insee et Destatis comptent au 1er janvier quand la Banque mondiale compte au milieu de l'année : la comparaison répond « non comparable ».
+- **Vérification.** Après chaque import, les chiffres officiels sont comparés à ceux de la Banque mondiale, et tout écart de plus de 1 % est signalé dans l'administration. Pour la France (depuis 2014) et l'Allemagne (depuis 1991), c'est la moyenne de deux 1er janvier qui est comparée, comme la Banque mondiale la calcule ; pour les États-Unis, le chiffre du 1er juillet (depuis 1980). Le reste est « non comparable » : la métropole seule, les années où la population comptée diffère ou n'est pas documentée. Les équivalences et leurs sources sont dans `population/comparable.py`.
+- **Une vérification, pas une preuve.** La Banque mondiale reprend souvent les chiffres officiels : un accord montre que l'import est juste, pas que deux comptages indépendants concordent.
 - **Date de publication.** C'est celle de la dernière mise à jour de la source quand le chiffre a été importé. Le Census Bureau ne la donne pas.
+
+## Les travaux publics
+
+```sh
+python manage.py run_pipeline ign-places dgcl-works   # environ deux minutes, dans n'importe quel ordre
+```
+
+| Import | Source | Conditions | Contenu |
+|---|---|---|---|
+| `dgcl-works` | [DGCL, projets aidés par l'État](https://www.data.gouv.fr/datasets/6176785207139a929a2776fe) | Sans compte ni clé ; Licence Ouverte 2.0 | 214 000 projets des collectivités françaises, de 2018 à 2025, du rond-point au groupe scolaire : intitulé, coût hors taxe, subvention, maître d'ouvrage |
+| `ign-places` | [IGN, ADMIN EXPRESS](https://www.data.gouv.fr/datasets/admin-express/) | Sans compte ni clé ; Licence Ouverte 2.0 | Nom des communes et des départements, et point de chaque mairie |
+
+Les travaux ne dépendent pas des frontières. L'API les donne avec `/v1/works` et `/v1/works/places/{id}` ; `search=rond-point,giratoire` cherche dans les intitulés.
+
+À savoir :
+
+- **Coût prévu.** C'est celui que la collectivité a déclaré pour obtenir l'aide, pas le coût final : la source ne le donne pas. Un coût vide ou à zéro est enregistré comme absent. Les montants issus d'une division sont arrondis au centime.
+- **Pas toute la dépense publique.** Seuls les projets aidés par la DETR, la DSIL, la DPV ou la DSID y sont. Une route nationale ou un projet payé par la seule commune n'y est pas.
+- **Lieu.** C'est la commune qui porte le projet, dessinée à sa mairie, jamais l'emplacement exact. Les projets d'une intercommunalité ou d'un département (15 %) n'ont que le département : ils n'ont pas de point. Environ 1 300 projets ont un code de commune inconnu de l'IGN, donc pas de point non plus.
+- **Date.** C'est l'année de l'aide, pas celle des travaux.
+- **Ne pas additionner.** Un même projet peut avoir plusieurs lignes : une par tranche, par année ou par aide.
+- **Sans identifiant.** La source n'en donne pas. Un projet est reconnu d'une édition à l'autre par son année, son aide, son maître d'ouvrage et son intitulé : si l'intitulé change, c'est un autre projet.
+
+Pour ajouter un pays, écrivez un fournisseur qui produit des `WorkFact`, puis un import de quelques lignes dans `works/pipelines.py`. Le modèle, l'API et la recherche ne changent pas. Voir [`django-public-works`](../django-public-works/README.md).
+
+## Qui gouverne
+
+```sh
+python manage.py run_pipeline france-mayors france-local-executives france-governments united-states-executives
+python manage.py run_pipeline wikidata-heads wikidata-ministers   # l'un après l'autre, plusieurs minutes chacun
+```
+
+| Import | Source | Licence | Contenu | Rôle |
+|---|---|---|---|---|
+| `france-mayors` | [Répertoire national des élus](https://www.data.gouv.fr/datasets/repertoire-national-des-elus-1/), ministère de l'Intérieur | Licence Ouverte 2.0 | Les maires en exercice | Officielle |
+| `france-local-executives` | La même | Licence Ouverte 2.0 | Les présidents de région et de département en exercice | Officielle |
+| `france-governments` | [Gouvernements de la Ve République](https://www.data.gouv.fr/datasets/historique-des-gouvernements-de-la-veme-republique) | Licence Ouverte 2.0 | Présidents, Premiers ministres et ministres, de 1959 à 2024 | Communautaire |
+| `united-states-executives` | [unitedstates/congress-legislators](https://github.com/unitedstates/congress-legislators) | CC0 | Présidents et vice-présidents depuis 1789 | Communautaire |
+| `wikidata-heads` | [Wikidata](https://www.wikidata.org/) | CC0 | Chefs d'État et de gouvernement, gouverneurs, présidents de région et maires, de tous les territoires connus | Communautaire |
+| `wikidata-ministers` | La même | CC0 | Les ministres de tous les pays et régions | Communautaire |
+
+Importez d'abord les frontières. Un maire est rattaché à sa commune par le code Insee, l'Ags ou le Fips qu'elle avait pendant le mandat : les lieux dont le code est inconnu sont listés dans les problèmes de l'import. **Sans contours de communes, `france-mayors` échoue et le dit.**
+
+Les sources se complètent. Si deux d'entre elles donnent la même personne pour la même fonction, elle n'apparaît qu'une fois, avec ses deux sources. Si elles se contredisent, les deux réponses restent visibles et la source officielle passe devant. L'API les donne avec `/v1/territories/{id}/government?at=`.
+
+À savoir :
+
+- **Vie publique seulement.** Le répertoire des élus et le fichier américain contiennent la date de naissance, le sexe ou la profession : ces colonnes sont retirées avant d'écrire le fichier sur le disque.
+- **Maires d'hier.** Le répertoire ne donne que les élus d'aujourd'hui. L'historique se construit à chaque import : quelqu'un qui n'y est plus garde son mandat, avec une fin. Avant, seul Wikidata répond, et surtout pour les grandes villes.
+- **Allemagne et États-Unis.** Aucune liste officielle et réutilisable de tous les maires n'a été trouvée : ils viennent de Wikidata, avec des trous.
+- **Gouvernements français.** Le fichier s'arrête en 2024. Les fonctions encore en cours à cette date sont mises de côté, faute de savoir quand elles ont fini ; Wikidata prend la suite.
+- **Fins manquantes.** Quand une source oublie la fin d'un mandat, elle est placée entre son début et l'arrivée du suivant, et `certainly_valid` est faux. Un ancien mandat que rien ne borne est mis de côté.
+- **Pays d'alors.** Un dirigeant va au territoire que Wikidata indique. Ceux d'un État disparu sont sur sa fiche, pas sur celle du pays actuel.
+
+Pour ajouter une source ou un pays, écrivez un fournisseur qui produit des `OfficeRecord`, puis un import de quelques lignes dans `government/pipelines.py`. Une nouvelle fonction s'ajoute dans `government/setup.py`. Le modèle, l'API et l'application ne changent pas. Voir [`django-mandates`](../django-mandates/README.md).
 
 ## Ajouter un import
 

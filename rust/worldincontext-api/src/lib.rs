@@ -7,6 +7,7 @@ mod names;
 mod profile;
 mod sources;
 mod timeline;
+mod works;
 
 use axum::http::HeaderValue;
 use axum::routing::get;
@@ -25,7 +26,7 @@ use utoipa::{Modify, OpenApi, ToSchema};
                        A server started for local development with `AUTH=off` needs no token and \
                        has no `/v1/auth` routes."
     ),
-    paths(login, refresh, logout, map::map, profile::profile, government::government, timeline::timeline, run_query),
+    paths(login, refresh, logout, map::map, profile::profile, government::government, timeline::timeline, works::places, works::of_place, run_query),
     components(schemas(ErrorBody)),
     modifiers(&Bearer)
 )]
@@ -165,7 +166,9 @@ pub fn app(bridge: Bridge, access: Access, allowed_origins: Vec<HeaderValue>) ->
         .route(
             "/v1/territories/{id}/government",
             get(government::government),
-        );
+        )
+        .route("/v1/works", get(works::places))
+        .route("/v1/works/places/{id}", get(works::of_place));
     let public = Router::new().route("/v1/openapi.json", get(async || Json(ApiDoc::openapi())));
     bridge.serve(routes, public, access, allowed_origins)
 }
