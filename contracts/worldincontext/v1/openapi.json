@@ -646,6 +646,7 @@
           "population",
           "dimensions",
           "period",
+          "role",
           "source"
         ],
         "properties": {
@@ -680,6 +681,11 @@
               "null"
             ],
             "format": "date"
+          },
+          "role": {
+            "type": "string",
+            "description": "What this figure is for, among those of the same indicator: `reference`, the one to show\nfirst; `enrichment`, a complement; or `validation`, to compare with the reference.",
+            "example": "reference"
           },
           "source": {
             "$ref": "#/components/schemas/Source"
@@ -865,7 +871,7 @@
             "items": {
               "$ref": "#/components/schemas/Figure"
             },
-            "description": "One per series. Sources, populations and units differ: never add or average them."
+            "description": "One per series, those of the reference first, then in the order of trust of the sources.\nSources, populations and units differ: never add or average them."
           },
           "language": {
             "type": "string"
@@ -936,6 +942,14 @@
           "license"
         ],
         "properties": {
+          "authority": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "For this domain and territory: `official`, `international`, `community`, or null if it was\nnot said. The reference is not always official: check before calling it so.",
+            "example": "official"
+          },
           "code": {
             "type": "string"
           },

@@ -1,4 +1,4 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use axum::Json;
 use axum::extract::State;
@@ -41,7 +41,8 @@ pub struct Profile {
     /// See the other names of the map.
     other_names: Vec<OtherName>,
     coverage: Coverage,
-    /// One per series. Sources, populations and units differ: never add or average them.
+    /// One per series, those of the reference first, then in the order of trust of the sources.
+    /// Sources, populations and units differ: never add or average them.
     figures: Vec<Figure>,
 }
 
@@ -66,6 +67,10 @@ struct Figure {
     period: Period,
     published_on: Option<Date>,
     method: Option<Method>,
+    /// What this figure is for, among those of the same indicator: `reference`, the one to show
+    /// first; `enrichment`, a complement; or `validation`, to compare with the reference.
+    #[schema(example = "reference")]
+    role: String,
     source: Source,
 }
 
@@ -102,6 +107,10 @@ struct Source {
     url: String,
     /// Empty if it is not known.
     license: String,
+    /// For this domain and territory: `official`, `international`, `community`, or null if it was
+    /// not said. The reference is not always official: check before calling it so.
+    #[schema(example = "official")]
+    authority: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -112,6 +121,16 @@ struct NameRow {
 #[derive(Deserialize)]
 struct SourceRow {
     code: String,
+}
+
+/// The place of a source, in the order in which sources are trusted.
+#[derive(Deserialize)]
+struct RuleRow {
+    code: String,
+    authority: String,
+    support: String,
+    position: i64,
+    authority_rank: i64,
 }
 
 #[derive(Deserialize)]
@@ -211,6 +230,20 @@ pub async fn profile(
         )
         .await?;
     let sources: BTreeSet<_> = sources.into_iter().map(|row| row.code).collect();
+    let rules: Vec<RuleRow> = snapshot
+        .fetch(
+            "source_rules",
+            &[
+                ("domain", &request.domain),
+                ("subject_kind", TERRITORY),
+                ("subject_key", &key),
+            ],
+        )
+        .await?;
+    let rules: BTreeMap<_, _> = rules
+        .into_iter()
+        .map(|rule| (rule.code.clone(), rule))
+        .collect();
 
     let indicators = INDICATORS
         .iter()
@@ -229,10 +262,14 @@ pub async fn profile(
                 ],
             )
             .await?;
+        let rows = rows.into_iter().filter(|row| sources.contains(&row.source));
         figures.extend(
-            rows.into_iter()
-                .filter(|row| sources.contains(&row.source))
-                .map(|row| figure(indicator, row)),
+            ranked(rows.collect(), &rules)
+                .into_iter()
+                .map(|(row, role)| {
+                    let authority = rules.get(&row.source).map(|rule| rule.authority.clone());
+                    figure(indicator, row, role, authority)
+                }),
         );
     }
     Ok(Json(Profile {
@@ -247,7 +284,40 @@ pub async fn profile(
     }))
 }
 
-fn figure(indicator: &str, row: ObservationRow) -> Figure {
+/// The figures of one indicator in the order of trust of their sources, with their roles.
+///
+/// The first source that has a figure is the reference. Same order as `SourceRanking` in
+/// django-data-coverage: sources without a rule come last.
+fn ranked(
+    mut rows: Vec<ObservationRow>,
+    rules: &BTreeMap<String, RuleRow>,
+) -> Vec<(ObservationRow, String)> {
+    let place = |code: &str| {
+        let rule = rules.get(code);
+        (
+            rule.is_none(),
+            rule.map(|rule| (rule.position, rule.authority_rank)),
+        )
+    };
+    // Stable, so the series of one source keep their order.
+    rows.sort_by(|a, b| (place(&a.source), &a.source).cmp(&(place(&b.source), &b.source)));
+    let reference = rows.first().map(|row| row.source.clone());
+    rows.into_iter()
+        .map(|row| {
+            let role = if Some(&row.source) == reference.as_ref() {
+                "reference"
+            } else {
+                rules
+                    .get(&row.source)
+                    .map_or("enrichment", |rule| &rule.support)
+            };
+            let role = role.to_owned();
+            (row, role)
+        })
+        .collect()
+}
+
+fn figure(indicator: &str, row: ObservationRow, role: String, authority: Option<String>) -> Figure {
     Figure {
         indicator: indicator.into(),
         value: row
@@ -275,12 +345,14 @@ fn figure(indicator: &str, row: ObservationRow) -> Figure {
             .method
             .zip(row.method_version)
             .map(|(code, version)| Method { code, version }),
+        role,
         source: Source {
             code: row.source,
             name: row.source_name,
             publisher: row.source_publisher,
             url: row.source_url,
             license: row.source_license,
+            authority,
         },
     }
 }

@@ -1,8 +1,8 @@
 """What data is really available, and what it allows to open.
 
-Models live in ``django_data_coverage.models`` and ``resolve`` in
-``django_data_coverage.resolver`` because Django only allows importing them once the app
-registry is ready.
+Models live in ``django_data_coverage.models``, ``resolve`` in ``django_data_coverage.resolver``
+and ``SourceRanking`` in ``django_data_coverage.ranking`` because Django only allows importing
+them once the app registry is ready.
 """
 
 from .signals import coverage_replaced
