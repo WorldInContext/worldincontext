@@ -23,6 +23,7 @@ _PRESENT_STATES = {
     "Luxembourg": "Q32",
     "Mali Federation": "Q912",  # Drawn until 2024, although the federation only lasted in 1960.
     "Mexico": "Q96",
+    "Micronesia": "Q702",
     "People's Republic of China": "Q148",
     "Republic of Albania": "Q222",
     "Republic of Bulgaria": "Q219",
@@ -38,6 +39,7 @@ _PRESENT_STATES = {
 _PRESENT_STATES_SINCE = {
     "Kingdom of Great Britain": (1801, "Q145"),
     "Republic of China": (1950, "Q865"),
+    "Sultanate of Brunei": (1987, "Q921"),
 }
 
 
