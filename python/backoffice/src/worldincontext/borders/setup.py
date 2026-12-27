@@ -10,10 +10,14 @@ GROUPS = "reference-groups"
 PERSPECTIVES = {
     REFERENCE: (
         "Frontières de référence",
-        "Contrôle de fait, sans prise de position sur les territoires contestés. "
+        "Contrôle de fait, sans prise de position sur les territoires contestés. Pour chaque "
+        "territoire, la source la mieux classée : son administration quand elle publie ses "
+        "contours, sinon une source mondiale. Deux sources voisines ne se touchent pas toujours "
+        "exactement. France depuis 2025 : IGN, ADMIN EXPRESS (Licence Ouverte 2.0). "
         "Jusqu'à fin 2024 : Cliopatria (Seshat Global History Databank, CC BY 4.0, adapté), dont "
-        "les dates sont à l'année près. À partir de 2025 : Natural Earth (domaine public). Une "
-        "zone vide n'est pas documentée par la source ; elle n'était pas forcément inhabitée.",
+        "les dates sont à l'année près. Autres territoires à partir de 2025 : Natural Earth "
+        "(domaine public). Une zone vide n'est pas documentée par la source ; elle n'était pas "
+        "forcément inhabitée.",
     ),
     GROUPS: (
         "Ensembles politiques",
@@ -46,6 +50,13 @@ RELATION_TYPES = {
         "succession.",
     ),
 }
+
+
+def ensure_source_perspective(code, name, citation):
+    """What one source says on its own, before the best one is chosen."""
+    Perspective.objects.update_or_create(
+        key=code, defaults={"name": f"Source seule : {name}"[:200], "description": citation}
+    )
 
 
 def ensure_vocabulary():

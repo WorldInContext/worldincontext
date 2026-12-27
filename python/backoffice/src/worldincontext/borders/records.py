@@ -7,6 +7,15 @@ from django_temporal_core import TemporalRange
 
 
 @dataclass(frozen=True, kw_only=True)
+class OfficialOutline:
+    """The outline of a country according to its own administration, in one or several parts."""
+
+    valid: TemporalRange
+    #: GeoJSON geometries in WGS 84, such as one for each region.
+    parts: tuple[dict[str, Any], ...]
+
+
+@dataclass(frozen=True, kw_only=True)
 class BorderRecord:
     """A territory over a period during which nothing said here changes."""
 

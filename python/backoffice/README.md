@@ -16,7 +16,7 @@ python -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
 (cd .. && docker compose up -d --wait postgres)
 python manage.py migrate      # crée la base worldincontext et le compte admin / admin
-python manage.py run_pipeline natural-earth cliopatria   # vraies frontières, une à deux minutes
+python manage.py run_pipeline natural-earth cliopatria ign-france   # vraies frontières, environ deux minutes
 python manage.py run_pipeline wikidata-names             # noms français, environ cinq minutes
 python manage.py runserver    # http://localhost:8000
 python manage.py db_worker    # dans un autre terminal : exécute les imports demandés dans l'administration
@@ -30,18 +30,26 @@ python manage.py db_worker    # dans un autre terminal : exécute les imports de
 |---|---|---|---|
 | `natural-earth` | [Natural Earth](https://www.naturalearthdata.com/) 5.1.2, 1:50m | Domaine public | Depuis 2025 |
 | `cliopatria` | [Cliopatria](https://github.com/Seshat-Global-History-Databank/cliopatria) 0.2.1 | CC BY 4.0 | De l'an 1 à 2024 |
+| `ign-france` | [IGN, ADMIN EXPRESS](https://www.data.gouv.fr/datasets/admin-express/) | Licence Ouverte 2.0 | France depuis 2025 |
+| `reference-borders` | La mieux classée des sources ci-dessus | | Toute la période ; relancé après chaque import |
 | `border-takeovers` | Calculé à partir des contours | | Toute la période ; relancé après chaque import |
 | `wikidata-names` | [Wikidata](https://www.wikidata.org/) | CC0 | Partout où la fiche du territoire est connue |
 
-La carte les réunit dans la perspective `reference`. Les empires et alliances, qui recouvrent d'autres territoires, sont dans `reference-groups`. **La licence de Cliopatria oblige à la citer là où la carte est montrée** : la description de la perspective, que renvoie l'API, contient les crédits.
+Chaque source garde ses contours dans sa propre perspective, qui porte le code de l'import. La perspective `reference` montre, pour chaque territoire et chaque période, ceux de la source la mieux classée. La source officielle d'un pays passe d'abord, puis les sources mondiales. L'ordre se change dans l'administration, dans les règles de sources de `django-data-coverage` (domaine `borders`, sujet `territory`). Relancez ensuite `reference-borders`.
 
-Pour ajouter une source, écrivez dans `src/worldincontext/providers/` un fournisseur qui produit des `BorderRecord`, puis dans `borders/pipelines.py` un import de quelques lignes qui dit pour quelle période l'utiliser (`since`, `until`). Rien d'autre ne change.
+Les empires et alliances, qui recouvrent d'autres territoires, sont dans `reference-groups`. **La licence de Cliopatria oblige à la citer là où la carte est montrée** : la description de la perspective, que renvoie l'API, contient les crédits.
+
+Pour ajouter une source, écrivez un fournisseur dans `src/worldincontext/providers/`, puis un import de quelques lignes dans `borders/pipelines.py`, et inscrivez-le dans `DATA_BRIDGE_PIPELINES` :
+
+- **source mondiale :** le fournisseur produit des `BorderRecord`, et l'import est un `BorderPipeline` qui dit pour quelle période l'utiliser (`since`, `until`) ;
+- **source officielle d'un pays :** le fournisseur produit des `OfficialOutline`, et l'import est un `OfficialBorders` qui donne le code ISO du pays. Importez d'abord une source mondiale, qui fait connaître le pays.
 
 À savoir avant de se fier à la carte :
 
 - **Dates à l'année près.** Pendant une année de changement, l'ancien contour et le nouveau sont tous deux possibles : `certainly_valid` est faux.
 - **Contrôle de fait.** Cliopatria dessine qui contrôle un territoire, selon ses auteurs. Ainsi, la Tchécoslovaquie est comprise dans l'URSS de 1969 à 1990.
 - **Lacunes.** Une zone vide n'est pas documentée par la source. Les entités disparues avant l'an 1 sont listées dans les problèmes de l'import.
+- **Voisins de sources différentes.** Leurs contours ne se touchent pas exactement : entre la France de l'IGN et ses voisins de Natural Earth, plus simplifiés, il reste de petits chevauchements et de petits vides (quelques centaines de km² au plus avec chaque voisin). Ils ne sont pas corrigés.
 - **Rupture en 2025.** Au changement de source, les contours et le nombre de territoires changent (petits États et dépendances en plus) sans que le monde ait changé.
 - **Noms.** Avant 2025, les noms français viennent de Wikidata. Cliopatria relie parfois un État à une mauvaise fiche, comme le Danemark à celle du roi Christophe II. Un nom n'est donc repris que si deux sources donnent la même fiche, ou si Wikidata la connaît aussi sous le nom anglais du territoire. Les autres restent sans nom français et sont listés dans les problèmes de l'import.
 

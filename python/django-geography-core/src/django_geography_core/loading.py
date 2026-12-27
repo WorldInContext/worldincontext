@@ -65,7 +65,9 @@ class TypeFact:
 
 @dataclass(frozen=True, kw_only=True)
 class ShapeFact:
-    territory: str
+    """``territory`` is a key, or the UUID of a territory already recorded."""
+
+    territory: str | uuid.UUID
     perspective: str
     #: Well-known binary, in WGS 84 longitude and latitude.
     geometry: bytes

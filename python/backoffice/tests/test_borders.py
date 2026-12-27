@@ -8,7 +8,7 @@ from data_bridge import Fact, Rejection
 from django.contrib.gis.geos import GEOSGeometry
 from django.core.management import CommandError, call_command
 from django_data_bridge.models import Issue, Run
-from django_data_coverage.models import CoverageRecord, Dataset
+from django_data_coverage.models import CoverageRecord, Dataset, SourceRule
 from django_geography_core.loading import CodeFact, ShapeFact
 from django_geography_core.models import (
     GeometryVersion,
@@ -20,8 +20,8 @@ from django_geography_core.models import (
 from django_temporal_core import PartialDate, TemporalRange
 from providerkit.helpers import get_providers
 
-from worldincontext.borders.facts import UnusableShape, border_facts, clean_geometry
-from worldincontext.borders.records import BorderRecord
+from worldincontext.borders.facts import UnusableShape, border_facts, clean_geometry, subtract
+from worldincontext.borders.records import BorderRecord, OfficialOutline
 
 
 def box(west, east, south=0, north=10):
@@ -45,12 +45,14 @@ def record(territory="A", valid=None, geometry=None, **values):
 
 
 def facts(records, kind=None, **options):
-    found = list(border_facts(records, source="test", **options))
+    found = list(border_facts(records, source="test", outlines="test", **options))
     return [f.payload for f in found if isinstance(f, Fact) and isinstance(f.payload, kind)]
 
 
 def rejections(records):
-    return [f for f in border_facts(records, source="test") if isinstance(f, Rejection)]
+    return [
+        f for f in border_facts(records, source="test", outlines="test") if isinstance(f, Rejection)
+    ]
 
 
 def test_a_period_without_change_is_not_a_change():
@@ -223,7 +225,7 @@ def test_what_cannot_be_recorded_is_listed(sources):
 def test_the_credits_follow_the_data(sources):
     call_command("run_pipeline", "natural-earth", "cliopatria")
     assert "CC BY 4.0" in Perspective.objects.get(key="reference").description
-    rome = GeometryVersion.objects.get(territory__label="Rome")
+    rome = GeometryVersion.objects.get(territory__label="Rome", perspective__key="reference")
     assert "Cliopatria 0.2.1" in rome.source
     dataset = Dataset.objects.get(code="cliopatria")
     assert dataset.license == "CC BY 4.0"
@@ -239,7 +241,7 @@ def test_a_new_edition_only_revises_what_moved(sources):
     call_command("run_pipeline", "cliopatria")
     run = Run.objects.filter(pipeline__code="cliopatria").first()
     assert (run.created, run.updated, run.withdrawn) == (0, 1, 0)
-    assert GeometryVersion.objects.count() == versions + 1
+    assert GeometryVersion.objects.count() == versions + 2  # In the source and on the map.
     takeovers = Run.objects.filter(pipeline__code="border-takeovers").first()
     assert (takeovers.created, takeovers.updated, takeovers.withdrawn) == (0, 0, 0)
 
@@ -249,9 +251,86 @@ def test_a_new_edition_only_revises_what_moved(sources):
     assert len(world(date(1980, 6, 1))) == 3
 
 
+def test_what_a_better_source_leaves_to_the_others():
+    def left(*periods):
+        return [str(valid) for valid in subtract(years(1900, 1949), periods)]
+
+    assert left() == ["[1900, 1950)"]
+    assert left(years(1910, 1919), years(1930, 1960)) == ["[1900, 1910)", "[1920, 1930)"]
+    assert left(TemporalRange(PartialDate.year(1890), PartialDate.open())) == []
+    assert left(years(1950, 1960)) == ["[1900, 1950)"]
+
+
+@pytest.fixture
+def france(sources, monkeypatch):
+    """The IGN gives France in two regions, wider than in Natural Earth from 2026."""
+    outlines = [
+        OfficialOutline(
+            valid=TemporalRange(PartialDate.day(date(2026, 1, 1)), PartialDate.open()),
+            parts=(box(0, 5), box(5, 12)),
+        )
+    ]
+
+    def fetch(provider, dataset, path):
+        path.write_text("regions")
+        return "f" * 64
+
+    monkeypatch.setattr("worldincontext.providers.ign.IgnProvider.fetch", fetch)
+    monkeypatch.setattr("worldincontext.providers.ign.IgnProvider.read", lambda *a: outlines)
+    return outlines
+
+
+@pytest.mark.django_db
+def test_the_administration_of_a_country_comes_first(france):
+    def outline(day, perspective="reference"):
+        shape = GeometryVersion.objects.as_of(day).get(
+            perspective__key=perspective, territory__codes__code="FRA"
+        )
+        return shape.source.split(",")[0], shape.geometry.area
+
+    call_command("run_pipeline", "natural-earth", "cliopatria", "ign-france")
+    assert outline(date(2025, 6, 1)) == ("Natural Earth 5.1.2", 100)
+    assert outline(date(2026, 6, 1)) == ("IGN", 120)
+    # Each source can still be seen on its own.
+    assert outline(date(2026, 6, 1), "natural-earth") == ("Natural Earth 5.1.2", 100)
+    # Another country keeps the source of the whole world.
+    germany = GeometryVersion.objects.as_of(date(2026, 6, 1)).get(
+        perspective__key="reference", territory__codes__code="DEU"
+    )
+    assert "Natural Earth" in germany.source
+
+    # The order belongs to the administrators: an import does not restore it.
+    SourceRule.objects.filter(dataset__code="ign-france").update(position=5)
+    call_command("run_pipeline", "ign-france")
+    assert outline(date(2026, 6, 1)) == ("Natural Earth 5.1.2", 100)
+
+
+@pytest.mark.django_db
+def test_an_official_source_needs_to_know_the_country(france):
+    with pytest.raises(CommandError, match="import the borders of the world first"):
+        call_command("run_pipeline", "ign-france")
+
+
+def test_the_editions_of_ign_follow_each_other(tmp_path, monkeypatch):
+    from worldincontext.providers.ign import IgnProvider
+
+    def answer(url, path):
+        region = {"id": "region.1", "geometry": box(0, 1 if "2025" in url else 2)}
+        path.write_text(json.dumps({"timeStamp": str(object()), "features": [region]}))
+
+    monkeypatch.setattr("worldincontext.providers.ign.download", answer)
+    provider, path = IgnProvider(), tmp_path / "a"
+    digests = {provider.fetch(provider.describe(), path) for _ in range(2)}
+    assert len(digests) == 1  # The time of the request is not kept.
+    first, second = provider.read(path)
+    assert [str(first.valid.start), str(first.valid.end)] == ["2025-01-01", "2026-01-01"]
+    assert second.valid.end == PartialDate.open()
+    assert second.parts == (box(0, 2),)
+
+
 def test_providerkit_discovers_the_providers():
     names = {provider.name for provider in get_providers(lib_name="worldincontext")}
-    assert names == {"natural_earth", "cliopatria", "wikidata"}
+    assert names == {"natural_earth", "cliopatria", "wikidata", "ign"}
 
 
 def test_france_and_norway_have_an_iso_code_but_dependencies_do_not_borrow_one(tmp_path):
