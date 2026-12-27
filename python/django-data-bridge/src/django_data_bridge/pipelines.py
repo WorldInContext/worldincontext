@@ -1,6 +1,9 @@
 """What a project declares: where data comes from, what it means, and where it goes."""
 
-from collections.abc import Iterable, Mapping
+import pkgutil
+from collections.abc import Iterable, Iterator, Mapping
+from importlib import import_module
+from importlib.util import find_spec
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -27,7 +30,7 @@ class Sink(Protocol):
 
 
 class Pipeline:
-    """One import. Subclass it, and list the subclass in ``DATA_BRIDGE_PIPELINES``."""
+    """One import. Subclass it, and declare the subclass in ``DATA_BRIDGE_PIPELINES``."""
 
     #: Stable identifier: changing it would import everything again.
     code: str
@@ -64,14 +67,40 @@ class Pipeline:
 
 
 def get_pipelines() -> dict[str, Pipeline]:
-    """The pipelines of ``DATA_BRIDGE_PIPELINES``, by code and in that order."""
+    """The pipelines of ``DATA_BRIDGE_PIPELINES``, by code and in that order.
+
+    An entry is the path of a class, or a pattern such as ``"myproject.*.pipelines"``: every
+    pipeline that the ``pipelines`` module of any package of ``myproject`` defines or imports.
+    """
     pipelines = {}
     for path in getattr(settings, "DATA_BRIDGE_PIPELINES", []):
-        pipeline = import_string(path)()
-        if pipeline.code in pipelines:
-            raise ValueError(f"Two pipelines have the code '{pipeline.code}'.")
-        pipelines[pipeline.code] = pipeline
+        for pipeline_class in _find(path) if "*" in path else [import_string(path)]:
+            pipeline = pipeline_class()
+            if pipeline.code in pipelines:
+                raise ValueError(f"Two pipelines have the code '{pipeline.code}'.")
+            pipelines[pipeline.code] = pipeline
     return pipelines
+
+
+def _find(pattern) -> Iterator[type[Pipeline]]:
+    root, separator, module = pattern.partition(".*.")
+    if not separator or "*" in module:
+        raise ValueError(f"'{pattern}' must look like 'myproject.*.pipelines'.")
+    seen = set()
+    for package in pkgutil.iter_modules(import_module(root).__path__, f"{root}."):
+        path = f"{package.name}.{module}"
+        if not package.ispkg or find_spec(path) is None:
+            continue
+        for value in vars(import_module(path)).values():
+            # A base class without a code is not a pipeline by itself.
+            if (
+                isinstance(value, type)
+                and issubclass(value, Pipeline)
+                and hasattr(value, "code")
+                and value not in seen
+            ):
+                seen.add(value)
+                yield value
 
 
 def get_pipeline(code: str) -> Pipeline:

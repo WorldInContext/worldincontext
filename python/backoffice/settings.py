@@ -32,12 +32,5 @@ MEDIA_ROOT = Path(__file__).resolve().parent / "media"
 
 # Imports wait in the database for a worker: python manage.py db_worker
 TASKS = {"default": {"BACKEND": "django_tasks_db.DatabaseBackend"}}
-DATA_BRIDGE_PIPELINES = [
-    "worldincontext.borders.pipelines.PresentBorders",
-    "worldincontext.borders.pipelines.HistoricalBorders",
-    "worldincontext.borders.pipelines.FranceBorders",
-    "worldincontext.borders.pipelines.ReferenceBorders",
-    "worldincontext.borders.pipelines.BorderTakeovers",
-    "worldincontext.borders.names.WikidataNames",
-    "worldincontext.validation.SourceComparison",
-]
+# Every import declared in the "pipelines" module of a package: nothing to add here.
+DATA_BRIDGE_PIPELINES = ["worldincontext.*.pipelines"]

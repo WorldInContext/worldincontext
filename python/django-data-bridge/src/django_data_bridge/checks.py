@@ -7,7 +7,7 @@ from .pipelines import get_pipelines
 def check_pipelines(app_configs, **kwargs):
     try:
         pipelines = get_pipelines()
-    except (ImportError, TypeError, ValueError) as error:
+    except (AttributeError, ImportError, TypeError, ValueError) as error:
         return [checks.Error(f"DATA_BRIDGE_PIPELINES: {error}", id="data_bridge.E001")]
     return [
         checks.Error(

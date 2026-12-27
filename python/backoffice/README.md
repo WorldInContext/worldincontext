@@ -39,7 +39,7 @@ Chaque source garde ses contours dans sa propre perspective, qui porte le code d
 
 Les empires et alliances, qui recouvrent d'autres territoires, sont dans `reference-groups`. **La licence de Cliopatria oblige à la citer là où la carte est montrée** : la description de la perspective, que renvoie l'API, contient les crédits.
 
-Pour ajouter une source, écrivez un fournisseur dans `src/worldincontext/providers/`, puis un import de quelques lignes dans `borders/pipelines.py`, et inscrivez-le dans `DATA_BRIDGE_PIPELINES` :
+Pour ajouter une source, écrivez un fournisseur dans `src/worldincontext/providers/`, puis un import de quelques lignes dans `borders/pipelines.py`. Il est déclaré tout seul :
 
 - **source mondiale :** le fournisseur produit des `BorderRecord`, et l'import est un `BorderPipeline` qui dit pour quelle période l'utiliser (`since`, `until`) ;
 - **source officielle d'un pays :** le fournisseur produit des `OfficialOutline`, et l'import est un `OfficialBorders` qui donne le code ISO du pays. Importez d'abord une source mondiale, qui fait connaître le pays.
@@ -56,6 +56,10 @@ Pour ajouter une source, écrivez un fournisseur dans `src/worldincontext/provid
 Relancez `wikidata-names` après un import de frontières : il ne les suit pas tout seul, car Wikidata peut refuser de répondre. L'import respecte les attentes que demande Wikimedia. Pour un usage régulier, présentez-vous avec `DATA_BRIDGE_WIKIDATA_USER_AGENT`, par exemple `MonSite/1.0 (contact@example.org)` : les clients anonymes sont plus limités.
 
 [CShapes 2.0](https://icr.ethz.ch/data/cshapes/), plus précis depuis 1886, interdit l'usage commercial : il n'est pas utilisé.
+
+## Ajouter un import
+
+Tout import défini dans le module `pipelines` d'un sous-package de `worldincontext`, comme `borders/pipelines.py`, est déclaré automatiquement. Pour un nouveau domaine, créez `src/worldincontext/<domaine>/pipelines.py` : les réglages ne changent pas.
 
 ## Publier des chiffres
 

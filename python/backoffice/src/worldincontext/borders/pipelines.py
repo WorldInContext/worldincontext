@@ -5,7 +5,7 @@ territory and period, those of the best ranked source.
 
 To add a source of the whole world, write a provider that yields ``BorderRecord`` and a
 ``BorderPipeline``. For the administration of a country, write a provider that yields
-``OfficialOutline`` and an ``OfficialBorders``. Then list the pipeline in the settings.
+``OfficialOutline`` and an ``OfficialBorders``. Every pipeline of this module is declared.
 """
 
 from datetime import date
@@ -26,7 +26,17 @@ from worldincontext.providers.natural_earth import NaturalEarthProvider
 
 from .coverage import DOMAIN, SUBJECT, ensure_rule, publish_borders
 from .facts import UnusableShape, border_facts, merge, subtract, unite
+from .names import WikidataNames
 from .setup import REFERENCE, TAKES_OVER, ensure_source_perspective, ensure_vocabulary
+
+__all__ = [
+    "BorderTakeovers",
+    "FranceBorders",
+    "HistoricalBorders",
+    "PresentBorders",
+    "ReferenceBorders",
+    "WikidataNames",
+]
 
 #: Cliopatria describes the years up to 2024, Natural Earth the present.
 PRESENT = date(2025, 1, 1)

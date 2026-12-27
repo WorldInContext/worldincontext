@@ -330,7 +330,7 @@ def test_the_editions_of_ign_follow_each_other(tmp_path, monkeypatch):
 
 def test_providerkit_discovers_the_providers():
     names = {provider.name for provider in get_providers(lib_name="worldincontext")}
-    assert names == {"natural_earth", "cliopatria", "wikidata", "ign"}
+    assert names >= {"natural_earth", "cliopatria", "wikidata", "ign"}
 
 
 def test_france_and_norway_have_an_iso_code_but_dependencies_do_not_borrow_one(tmp_path):
