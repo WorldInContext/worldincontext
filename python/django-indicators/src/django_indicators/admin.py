@@ -14,6 +14,7 @@ from .models import (
     Observation,
     ObservationStatus,
     Series,
+    SeriesComparison,
     Source,
     Subject,
     Unit,
@@ -99,6 +100,68 @@ class SeriesAdmin(AuditedAdmin):
     observations = related_list_link("Figures", "django_indicators.observation", "series")
 
     def has_change_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(SeriesComparison)
+class SeriesComparisonAdmin(AuditedAdmin):
+    """The result is computed: only the review can be typed in."""
+
+    list_display = ["subject", "indicator", "sources", "result", "gaps", "gap", "is_reviewed"]
+    list_filter = ["outcome", "is_reviewed", "reference__indicator", "other__source"]
+    list_select_related = [
+        "reference__subject",
+        "reference__indicator",
+        "reference__source",
+        "other__source",
+    ]
+    search_fields = ["reference__subject__label", "reference__source__name", "other__source__name"]
+    ordering = ["is_reviewed", "-gaps", "pk"]
+    fields = [
+        "reference",
+        "other",
+        "outcome",
+        "detail",
+        "compared",
+        "gaps",
+        "largest_gap",
+        "is_reviewed",
+        "note",
+    ]
+
+    _COLORS = {
+        SeriesComparison.Outcome.AGREEMENT: "success",
+        SeriesComparison.Outcome.GAP: "warning",
+    }
+
+    @admin.display(description="subject", ordering="reference__subject__label")
+    def subject(self, obj):
+        return obj.reference.subject.label
+
+    @admin.display(description="indicator", ordering="reference__indicator__name")
+    def indicator(self, obj):
+        return obj.reference.indicator
+
+    @admin.display(description="reference / other")
+    def sources(self, obj):
+        return f"{obj.reference.source} / {obj.other.source}"
+
+    @admin.display(description="result", ordering="outcome")
+    def result(self, obj):
+        color = self._COLORS.get(obj.outcome, "secondary")
+        return self.format_label(obj.get_outcome_display(), color, size="small")
+
+    @admin.display(description="largest gap", ordering="largest_gap")
+    def gap(self, obj):
+        return "-" if obj.largest_gap is None else f"{obj.largest_gap:.2%}"
+
+    def get_readonly_fields(self, request, obj=None):
+        return [*self.fields[:-2], *super().get_readonly_fields(request, obj)]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
         return False
 
 

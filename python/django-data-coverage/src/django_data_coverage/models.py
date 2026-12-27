@@ -180,3 +180,85 @@ class CoveragePolicy(AuditedModel):
 
     def __str__(self):
         return f"{self.domain}: {self.capability}"
+
+
+class Authority(models.TextChoices):
+    """Who speaks through a dataset, from the first to the last to be believed."""
+
+    #: The body in charge of this data for this subject, such as a national statistics office.
+    OFFICIAL = "official"
+    INTERNATIONAL = "international"
+    #: Research and collaborative projects.
+    COMMUNITY = "community"
+
+
+class Role(models.TextChoices):
+    """What a dataset is used for, next to the others."""
+
+    #: The one to show first. The others never change what it says.
+    REFERENCE = "reference"
+    #: Adds what the reference lacks.
+    ENRICHMENT = "enrichment"
+    #: Is compared with the reference, to find mistakes.
+    VALIDATION = "validation"
+
+
+class SourceRule(AuditedModel):
+    """The place of a dataset among those of a domain, for one subject or for all.
+
+    The best placed of the datasets that have something to say is the reference: a dataset that
+    validates one subject can be the reference of another, which has no official source. A rule
+    for one subject replaces, for it, the general rule of the same dataset. See
+    ``SourceRanking``.
+    """
+
+    dataset = models.ForeignKey(Dataset, on_delete=models.CASCADE, related_name="rules")
+    domain = models.CharField(
+        max_length=100, db_comment="Type of data, as in the coverage: population, borders."
+    )
+    subject_kind = models.CharField(max_length=100, db_comment="As in the coverage.")
+    subject_key = models.CharField(
+        max_length=200, blank=True, db_comment="As in the coverage; empty for every subject."
+    )
+    authority = models.CharField(
+        max_length=16, choices=Authority, db_comment="Official sources come first."
+    )
+    position = models.SmallIntegerField(
+        default=0,
+        help_text="Leave 0 to follow the authority. A smaller number comes before every "
+        "authority, a larger one after.",
+        db_comment="Compared before the authority; the smallest comes first.",
+    )
+    support = models.CharField(
+        max_length=16,
+        choices=[choice for choice in Role.choices if choice[0] != Role.REFERENCE],
+        default=Role.ENRICHMENT,
+        help_text="What the dataset is used for when another one is the reference.",
+        db_comment="Role of the dataset when another one is the reference.",
+    )
+    note = models.CharField(
+        max_length=300,
+        blank=True,
+        help_text="For the other administrators: which subject it is, why this authority.",
+        db_comment="For the back office only.",
+    )
+
+    class Meta:
+        ordering = ["domain", "subject_kind", "subject_key", "position", "id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["dataset", "domain", "subject_kind", "subject_key"],
+                name="%(app_label)s_%(class)s_unique",
+            ),
+            models.CheckConstraint(
+                condition=Q(authority__in=Authority.values),
+                name="%(app_label)s_%(class)s_authority",
+            ),
+            models.CheckConstraint(
+                condition=Q(support__in=[Role.ENRICHMENT, Role.VALIDATION]),
+                name="%(app_label)s_%(class)s_support",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.domain} / {self.subject_kind} {self.subject_key or '*'}: {self.dataset}"

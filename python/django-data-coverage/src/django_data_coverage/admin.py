@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.urls import reverse
 from django_boosted import AdminBoostModel, admin_boost_link
 
-from .models import CoveragePolicy, CoverageRecord, Dataset, Stage
+from .models import CoveragePolicy, CoverageRecord, Dataset, SourceRule, Stage
 
 AUDIT = ["created_by", "created_at", "updated_by", "updated_at"]
 
@@ -30,6 +30,30 @@ class CoveragePolicyAdmin(AdminBoostModel):
     list_filter = ["domain"]
     search_fields = ["domain", "capability"]
     readonly_fields = AUDIT
+
+
+@admin.register(SourceRule)
+class SourceRuleAdmin(AdminBoostModel):
+    """Which source is believed first, for each type of data and subject."""
+
+    list_display = [
+        "dataset",
+        "domain",
+        "subject",
+        "authority",
+        "position",
+        "support",
+        "note",
+    ]
+    list_filter = ["domain", "authority", "support", "subject_kind"]
+    list_select_related = ["dataset"]
+    search_fields = ["dataset__code", "dataset__name", "subject_key", "note"]
+    autocomplete_fields = ["dataset"]
+    readonly_fields = AUDIT
+
+    @admin.display(description="subject", ordering="subject_key")
+    def subject(self, obj):
+        return f"{obj.subject_kind} {obj.subject_key}" if obj.subject_key else "All"
 
 
 @admin.register(CoverageRecord)
