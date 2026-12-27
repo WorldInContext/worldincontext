@@ -41,6 +41,7 @@ pub struct Profile {
     /// See the other names of the map.
     other_names: Vec<OtherName>,
     coverage: Coverage,
+    /// Those of `coverage.last_day` if it is set, otherwise of the day asked.
     /// One per series, those of the reference first, then in the order of trust of the sources.
     /// Sources, populations and units differ: never add or average them.
     figures: Vec<Figure>,
@@ -160,8 +161,9 @@ struct ObservationRow {
 
 /// The profile of a territory, with its figures and their sources.
 ///
-/// It is refused unless the coverage grants `open_profile`, whatever the client shows. The
-/// answer is the same for a territory that does not exist, has no data, or has data that is
+/// It is refused unless the coverage grants `open_profile`, whatever the client shows. If the
+/// data of the territory ends before the day asked, `coverage.last_day` is set and the figures are
+/// those of that day. The answer is the same for a territory that does not exist, has no data, or has data that is
 /// not public.
 #[utoipa::path(
     get,
@@ -192,7 +194,7 @@ pub async fn profile(
     )
     .await?
     .remove(&key)
-    .filter(|coverage| coverage.capabilities.iter().any(|c| c == OPEN_PROFILE))
+    .filter(Coverage::opens)
     .ok_or_else(|| {
         ApiError::new(
             StatusCode::NOT_FOUND,
@@ -200,6 +202,10 @@ pub async fn profile(
             "This profile cannot be opened for this domain and this day.",
         )
     })?;
+
+    let figures_day = coverage
+        .last_day
+        .map_or_else(|| request.at.clone(), |day| day.to_string());
 
     let names: Vec<NameRow> = snapshot
         .fetch(
@@ -223,7 +229,7 @@ pub async fn profile(
                 ("domain", &request.domain),
                 ("subject_kind", TERRITORY),
                 ("subject_key", &key),
-                ("day", &request.at),
+                ("day", &figures_day),
                 ("at", &now),
                 ("capability", OPEN_PROFILE),
             ],
@@ -258,7 +264,7 @@ pub async fn profile(
                     ("indicator", indicator),
                     ("subject_kind", TERRITORY),
                     ("subject_key", &key),
-                    ("valid_at", &request.at),
+                    ("valid_at", &figures_day),
                 ],
             )
             .await?;

@@ -234,7 +234,8 @@ async fn the_timeline_gives_the_days_with_data() {
     assert_eq!(
         body,
         json!({
-            "first_day": "1949-05-23", "last_day": null, "profiles": [year(1980), year(2020)]
+            "first_day": "1949-05-23", "last_day": null, "start_day": "2020-01-01",
+            "profiles": [year(1980), year(2020)]
         })
     );
     // Figures from before the territory was on the map cannot be opened.
@@ -260,14 +261,14 @@ async fn the_timeline_gives_the_days_with_data() {
     let (_, body) = get(&app, uri).await;
     assert_eq!(
         body,
-        json!({"first_day": "1949-05-23", "last_day": "1990-10-02", "profiles": []})
+        json!({"first_day": "1949-05-23", "last_day": "1990-10-02", "start_day": null, "profiles": []})
     );
     let sql = "DELETE FROM geography_geometryversion";
     database.execute(sql).await.unwrap();
     let (_, body) = get(&app, uri).await;
     assert_eq!(
         body,
-        json!({"first_day": null, "last_day": null, "profiles": []})
+        json!({"first_day": null, "last_day": null, "start_day": null, "profiles": []})
     );
 
     let (status, body) = get(&app, "/v1/timeline?perspective=none&domain=population").await;
@@ -275,6 +276,59 @@ async fn the_timeline_gives_the_days_with_data() {
         (status, &body["error"]["code"]),
         (404, &json!("unknown_perspective"))
     );
+}
+
+#[tokio::test]
+async fn the_start_day_is_when_most_territories_open() {
+    let (app, mut database) = start("start_day").await;
+    let uri = "/v1/timeline?perspective=demo&domain=population";
+    // The two Germanies have data in 1980, France alone in 2020: 1 of 3 is not most of them.
+    let sql = "INSERT INTO django_data_coverage_coveragerecord (dataset_id, domain, subject_kind,
+                   subject_key, granularity, valid_from, valid_to, stage, is_complete, audience)
+               SELECT dataset.id, 'population', 'territory', territory.id::text, 'country',
+                   '1980-01-01', '1981-01-01', 'published', true, ''
+               FROM geography_territory AS territory, django_data_coverage_dataset AS dataset
+               WHERE territory.label LIKE 'Allemagne de l%'
+                 AND dataset.code = 'insee-bilan-demographique-2023'";
+    assert_eq!(database.execute(sql).await.unwrap().rows_affected(), 2);
+    let (_, body) = get(&app, uri).await;
+    assert_eq!(body["start_day"], "1980-01-01");
+    // Figures of the future are not a place to start.
+    let sql = "UPDATE django_data_coverage_coveragerecord
+               SET valid_from = '2999-01-01', valid_to = '3000-01-01'
+               WHERE valid_from = '1980-01-01'";
+    database.execute(sql).await.unwrap();
+    let (_, body) = get(&app, uri).await;
+    assert_eq!(body["start_day"], "2020-01-01");
+}
+
+#[tokio::test]
+async fn after_the_end_of_its_data_a_territory_opens_on_its_last_figures() {
+    let (app, mut database) = start("last_day").await;
+    let recent = map(&app, "2026-01-01").await;
+    let france = &recent["features"][0]["properties"];
+    assert_eq!(
+        france["coverage"],
+        json!({"status": "unavailable", "capabilities": [], "last_day": "2020-12-31"})
+    );
+    let germany = &recent["features"][1]["properties"];
+    assert_eq!(germany["coverage"]["last_day"], json!(null));
+
+    let id = france["territory_id"].as_str().unwrap();
+    let (status, body) = profile(&app, id, "2026-01-01").await;
+    assert_eq!((status, &body["at"]), (200, &json!("2026-01-01")));
+    assert_eq!(body["coverage"]["last_day"], "2020-12-31");
+    assert_eq!(figures(&body), [("World Bank", "67601110")]);
+
+    let (_, body) = profile(&app, id, "2020-06-01").await;
+    assert_eq!(body["coverage"]["last_day"], json!(null));
+    // 2000 is a gap: there are newer figures. Before the first figures there is nothing either.
+    for day in ["2000-06-01", "1970-01-01"] {
+        assert_eq!(profile(&app, id, day).await.0, 404, "{day}");
+    }
+    let sql = "UPDATE django_data_coverage_coveragerecord SET audience = 'staff'";
+    database.execute(sql).await.unwrap();
+    assert_eq!(profile(&app, id, "2026-01-01").await.0, 404);
 }
 
 #[tokio::test]

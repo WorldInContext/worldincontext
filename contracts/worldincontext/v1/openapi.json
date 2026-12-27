@@ -286,7 +286,7 @@
           "profile"
         ],
         "summary": "The profile of a territory, with its figures and their sources.",
-        "description": "It is refused unless the coverage grants `open_profile`, whatever the client shows. The\nanswer is the same for a territory that does not exist, has no data, or has data that is\nnot public.",
+        "description": "It is refused unless the coverage grants `open_profile`, whatever the client shows. If the\ndata of the territory ends before the day asked, `coverage.last_day` is set and the figures are\nthose of that day. The answer is the same for a territory that does not exist, has no data, or has data that is\nnot public.",
         "operationId": "profile",
         "parameters": [
           {
@@ -501,6 +501,14 @@
             "example": [
               "open_profile"
             ]
+          },
+          "last_day": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Set when the data of this territory ends before the day asked: the last day with a\nprofile. The profile still opens and gives the figures of that day: say that they are old."
           },
           "status": {
             "type": "string",
@@ -871,7 +879,7 @@
             "items": {
               "$ref": "#/components/schemas/Figure"
             },
-            "description": "One per series, those of the reference first, then in the order of trust of the sources.\nSources, populations and units differ: never add or average them."
+            "description": "Those of `coverage.last_day` if it is set, otherwise of the day asked.\nOne per series, those of the reference first, then in the order of trust of the sources.\nSources, populations and units differ: never add or average them."
           },
           "language": {
             "type": "string"
@@ -998,6 +1006,14 @@
               "$ref": "#/components/schemas/DayRange"
             },
             "description": "When at least one profile can be opened, from the oldest. They do not touch each other."
+          },
+          "start_day": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Day to show first: the most recent one when most territories with data can be opened.\nNull if no profile can."
           }
         }
       },

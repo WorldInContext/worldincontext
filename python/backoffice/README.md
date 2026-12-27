@@ -63,6 +63,7 @@ Un pays est retrouvé par son code ISO 3166-1 alpha-3 : importez d'abord les fro
 
 - **Pays d'aujourd'hui.** Les chiffres vont au pays actuel. Ceux d'avant son apparition sur la carte, comme la France avant 1958 ou l'Allemagne avant 1991, sont enregistrés mais ne s'ouvrent pas.
 - **Trous avant 2025.** La carte historique dessine certains pays (Chine, Japon, Brésil, Royaume-Uni…) comme un territoire distinct de l'actuel : leur fiche ne s'ouvre qu'à partir de 2025, tant que les deux ne sont pas rapprochés.
+- **Année en cours.** L'Insee publie avant la Banque mondiale. L'application s'ouvre donc à la dernière date où la plupart des pays ont un chiffre ; après elle, la fiche d'un pays montre son dernier chiffre et dit qu'il est plus ancien.
 - **Mis de côté.** Les groupes de pays de la Banque mondiale (« Monde », « Zone euro ») et les pays sans code ISO sur la carte, comme le Kosovo, sont listés dans les problèmes de l'import.
 - **Pas d'écart calculé pour l'instant.** L'Insee compte au 1er janvier et la Banque mondiale au milieu de l'année : la comparaison répond « non comparable ».
 - **Date de publication.** C'est celle de la dernière mise à jour de la source quand le chiffre a été importé.

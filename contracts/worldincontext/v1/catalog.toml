@@ -153,6 +153,34 @@ django_data_coverage_coveragepolicy = [
 ]
 
 [[query]]
+id = "start_day"
+version = 1
+sql = "start_day.sql"
+parameters = [
+    { name = "domain", type = "text" },
+    { name = "subject_kind", type = "text" },
+    { name = "capability", type = "text" },
+    { name = "at", type = "timestamp" },
+    { name = "perspective", type = "text" },
+]
+order_by = ["day"]
+max_rows = 1
+timeout_ms = 5000
+output = { day = "date" }
+[query.reads]
+django_data_coverage_coveragerecord = [
+    "domain", "subject_kind", "subject_key", "granularity", "valid_from", "valid_to",
+    "stage", "is_complete", "expires_at", "audience",
+]
+geography_perspective = ["id", "key"]
+geography_geometryversion = [
+    "perspective_id", "territory_id", "valid_from_earliest", "valid_to_latest", "known_to",
+]
+django_data_coverage_coveragepolicy = [
+    "domain", "capability", "granularity", "accepts_partial", "accepts_stale",
+]
+
+[[query]]
 id = "coverage_status"
 version = 1
 sql = "../../data-coverage/v1/status.sql"
@@ -191,6 +219,31 @@ output = { subject_key = "text", capability = "text" }
 [query.reads]
 django_data_coverage_coveragerecord = [
     "domain", "subject_kind", "subject_key", "granularity", "valid_from", "valid_to",
+    "stage", "is_complete", "expires_at", "audience",
+]
+django_data_coverage_coveragepolicy = [
+    "domain", "capability", "granularity", "accepts_partial", "accepts_stale",
+]
+
+[[query]]
+id = "last_days"
+version = 1
+sql = "last_days.sql"
+parameters = [
+    { name = "domain", type = "text" },
+    { name = "subject_kind", type = "text" },
+    { name = "subject_key", type = "text", required = false },
+    { name = "day", type = "date" },
+    { name = "at", type = "timestamp" },
+    { name = "capability", type = "text" },
+]
+order_by = ["subject_key"]
+max_rows = 10000
+timeout_ms = 5000
+output = { subject_key = "text", day = "date" }
+[query.reads]
+django_data_coverage_coveragerecord = [
+    "domain", "subject_kind", "subject_key", "granularity", "valid_to",
     "stage", "is_complete", "expires_at", "audience",
 ]
 django_data_coverage_coveragepolicy = [
