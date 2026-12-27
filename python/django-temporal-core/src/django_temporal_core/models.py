@@ -1,29 +1,83 @@
 import uuid
-from datetime import date, datetime
+from contextlib import contextmanager
+from datetime import UTC, date, datetime, timedelta
 
-from django.contrib.postgres.constraints import ExclusionConstraint
-from django.contrib.postgres.fields import DateRangeField, DateTimeRangeField, RangeOperators
-from django.contrib.postgres.functions import TransactionNow
-from django.contrib.postgres.indexes import GistIndex
 from django.core import checks
-from django.db import models, transaction
-from django.db.models import Case, F, Func, Q, Value, When
-from django.db.models.expressions import DatabaseDefault
+from django.db import connections, models, router, transaction
+from django.db.models import Case, F, Q, Value, When
 from django.utils import timezone
 
-from .exceptions import ConcurrentRevisionError, ImmutableHistoryError, StaleVersionError
+from .constraints import NoCertainOverlap, VersionConstraint
+from .exceptions import ImmutableHistoryError, StaleVersionError
 from .values import PartialDate, Precision, TemporalRange
 
 _UNDATED = [Precision.OPEN, Precision.UNKNOWN]
 
 
-def _half_open(function, start, end, output_field):
-    return Func(start, end, Value("[)"), function=function, output_field=output_field)
+class KnowledgeClock(models.Model):
+    """One row per versioned model: its write lock and the instant of its last revision.
+
+    Writers of a model take turns until they commit, so each sees the versions recorded by the
+    others before checking the rules between versions. It works on every database, unlike
+    exclusion constraints.
+    """
+
+    model = models.CharField(max_length=200, primary_key=True)
+    last_instant = models.DateTimeField(default=datetime(1970, 1, 1, tzinfo=UTC))
+
+    def __str__(self):
+        return self.model
+
+
+class _Revision:
+    """Remembers, until the transaction ends, the instant given to a model's revisions."""
+
+    def __init__(self, key, instant):
+        self.key = key
+        self.instant = instant
+
+    def __call__(self):
+        """Nothing to do on commit: Django then forgets this object, which is the point."""
+
+
+def _begin_revision(model, using):
+    """Lock ``model`` against other writers and return the instant of this transaction.
+
+    Later than any instant already given for the model, even if server clocks disagree.
+    """
+    connection = connections[using]
+    key = model._meta.label_lower
+    # Django drops these callbacks on commit, on rollback and on rollback to a savepoint.
+    for _, callback, *_ in connection.run_on_commit:
+        if isinstance(callback, _Revision) and callback.key == key:
+            return callback.instant
+    clocks = KnowledgeClock.objects.using(using).filter(pk=key)
+    # Start with a write: it takes the lock, and SQLite cannot turn a read into one safely.
+    if not clocks.update(last_instant=F("last_instant")):
+        # First revision ever. If two writers race here, MySQL may report a deadlock to one.
+        KnowledgeClock.objects.using(using).get_or_create(pk=key)
+        clocks.update(last_instant=F("last_instant"))
+    instant = max(timezone.now(), clocks.get().last_instant + timedelta(microseconds=1))
+    clocks.update(last_instant=instant)
+    transaction.on_commit(_Revision(key, instant), using=using)
+    return instant
+
+
+def _enforce_version_constraints(rows):
+    for constraint in rows.model._meta.constraints:
+        if isinstance(constraint, VersionConstraint):
+            constraint.enforce(rows)
 
 
 def _check_valid_at(value):
     if not isinstance(value, date) or isinstance(value, datetime):
         raise TypeError("valid_at must be a datetime.date.")
+
+
+def _valid_on(day, start, end):
+    return (Q(**{f"{start}__isnull": True}) | Q(**{f"{start}__lte": day})) & (
+        Q(**{f"{end}__isnull": True}) | Q(**{f"{end}__gt": day})
+    )
 
 
 class VersionedQuerySet(models.QuerySet):
@@ -43,13 +97,26 @@ class VersionedQuerySet(models.QuerySet):
         else:
             if not isinstance(known_at, datetime) or timezone.is_naive(known_at):
                 raise TypeError("known_at must be a timezone-aware datetime.")
-            known = self.filter(known_range__contains=known_at)
-        return known.filter(valid_possible__contains=valid_at)
+            known = self.filter(
+                Q(known_to__isnull=True) | Q(known_to__gt=known_at), known_from__lte=known_at
+            )
+        return known.filter(_valid_on(valid_at, "valid_from_earliest", "valid_to_latest"))
 
     def with_certainty(self, valid_at):
         """Annotate ``certainly_valid``: False when validity on that day is only possible."""
         _check_valid_at(valid_at)
-        return self.annotate(certainly_valid=Q(valid_certain__contains=valid_at))
+        certain = (
+            ~Q(valid_from_precision=Precision.UNKNOWN)
+            & ~Q(valid_to_precision=Precision.UNKNOWN)
+            & _valid_on(valid_at, "valid_from_latest", "valid_to_earliest")
+        )
+        return self.annotate(
+            certainly_valid=Case(
+                When(certain, then=Value(True)),
+                default=Value(False),
+                output_field=models.BooleanField(),
+            )
+        )
 
     def update(self, **kwargs):
         raise ImmutableHistoryError("Recorded versions cannot be updated: use correct().")
@@ -62,10 +129,44 @@ class VersionedQuerySet(models.QuerySet):
     delete.alters_data = True
     delete.queryset_only = True
 
-    def bulk_create(self, objs, *args, update_conflicts=False, **kwargs):
-        if update_conflicts:
-            raise ImmutableHistoryError("bulk_create() cannot overwrite recorded versions.")
-        return super().bulk_create(objs, *args, **kwargs)
+    def bulk_create(
+        self, objs, batch_size=None, ignore_conflicts=False, update_conflicts=False, **kwargs
+    ):
+        """Record many versions at once, with the same checks as ``save()``.
+
+        Objects that already carry ``known_from`` keep it, to restore a backup for instance.
+        """
+        if ignore_conflicts or update_conflicts:
+            raise ImmutableHistoryError("bulk_create() cannot ignore or overwrite versions.")
+        objs = list(objs)
+        if not objs:
+            return objs
+        self._for_write = True
+        dated = [obj for obj in objs if obj.known_from is None]
+        try:
+            with transaction.atomic(using=self.db):
+                instant = _begin_revision(self.model, self.db)
+                for obj in dated:
+                    obj.known_from = instant
+                if connections[self.db].features.can_return_rows_from_bulk_insert:
+                    super().bulk_create(objs, batch_size=batch_size, **kwargs)
+                else:  # MySQL does not tell which rows it inserted.
+                    for obj in objs:
+                        models.Model.save(obj, using=self.db, force_insert=True)
+                pks = [obj.pk for obj in objs]
+                for start in range(0, len(pks), 500):
+                    _enforce_version_constraints(
+                        self.model._base_manager.using(self.db).filter(
+                            pk__in=pks[start : start + 500]
+                        )
+                    )
+        except BaseException:
+            for obj in dated:
+                obj.known_from = None
+            raise
+        return objs
+
+    bulk_create.alters_data = True
 
 
 def _bound_check(name):
@@ -122,46 +223,15 @@ class VersionedRecord(models.Model):
         choices=Precision,
         db_comment="Precision of the end; open = still valid, unknown = bound not known.",
     )
-    valid_possible = models.GeneratedField(
-        expression=_half_open(
-            "daterange", "valid_from_earliest", "valid_to_latest", DateRangeField()
-        ),
-        output_field=DateRangeField(),
-        db_persist=True,
-        db_comment="Days on which the fact may be valid.",
-    )
-    valid_certain = models.GeneratedField(
-        expression=Case(
-            When(
-                Q(valid_from_precision=Precision.UNKNOWN)
-                | Q(valid_to_precision=Precision.UNKNOWN)
-                | Q(valid_from_latest__gte=F("valid_to_earliest")),
-                then=Func(template="'empty'::daterange", output_field=DateRangeField()),
-            ),
-            default=_half_open(
-                "daterange", "valid_from_latest", "valid_to_earliest", DateRangeField()
-            ),
-        ),
-        output_field=DateRangeField(),
-        db_persist=True,
-        db_comment="Days on which the fact is certainly valid; empty if there are none.",
-    )
 
     known_from = models.DateTimeField(
-        db_default=TransactionNow(),
         editable=False,
-        db_comment="Start of the transaction that recorded this version.",
+        db_comment="When this version was recorded; the same for a whole transaction.",
     )
     known_to = models.DateTimeField(
         null=True,
         editable=False,
         db_comment="When this version was replaced or retracted; NULL if current.",
-    )
-    known_range = models.GeneratedField(
-        expression=_half_open("tstzrange", "known_from", "known_to", DateTimeRangeField()),
-        output_field=DateTimeRangeField(),
-        db_persist=True,
-        db_comment="Period during which the system held this version to be true.",
     )
     published_on = models.DateField(
         null=True,
@@ -173,7 +243,7 @@ class VersionedRecord(models.Model):
 
     class Meta:
         abstract = True
-        indexes = [GistIndex(fields=["valid_possible", "known_range"])]
+        indexes = [models.Index(fields=["record_id"])]
         constraints = [
             _bound_check("from"),
             _bound_check("to"),
@@ -184,14 +254,7 @@ class VersionedRecord(models.Model):
                 | Q(valid_from_earliest__lt=F("valid_to_latest")),
                 name="%(app_label)s_%(class)s_valid_not_empty",
             ),
-            ExclusionConstraint(
-                name="%(app_label)s_%(class)s_no_conflict",
-                expressions=[
-                    ("record_id", RangeOperators.EQUAL),
-                    ("valid_certain", RangeOperators.OVERLAPS),
-                    ("known_range", RangeOperators.OVERLAPS),
-                ],
-            ),
+            NoCertainOverlap(fields=["record_id"], name="%(app_label)s_%(class)s_no_conflict"),
         ]
 
     _MANAGED_FIELDS = frozenset(
@@ -203,22 +266,31 @@ class VersionedRecord(models.Model):
             "valid_to_earliest",
             "valid_to_latest",
             "valid_to_precision",
-            "valid_possible",
-            "valid_certain",
             "known_from",
             "known_to",
-            "known_range",
         }
     )
 
     def save(self, *args, **kwargs):
         if not self._state.adding:
             raise ImmutableHistoryError("Recorded versions cannot be updated: use correct().")
-        if not isinstance(self.known_from, DatabaseDefault) or self.known_to is not None:
-            raise ImmutableHistoryError("known_from and known_to are set by the database.")
+        if self.known_from is not None or self.known_to is not None:
+            raise ImmutableHistoryError("known_from and known_to are set by this method.")
+        using = kwargs.get("using") or router.db_for_write(type(self), instance=self)
         # Never let an explicit primary key turn the insert into an update.
-        kwargs["force_insert"] = True
-        super().save(*args, **kwargs)
+        kwargs |= {"using": using, "force_insert": True}
+        pk = self.pk
+        try:
+            with transaction.atomic(using=using):
+                self.known_from = _begin_revision(type(self), using)
+                super().save(*args, **kwargs)
+                _enforce_version_constraints(
+                    type(self)._base_manager.using(using).filter(pk=self.pk)
+                )
+        except BaseException:
+            # The insert was rolled back: let the caller fix the version and save it again.
+            self.pk, self.known_from, self._state.adding = pk, None, True
+            raise
 
     def delete(self, *args, **kwargs):
         raise ImmutableHistoryError("Recorded versions cannot be deleted: use retract().")
@@ -252,7 +324,7 @@ class VersionedRecord(models.Model):
         the replaced version.
         """
         replacement = self._derive(valid or self.valid, changes)
-        with transaction.atomic(using=self._state.db):
+        with self._revision():
             self._close()
             replacement.save(using=self._state.db)
         return replacement
@@ -266,7 +338,7 @@ class VersionedRecord(models.Model):
         if isinstance(on, PartialDate) and on.earliest is None:
             raise ValueError("A change needs a date, even an approximate one.")
         successor = self._derive(TemporalRange(on, self.valid.end), changes)
-        with transaction.atomic(using=self._state.db):
+        with self._revision():
             self.correct(valid=TemporalRange(self.valid.start, on), published_on=self.published_on)
             successor.save(using=self._state.db)
         return successor
@@ -277,6 +349,16 @@ class VersionedRecord(models.Model):
 
     correct.alters_data = change.alters_data = retract.alters_data = True
 
+    @contextmanager
+    def _revision(self):
+        known_to = self.known_to
+        try:
+            with transaction.atomic(using=self._state.db):
+                yield
+        except BaseException:
+            self.known_to = known_to  # The database was rolled back, so is this object.
+            raise
+
     def _derive(self, valid, changes):
         managed = self._MANAGED_FIELDS | {"pk", self._meta.pk.name, self._meta.pk.attname}
         if forbidden := managed & changes.keys():
@@ -285,24 +367,20 @@ class VersionedRecord(models.Model):
             field.attname: getattr(self, field.attname)
             for field in self._meta.concrete_fields
             if field.name not in managed | {"published_on"}
-            and not field.generated
             and field.name not in changes
             and field.attname not in changes
         }
         return type(self)(record_id=self.record_id, valid=valid, **values, **changes)
 
     def _close(self):
-        # A plain queryset: VersionedQuerySet refuses updates. The filters are checked again by
-        # PostgreSQL after waiting for a concurrent revision, so only one of them can win.
-        rows = models.QuerySet(type(self), using=self._state.db).filter(pk=self.pk)
-        closed = rows.filter(known_to=None, known_from__lte=TransactionNow()).update(
-            known_to=TransactionNow()
-        )
-        if not closed:
-            if rows.filter(known_to=None).exists():
-                raise ConcurrentRevisionError("Recorded after this transaction began; retry.")
-            raise StaleVersionError("This version is no longer the current one.")
-        self.refresh_from_db(fields=["known_to", "known_range"])
+        using = self._state.db
+        with transaction.atomic(using=using):
+            instant = _begin_revision(type(self), using)
+            # A plain queryset, since VersionedQuerySet refuses updates.
+            rows = models.QuerySet(type(self), using=using).filter(pk=self.pk, known_to=None)
+            if not rows.update(known_to=instant):
+                raise StaleVersionError("This version is no longer the current one.")
+        self.known_to = instant
 
     @classmethod
     def check(cls, **kwargs):

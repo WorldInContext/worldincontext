@@ -50,6 +50,7 @@ def test_orm_and_sql_agree(versions, query):
 
     sql = (CONTRACT / "as_of.sql").read_text().replace("{table}", Price._meta.db_table)
     sql = sql.replace("$1", "%(valid_at)s").replace("$2", "%(known_at)s")
+    known_at = known_at and connection.ops.adapt_datetimefield_value(known_at)
     with connection.cursor() as cursor:
         cursor.execute(sql, {"valid_at": valid_at, "known_at": known_at})
-        assert cursor.fetchall() == expected
+        assert [(pk, bool(certain)) for pk, certain in cursor.fetchall()] == expected

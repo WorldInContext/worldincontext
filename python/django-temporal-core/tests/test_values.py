@@ -74,3 +74,15 @@ def test_julian_to_gregorian(julian, gregorian):
 def test_julian_to_gregorian_rejects(julian):
     with pytest.raises(ValueError):
         julian_to_gregorian(*julian)
+
+
+@pytest.mark.parametrize(
+    ("start", "end", "text"),
+    [
+        (PartialDate.year(1980), PartialDate.open(), "[1980, ..)"),
+        (PartialDate.month(980, 2), PartialDate.unknown(), "[0980-02, ?)"),
+        (PartialDate.century(19), date(1950, 1, 1), "[1801-01-01~1900-12-31, 1950-01-01)"),
+    ],
+)
+def test_text(start, end, text):
+    assert str(TemporalRange(start, end)) == text

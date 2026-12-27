@@ -5,12 +5,12 @@ build-backend = "hatchling.build"
 [project]
 name = "django-temporal-core"
 version = "0.1.0"
-description = "Bitemporal, precision-aware records for Django and PostgreSQL."
+description = "Bitemporal, precision-aware records for Django, on any database it supports."
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 requires-python = ">=3.12"
-dependencies = ["Django>=6.0,<7.0", "psycopg>=3.1.8"]
+dependencies = ["Django>=6.0,<7.0"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Framework :: Django :: 6.0",

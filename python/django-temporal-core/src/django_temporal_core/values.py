@@ -53,6 +53,19 @@ class PartialDate:
                     f"{self.earliest}..{self.latest} is not exactly one {self.precision}."
                 )
 
+    def __str__(self):
+        if self.precision == Precision.OPEN:
+            return ".."
+        if self.precision == Precision.UNKNOWN:
+            return "?"
+        if self.precision == Precision.DAY:
+            return self.earliest.isoformat()
+        if self.precision == Precision.MONTH:
+            return self.earliest.isoformat()[:7]
+        if self.precision == Precision.YEAR:
+            return self.earliest.isoformat()[:4]
+        return f"{self.earliest}~{self.latest}"
+
     @classmethod
     def day(cls, value: date):
         return cls(value, value, Precision.DAY)
@@ -134,6 +147,9 @@ class TemporalRange:
                 )
         if self.start.earliest and self.end.latest and self.start.earliest >= self.end.latest:
             raise ValueError("The range is empty: it cannot start on or after its end.")
+
+    def __str__(self):
+        return f"[{self.start}, {self.end})"
 
     @classmethod
     def whole_year(cls, year: int):

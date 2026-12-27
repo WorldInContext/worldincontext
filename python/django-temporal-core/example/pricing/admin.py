@@ -15,8 +15,7 @@ class PriceAdmin(admin.ModelAdmin):
     list_display = [
         "product",
         "amount",
-        "valid_possible",
-        "valid_certain",
+        "valid",
         "known_from",
         "known_to",
     ]
