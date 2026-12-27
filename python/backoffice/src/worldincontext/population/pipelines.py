@@ -11,6 +11,9 @@ from django_geography_core.models import TerritoryCode
 from django_indicators.loading import ObservationFact, ObservationLoader
 from django_indicators.models import IndicatorDefinition, Source, Unit
 
+from worldincontext.population.records import ISO, WIKIDATA
+from worldincontext.providers.census import CensusPopulationProvider
+from worldincontext.providers.destatis import DestatisPopulationProvider
 from worldincontext.providers.insee import InseePopulationProvider
 from worldincontext.providers.world_bank import WorldBankPopulationProvider
 from worldincontext.publication import publish
@@ -20,9 +23,9 @@ _KIND = "territory"
 _LEVEL = "country"
 
 
-def find_country(code):
-    """Keys of the territories that have an ISO 3166-1 alpha-3 code."""
-    codes = TerritoryCode.objects.current().filter(scheme__key="iso-3166-1-alpha-3", code=code)
+def find_country(code, scheme=ISO):
+    """Keys of the territories that have a code."""
+    codes = TerritoryCode.objects.current().filter(scheme__key=scheme, code=code)
     return sorted({str(key) for key in codes.values_list("territory_id", flat=True)})
 
 
@@ -30,8 +33,8 @@ class PopulationPipeline(Pipeline):
     followed_by = ("source-comparison",)
     authority: Authority
     support = Role.ENRICHMENT
-    #: Code of the only country for which the source is official, or None for all countries.
-    official_for: str | None = None
+    #: The only countries for which the source is official, by code and scheme. Empty for all.
+    official_for: tuple[tuple[str, str], ...] = ()
     #: Page that a reader can open to find the figures.
     page: str
 
@@ -41,22 +44,23 @@ class PopulationPipeline(Pipeline):
             if isinstance(record, Rejection):
                 yield record
                 continue
-            if record.country not in territories:
-                territories[record.country] = found = find_country(record.country)
+            country = record.country, record.scheme
+            if country not in territories:
+                territories[country] = found = find_country(*country)
                 if len(found) != 1:
                     yield Rejection(
                         f"country/{record.country}",
                         f"{len(found)} territories have the code {record.country} "
                         f"({record.label}): import the borders first, unless it is a group.",
                     )
-            if len(territories[record.country]) != 1:
+            if len(territories[country]) != 1:
                 continue
             yield Fact(
                 record.key,
                 ObservationFact(
                     indicator="population",
                     subject_kind=_KIND,
-                    subject_key=territories[record.country][0],
+                    subject_key=territories[country][0],
                     label=record.label,
                     unit="person",
                     population=record.population,
@@ -91,18 +95,22 @@ class PopulationPipeline(Pipeline):
         CoveragePolicy.objects.get_or_create(
             domain=DOMAIN, capability="open_profile", granularity=_LEVEL
         )
-        subject = find_country(self.official_for)[0] if self.official_for else ""
-        SourceRule.objects.get_or_create(
-            dataset=published,
-            domain=DOMAIN,
-            subject_kind=_KIND,
-            subject_key=subject,
-            defaults={
-                "authority": self.authority,
-                "support": self.support,
-                "note": self.official_for or "",
-            },
-        )
+        subjects = {"": ""}
+        if self.official_for:
+            # A former country is missing if only the present borders were imported.
+            subjects = {
+                key: code
+                for code, scheme in self.official_for
+                for key in find_country(code, scheme)
+            }
+        for subject, code in subjects.items():
+            SourceRule.objects.get_or_create(
+                dataset=published,
+                domain=DOMAIN,
+                subject_kind=_KIND,
+                subject_key=subject,
+                defaults={"authority": self.authority, "support": self.support, "note": code},
+            )
 
 
 class InseePopulation(PopulationPipeline):
@@ -110,8 +118,26 @@ class InseePopulation(PopulationPipeline):
     name = "Population de la France (Insee)"
     provider = InseePopulationProvider()
     authority = Authority.OFFICIAL
-    official_for = "FRA"
+    official_for = (("FRA", ISO),)
     page = "https://www.insee.fr/fr/statistiques/serie/001641586"
+
+
+class DestatisPopulation(PopulationPipeline):
+    code = "destatis-population"
+    name = "Population de l'Allemagne (Destatis)"
+    provider = DestatisPopulationProvider()
+    authority = Authority.OFFICIAL
+    official_for = (("DEU", ISO), ("Q713750", WIKIDATA), ("Q16957", WIKIDATA))
+    page = DestatisPopulationProvider.dataset_url
+
+
+class CensusPopulation(PopulationPipeline):
+    code = "census-population"
+    name = "Population des États-Unis (Census Bureau)"
+    provider = CensusPopulationProvider()
+    authority = Authority.OFFICIAL
+    official_for = (("USA", ISO),)
+    page = CensusPopulationProvider.site_url
 
 
 class WorldBankPopulation(PopulationPipeline):
