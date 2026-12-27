@@ -1,0 +1,39 @@
+name: flutter
+
+on:
+  pull_request:
+    paths: &paths
+      - flutter/**
+      - .github/workflows/flutter.yml
+  push:
+    branches: [main]
+    paths: *paths
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: 3.50.4
+
+jobs:
+  test:
+    name: Quality and tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: flutter
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Flutter
+        run: |
+          git clone --quiet --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+      - run: dart format --output=none --set-exit-if-changed .
+      - run: flutter analyze
+      - run: flutter test
+        working-directory: flutter/flutter-workspace-kit
+      - run: flutter test
+        working-directory: flutter/flutter-workspace-kit/example
+      - run: flutter build web
+        working-directory: flutter/flutter-workspace-kit/example

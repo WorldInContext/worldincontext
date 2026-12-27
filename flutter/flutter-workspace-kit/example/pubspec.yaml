@@ -1,0 +1,21 @@
+name: workspace_kit_gallery
+description: Every widget of flutter_workspace_kit, with controls to change the theme.
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_workspace_kit:
+    path: ..
+  material_ui: ^1.14.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true

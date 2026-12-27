@@ -1,0 +1,10 @@
+# The Dart packages of this repository, resolved together: one lock file for all of them.
+name: worldincontext_workspace
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+workspace:
+  - flutter-workspace-kit
+  - flutter-workspace-kit/example
