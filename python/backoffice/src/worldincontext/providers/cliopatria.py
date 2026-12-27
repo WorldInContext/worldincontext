@@ -42,6 +42,59 @@ _PRESENT_STATES_SINCE = {
     "Sultanate of Brunei": (1987, "Q921"),
 }
 
+#: States that still exist, by the name of the regimes that governed the same land before the
+#: present one: (name of the state, first and last years in which a period starts). They are one
+#: territory whose name changed. Checked by hand: the outlines cover each other, and never exist
+#: together. A state that split, merged or had another land is not here, such as Czechoslovakia
+#: or the USSR.
+EARLIER_NAMES = {
+    "French Fourth Republic": ("French Fifth Republic", 1945, 1957),
+    "Kingdom of Afghanistan": ("Afghanistan", 1926, 1972),
+    "Republic of Afghanistan": ("Afghanistan", 1973, 1978),
+    "Mujahideen": ("Afghanistan", 1987, 1995),
+    "Albania": ("Republic of Albania", 1912, 1945),
+    "People's Socialist Republic of Albania": ("Republic of Albania", 1946, 1990),
+    "Brazilian Republic": ("Republic of Brazil", 1890, 1966),
+    "Unitary State of Brazil": ("Republic of Brazil", 1932, 1945),
+    "Federated Republic of Brazil": ("Republic of Brazil", 1967, 1986),
+    "Kingdom of Bulgaria": ("Republic of Bulgaria", 1947, 1947),
+    "People's Republic of Bulgaria": ("Republic of Bulgaria", 1948, 1990),
+    "Khmer Rouge": ("Kingdom of Cambodia", 1976, 1978),
+    "People's Republic of Kampuchea": ("Kingdom of Cambodia", 1979, 1995),
+    "Belgian Congo": ("Democratic Republic of the Congo", 1922, 1959),
+    "Zaire": ("Democratic Republic of the Congo", 1973, 1995),
+    "Republic of Cuba": ("Communist Cuba", 1905, 1957),
+    "Kingdom of Egypt": ("Arab Republic of Egypt", 1922, 1952),
+    "Republic of Egypt": ("Arab Republic of Egypt", 1953, 1957),
+    "United Arab Republic": ("Arab Republic of Egypt", 1960, 1972),
+    "Kingdom of Greece": ("Third Hellenic Republic", 1945, 1966),
+    "Greek junta": ("Third Hellenic Republic", 1967, 1975),
+    "Hungarian People's Republic": ("Hungary", 1950, 1989),
+    "Hungarian Nationalists": ("Hungary", 1956, 1957),
+    "Pahlavi Dynasty": ("Islamic Republic of Iran", 1924, 1978),
+    "Kingdom of Iraq": ("Republic of Iraq", 1932, 1957),
+    "Iraqi Republic": ("Republic of Iraq", 1960, 2005),
+    "State of Kuwait": ("Kuwait", 1961, 1989),
+    "Kingdom of Laos": ("Communist Laos", 1956, 1975),
+    "Kingdom of Libya": ("State of Libya", 1953, 1968),
+    "Libyan Arab Republic": ("State of Libya", 1969, 2013),
+    "Mongolian People's Republic": ("Mongolia", 1926, 1991),
+    "Burma": ("Union of Myanmar", 1948, 1989),
+    "Portuguese Republic": ("Portugal", 1911, 1925),
+    # Until 1975: the outline drawn under this name since 1979 is Cabinda, which is Angolan.
+    "Estado Novo": ("Portugal", 1926, 1975),
+    "Kingdom of Romania": ("Romania", 1919, 1947),
+    "Socialist Republic of Romania": ("Romania", 1948, 1989),
+    "Francoist Spain": ("Kingdom of Spain", 1939, 1975),
+    "Second Syrian Republic": ("Syria", 1946, 1957),
+    "Republic of Syria": ("Syria", 1961, 1962),
+    "Ba'athist Syria": ("Syria", 1963, 1966),
+    "Arab Socialist Ba'ath Party": ("Syria", 1967, 1972),
+    "New Hebrides": ("Vanuatu", 1890, 1982),
+    "Rhodesia": ("Republic of Zimbabwe", 1967, 1978),
+    "Zimbabwe Rhodesia": ("Republic of Zimbabwe", 1979, 1982),
+}
+
 
 class CliopatriaProvider(DataProvider):
     """The political entities of the world from 3400 BCE to 2024, year by year."""
@@ -78,8 +131,8 @@ class CliopatriaProvider(DataProvider):
             is_relation = row["Type"] == "RELATION"
             is_group = is_relation or name.startswith("(")
             yield BorderRecord(
-                territory=name,
-                label=name,
+                territory=_state(row),
+                label=_state(row),
                 valid=TemporalRange(
                     PartialDate.year(first) if first >= 1 else PartialDate.open(),
                     # The last year is included, so the entity ends during the next one at most.
@@ -92,6 +145,12 @@ class CliopatriaProvider(DataProvider):
                 is_group=is_group,
                 part_of=tuple(filter(None, row["MemberOf"].split(";"))),
             )
+
+
+def _state(row):
+    """The name that identifies the state, whatever its regime."""
+    state, since, until = EARLIER_NAMES.get(row["Name"], (None, 0, 0))
+    return state if state and since <= row["FromYear"] <= until else row["Name"]
 
 
 def _item(row):

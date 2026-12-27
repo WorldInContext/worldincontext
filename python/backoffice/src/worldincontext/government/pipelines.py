@@ -37,7 +37,13 @@ _EXAMPLES = 20
 
 class GovernmentPipeline(Pipeline):
     needs = ("natural-earth",)
-    after = ("cliopatria", "wikidata-names")
+    after = (
+        "cliopatria",
+        "wikidata-names",
+        "ign-france-divisions",
+        "bkg-germany-divisions",
+        "census-united-states-divisions",
+    )
     refresh_every = timedelta(days=7)
     # Ends and successors move every week, and elections replace a third of the mayors at once.
     max_withdrawn_share = 0.3

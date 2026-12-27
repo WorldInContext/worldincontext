@@ -3,6 +3,9 @@ import 'package:flutter_workspace_kit/flutter_workspace_kit.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'api.dart';
+import 'format.dart';
+
 /// Opens the page of a source. Nothing if it is not a web page: the address comes from data.
 class SourceLink extends StatelessWidget {
   const SourceLink(this.url, {super.key});
@@ -21,6 +24,42 @@ class SourceLink extends StatelessWidget {
       variant: Variant.tonal,
       size: ControlSize.small,
       onPressed: () => launchUrl(link),
+    );
+  }
+}
+
+/// The credit that a licence asks for.
+class SourceCard extends StatelessWidget {
+  const SourceCard(this.source, {super.key});
+
+  final Source source;
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = ThemeTokens.of(context).palette.mutedText;
+    Widget detail(String text) =>
+        Text(text, style: TextStyle(fontSize: 12, color: muted));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 6,
+      children: [
+        const Divider(),
+        Text(
+          'Source : ${source.publisher}',
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+        Tag(
+          authorityLabel(source.authority),
+          tone: source.isOfficial ? Tone.success : Tone.neutral,
+        ),
+        detail(source.name),
+        detail(
+          source.license.isEmpty
+              ? 'Licence non renseignée'
+              : 'Licence : ${source.license}',
+        ),
+        SourceLink(source.url),
+      ],
     );
   }
 }

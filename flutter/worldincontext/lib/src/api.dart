@@ -99,6 +99,32 @@ class WorldApi {
     decode: PlaceWorks.fromJson,
     cancellation: cancellation,
   );
+
+  /// Those of [territoryId], or of the whole world.
+  Future<Companies> companies({
+    required DateTime day,
+    required String perspective,
+    String? territoryId,
+    Cancellation? cancellation,
+  }) => _client.get(
+    ['v1', 'companies'],
+    query: {
+      'at': isoDay(day),
+      'perspective': perspective,
+      'territory_id': ?territoryId,
+      'limit': '10000',
+    },
+    decode: Companies.fromJson,
+    cancellation: cancellation,
+  );
+
+  /// Everything the sources say of a company, the most recent first.
+  Future<List<CompanyFact>> company(String id, {Cancellation? cancellation}) =>
+      _client.get(
+        ['v1', 'companies', id],
+        decode: (json) => _list(json['facts'], CompanyFact.fromJson),
+        cancellation: cancellation,
+      );
 }
 
 typedef Json = Map<String, Object?>;
@@ -236,6 +262,69 @@ class WorldMap {
 
   /// A territory appears twice when the date of a border change is uncertain.
   final List<Territory> territories;
+}
+
+/// The companies of a day, where their headquarters were.
+class Companies {
+  Companies.fromJson(Json json)
+    : total = json['total']! as int,
+      companies = _list(json['companies'], CompanyPoint.fromJson),
+      sources = _list(json['sources'], Source.fromJson);
+
+  /// More than [companies] when the list was cut.
+  final int total;
+
+  /// Those with the most employees first.
+  final List<CompanyPoint> companies;
+
+  /// Some licences require to show them.
+  final List<Source> sources;
+}
+
+class CompanyPoint {
+  CompanyPoint.fromJson(Json json)
+    : id = json['id']! as String,
+      name = json['name']! as String,
+      activity = json['activity']! as String,
+      place = json['place']! as String,
+      point = LatLng(
+        (json['latitude']! as num).toDouble(),
+        (json['longitude']! as num).toDouble(),
+      );
+
+  final String id;
+
+  /// Empty when it is not known.
+  final String name, activity, place;
+
+  final LatLng point;
+}
+
+/// Something that a source says of a company.
+class CompanyFact {
+  CompanyFact.fromJson(Json json)
+    : kind = json['kind']! as String,
+      value = json['value']! as String,
+      label = json['label']! as String,
+      country = json['country']! as String,
+      isApproximate = json['is_approximate'] as bool?,
+      from = Bound.fromJson((json['period']! as Json)['from']! as Json),
+      to = Bound.fromJson((json['period']! as Json)['to']! as Json),
+      source = Source.fromJson(json['source']! as Json);
+
+  /// `code`, `life`, `headquarters`, `name`, `activity`, `legal-form`, `workforce` or another.
+  final String kind;
+
+  /// [label] is what [value] means, when it is a code.
+  final String value, label, country;
+
+  /// For `headquarters`: true if the mark is not at their address.
+  final bool? isApproximate;
+
+  /// [from] is included, [to] is not.
+  final Bound from, to;
+
+  final Source source;
 }
 
 /// The names of a territory on a day.

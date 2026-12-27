@@ -22,6 +22,7 @@ INSTALLED_APPS = [
     "django_mandates",
     "django_public_works",
     "django_data_coverage",
+    "django_organizations",
     "django_rust_bridge",
     "django_providerkit",
     "django_data_bridge",

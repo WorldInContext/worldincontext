@@ -199,7 +199,95 @@ String placeLevelLabel(String level) => switch (level) {
   'address' => 'Adresse',
   'municipality' => 'Commune',
   'department' => 'Département',
+  'district' => 'Arrondissement',
+  'county' => 'Comté',
   'region' => 'Région',
+  'state' => 'État',
   'country' => 'Pays',
   _ => level,
+};
+
+String formatCompany(CompanyPoint company) =>
+    company.name.isEmpty ? 'Société sans nom connu' : company.name;
+
+/// `depuis le 1er mars 1962`, `de 1950 à 1985`, or what is known of it.
+String formatSpan(Bound from, Bound to) {
+  final start = _date(from);
+  // The end is not included: the last day is the one before.
+  final last = to.precision == 'day'
+      ? to.earliest!.subtract(const Duration(days: 1))
+      : null;
+  final end = last == null ? _date(to) : formatDay(last);
+  if (from.precision == 'day' && to.precision == 'day') {
+    final first = from.earliest!;
+    if (first == DateTime.utc(first.year) &&
+        to.earliest == DateTime.utc(first.year + 1)) {
+      return 'en ${first.year}';
+    }
+  }
+  return switch ((start, end)) {
+    (final start?, final end?) => 'début : $start, fin : $end',
+    (final start?, null) when to.precision == 'open' => 'depuis : $start',
+    (final start?, null) => 'début : $start, fin inconnue',
+    (null, final end?) => 'jusqu’à : $end',
+    (null, null) when to.precision == 'open' => 'depuis une date inconnue',
+    (null, null) => 'dates inconnues',
+  };
+}
+
+/// A day, a month, a year or a decade. Null if there is no date.
+String? _date(Bound bound) {
+  final Bound(:earliest, :latest, :precision) = bound;
+  if (earliest == null || latest == null) return null;
+  return switch (precision) {
+    'day' => formatDay(earliest),
+    'month' => DateFormat('MMMM y', 'fr').format(earliest),
+    'year' => '${earliest.year}',
+    'decade' => 'années ${earliest.year}',
+    _ => 'entre le ${formatDay(earliest)} et le ${formatDay(latest)}',
+  };
+}
+
+/// The value of a fact, with what it means.
+String formatCompanyFact(CompanyFact fact) => switch (fact.kind) {
+  'life' => switch (fact.to.precision) {
+    'open' => 'Créée : ${_date(fact.from) ?? 'date inconnue'}, encore active',
+    _ =>
+      'Créée : ${_date(fact.from) ?? 'date inconnue'}, '
+          'fermée : ${_date(fact.to) ?? 'date inconnue'}',
+  },
+  'code' => '${fact.label} : ${fact.value}',
+  'headquarters' => [
+    fact.value.isEmpty ? 'Ville inconnue' : fact.value,
+    if (fact.country.isNotEmpty) '(${fact.country})',
+  ].join(' '),
+  'workforce' => '${_grouped(fact.value)} salariés',
+  _ when fact.label.isNotEmpty => fact.label,
+  _ => fact.value,
+};
+
+/// Groups the digits of each number of a text such as `1000 à 1999`.
+String _grouped(String text) =>
+    text.replaceAllMapped(RegExp(r'\d+'), (number) => formatNumber(number[0]!));
+
+/// In the order of the page of a company.
+const companyFactKinds = [
+  'life',
+  'headquarters',
+  'activity',
+  'workforce',
+  'name',
+  'legal-form',
+  'code',
+];
+
+String companyFactLabel(String kind) => switch (kind) {
+  'life' => 'Existence',
+  'headquarters' => 'Siège',
+  'activity' => 'Activité',
+  'workforce' => 'Effectif',
+  'name' => 'Noms',
+  'legal-form' => 'Forme juridique',
+  'code' => 'Identifiants',
+  _ => kind,
 };

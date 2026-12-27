@@ -16,32 +16,43 @@ from django_data_bridge.pipelines import get_pipelines
 from django_data_coverage.models import Authority
 from django_data_coverage.ranking import SourceRanking
 from django_geography_core.loading import RelationFact, ShapeFact, TerritoryLoader
-from django_geography_core.models import GeometryVersion, TerritoryCode
+from django_geography_core.models import GeometryVersion
 from django_geography_core.succession import find_takeovers
 from django_temporal_core import PartialDate, TemporalRange
 
 from worldincontext.providers.bkg import BkgProvider
+from worldincontext.providers.bkg_divisions import SINCE as GERMANY_SINCE
+from worldincontext.providers.bkg_divisions import BkgDivisionsProvider
 from worldincontext.providers.census_borders import SINCE as CENSUS_SINCE
 from worldincontext.providers.census_borders import CensusBordersProvider
-from worldincontext.providers.cliopatria import CliopatriaProvider
+from worldincontext.providers.census_divisions import CensusDivisionsProvider
+from worldincontext.providers.cliopatria import EARLIER_NAMES, CliopatriaProvider
 from worldincontext.providers.ign import IgnProvider
+from worldincontext.providers.ign_divisions import SINCE as FRANCE_SINCE
+from worldincontext.providers.ign_divisions import IgnDivisionsProvider
 from worldincontext.providers.natural_earth import NaturalEarthProvider
 
 from .corrections import CORRECTIONS, OutlineMissing, correct
-from .coverage import DOMAIN, SUBJECT, ensure_rule, publish_borders
+from .coverage import DOMAIN, SUBJECT, ensure_rule, publish_borders, recorded_territories
+from .divisions import find_territory, recognize
 from .facts import UnusableShape, border_facts, is_leftover, merge, subtract, unite
 from .names import WikidataNames, names_during
-from .setup import REFERENCE, TAKES_OVER, ensure_source_perspective, ensure_vocabulary
+from .records import KnownTerritory
+from .regimes import follow_states
+from .setup import LEVELS, REFERENCE, TAKES_OVER, ensure_source_perspective, ensure_vocabulary
 
 __all__ = [
     "BorderCorrections",
     "BorderTakeovers",
     "FranceBorders",
+    "FranceDivisions",
     "GermanyBorders",
+    "GermanyDivisions",
     "HistoricalBorders",
     "PresentBorders",
     "ReferenceBorders",
     "UnitedStatesBorders",
+    "UnitedStatesDivisions",
     "WikidataNames",
 ]
 
@@ -100,6 +111,12 @@ class HistoricalBorders(BorderPipeline):
     provider = CliopatriaProvider()
     until = PRESENT
     followed_by = (_CORRECTIONS,)
+    revision = 2  # One territory for a state whose regime changes.
+
+    def finish(self, dataset):
+        super().finish(dataset)
+        states = {name: state for name, (state, _, _) in EARLIER_NAMES.items()}
+        follow_states(self.get_sink().namespace, states, recorded_territories(self.code))
 
 
 class BorderCorrections(OutlineSource):
@@ -160,7 +177,9 @@ class OfficialBorders(OutlineSource):
     def facts(self, records, dataset):
         versions = {}
         for record in records:
-            of_territory = versions.setdefault(self._territory_id(record), [])
+            of_territory = versions.setdefault(
+                find_territory(KnownTerritory(country=record.country, wikidata=record.wikidata)), []
+            )
             try:
                 of_territory.append((record.valid, unite(record.parts)))
             except UnusableShape as error:
@@ -184,22 +203,6 @@ class OfficialBorders(OutlineSource):
         for territory_id in publish_borders(self.code, self.name, dataset):
             ensure_rule(self.code, self.authority, territory_id)
 
-    def _territory_id(self, record):
-        codes = TerritoryCode.objects.current()
-        if record.country:
-            codes = codes.filter(
-                scheme__key="iso-3166-1-alpha-3", code=record.country, valid_to_latest=None
-            )
-        else:
-            codes = codes.filter(scheme__key="wikidata", code=record.wikidata)
-        found = codes.order_by("pk").values_list("territory_id", flat=True).first()
-        if found is None:
-            raise LookupError(
-                f"No territory has the code {record.country or record.wikidata}: "
-                "import the borders of the world first."
-            )
-        return found
-
 
 class FranceBorders(OfficialBorders):
     code = "ign-france"
@@ -222,6 +225,53 @@ class UnitedStatesBorders(OfficialBorders):
     code = "census-united-states"
     name = "Frontières officielles des États-Unis (Census Bureau)"
     provider = CensusBordersProvider()
+    since = CENSUS_SINCE
+
+
+class Divisions(Pipeline):
+    """The divisions of a country at every level, today and in the past, from its administration.
+
+    Each level has its own perspective, that the divisions of all the countries share. Only one
+    source describes each country, so there is nothing to choose. The countries must already be
+    known, from a source of the whole world.
+    """
+
+    followed_by = (_TAKEOVERS,)
+    needs = (PresentBorders.code,)
+
+    def facts(self, records, dataset):
+        return border_facts(recognize(records), source=dataset.citation, since=self.since)
+
+    def get_sink(self):
+        return TerritoryLoader(self.code)
+
+    def prepare(self):
+        ensure_vocabulary()
+
+    def finish(self, dataset):
+        publish_borders(self.code, self.name, dataset)
+
+
+class FranceDivisions(Divisions):
+    code = "ign-france-divisions"
+    name = "Régions et départements de France (IGN, Insee)"
+    provider = IgnDivisionsProvider()
+    since = FRANCE_SINCE
+    refresh_every = timedelta(days=30)
+
+
+class GermanyDivisions(Divisions):
+    code = "bkg-germany-divisions"
+    name = "Länder, Bezirke et Kreise d'Allemagne (BKG)"
+    provider = BkgDivisionsProvider()
+    since = GERMANY_SINCE
+    needs = (PresentBorders.code, HistoricalBorders.code)  # West and East Germany
+
+
+class UnitedStatesDivisions(Divisions):
+    code = "census-united-states-divisions"
+    name = "États et comtés des États-Unis (Census Bureau)"
+    provider = CensusDivisionsProvider()
     since = CENSUS_SINCE
 
 
@@ -288,20 +338,25 @@ class BorderTakeovers(Pipeline):
     def facts(self, records, dataset):
         # On the day the map changes source, outlines change but the world does not.
         ignored = {source.since for source in _outline_sources() if source.since}
-        for takeover in find_takeovers(REFERENCE, ignored=ignored):
+        for takeover, perspective in self._takeovers(ignored):
             yield Fact(
                 f"{takeover.successor}/{takeover.predecessor}",
                 RelationFact(
                     subject=takeover.successor,
                     type=TAKES_OVER,
                     object=takeover.predecessor,
-                    perspective=REFERENCE,
+                    perspective=perspective,
                     valid=TemporalRange(takeover.on, PartialDate.open()),
                     source="Computed by WorldInContext from the reference outlines: "
                     f"{takeover.share_of_predecessor:.0%} of the former territory, "
                     f"{takeover.share_of_successor:.0%} of the new one.",
                 ),
             )
+
+    def _takeovers(self, ignored):
+        for perspective in (REFERENCE, *LEVELS.values()):
+            for takeover in find_takeovers(perspective, ignored=ignored):
+                yield takeover, perspective
 
     def get_sink(self):
         return TerritoryLoader(self.code)

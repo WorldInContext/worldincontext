@@ -480,6 +480,151 @@ output = { code = "text", name = "text", description = "text", is_cost = "boolea
 django_public_works_amountkind = ["code", "name", "description", "is_cost", "position"]
 
 [[query]]
+id = "companies_map"
+version = 1
+sql = "companies_map.sql"
+parameters = [
+    { name = "valid_at", type = "date" },
+    { name = "at", type = "timestamp" },
+    { name = "territory_id", type = "uuid", required = false },
+    { name = "perspective", type = "text" },
+    { name = "limit", type = "integer" },
+]
+order_by = ["place_in_list"]
+max_rows = 10000
+timeout_ms = 10000
+[query.output]
+company_id = "uuid"
+total = "integer"
+country = "text"
+place = "text"
+latitude = "decimal"
+longitude = "decimal"
+is_approximate = "boolean"
+certainly_valid = "boolean"
+name = "text"
+activity = "text"
+[query.reads]
+django_data_coverage_coveragerecord = [
+    "dataset_id", "domain", "stage", "expires_at", "audience",
+]
+django_data_coverage_dataset = ["id", "code"]
+django_data_coverage_sourcerule = [
+    "dataset_id", "domain", "subject_kind", "subject_key", "authority", "position",
+]
+geography_perspective = ["id", "key"]
+geography_geometryversion = [
+    "territory_id", "perspective_id", "geometry",
+    "valid_from_earliest", "valid_to_latest", "known_to",
+]
+organizations_organization = ["id", "same_as_id"]
+organizations_sitekind = ["id", "key"]
+organizations_property = ["id", "key"]
+organizations_lifespan = [
+    "organization_id", "origin",
+    "valid_from_earliest", "valid_from_latest", "valid_from_precision",
+    "valid_to_earliest", "valid_to_latest", "valid_to_precision", "known_to",
+]
+organizations_site = [
+    "organization_id", "origin", "kind_id", "country", "place", "latitude", "longitude",
+    "is_approximate",
+    "valid_from_earliest", "valid_from_latest", "valid_from_precision",
+    "valid_to_earliest", "valid_to_latest", "valid_to_precision", "known_to",
+]
+organizations_statement = [
+    "id", "organization_id", "origin", "property_id", "value", "label", "number",
+    "valid_from_earliest", "valid_from_precision",
+    "valid_to_latest", "valid_to_precision", "known_to",
+]
+
+[[query]]
+id = "company_facts"
+version = 1
+sql = "company_facts.sql"
+parameters = [
+    { name = "company_id", type = "uuid" },
+    { name = "at", type = "timestamp" },
+]
+order_by = ["place"]
+max_rows = 5000
+timeout_ms = 5000
+[query.output]
+kind = "text"
+value = "text"
+label = "text"
+scheme = "text"
+country = "text"
+is_approximate = "boolean"
+valid_from_earliest = "date"
+valid_from_latest = "date"
+valid_from_precision = "text"
+valid_to_earliest = "date"
+valid_to_latest = "date"
+valid_to_precision = "text"
+origin = "text"
+source_name = "text"
+source_publisher = "text"
+source_url = "text"
+source_license = "text"
+source_authority = "text"
+[query.reads]
+django_data_coverage_coveragerecord = [
+    "dataset_id", "domain", "stage", "expires_at", "audience",
+]
+django_data_coverage_dataset = ["id", "code", "name", "source", "url", "license"]
+django_data_coverage_sourcerule = [
+    "dataset_id", "domain", "subject_kind", "subject_key", "authority", "position",
+]
+organizations_codescheme = ["id", "key", "name"]
+organizations_property = ["id", "key"]
+organizations_organization = ["id", "same_as_id"]
+organizations_sitekind = ["id", "key"]
+organizations_code = [
+    "id", "organization_id", "origin", "scheme_id", "code",
+    "valid_from_earliest", "valid_from_latest", "valid_from_precision",
+    "valid_to_earliest", "valid_to_latest", "valid_to_precision", "known_to",
+]
+organizations_lifespan = [
+    "id", "organization_id", "origin",
+    "valid_from_earliest", "valid_from_latest", "valid_from_precision",
+    "valid_to_earliest", "valid_to_latest", "valid_to_precision", "known_to",
+]
+organizations_site = [
+    "id", "organization_id", "origin", "kind_id", "country", "place", "is_approximate",
+    "valid_from_earliest", "valid_from_latest", "valid_from_precision",
+    "valid_to_earliest", "valid_to_latest", "valid_to_precision", "known_to",
+]
+organizations_statement = [
+    "id", "organization_id", "origin", "property_id", "value", "label",
+    "valid_from_earliest", "valid_from_latest", "valid_from_precision",
+    "valid_to_earliest", "valid_to_latest", "valid_to_precision", "known_to",
+]
+
+[[query]]
+id = "company_sources"
+version = 1
+sql = "company_sources.sql"
+parameters = [{ name = "at", type = "timestamp" }]
+order_by = ["place"]
+max_rows = 100
+timeout_ms = 2000
+[query.output]
+code = "text"
+name = "text"
+publisher = "text"
+url = "text"
+license = "text"
+authority = "text"
+[query.reads]
+django_data_coverage_coveragerecord = [
+    "dataset_id", "domain", "stage", "expires_at", "audience",
+]
+django_data_coverage_dataset = ["id", "code", "name", "source", "url", "license"]
+django_data_coverage_sourcerule = [
+    "dataset_id", "domain", "subject_kind", "subject_key", "authority", "position",
+]
+
+[[query]]
 id = "published_sources"
 version = 1
 sql = "published_sources.sql"
