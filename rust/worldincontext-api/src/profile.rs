@@ -66,6 +66,9 @@ struct Figure {
     #[schema(value_type = Object)]
     dimensions: serde_json::Value,
     period: Period,
+    /// True when it was measured on a single day before the day asked, less than a year ago, and is
+    /// still the latest of its series: show its date. `certainly_valid` is then false.
+    is_earlier: bool,
     published_on: Option<Date>,
     method: Option<Method>,
     /// What this figure is for, among those of the same indicator: `reference`, the one to show
@@ -75,25 +78,22 @@ struct Figure {
     source: Source,
 }
 
-/// Reference period of the figure: `from` is included, `to` is not.
+/// Reference period of a figure, or period of works: `from` is included, `to` is not.
 #[derive(Serialize, ToSchema)]
-struct Period {
-    from: Bound,
-    to: Bound,
-    /// False when the figure is only possibly valid on the day asked, or was measured earlier.
-    certainly_valid: bool,
-    /// True when the figure was measured on a single day before the day asked, less than a year
-    /// ago, and is still the latest of its series. Show its date.
-    is_earlier: bool,
+pub struct Period {
+    pub from: Bound,
+    pub to: Bound,
+    /// False when it is only possibly valid on the day asked.
+    pub certainly_valid: bool,
 }
 
 /// A date known more or less precisely. Both dates are null if it is `open` or `unknown`.
 #[derive(Serialize, ToSchema)]
-struct Bound {
-    earliest: Option<Date>,
-    latest: Option<Date>,
+pub struct Bound {
+    pub earliest: Option<Date>,
+    pub latest: Option<Date>,
     /// `day`, `month`, `year`, `decade`, `century`, `approximate`, `open` or `unknown`.
-    precision: String,
+    pub precision: String,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -349,8 +349,8 @@ fn figure(indicator: &str, row: ObservationRow, role: String, authority: Option<
                 precision: row.valid_to_precision,
             },
             certainly_valid: row.certainly_valid,
-            is_earlier: row.is_earlier,
         },
+        is_earlier: row.is_earlier,
         published_on: row.published_on,
         method: row
             .method

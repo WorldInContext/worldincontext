@@ -159,7 +159,7 @@ async fn france_opens_with_its_population_and_sources() {
     let (_, summer) = profile(&app, &id, "1980-06-01").await;
     assert_eq!(figures(&summer), figures(&old));
     assert_eq!(roles(&summer), roles(&old));
-    let earlier = |figure: &Value| figure["period"]["is_earlier"].clone();
+    let earlier = |figure: &Value| figure["is_earlier"].clone();
     assert_eq!(earlier(&summer["figures"][0]), json!(true));
     assert_eq!(earlier(&summer["figures"][1]), json!(false));
     assert_eq!(earlier(&old["figures"][0]), json!(false));
@@ -478,4 +478,76 @@ fn the_committed_openapi_is_up_to_date() {
         committed == current,
         "run: cargo run -p worldincontext-api -- openapi > ../contracts/worldincontext/v1/openapi.json"
     );
+}
+
+#[tokio::test]
+async fn works_are_counted_by_place_then_listed_with_their_amounts() {
+    let (app, mut database) = start("works").await;
+    let (status, body) = get(&app, "/v1/works?at=2020-06-01").await;
+    assert_eq!(status, 200, "{body}");
+    let counted = |body: &Value| -> Vec<Value> {
+        let places = body["places"].as_array().unwrap().iter();
+        places
+            .map(|place| {
+                json!([
+                    place["name"],
+                    place["level"],
+                    place["point"],
+                    place["works"]
+                ])
+            })
+            .collect()
+    };
+    assert_eq!(
+        counted(&body),
+        [
+            json!(["Ville-Exemple", "municipality", [6.03, 47.2], 2]),
+            json!(["Comté", "county", null, 1]),
+        ]
+    );
+    assert_eq!(body["works_without_place"], 1);
+    let source = &body["sources"][0];
+    assert_eq!(
+        (&source["first_day"], &source["last_day"]),
+        (&json!("2020-01-01"), &json!("2021-12-31"))
+    );
+
+    let town = body["places"][0]["id"].as_i64().unwrap();
+    let search = "at=2020-06-01&search=Rond%20Point,GIRATOIRE";
+    let (_, found) = get(&app, &format!("/v1/works?{search}")).await;
+    assert_eq!(found["places"][0]["works"], 1);
+    let (status, body) = get(&app, &format!("/v1/works/places/{town}?{search}")).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["amount_kinds"][0]["name"], "Coût prévu");
+    let works = body["works"].as_array().unwrap();
+    assert_eq!(works.len(), 1);
+    assert_eq!(works[0]["title"], "Création d'un rond-point");
+    assert_eq!(works[0]["category"], Value::Null);
+    assert_eq!(works[0]["period"]["to"]["earliest"], "2021-01-01");
+    assert_eq!(
+        works[0]["amounts"][0],
+        json!({"kind": "planned_cost", "value": "271336.50", "currency": "EUR", "with_tax": false})
+    );
+    // A cost that the source does not give is absent, not 0.
+    let county = town + 1;
+    let (_, body) = get(&app, &format!("/v1/works/places/{county}?at=2020-06-01")).await;
+    assert_eq!(body["works"][0]["amounts"].as_array().unwrap().len(), 1);
+    assert_eq!(body["works"][0]["amounts"][0]["kind"], "grant");
+
+    let (_, empty) = get(&app, "/v1/works/places/999999?at=2020-06-01").await;
+    assert_eq!(empty["works"], json!([]));
+    for wrong in ["", "?at=soon", "?at=2020-06-01&search=!"] {
+        assert_eq!(get(&app, &format!("/v1/works{wrong}")).await.0, 400);
+    }
+
+    database
+        .execute("UPDATE django_public_works_source SET is_published = false")
+        .await
+        .unwrap();
+    let (_, hidden) = get(&app, "/v1/works?at=2020-06-01").await;
+    assert_eq!(
+        (&hidden["places"], &hidden["sources"]),
+        (&json!([]), &json!([]))
+    );
+    assert_eq!(hidden["works_without_place"], 0);
 }

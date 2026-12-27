@@ -33,9 +33,9 @@
           "latest": "1980-01-02",
           "precision": "day"
         },
-        "certainly_valid": true,
-        "is_earlier": false
+        "certainly_valid": true
       },
+      "is_earlier": false,
       "published_on": "2024-01-16",
       "method": null,
       "role": "reference",
@@ -66,9 +66,9 @@
           "latest": "1981-01-01",
           "precision": "day"
         },
-        "certainly_valid": true,
-        "is_earlier": false
+        "certainly_valid": true
       },
+      "is_earlier": false,
       "published_on": null,
       "method": null,
       "role": "validation",
