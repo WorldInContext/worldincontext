@@ -39,18 +39,7 @@ class IgnProvider(DataProvider):
         with tempfile.TemporaryDirectory() as folder:
             answer = Path(folder) / "answer"
             for year in _EDITIONS:
-                query = {
-                    "SERVICE": "WFS",
-                    "VERSION": "2.0.0",
-                    "REQUEST": "GetFeature",
-                    "TYPENAMES": _LAYER.format(year=year),
-                    "SRSNAME": "EPSG:4326",
-                    "OUTPUTFORMAT": "application/json",
-                }
-                download(f"{dataset.url}?{urlencode(query)}", answer)
-                # Only the regions: the rest of the answer contains the time of the request.
-                found = json.loads(answer.read_bytes())["features"]
-                regions[year] = sorted(found, key=lambda region: region["id"])
+                regions[year] = features(dataset.url, _LAYER.format(year=year), answer)
         content = json.dumps(regions, ensure_ascii=False).encode()
         path.write_bytes(content)
         return hashlib.sha256(content).hexdigest()
@@ -67,6 +56,26 @@ class IgnProvider(DataProvider):
                 ),
                 parts=tuple(region["geometry"] for region in editions[str(year)]),
             )
+
+
+def features(url, layer, answer, only=""):
+    """The features of a layer of the web service of IGN, or those that match a CQL filter.
+
+    ``answer`` is a temporary file.
+    """
+    query = {
+        "SERVICE": "WFS",
+        "VERSION": "2.0.0",
+        "REQUEST": "GetFeature",
+        "TYPENAMES": layer,
+        "SRSNAME": "EPSG:4326",
+        "OUTPUTFORMAT": "application/json",
+    }
+    if only:
+        query["CQL_FILTER"] = only
+    download(f"{url}?{urlencode(query)}", answer)
+    # Only the features: the rest of the answer contains the time of the request.
+    return sorted(json.loads(answer.read_bytes())["features"], key=lambda feature: feature["id"])
 
 
 def _first_day(year):

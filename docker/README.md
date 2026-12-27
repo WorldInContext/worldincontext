@@ -46,6 +46,12 @@ Puis les frontières officielles de l'Allemagne et des États-Unis :
 docker compose exec admin python manage.py run_pipeline bkg-germany census-united-states
 ```
 
+Enfin les régions, les départements et leurs équivalents, qui apparaissent comme deux autres points de vue dans l'application :
+
+```sh
+docker compose exec admin python manage.py run_pipeline ign-france-divisions bkg-germany-divisions census-united-states-divisions
+```
+
 Les sources, leurs licences et leurs limites sont décrites dans le [back-office](../python/backoffice/README.md#les-frontières).
 
 ## Vérifier les données

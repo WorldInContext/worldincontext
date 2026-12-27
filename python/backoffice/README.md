@@ -17,6 +17,7 @@ pip install -r requirements.txt
 (cd .. && docker compose up -d --wait postgres)
 python manage.py migrate      # crée la base worldincontext et le compte admin / admin
 python manage.py run_pipeline natural-earth cliopatria ign-france bkg-germany census-united-states   # vraies frontières, environ deux minutes
+python manage.py run_pipeline ign-france-divisions bkg-germany-divisions census-united-states-divisions   # régions, départements et équivalents, environ trois minutes
 python manage.py run_pipeline wikidata-names             # noms français, environ cinq minutes
 python manage.py run_pipeline insee-population destatis-population census-population world-bank-population   # vraie population
 python manage.py runserver    # http://localhost:8000
@@ -60,6 +61,26 @@ Pour ajouter une source, écrivez un fournisseur dans `src/worldincontext/provid
 - **Allemagne.** Le BKG ne sépare la RFA et la RDA qu'à partir du 7 octobre 1949. Berlin-Ouest est dessiné avec la RFA et Berlin-Est avec la RDA. Les changements sont ceux du BKG : retour de la Sarre (1957), des zones administrées par la Belgique (1958), le Luxembourg (1959) et les Pays-Bas (1963), échanges entre la RFA et la RDA. Les réformes d'arrondissements ne comptent pas comme des changements.
 - **États-Unis.** Le Census Bureau publie les mêmes États et territoires dans chaque édition depuis 1990 ; seul le dessin des côtes change. L'édition la plus récente sert donc pour toute la période. Aucune source officielle de contours n'a été trouvée avant 1990. La part américaine des Grands Lacs n'est pas dessinée.
 - **Noms.** Avant 2025, les noms français viennent de Wikidata. Cliopatria relie parfois un État à une mauvaise fiche, comme le Danemark à celle du roi Christophe II. Un nom n'est donc repris que si deux sources donnent la même fiche, ou si Wikidata la connaît aussi sous le nom anglais du territoire. Les autres restent sans nom français et sont listés dans les problèmes de l'import.
+
+### Régions, départements et leurs équivalents
+
+Chaque niveau a sa perspective, commune à tous les pays : `reference-level-1` et `reference-level-2`. Importez d'abord les frontières, puis :
+
+| Import | Source | Licence | Niveau 1 | Niveau 2 |
+|---|---|---|---|---|
+| `ign-france-divisions` | IGN, [ADMIN EXPRESS](https://www.data.gouv.fr/datasets/admin-express/) et Parcellaire Express ; changements datés par l'[API de l'Insee](https://api.insee.fr/metadonnees/geo/departements) | Licence Ouverte 2.0 | Régions depuis 1982 | Départements depuis 1943 |
+| `bkg-germany-divisions` | [BKG, VG-Hist](https://sgx.geodatenzentrum.de/web_public/gdz/dokumentation/deu/vg-hist.pdf) 2026 | CC BY 4.0 | Länder, et Bezirke de RDA, depuis mai 1945 | Kreise depuis mai 1945 |
+| `census-united-states-divisions` | [Census Bureau, Cartographic Boundary Files](https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.2025.html) de 1990 à 2025, et sa [liste des changements](https://www.census.gov/programs-surveys/geography/technical-documentation/county-changes.html) | Libre, en citant la source | États et territoires depuis 1990 | Comtés et équivalents depuis 1990 |
+
+Chaque lieu porte son code officiel, avec sa période de validité : `insee-region`, `insee-departement`, `de-ags` (depuis 1953, et depuis la réunification à l'Est) et `us-fips`. Il est relié par `part-of` à la région ou au Land qui le contient, sinon au pays. Une même terre à deux niveaux, comme Berlin ou la Martinique, fait deux territoires. Porto Rico et les autres territoires américains gardent leur fiche de pays. Les fusions et scissions sont calculées à chaque niveau.
+
+- **France.** Les limites d'hier sont celles d'aujourd'hui, où chaque commune passée d'un département à l'autre est rendue au premier. L'ancienne Seine est refaite avec ses 81 communes. Quelques échanges de parties de communes ne sont pas dessinés. Les départements d'Algérie et Saint-Pierre-et-Miquelon (département de 1976 à 1985) manquent.
+- **Allemagne.** Les limites sont simplifiées à 200 m près, ensemble : deux voisins gardent la même limite. Pour les mois qui suivent mai 1945, le BKG range déjà les Kreise dans les Länder créés ensuite.
+- **États-Unis.** Chaque édition redessine les côtes et les limites. Un comté ne change donc que les jours donnés par le Census Bureau, et garde sinon l'édition la plus récente. Les annexions par les villes indépendantes de Virginie, invisibles à cette échelle, sont ignorées. Les comtés de Porto Rico commencent en 2000.
+
+Pour ajouter un pays, écrivez un fournisseur qui produit ses `BorderRecord` avec `division_records`, puis un import `Divisions` dans `borders/pipelines.py`. Le fournisseur désigne le pays par `KnownTerritory`, et choisit pour chaque lieu un niveau de `borders/setup.py`.
+
+### Noms et autres sources
 
 Relancez `wikidata-names` après un import de frontières : il ne les suit pas tout seul, car Wikidata peut refuser de répondre. L'import respecte les attentes que demande Wikimedia. Pour un usage régulier, présentez-vous avec `DATA_BRIDGE_WIKIDATA_USER_AGENT`, par exemple `MonSite/1.0 (contact@example.org)` : les clients anonymes sont plus limités.
 

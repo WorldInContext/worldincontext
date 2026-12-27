@@ -543,6 +543,7 @@ def test_the_territories_of_the_united_states_are_apart(tmp_path):
 def test_providerkit_discovers_the_providers():
     names = {provider.name for provider in get_providers(lib_name="worldincontext")}
     assert names >= {"natural_earth", "cliopatria", "wikidata", "ign", "bkg", "census_borders"}
+    assert names >= {"ign_divisions", "bkg_divisions", "census_divisions"}
 
 
 def test_france_and_norway_have_an_iso_code_but_dependencies_do_not_borrow_one(tmp_path):
