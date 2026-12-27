@@ -91,6 +91,7 @@ expect(ocean.tokens(Brightness.dark).palette.contrastProblems(), isEmpty);
 | `ActionButton` | Bouton avec texte, icône ou les deux |
 | `ListRow` | Ligne d'une liste |
 | `Tag`, `Notice` | Étiquette et message |
+| `ThemeSettingsView` | Tous les réglages d'apparence, à placer dans un panneau ou un dialogue |
 
 Ils partagent deux réglages :
 
@@ -188,7 +189,7 @@ form.reject({'year': 'Refusée par le serveur.'});
 - Pas encore de panneaux déplaçables, de tableaux ni de graphiques. Côté champs, il manque l'envoi de fichiers, les codes à usage unique et les groupes répétables.
 - Un message `showToast` passe sous une fenêtre ouverte. Dans une fenêtre, utilisez `Notice`.
 - `DateField` va d'une date à une autre du calendrier courant. Il ne gère pas les dates avant notre ère.
-- Les textes affichés sont fournis par l'application. Les rares textes par défaut, comme « Show », sont en anglais et se remplacent. « Fermer », « Annuler » et les calendriers suivent la langue de Flutter.
+- Les textes affichés sont fournis par l'application. Les rares textes par défaut, comme « Show » ou ceux de `ThemeSettingsView`, sont en anglais et se remplacent. « Fermer », « Annuler » et les calendriers suivent la langue de Flutter.
 - Le package n'est pas sur pub.dev. En version 0.x, l'API peut changer ; le journal le signale.
 
 ## Contribuer

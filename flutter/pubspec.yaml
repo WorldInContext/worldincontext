@@ -6,5 +6,8 @@ environment:
   sdk: ^3.14.0
 
 workspace:
+  - flutter-api-sdk
+  - flutter-geo-workspace
   - flutter-workspace-kit
   - flutter-workspace-kit/example
+  - worldincontext

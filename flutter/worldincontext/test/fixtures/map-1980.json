@@ -1,0 +1,175 @@
+{
+  "type": "FeatureCollection",
+  "context": {
+    "at": "1980-01-01",
+    "domain": "population",
+    "language": "fr",
+    "perspective": {
+      "key": "demo",
+      "name": "Demonstration",
+      "description": ""
+    }
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "id": 1,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -4.8,
+              48.4
+            ],
+            [
+              2.5,
+              51.1
+            ],
+            [
+              8.2,
+              49
+            ],
+            [
+              7.5,
+              43.8
+            ],
+            [
+              3.1,
+              42.4
+            ],
+            [
+              -1.8,
+              43.4
+            ],
+            [
+              -1.2,
+              46
+            ],
+            [
+              -4.8,
+              48.4
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "territory_id": "e5dfc894-6854-410e-9d98-1d4cb0eb41a2",
+        "names": [
+          "France"
+        ],
+        "certainly_valid": true,
+        "coverage": {
+          "status": "available",
+          "capabilities": [
+            "open_profile"
+          ]
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 2,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              6,
+              51.8
+            ],
+            [
+              8.6,
+              54.9
+            ],
+            [
+              10.9,
+              54
+            ],
+            [
+              10.5,
+              51.5
+            ],
+            [
+              12.3,
+              50.2
+            ],
+            [
+              13.8,
+              48.8
+            ],
+            [
+              13,
+              47.5
+            ],
+            [
+              7.6,
+              47.6
+            ],
+            [
+              6,
+              51.8
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "territory_id": "cdb58edd-8996-4011-b179-430fef9f5fc0",
+        "names": [
+          "Allemagne de l'Ouest"
+        ],
+        "certainly_valid": true,
+        "coverage": {
+          "status": "identified",
+          "capabilities": []
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 3,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              10.9,
+              54
+            ],
+            [
+              14.2,
+              53.9
+            ],
+            [
+              15,
+              51
+            ],
+            [
+              12.3,
+              50.2
+            ],
+            [
+              10.5,
+              51.5
+            ],
+            [
+              10.9,
+              54
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "territory_id": "700ddb20-de7d-43ff-a7c0-31b6db8d63d9",
+        "names": [
+          "Allemagne de l'Est"
+        ],
+        "certainly_valid": true,
+        "coverage": {
+          "status": "unavailable",
+          "capabilities": []
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+name: worldincontext
+description: The world on a map, at any date, with the source of each figure.
+publish_to: none
+version: 0.1.0+1
+resolution: workspace
+
+environment:
+  sdk: ^3.14.0
+  flutter: ">=3.50.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_api_sdk: ^0.1.0
+  flutter_geo_workspace: ^0.1.0
+  flutter_localizations:
+    sdk: flutter
+  flutter_workspace_kit: ^0.1.0
+  intl: ^0.20.2
+  material_ui: ^1.14.0
+  shared_preferences: ^2.5.6
+  url_launcher: ^6.3.3
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/fonts/LICENSE.txt
+  # Without it, the web version downloads Roboto from Google.
+  fonts:
+    - family: Roboto
+      fonts:
+        - asset: assets/fonts/Roboto-Regular.ttf
+        - asset: assets/fonts/Roboto-Bold.ttf
+          weight: 700

@@ -83,6 +83,13 @@ class ThemeController extends ChangeNotifier {
     orElse: () => themes.first, // it may have been removed since it was saved
   );
 
+  /// Whether the user changed something in the theme.
+  bool get isCustomized =>
+      _settings.primary != null ||
+      _settings.secondary != null ||
+      _settings.radius != null ||
+      _settings.borderWidth != null;
+
   /// The theme to show.
   WorkspaceTheme get theme => base.copyWith(
     primary: _settings.primary,

@@ -9,5 +9,6 @@ export 'src/layouts.dart';
 export 'src/overlays.dart' hide focusMenuLine, focusNextFrame;
 export 'src/palette.dart';
 export 'src/theme.dart';
+export 'src/theme_settings_view.dart';
 export 'src/variant.dart';
 export 'src/widgets.dart';

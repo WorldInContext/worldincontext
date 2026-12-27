@@ -1,0 +1,23 @@
+name: flutter_geo_workspace
+description: A map of clickable territories that follows the theme, and a control to travel in time.
+version: 0.1.0
+repository: https://github.com/worldincontext/worldincontext/tree/main/flutter/flutter-geo-workspace
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.14.0
+  flutter: ">=3.50.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_map: ^8.4.0
+  flutter_workspace_kit: ^0.1.0
+  latlong2: ^0.10.1
+  material_ui: ^1.14.0
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter

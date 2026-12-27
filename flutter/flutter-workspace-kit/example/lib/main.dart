@@ -14,15 +14,6 @@ final ribbon = Variant(
       ),
 );
 
-const swatches = [
-  Color(0xFF1F6FB2),
-  Color(0xFF69DFA4),
-  Color(0xFFE0592A),
-  Color(0xFFC2185B),
-  Color(0xFFF2C230),
-  Color(0xFF273583),
-];
-
 void main() => runApp(Gallery());
 
 class Gallery extends StatelessWidget {
@@ -45,127 +36,18 @@ class Gallery extends StatelessWidget {
           child: SplitLayout(
             sideWidth: 340,
             main: const _Widgets(),
-            side: _Settings(controller),
+            side: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Panel(
+                title: 'Theme',
+                scrollable: true,
+                child: ThemeSettingsView(controller: controller),
+              ),
+            ),
           ),
         ),
       ),
     ),
-  );
-}
-
-class _Settings extends StatelessWidget {
-  const _Settings(this.controller);
-
-  final ThemeController controller;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = controller.theme;
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Panel(
-        title: 'Theme',
-        scrollable: true,
-        actions: [
-          ActionButton(
-            label: 'Forget my changes',
-            icon: Icons.restart_alt,
-            iconOnly: true,
-            variant: Variant.plain,
-            onPressed: () => controller.select(controller.base.id),
-          ),
-        ],
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 12,
-          children: [
-            SegmentedButton<ThemeMode>(
-              showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(value: ThemeMode.system, label: Text('Auto')),
-                ButtonSegment(value: ThemeMode.light, label: Text('Light')),
-                ButtonSegment(value: ThemeMode.dark, label: Text('Dark')),
-              ],
-              selected: {controller.mode},
-              onSelectionChanged: (modes) => controller.setMode(modes.single),
-            ),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final choice in controller.themes)
-                  ActionButton(
-                    label: choice.label,
-                    variant: choice.id == controller.base.id
-                        ? Variant.filled
-                        : Variant.outlined,
-                    onPressed: () => controller.select(choice.id),
-                  ),
-              ],
-            ),
-            _Swatches(
-              label: 'Primary',
-              selected: theme.primary,
-              onSelected: (color) => controller.customize(primary: color),
-            ),
-            _Swatches(
-              label: 'Secondary',
-              selected: theme.secondary,
-              onSelected: (color) => controller.customize(secondary: color),
-            ),
-            Text('Radius: ${theme.radius.round()}'),
-            Slider(
-              label: 'Radius',
-              max: 24,
-              divisions: 24,
-              value: theme.radius.clamp(0, 24),
-              onChanged: (value) => controller.customize(radius: value),
-            ),
-            Text('Border: ${theme.borderWidth.round()}'),
-            Slider(
-              label: 'Border',
-              max: 4,
-              divisions: 4,
-              value: theme.borderWidth.clamp(0, 4),
-              onChanged: (value) => controller.customize(borderWidth: value),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Swatches extends StatelessWidget {
-  const _Swatches({
-    required this.label,
-    required this.selected,
-    required this.onSelected,
-  });
-
-  final String label;
-  final Color selected;
-  final ValueChanged<Color> onSelected;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    spacing: 6,
-    children: [
-      Text(label),
-      Wrap(
-        children: [
-          for (final (index, color) in swatches.indexed)
-            IconButton(
-              tooltip: '$label ${index + 1}',
-              isSelected: color == selected,
-              onPressed: () => onSelected(color),
-              icon: Icon(Icons.circle_outlined, color: color),
-              selectedIcon: Icon(Icons.circle, color: color),
-            ),
-        ],
-      ),
-    ],
   );
 }
 
