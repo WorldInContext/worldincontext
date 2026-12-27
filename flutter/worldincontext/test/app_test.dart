@@ -39,8 +39,8 @@ class FakeClient implements ApiClient {
     Cancellation? cancellation,
   }) async {
     final day = query['at'] ?? '';
-    final kind = path[1];
-    requests.add('$kind $day'.trim());
+    final kind = path.contains('places') ? 'works-town' : path[1];
+    requests.add([kind, day, ?query['search']].join(' ').trim());
     await hold[day]?.future;
     if (failure case final failure?) throw failure;
     final year = day.split('-').first;
@@ -48,6 +48,7 @@ class FakeClient implements ApiClient {
       'queries' => 'perspectives',
       'timeline' => 'timeline',
       'map' => year == '2020' ? 'map-2020' : 'map-1980',
+      'works' || 'works-town' => '$kind-2020',
       _ => 'france-$year',
     };
     if (name == 'france-1995') {
@@ -344,6 +345,127 @@ void main() {
     expect(find.widgetWithText(ListRow, 'France'), findsOneWidget);
   });
 
+  group('public works', () {
+    Future<void> show(WidgetTester tester, {Size? size}) async {
+      await start(tester, size: size ?? const Size(1280, 900));
+      await tester.tap(find.text('Travaux publics'));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> openTown(WidgetTester tester) async {
+      await tester.tap(find.widgetWithText(ListRow, 'Ville-Exemple'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('are only asked when they are shown', (tester) async {
+      await start(tester);
+      expect(client.requests, isNot(contains(startsWith('works'))));
+      await tester.tap(find.text('Travaux publics'));
+      await tester.pumpAndSettle();
+      expect(client.requests.last, 'works 2020-01-01');
+      expect(find.text('4 projets dans 2 lieux'), findsOneWidget);
+      expect(find.textContaining('1 projet n’a pas de lieu'), findsOneWidget);
+      expect(find.textContaining('Pas de repère sur la carte'), findsOneWidget);
+      expect(find.textContaining('Repères : Sample points'), findsOneWidget);
+
+      await tester.tap(find.text('Travaux publics'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(ListRow, 'France'), findsOneWidget);
+      expect(find.textContaining('Repères'), findsNothing);
+    });
+
+    testWidgets('a mark opens its place, with exact costs and the source', (
+      tester,
+    ) async {
+      await show(tester);
+      await tester.tap(find.bySemanticsLabel('Ville-Exemple, 2'));
+      await tester.pumpAndSettle();
+      expect(find.text('271\u00A0336,50\u00A0€ HT'), findsOneWidget);
+      expect(find.text('90\u00A0000\u00A0€ HT'), findsOneWidget);
+      expect(find.text('Source : Nobody'), findsOneWidget);
+      expect(find.text('Made up.'), findsOneWidget);
+    });
+
+    testWidgets('a missing cost is said, never shown as zero', (tester) async {
+      final json = fixture('works-town-2020');
+      final work = (json['works']! as List<Object?>).first! as Json;
+      (work['amounts']! as List<Object?>).removeAt(0);
+      client.overrides['works-town-2020'] = json;
+      await show(tester);
+      await openTown(tester);
+      expect(find.text('Coût non communiqué'), findsOneWidget);
+      expect(find.text('52\u00A0567\u00A0€ HT'), findsOneWidget);
+    });
+
+    testWidgets('the search is kept for the works of a place', (tester) async {
+      await show(tester);
+      await tester.tap(find.text('Ronds-points'));
+      await tester.pumpAndSettle();
+      expect(client.requests.last, 'works 2020-01-01 rond-point, giratoire');
+      await openTown(tester);
+      expect(
+        client.requests.last,
+        'works-town 2020-01-01 rond-point, giratoire',
+      );
+      await tester.tap(find.bySemanticsLabel('Revenir à la liste'));
+      await tester.pumpAndSettle();
+      expect(world.works.search, 'rond-point, giratoire');
+      expect(find.text('rond-point, giratoire'), findsWidgets);
+    });
+
+    testWidgets('a day without works leads to those of the source', (
+      tester,
+    ) async {
+      client.overrides['works-2020'] = {
+        ...fixture('works-2020'),
+        'places': <Object?>[],
+        'works_without_place': 0,
+      };
+      await start(tester);
+      world
+        ..goTo(DateTime.utc(2026))
+        ..works.toggle();
+      await tester.pumpAndSettle();
+      expect(find.text('Aucun travail trouvé à cette date.'), findsOneWidget);
+      await tester.tap(find.text('Aller en 2021'));
+      await tester.pumpAndSettle();
+      expect(world.day, DateTime.utc(2021, 12, 31));
+      expect(client.requests, contains('works 2021-12-31'));
+    });
+
+    testWidgets('many places are cut, and found by their name', (tester) async {
+      final json = fixture('works-2020');
+      final places = json['places']! as List<Object?>;
+      final town = places.first! as Json;
+      for (var id = 3; id < 203; id++) {
+        places.add({...town, 'id': id, 'name': 'Village $id', 'works': 1});
+      }
+      client.overrides['works-2020'] = json;
+      await show(tester);
+      expect(find.byType(ListRow), findsNWidgets(100));
+      expect(find.textContaining('100 lieux affichés sur 202'), findsOneWidget);
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Trouver un lieu'),
+        'village 202',
+      );
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(ListRow, 'Village 202'), findsOneWidget);
+      expect(find.byType(ListRow), findsOneWidget);
+    });
+
+    testWidgets('a failure can be retried', (tester) async {
+      await start(tester);
+      client.failure = const ApiUnreachable('test');
+      await tester.tap(find.text('Travaux publics'));
+      await tester.pumpAndSettle();
+      expect(find.text('Le serveur ne répond pas.'), findsOneWidget);
+      client.failure = null;
+      await tester.tap(find.text('Réessayer'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(ListRow, 'Ville-Exemple'), findsOneWidget);
+    });
+  });
+
   testWidgets('the appearance changes from its dialog', (tester) async {
     await start(tester);
     await tester.tap(find.text('Apparence'));
@@ -379,6 +501,15 @@ void main() {
 
           await check();
           await openFrance(tester);
+          await check();
+          await tester.tap(find.text('Travaux publics'));
+          await tester.pumpAndSettle();
+          await check();
+          final town = find.widgetWithText(ListRow, 'Ville-Exemple');
+          await tester.ensureVisible(town);
+          await tester.pumpAndSettle();
+          await tester.tap(town);
+          await tester.pumpAndSettle();
           await check();
           semantics.dispose();
         });

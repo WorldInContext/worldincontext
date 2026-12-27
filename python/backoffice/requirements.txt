@@ -6,6 +6,8 @@
 -e ../django-rust-bridge
 -e ../python-data-bridge
 -e ../django-data-bridge
+-e ../python-providerkit-api
+-e ../django-providerkit-api
 openpyxl>=3.1
 django-tasks-db>=0.13,<0.14
 psycopg[binary]

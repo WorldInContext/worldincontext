@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'feature.dart';
 import 'map_style.dart';
+import 'mark.dart';
 
 /// The texts of a [GeoMap], in the language of the application.
 @immutable
@@ -28,12 +29,21 @@ class GeoMap extends StatefulWidget {
     required this.features,
     required this.onSelected,
     this.selectedId,
+    this.marks = const [],
+    this.onMarkSelected,
+    this.selectedMarkId,
     this.labels = const GeoMapLabels(),
   });
 
   final List<MapFeature> features;
   final ValueChanged<String> onSelected;
   final String? selectedId;
+
+  /// Drawn above the features. Those too close to each other are drawn as one, that zooms in.
+  final List<MapMark> marks;
+
+  final ValueChanged<String>? onMarkSelected;
+  final String? selectedMarkId;
   final GeoMapLabels labels;
 
   @override
@@ -182,6 +192,12 @@ class _GeoMapState extends State<GeoMap> {
                           _circle(style, feature, point),
                     ],
                   ),
+                  if (widget.marks.isNotEmpty)
+                    MarkLayer(
+                      marks: widget.marks,
+                      selectedId: widget.selectedMarkId,
+                      onSelected: widget.onMarkSelected ?? (_) {},
+                    ),
                 ],
               ),
             ),

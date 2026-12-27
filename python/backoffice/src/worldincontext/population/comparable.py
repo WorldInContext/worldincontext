@@ -14,6 +14,7 @@ from django_indicators.comparison import SamePopulation
 from worldincontext.providers.census import RESIDENTS
 from worldincontext.providers.destatis import WHOLE_GERMANY
 from worldincontext.providers.insee import WHOLE_FRANCE
+from worldincontext.providers.united_nations import UN_TOTAL
 from worldincontext.providers.world_bank import MID_YEAR_RESIDENTS
 
 _MEAN = "Moyenne de deux 1er janvier comparée au milieu de l'année"
@@ -38,5 +39,9 @@ SAME_POPULATION = {
     # The Census Bureau counts on 1 July, which is the middle of the year.
     (RESIDENTS, MID_YEAR_RESIDENTS): SamePopulation(
         reason="Résidents au 1er juillet dans les deux sources, depuis 1980."
+    ),
+    # "WDI uses the July 1 estimate" of the United Nations: see the page at the top.
+    (MID_YEAR_RESIDENTS, UN_TOTAL): SamePopulation(
+        reason="Population totale au milieu de l'année dans les deux sources."
     ),
 }

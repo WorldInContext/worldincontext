@@ -44,6 +44,12 @@ Le curseur va du premier au dernier jour que couvrent les frontières du point d
 
 Quand tous les chiffres d'un pays sont plus anciens que la date choisie, sa fiche s'ouvre sur les derniers connus et le signale.
 
+## Travaux publics
+
+Le bouton **Travaux publics** remplace les fiches par les travaux connus à la date choisie. Les repères proches se regroupent et s'écartent quand on zoome. Le panneau cherche dans les titres, liste les lieux, y compris ceux sans repère, et ouvre leurs travaux avec chaque montant donné par la source. Un coût absent est écrit « Coût non communiqué », et rien n'est additionné.
+
+Les recherches proposées sont dans la liste `workSearches` de [`config.dart`](lib/src/config.dart). Un nouveau pays ou une nouvelle source n'a rien à changer ici : l'API donne les sources, les niveaux de lieu et le sens des montants. Un niveau inconnu s'affiche tel quel, à traduire dans [`format.dart`](lib/src/format.dart).
+
 ## Noms et sources
 
 Un territoire sans nom en français garde son nom dans une autre langue, l'anglais de préférence, avec la mention « Nom en anglais ». La carte cite toujours les sources de ses frontières, car certaines licences l'exigent, comme CC BY 4.0 pour Cliopatria. Le bouton d'information donne la citation entière et son lien.

@@ -6,4 +6,5 @@ Ce projet suit le [versionnage sémantique](https://semver.org/lang/fr/). Le con
 
 - Première version : jeux de données, couverture par sujet, domaine et période, règles d'ouverture, et leur administration avec `django-boosted`.
 - `SourceRule` et `SourceRanking` : l'ordre de confiance des sources, par domaine et par sujet, et leur rôle.
+- `missing_periods` et `CoverageGap` : trouver et lister ce qu'aucun jeu de données n'a publié.
 - Contrat SQL version 1, avec des cas de test communs à Python et Rust.

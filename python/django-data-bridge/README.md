@@ -67,6 +67,8 @@ class Parts(Pipeline):
 
 Pour ne pas lister chaque import, donnez un motif : `DATA_BRIDGE_PIPELINES = ["monprojet.*.pipelines"]` déclare tous ceux que définissent ou importent les modules `pipelines` des packages de `monprojet`.
 
+Pour des imports qui ne sont pas des classes, par exemple décrits dans la base, donnez des fonctions qui renvoient des objets `Pipeline` : `DATA_BRIDGE_PIPELINE_SOURCES = ["monprojet.sources.configured"]`. Elles sont appelées à chaque lecture de la liste, même avant la création de la base : renvoyez alors une liste vide.
+
 `PartSink` écrit dans vos modèles ; voir [l'exemple complet](example/catalogue/pipelines.py) et la description de `Sink` dans [`pipelines.py`](src/django_data_bridge/pipelines.py). Un import sans `provider` calcule ses faits à partir de la base. Si ce qu'il faut demander à la source dépend de la base, redéfinissez `fetch`.
 
 ### Ordre, rythme et mise à jour

@@ -1,0 +1,46 @@
+{
+  "name": "world-bank-population-configured",
+  "display_name": "Population de tous les pays (Banque mondiale, sans code)",
+  "publisher": "World Bank",
+  "license": "CC BY 4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "citation": "The World Bank: World Development Indicators: Population, total (SP.POP.TOTL)",
+  "site_url": "https://data.worldbank.org/indicator/SP.POP.TOTL",
+  "documentation_url": "https://datahelpdesk.worldbank.org/knowledgebase/articles/889392",
+  "config": {
+    "url": "https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL",
+    "params": {"format": "json"},
+    "format": "json",
+    "records": "1",
+    "pagination": {
+      "kind": "page",
+      "param": "page",
+      "size_param": "per_page",
+      "size": 10000,
+      "total": "0.pages"
+    },
+    "fields": {
+      "country": {"path": "countryiso3code"},
+      "label": {"path": "country.value"},
+      "period": {"path": "date"},
+      "value": {"path": "value", "type": "decimal"},
+      "population": {"constant": "Population résidente, estimée au milieu de l'année"},
+      "published_on": {"path": "/0.lastupdated", "type": "date"}
+    },
+    "rules": [
+      {"path": "countryiso3code", "test": "filled"},
+      {"path": "value", "test": "filled"}
+    ]
+  },
+  "figures": {
+    "indicator": {"code": "population", "name": "Population"},
+    "unit": {"code": "person", "name": "Persons"},
+    "domain": "population",
+    "code_scheme": "iso-3166-1-alpha-3",
+    "period": "year",
+    "authority": "international",
+    "support": "validation",
+    "official_for": [],
+    "refresh_days": 7
+  }
+}
