@@ -34,7 +34,7 @@ class IndicatorDefinitionAdmin(CodeAdmin):
 
 
 class UndeletableAdmin(ReferenceAdmin):
-    # Series refer to these codes from JSON, which PostgreSQL cannot protect.
+    # Series refer to these codes from JSON, which the database cannot protect.
     def has_delete_permission(self, request, obj=None):
         return False
 
@@ -83,7 +83,7 @@ class SeriesAdmin(admin.ModelAdmin):
 class ObservationAdmin(admin.ModelAdmin):
     """Figures can be added and read; revising them needs correct() or retract()."""
 
-    list_display = ["series", "valid_possible", "value", "status", "known_from", "known_to"]
+    list_display = ["series", "valid", "value", "status", "known_from", "known_to"]
     list_filter = ["status", "series__indicator", ("known_to", admin.EmptyFieldListFilter)]
     list_select_related = ["series__indicator", "series__subject", "series__source"]
     autocomplete_fields = ["series", "method"]

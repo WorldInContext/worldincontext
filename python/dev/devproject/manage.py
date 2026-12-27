@@ -1,31 +1,31 @@
 import os
 import sys
 
-import psycopg
 from django.core.management import execute_from_command_line
-from psycopg import sql
 
 
 def create_database():
-    from django.conf import settings
+    """Create the configured database if its server does not have it. SQLite needs nothing."""
+    import django
+    from django.db import OperationalError, connection
 
-    database = settings.DATABASES["default"]
+    django.setup()  # The PostGIS backend needs it
+    if connection.vendor == "sqlite":
+        return
+    name = connection.settings_dict["NAME"]
+    query = {
+        "postgresql": "SELECT 1 FROM pg_database WHERE datname = %s",
+        "mysql": "SELECT 1 FROM information_schema.schemata WHERE schema_name = %s",
+    }[connection.vendor]
     try:
-        server = psycopg.connect(
-            host=database["HOST"],
-            port=database["PORT"],
-            user=database["USER"],
-            password=database["PASSWORD"],
-            dbname="postgres",
-            autocommit=True,
-        )
-    except psycopg.OperationalError as error:
-        sys.exit(f"{error}\nIs PostgreSQL running? Try: docker compose up -d --wait (in python/)")
-    with server:
-        name = database["NAME"]
-        if not server.execute("SELECT 1 FROM pg_database WHERE datname = %s", [name]).fetchone():
-            server.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
-            print(f"Created database {name}")
+        with connection._nodb_cursor() as cursor:
+            cursor.execute(query, [name])
+            if cursor.fetchone():
+                return
+            cursor.execute(f"CREATE DATABASE {connection.ops.quote_name(name)}")
+    except OperationalError as error:
+        sys.exit(f"{error}\nIs the server running? Try: docker compose up -d --wait (in python/)")
+    print(f"Created database {name}")
 
 
 def create_admin():

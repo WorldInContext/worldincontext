@@ -1,11 +1,12 @@
-"""Bitemporal, precision-aware records for Django and PostgreSQL.
+"""Bitemporal, precision-aware records for Django, on any database it supports.
 
 Models live in ``django_temporal_core.models`` because Django only allows importing
 them once the app registry is ready.
 """
 
+from .constraints import NoCertainOverlap, OnePerPeriod
 from .exceptions import (
-    ConcurrentRevisionError,
+    ConflictingVersionError,
     ImmutableHistoryError,
     StaleVersionError,
     TemporalError,
@@ -19,8 +20,10 @@ SCHEMA_CONTRACT_VERSION = 1
 
 __all__ = [
     "SCHEMA_CONTRACT_VERSION",
-    "ConcurrentRevisionError",
+    "ConflictingVersionError",
     "ImmutableHistoryError",
+    "NoCertainOverlap",
+    "OnePerPeriod",
     "PartialDate",
     "Precision",
     "StaleVersionError",

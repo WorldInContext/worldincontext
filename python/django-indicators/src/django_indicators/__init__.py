@@ -1,4 +1,4 @@
-"""Versioned, sourced statistical observations for Django and PostgreSQL.
+"""Versioned, sourced statistical observations for Django, on any database it supports.
 
 Models live in ``django_indicators.models`` because Django only allows importing
 them once the app registry is ready.

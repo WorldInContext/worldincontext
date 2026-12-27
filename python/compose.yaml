@@ -1,4 +1,5 @@
-# PostgreSQL with PostGIS for local development, shared by every package in python/.
+# Database servers for local development, shared by every package in python/.
+# SQLite, the default, needs none of them.
 name: worldincontext-dev
 services:
   postgres:
@@ -12,5 +13,16 @@ services:
       test: ["CMD", "pg_isready", "-h", "localhost", "-U", "postgres"]
       interval: 2s
       retries: 30
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: mysql
+    ports: ["127.0.0.1:${MYSQL_PORT:-3306}:3306"]
+    volumes: ["mysql:/var/lib/mysql"]
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-pmysql"]
+      interval: 2s
+      retries: 60
 volumes:
   postgres:
+  mysql:

@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "django-indicators"
 version = "0.1.0"
-description = "Versioned, sourced statistical observations for Django and PostgreSQL."
+description = "Versioned, sourced statistical observations for Django, on any database it supports."
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
@@ -13,7 +13,6 @@ requires-python = ">=3.12"
 dependencies = [
     "Django>=6.0,<7.0",
     "django-temporal-core>=0.1,<0.2",
-    "psycopg>=3.1.8",
 ]
 classifiers = [
     "Development Status :: 3 - Alpha",
@@ -34,6 +33,7 @@ dev = [
     "pytest-django>=4.11",
     "ruff>=0.8",
 ]
+mysql = ["mysqlclient>=2.2.1"]  # apart, because it needs a C library
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/django_indicators"]

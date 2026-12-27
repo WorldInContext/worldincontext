@@ -4,15 +4,27 @@
 -- $2 text: subject kind.
 -- $3 text: subject key.
 -- $4 date: a day of the reference period.
--- $5 timestamptz: instant of knowledge, or NULL for the best knowledge available now.
+-- $5 timestamp with time zone: instant of knowledge, or NULL for the best knowledge available now.
+-- The validity and knowledge filters are those of contracts/temporal-core/v1/as_of.sql.
 -- One row per series: sources, populations, units and breakdowns are never mixed.
 SELECT
     observation.id,
     series.id AS series_id,
     observation.value,
     observation.status,
-    observation.valid_possible,
-    observation.valid_certain @> $4::date AS certainly_valid,
+    observation.value_decimals,
+    observation.valid_from_earliest,
+    observation.valid_from_latest,
+    observation.valid_from_precision,
+    observation.valid_to_earliest,
+    observation.valid_to_latest,
+    observation.valid_to_precision,
+    (
+        observation.valid_from_precision <> 'unknown'
+        AND observation.valid_to_precision <> 'unknown'
+        AND (observation.valid_from_latest IS NULL OR observation.valid_from_latest <= $4)
+        AND (observation.valid_to_earliest IS NULL OR observation.valid_to_earliest > $4)
+    ) AS certainly_valid,
     observation.published_on,
     unit.code AS unit,
     series.population,
@@ -34,6 +46,10 @@ LEFT JOIN django_indicators_methodversion AS method ON method.id = observation.m
 WHERE indicator.code = $1
   AND subject.kind = $2
   AND subject.key = $3
-  AND observation.valid_possible @> $4::date
-  AND observation.known_range @> coalesce($5::timestamptz, 'infinity'::timestamptz)
+  AND (observation.valid_from_earliest IS NULL OR observation.valid_from_earliest <= $4)
+  AND (observation.valid_to_latest IS NULL OR observation.valid_to_latest > $4)
+  AND (
+    (observation.known_from <= $5 AND (observation.known_to IS NULL OR observation.known_to > $5))
+    OR ($5 IS NULL AND observation.known_to IS NULL)
+  )
 ORDER BY series.id, observation.id

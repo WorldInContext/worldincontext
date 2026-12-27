@@ -1,6 +1,7 @@
 """Base settings: each package's example/settings.py adds its apps and database name."""
 
 import os
+from pathlib import Path
 
 SECRET_KEY = "development-only"
 DEBUG = True
@@ -12,7 +13,6 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
-    "django.contrib.postgres",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -40,6 +40,37 @@ ROOT_URLCONF = "devproject.urls"
 STATIC_URL = "static/"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 USE_TZ = True
+
+
+# SQLite, unlike the others, warns that it does not store the comments on columns.
+SILENCED_SYSTEM_CHECKS = ["fields.W163"]
+
+
+def databases(name):
+    """The database chosen by DATABASE: sqlite (the default), postgres or mysql."""
+    choice = os.environ.get("DATABASE", "sqlite")
+    if choice == "postgres":
+        return postgres(name)
+    if choice == "mysql":
+        return mysql(name)
+    if choice != "sqlite":
+        raise ValueError(f"DATABASE must be sqlite, postgres or mysql, not {choice!r}.")
+    path = Path(__file__).parents[1] / f"{name}.sqlite3"
+    return {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": path}}
+
+
+def mysql(name):
+    """MySQL or MariaDB. The defaults match python/compose.yaml."""
+    return {
+        "default": {
+            "ENGINE": "django.db.backends.mysql",
+            "NAME": os.environ.get("MYSQL_DATABASE", name),
+            "USER": os.environ.get("MYSQL_USER", "root"),
+            "PASSWORD": os.environ.get("MYSQL_PASSWORD", "mysql"),
+            "HOST": os.environ.get("MYSQL_HOST", "127.0.0.1"),
+            "PORT": os.environ.get("MYSQL_PORT", "3306"),
+        }
+    }
 
 
 def postgres(name, engine="django.db.backends.postgresql"):

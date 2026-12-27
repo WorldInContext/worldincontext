@@ -8,7 +8,7 @@ La bibliothèque ne suppose ni pays ni niveaux administratifs, et ne tranche auc
 
 ## Installation
 
-Il faut Python 3.12, Django 6.0 ou 6.1, GDAL, et PostgreSQL avec les extensions PostGIS et `btree_gist`. Les packages ne sont pas encore sur PyPI, il faut donc installer les deux ensemble :
+Il faut Python 3.12, Django 6.0 ou 6.1, GDAL, et PostgreSQL avec l'extension PostGIS. Les packages ne sont pas encore sur PyPI, il faut donc installer les deux ensemble :
 
 ```sh
 pip install \
@@ -19,7 +19,6 @@ pip install \
 ```python
 INSTALLED_APPS = [
     # ...
-    "django.contrib.postgres",
     "django.contrib.gis",
     "django_temporal_core",
     "django_geography_core",
@@ -27,7 +26,7 @@ INSTALLED_APPS = [
 DATABASES = {"default": {"ENGINE": "django.contrib.gis.db.backends.postgis", ...}}
 ```
 
-`python manage.py migrate` crée les tables et les deux extensions, si le compte PostgreSQL en a le droit.
+`python manage.py migrate` crée les tables et l'extension PostGIS, si le compte PostgreSQL en a le droit.
 
 ## Démarrage
 
@@ -93,7 +92,9 @@ Le schéma lu par Rust est décrit dans le [contrat SQL](https://github.com/worl
 
 ## Erreurs
 
-PostgreSQL lève une `IntegrityError` qui cite la contrainte. L'administration affiche la même erreur dans le formulaire.
+L'enregistrement lève une `IntegrityError` qui cite la contrainte. L'administration affiche la même erreur dans le formulaire.
+
+Les règles entre versions (les quatre premières lignes) sont vérifiées par Django, sous la forme d'une `ConflictingVersionError` : du SQL direct les contourne. Les autres sont garanties par PostgreSQL.
 
 | Fin du nom de la contrainte | Cause |
 |---|---|
@@ -115,6 +116,7 @@ Les erreurs liées aux révisions sont celles de `django-temporal-core`.
 - Chaque perspective doit être complète : il n'y a pas de repli vers une autre perspective.
 - Les cycles dans une hiérarchie ne sont pas détectés, et il n'y a pas de parcours récursif des descendants.
 - Les relations spatiales (contient, touche) ne sont pas enregistrées : PostGIS les calcule à partir des contours.
+- PostGIS est obligatoire : contrairement à `django-temporal-core`, cette bibliothèque ne vise pas les autres bases de données.
 - `correct` et `change` reprennent l'ancienne `source` si vous n'en donnez pas une nouvelle.
 - Un contour qui franchit l'antiméridien doit être découpé à ±180°.
 - L'administration ajoute et consulte des versions, sans pouvoir les corriger ni afficher un contour enregistré.
