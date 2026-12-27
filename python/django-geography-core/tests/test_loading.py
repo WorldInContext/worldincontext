@@ -66,9 +66,12 @@ def name(territory, text, valid=NOW):
     return NameFact(territory=territory, language="en", name=text, valid=valid, source="v1")
 
 
-def load(created=None, updated=None, withdrawn=(), targets=None, source="test"):
+def load(created=None, updated=None, withdrawn=(), targets=None, source="test", kept=None):
     changes = SimpleNamespace(
-        created=created or {}, updated=updated or {}, withdrawn=list(withdrawn)
+        created=created or {},
+        updated=updated or {},
+        withdrawn=list(withdrawn),
+        kept=kept or {},
     )
     with transaction.atomic():
         return TerritoryLoader(source).apply(changes, targets or {})
@@ -279,3 +282,59 @@ def test_facts_can_refer_to_recorded_territories():
     assert failures == {}
     assert isinstance(ids[0], UUID)
     assert TerritoryRelation.objects.get().subject_id == ids[0]
+
+
+def test_two_territories_that_turn_out_to_be_the_same_are_reunited():
+    today = coded("North", "N", NOW) | {"shape": shape("North", 0, 10)}
+    history = coded("Northland", "OTHER", PAST) | {
+        "outline": name("Northland", "Northland", PAST),
+        "part": RelationFact(
+            subject="Southland",
+            type="part-of",
+            object="Northland",
+            perspective="view",
+            valid=PAST,
+            source="v1",
+        ),
+        "Southland": TerritoryFact(label="Southland"),
+        "south name": name("Southland", "Southland", PAST),
+    }
+    load(today, source="today")
+    targets, failures = load(history, source="history")
+    assert failures == {}
+    assert Territory.objects.count() == 3
+    south = TerritoryName.objects.get(name="Southland")
+
+    # The source now gives the code of the other one. The rest of what it says did not change.
+    revised = coded("Northland", "N", PAST)
+    kept = {key: fact for key, fact in history.items() if key not in revised}
+    written, failures = load(updated=revised, kept=kept, targets=targets, source="history")
+    assert failures == {}
+    north = GeometryVersion.objects.current().get().territory
+    assert TerritoryName.objects.current().get(name="Northland").territory == north
+    assert TerritoryRelation.objects.current().get().object == north
+    assert set(TerritoryCode.objects.current().values_list("code", "territory")) == {
+        ("N", north.pk)
+    }
+    # What does not concern it was not touched, and the past is still known.
+    assert TerritoryName.objects.get(name="Southland") == south
+    assert TerritoryName.objects.filter(name="Northland").count() == 2
+    assert written.keys() == {"Northland", "Northland code", "outline", "part"}
+
+    # Once reunited, nothing moves any more, whichever source is loaded again.
+    same = revised | kept
+    assert load(kept=same, targets=targets | written, source="history") == ({}, {})
+    todays = {"North": f"territory:{north.pk}"}
+    assert load(kept={"North": today["North"]}, targets=todays, source="today") == ({}, {})
+
+
+def test_an_ambiguous_code_reunites_nothing():
+    split = date(1990, 1, 1)
+    first, second = TemporalRange(PAST.start, split), TemporalRange(split, PAST.end)
+    two = coded("A", "X", first) | coded("B", "Y", second)
+    targets, _ = load(two, source="one")
+    load(coded("C", "N", PAST), source="two")
+    revised = coded("A", "N", first) | coded("B", "N", second)
+    load(updated=revised, targets=targets, source="one")
+    owners = TerritoryCode.objects.current().values_list("territory__label", flat=True)
+    assert sorted(owners) == ["A", "B", "C"]

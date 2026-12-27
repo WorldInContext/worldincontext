@@ -8,6 +8,7 @@ La bibliothèque ne sait rien des données transportées. Vous déclarez d'où e
 - relancer un import ne crée pas de doublon ;
 - un fait inutilisable est mis de côté avec la raison, sans arrêter les autres ;
 - si un import échoue, les dernières données valides restent en place ;
+- un seul bouton charge toutes les sources dans le bon ordre, puis chacune est actualisée à son rythme ;
 - une source qui perd soudain plus de 10 % de son contenu est refusée, sauf accord explicite.
 
 ## Installation
@@ -40,6 +41,8 @@ Lancez ensuite `python manage.py migrate`, qui inscrit aussi les imports déclar
 ## Démarrage
 
 ```python
+from datetime import timedelta
+
 from data_bridge import Fact, Rejection
 from django_data_bridge import Pipeline
 
@@ -49,6 +52,7 @@ class Parts(Pipeline):
     name = "Pièces du fournisseur"
     provider = PartsProvider()  # voir python-data-bridge
     followed_by = ("price-list",)  # à relancer après chaque succès
+    refresh_every = timedelta(days=7)
 
     def facts(self, records, dataset):
         for row in records:
@@ -63,13 +67,31 @@ class Parts(Pipeline):
 
 Pour ne pas lister chaque import, donnez un motif : `DATA_BRIDGE_PIPELINES = ["monprojet.*.pipelines"]` déclare tous ceux que définissent ou importent les modules `pipelines` des packages de `monprojet`.
 
+Pour des imports qui ne sont pas des classes, par exemple décrits dans la base, donnez des fonctions qui renvoient des objets `Pipeline` : `DATA_BRIDGE_PIPELINE_SOURCES = ["monprojet.sources.configured"]`. Elles sont appelées à chaque lecture de la liste, même avant la création de la base : renvoyez alors une liste vide.
+
 `PartSink` écrit dans vos modèles ; voir [l'exemple complet](example/catalogue/pipelines.py) et la description de `Sink` dans [`pipelines.py`](src/django_data_bridge/pipelines.py). Un import sans `provider` calcule ses faits à partir de la base. Si ce qu'il faut demander à la source dépend de la base, redéfinissez `fetch`.
+
+### Ordre, rythme et mise à jour
+
+Tous ces attributs sont facultatifs :
+
+| Attribut | Rôle |
+|---|---|
+| `needs` | Imports qui doivent avoir réussi au moins une fois. Sinon, l'exécution est passée, avec la raison |
+| `after` | Imports à lancer avant, s'ils font partie du même chargement, même s'ils échouent |
+| `followed_by` | Imports à relancer après chaque succès. L'actualisation automatique s'en passe si rien n'a changé |
+| `keep_files` | Nombre de fichiers d'origine gardés sur le disque, les derniers d'abord. `None` pour tous |
+| `refresh_every` | Rythme de l'actualisation. `None` pour une édition fixe ou un calcul |
+| `revision` | À augmenter quand le code tire d'autres faits de la même source : les bases existantes se mettent alors à jour |
+| `max_duration` | Durée après laquelle une exécution est considérée comme perdue, 30 minutes par défaut |
 
 ## Lancer un import
 
-- **Dans l'administration :** le bouton **Run** d'un import, ou l'action sur plusieurs. Il faut la permission `run_pipeline`. La liste des exécutions montre l'étape en cours, les nombres de faits et les problèmes.
-- **En ligne de commande :** `python manage.py run_pipeline parts` l'exécute tout de suite. `--enqueue` le confie au worker. Sans nom, la commande liste les imports.
-- **Depuis du code :** `django_data_bridge.engine.start("parts")`.
+- **Dans l'administration :** le bouton **Load everything** de la liste charge tout, dans le bon ordre. Le bouton **Run** d'un import, ou l'action sur plusieurs, ne lance que ceux-là et ce qui les suit. Il faut la permission `run_pipeline`. La liste des exécutions montre celles qui attendent, l'étape en cours, les nombres de faits et les problèmes.
+- **En ligne de commande :** `python manage.py run_pipeline --all` charge tout, et `run_pipeline parts` un seul import. `--enqueue` les confie au worker. Sans nom, la commande liste les imports.
+- **Depuis du code :** `start_everything()` et `start("parts")`, dans `django_data_bridge.engine`.
+
+Les imports d'une même demande passent l'un après l'autre. Un échec n'arrête pas les suivants : ils utilisent les dernières données valides.
 
 ### Le worker
 
@@ -83,6 +105,24 @@ TASKS = {"default": {"BACKEND": "django_tasks_db.DatabaseBackend"}}
 ```sh
 python manage.py db_worker   # à garder en marche, comme le serveur web
 ```
+
+### L'actualisation automatique
+
+```sh
+python manage.py refresh_pipelines --every 5   # à garder en marche : vérifie toutes les 5 minutes
+python manage.py refresh_pipelines             # une seule vérification, par exemple depuis cron
+```
+
+La commande ne fait que confier au worker ce qui est dû :
+
+- **une source** dont le rythme est atteint. Un administrateur peut le changer dans la fiche de l'import : un nombre de jours, ou `0` pour arrêter ;
+- **un échec**, une heure après, puis de moins en moins souvent, jusqu'à une fois par jour ;
+- **un import dont la déclaration a changé** : autre `revision`, autre version, adresse ou empreinte du fichier ;
+- **un nouvel import**, si quelqu'un a déjà demandé de tout charger.
+
+Rien ne démarre tout seul dans une base vide. Une source essayée seule est ensuite actualisée, sans entraîner les autres.
+
+La liste des imports montre la dernière mise à jour, la prochaine et l'état de chacun. Un message en haut signale les échecs, et les sources en retard de plus d'un jour.
 
 ## Erreurs
 
@@ -99,8 +139,8 @@ Les seuils se règlent par import : `max_withdrawn_share` et `max_set_aside_shar
 - Chaque import relit le fichier entier : pas de curseur ni de flux continu.
 - Tous les faits d'un import tiennent en mémoire.
 - L'import et ses modèles doivent être dans la base par défaut.
-- Il n'y a pas de planification : appelez la commande depuis `cron`, par exemple.
-- Une exécution interrompue brutalement (coupure de courant) reste affichée « running ». Elle ne bloque pas la suivante.
+- Une exécution interrompue brutalement (worker arrêté ou rechargé, coupure de courant) reste affichée « running » jusqu'à `max_duration`. `refresh_pipelines` la déclare alors en échec et reprend la suite.
+- Les alertes sont dans l'administration : aucun e-mail n'est envoyé.
 - Il n'y a pas d'étape de relecture avant publication.
 
 ## Contribuer

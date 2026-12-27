@@ -5,6 +5,7 @@ few pipelines with its ``Chamber``. Nothing else knows which chambers exist.
 """
 
 from dataclasses import dataclass, replace
+from datetime import timedelta
 
 from data_bridge import Fact, Rejection
 from django_data_bridge import Pipeline
@@ -125,36 +126,47 @@ ASSEMBLEE = House(
 class AssembleePipeline(ParliamentPipeline):
     house = ASSEMBLEE
     page = AssembleeProvider.site_url
+    needs = ("assemblee-people",)
+    keep_files = 1
 
 
 class AssembleePeople(AssembleePipeline):
     code = "assemblee-people"
     name = "Assemblée nationale : députés, groupes et législatures"
     provider = AssembleeProvider("people")
+    needs = ("natural-earth",)  # France
+    refresh_every = timedelta(days=1)
 
 
 class AssembleeTexts(AssembleePipeline):
     code = "assemblee-texts"
     name = "Assemblée nationale : dossiers législatifs"
     provider = AssembleeProvider("texts", legislature=17)
+    refresh_every = timedelta(days=1)
 
 
 class AssembleeSittings(AssembleePipeline):
     code = "assemblee-sittings"
     name = "Assemblée nationale : agenda des séances et des commissions"
     provider = AssembleeProvider("sittings", legislature=17)
+    after = ("assemblee-texts",)
+    refresh_every = timedelta(hours=6)
 
 
 class AssembleeBallots(AssembleePipeline):
     code = "assemblee-ballots"
     name = "Assemblée nationale : scrutins et votes de chaque député"
     provider = AssembleeProvider("ballots", legislature=17)
+    after = ("assemblee-texts", "assemblee-sittings")
+    refresh_every = timedelta(hours=6)
 
 
 class AssembleeReports(AssembleePipeline):
     code = "assemblee-reports"
     name = "Assemblée nationale : comptes rendus des débats"
     provider = AssembleeProvider("reports", legislature=17)
+    needs = ("assemblee-sittings",)
+    refresh_every = timedelta(days=1)
 
 
 # Past legislatures no longer change: once is enough.
@@ -182,9 +194,11 @@ class AssembleeReports15(AssembleePipeline):
     code = "assemblee-reports-15"
     name = "Assemblée nationale, 2017-2022 : comptes rendus des débats"
     provider = AssembleeProvider("reports", legislature=15)
+    needs = ("assemblee-15",)
 
 
 class AssembleeReports16(AssembleePipeline):
     code = "assemblee-reports-16"
     name = "Assemblée nationale, 2022-2024 : comptes rendus des débats"
     provider = AssembleeProvider("reports", legislature=16)
+    needs = ("assemblee-16",)

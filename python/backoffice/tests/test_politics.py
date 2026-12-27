@@ -246,7 +246,7 @@ def test_before_2017_only_dissenters_are_named(source, tmp_path):
 
 
 @pytest.mark.django_db
-def test_from_the_files_to_the_profile_of_france(source):
+def test_from_the_files_to_the_profile_of_france(source, world_loaded):
     france = Territory.objects.create()
     iso, _ = CodeScheme.objects.get_or_create(key="iso-3166-1-alpha-3")
     TerritoryCode.objects.create(
@@ -256,7 +256,7 @@ def test_from_the_files_to_the_profile_of_france(source):
         code="FRA",
         valid=TemporalRange(date(1958, 10, 4), PartialDate.open()),
     )
-    with pytest.raises(CommandError, match="Unknown legislature"):
+    with pytest.raises(CommandError, match="Needs first|assemblee-ballots"):
         call_command("run_pipeline", "assemblee-ballots")  # People and groups come first.
 
     call_command("run_pipeline", "assemblee-people", "assemblee-ballots")

@@ -4,6 +4,8 @@ To add a country, write a provider that yields ``Fact`` with a ``WorkFact``, the
 ``WorkPipeline``. Its places appear on the map once a ``PlacePipeline`` covers their scheme.
 """
 
+from datetime import timedelta
+
 from django_data_bridge import Pipeline
 from django_public_works.loading import PlaceLoader, WorkLoader
 from django_public_works.models import AmountKind, Source
@@ -31,6 +33,7 @@ _KINDS = (
 class WorkPipeline(Pipeline):
     """Works of one source. The provider yields them ready to record."""
 
+    refresh_every = timedelta(days=30)
     #: Page that a reader can open to find the works.
     page: str
     #: What a reader must know to understand this source.
@@ -77,6 +80,8 @@ class FranceGrantedWorks(WorkPipeline):
 
 class PlacePipeline(Pipeline):
     """Names and points of the places of a register."""
+
+    refresh_every = timedelta(days=30)
 
     def get_sink(self):
         return PlaceLoader()

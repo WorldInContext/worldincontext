@@ -4,6 +4,8 @@ To add the official source of another country, write a provider that yields
 ``PopulationRecord`` and a pipeline with ``official_for``.
 """
 
+from datetime import timedelta
+
 from data_bridge import Fact, Rejection
 from django_data_bridge import Pipeline
 from django_data_coverage.models import Authority, CoveragePolicy, Role, SourceRule
@@ -31,12 +33,19 @@ def find_country(code, scheme=ISO):
 
 class PopulationPipeline(Pipeline):
     followed_by = ("source-comparison",)
+    needs = ("natural-earth",)
+    after = ("cliopatria",)  # It knows the countries of the past.
+    refresh_every = timedelta(days=7)
     authority: Authority
     support = Role.ENRICHMENT
     #: The only countries for which the source is official, by code and scheme. Empty for all.
     official_for: tuple[tuple[str, str], ...] = ()
     #: Page that a reader can open to find the figures.
     page: str
+    # Any other figure about territories follows the same rules.
+    indicator = "population"
+    unit = "person"
+    domain = DOMAIN
 
     def facts(self, records, dataset):
         territories = {}
@@ -58,11 +67,11 @@ class PopulationPipeline(Pipeline):
             yield Fact(
                 record.key,
                 ObservationFact(
-                    indicator="population",
+                    indicator=self.indicator,
                     subject_kind=_KIND,
                     subject_key=territories[country][0],
                     label=record.label,
-                    unit="person",
+                    unit=self.unit,
                     population=record.population,
                     valid=record.valid,
                     value=record.value,
@@ -79,6 +88,9 @@ class PopulationPipeline(Pipeline):
             code="population", defaults={"name": "Population"}
         )
         Unit.objects.get_or_create(code="person", defaults={"name": "Persons"})
+        self.record_source()
+
+    def record_source(self):
         Source.objects.update_or_create(
             code=self.code,
             defaults={
@@ -90,10 +102,12 @@ class PopulationPipeline(Pipeline):
         )
 
     def finish(self, dataset):
-        published = publish(Source.objects.get(code=self.code), domain=DOMAIN, granularity=_LEVEL)
+        published = publish(
+            Source.objects.get(code=self.code), domain=self.domain, granularity=_LEVEL
+        )
         # Never overwritten: an administrator can change these rules.
         CoveragePolicy.objects.get_or_create(
-            domain=DOMAIN, capability="open_profile", granularity=_LEVEL
+            domain=self.domain, capability="open_profile", granularity=_LEVEL
         )
         subjects = {"": ""}
         if self.official_for:
@@ -106,7 +120,7 @@ class PopulationPipeline(Pipeline):
         for subject, code in subjects.items():
             SourceRule.objects.get_or_create(
                 dataset=published,
-                domain=DOMAIN,
+                domain=self.domain,
                 subject_kind=_KIND,
                 subject_key=subject,
                 defaults={"authority": self.authority, "support": self.support, "note": code},

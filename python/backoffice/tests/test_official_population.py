@@ -106,7 +106,7 @@ def web(monkeypatch, tmp_path, settings):
 
 
 @pytest.fixture
-def add_territory(db):
+def add_territory(world_loaded):
     def add(scheme, code):
         territory = Territory.objects.create(label=code)
         TerritoryCode.objects.create(
