@@ -1,6 +1,7 @@
 """What a project declares: where data comes from, what it means, and where it goes."""
 
 from collections.abc import Iterable, Mapping
+from pathlib import Path
 from typing import Any, Protocol
 
 from data_bridge import Changes, DataProvider, Dataset, Fact, Rejection
@@ -40,6 +41,13 @@ class Pipeline:
     max_withdrawn_share: float = 0.1
     #: Refuse a run that would set aside more than this share of the facts it reads.
     max_set_aside_share: float = 0.5
+
+    def fetch(self, dataset: Dataset, path: Path) -> str:
+        """Write the source to ``path`` and return its SHA-256.
+
+        Override it to tell the provider what to ask for, when that depends on the database.
+        """
+        return self.provider.fetch(dataset, path)
 
     def facts(self, records: Iterable[Any], dataset: Dataset | None) -> Iterable[Fact | Rejection]:
         """Turn the records of the provider into facts for the sink."""

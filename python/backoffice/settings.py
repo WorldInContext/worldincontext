@@ -36,4 +36,5 @@ DATA_BRIDGE_PIPELINES = [
     "worldincontext.borders.pipelines.PresentBorders",
     "worldincontext.borders.pipelines.HistoricalBorders",
     "worldincontext.borders.pipelines.BorderTakeovers",
+    "worldincontext.borders.names.WikidataNames",
 ]

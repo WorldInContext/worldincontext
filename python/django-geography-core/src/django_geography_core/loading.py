@@ -36,7 +36,9 @@ class TerritoryFact:
 
 @dataclass(frozen=True, kw_only=True)
 class NameFact:
-    territory: str
+    """``territory`` is a key, or the UUID of a territory already recorded."""
+
+    territory: str | uuid.UUID
     language: str
     name: str
     valid: TemporalRange

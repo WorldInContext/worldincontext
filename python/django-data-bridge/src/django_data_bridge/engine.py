@@ -7,7 +7,7 @@ from functools import partial
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from data_bridge import compare, download
+from data_bridge import compare
 from django.core.files import File
 from django.db import transaction
 from django.utils import timezone
@@ -79,7 +79,7 @@ def _execute(run, pipeline):
             _step(run, "Fetching the file")
             path = Path(folder) / "data"
             dataset = pipeline.provider.describe()
-            run.snapshot = _fetch(pipeline.provider, dataset, path)
+            run.snapshot = _fetch(pipeline, dataset, path)
             run.save(update_fields=["snapshot"])
             records = pipeline.provider.read(path)
         _step(run, "Reading")
@@ -89,15 +89,16 @@ def _execute(run, pipeline):
         _publish(run, pipeline, dataset, facts)
 
 
-def _fetch(provider, dataset, path):
+def _fetch(pipeline, dataset, path):
     """Put the file in ``path`` and return its snapshot, downloading it only if needed."""
+    provider = pipeline.provider
     if dataset.sha256:
         kept = Snapshot.objects.filter(provider=provider.name, sha256=dataset.sha256).first()
         if kept and kept.file.storage.exists(kept.file.name):
             with kept.file.open("rb") as source, path.open("wb") as copy:
                 shutil.copyfileobj(source, copy)
             return kept
-    sha256 = download(dataset.url, path, sha256=dataset.sha256)
+    sha256 = pipeline.fetch(dataset, path)
     snapshot = Snapshot.objects.filter(provider=provider.name, sha256=sha256).first()
     if snapshot is None:
         snapshot = Snapshot(provider=provider.name, sha256=sha256)
