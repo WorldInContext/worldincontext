@@ -1,0 +1,23 @@
+name: django-providerkit-api
+
+on:
+  pull_request:
+    paths: &paths
+      - python/django-providerkit-api/**
+      - python/dev/**
+      - python/python-providerkit-api/**
+      - .github/workflows/django-providerkit-api.yml
+      - .github/workflows/django-package.yml
+  push:
+    branches: [main]
+    paths: *paths
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    uses: ./.github/workflows/django-package.yml
+    with:
+      package: django-providerkit-api
+      local-dependencies: python-providerkit-api

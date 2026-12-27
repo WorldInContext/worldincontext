@@ -24,6 +24,8 @@ INSTALLED_APPS = [
     "django_rust_bridge",
     "django_providerkit",
     "django_data_bridge",
+    "django_providerkit_api",
+    "worldincontext.configured",
     "django_tasks_db",
     "worldincontext",
 ]
@@ -36,3 +38,14 @@ MEDIA_ROOT = Path(__file__).resolve().parent / "media"
 TASKS = {"default": {"BACKEND": "django_tasks_db.DatabaseBackend"}}
 # Every import declared in the "pipelines" module of a package: nothing to add here.
 DATA_BRIDGE_PIPELINES = ["worldincontext.*.pipelines"]
+# And those configured in the admin, without code. See src/worldincontext/configured.
+DATA_BRIDGE_PIPELINE_SOURCES = ["worldincontext.configured.figures.get_configured"]
+PROVIDERKIT_API_FIELDS = {
+    "country": "country: its code",
+    "period": "period: a year, a month or a day",
+    "value": "value: the figure",
+    "label": "label: the name of the country, to help",
+    "population": "population: who or what is counted",
+    "status": "status: reported, provisional, estimated or forecast",
+    "published_on": "published_on: when the source published it",
+}
