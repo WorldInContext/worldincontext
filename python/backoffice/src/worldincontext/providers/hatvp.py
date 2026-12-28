@@ -18,13 +18,17 @@ from defusedxml import ElementTree
 from django_parliament.loading import DeclarationFact, DeclaredInterest, Person
 from django_parliament.models import Interest
 
-from .assemblee import CHAMBER
+from .assemblee import CHAMBER as ASSEMBLY
 from .files import download_all
+from .senat import CHAMBER as SENATE
 
 _SITE = "https://www.hatvp.fr/livraison"
 #: Who gives the identifiers of the people of each office, and how to write them. To follow
 #: another office, add it here.
-_OFFICES = {"depute": lambda code: Person(CHAMBER, f"PA{code}")}
+_OFFICES = {
+    "depute": lambda code: Person(ASSEMBLY, f"PA{code}"),
+    "senateur": lambda code: Person(SENATE, code),
+}
 #: Declarations of interests, and the same after a change. The others are about assets.
 _DOCUMENTS = {"dia", "diam", "di", "dim"}
 #: For each section that is read: its kind, then the fields of the organization and the activity.
@@ -42,7 +46,7 @@ _NOTHING = {"", "neant", "aucun", "aucune", "sansobjet", "rien", "non", "na"}
 
 
 class HatvpProvider(DataProvider):
-    """The declarations of interests of the members of the National Assembly."""
+    """The declarations of interests of the members of the National Assembly and of the Senate."""
 
     name = "hatvp"
     display_name = "HATVP, déclarations d'intérêts"
@@ -82,7 +86,7 @@ def _read_list(file):
             line["type_mandat"] in _OFFICES
             and line["type_document"] in _DOCUMENTS
             and line["open_data"]
-            and line["id_origine"].isdecimal()
+            and line["id_origine"]
         ):
             published[line["type_mandat"]][line["date_depot"]].append(line)
     return published

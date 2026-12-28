@@ -42,6 +42,7 @@
                     "kind": "plenary",
                     "title": "First sitting (demo)",
                     "starts_at": "2020-03-10T09:00:00+00:00",
+                    "time_known": true,
                     "ends_at": "2020-03-10T12:00:00+00:00",
                     "status": "confirmed",
                     "room": "",
@@ -57,6 +58,19 @@
                             "text_url": null
                         }
                     ]
+                },
+                {
+                    "code": "s2",
+                    "kind": "plenary",
+                    "title": "Second sitting (demo)",
+                    "starts_at": "2020-03-11T12:00:00+00:00",
+                    "time_known": false,
+                    "ends_at": null,
+                    "status": "confirmed",
+                    "room": "",
+                    "url": "",
+                    "has_report": false,
+                    "agenda": []
                 }
             ]
         }

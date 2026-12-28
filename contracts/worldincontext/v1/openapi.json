@@ -3206,6 +3206,7 @@
           "kind",
           "title",
           "starts_at",
+          "time_known",
           "status",
           "room",
           "url",
@@ -3249,6 +3250,10 @@
             "type": "string",
             "description": "`planned`, `confirmed` or `cancelled`, as the agenda says. Not whether it is under way.",
             "example": "confirmed"
+          },
+          "time_known": {
+            "type": "boolean",
+            "description": "False when the source only gives the day: `starts_at` is then noon there, and only its\nday must be shown."
           },
           "title": {
             "type": "string"

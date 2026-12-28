@@ -160,6 +160,10 @@ class Sitting(AuditedModel):
     kind = models.CharField(max_length=16, choices=Kind, default=Kind.PLENARY)
     title = models.TextField(blank=True)
     starts_at = models.DateTimeField()
+    time_known = models.BooleanField(
+        default=True,
+        db_comment="False: the source only gives the day, and starts_at is noon there.",
+    )
     ends_at = models.DateTimeField(null=True, blank=True)
     status = models.CharField(
         max_length=16,

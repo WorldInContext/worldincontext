@@ -57,6 +57,7 @@ changes.fingerprints  # à garder, et à redonner dans `known` la prochaine fois
 | `DataProvider` | Une source : version, adresse, licence, citation, et comment lire son fichier |
 | `DataProvider.fetch` | Écrit le fichier avec `download`. À redéfinir pour une API interrogée en plusieurs requêtes : écrivez toutes les réponses dans un seul fichier |
 | `download` | Écrit un fichier et renvoie son SHA-256. Réessaie après une panne réseau, une erreur du serveur ou une limite de débit |
+| `RemoteFile` | Ouvre un gros fichier sans tout télécharger : `zipfile.ZipFile(RemoteFile(url))` ne demande que les documents lus. Le serveur doit savoir envoyer une partie d'un fichier |
 | `read_geojson` | Lit un GeoJSON objet par objet, compressé en ZIP ou non |
 | `Fact`, `Rejection` | Ce que dit la source, et ce qu'on ne peut pas en utiliser |
 | `compare` | Trie les faits : créés, modifiés, retirés, inchangés, refusés |

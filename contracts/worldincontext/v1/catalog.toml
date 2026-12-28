@@ -629,13 +629,14 @@ code = "text"
 kind = "text"
 title = "text"
 starts_at = "timestamp"
+time_known = "boolean"
 ends_at = "timestamp"
 status = "text"
 room = "text"
 url = "text"
 has_report = "boolean"
 [query.reads]
-django_parliament_sitting = ["id", "code", "kind", "title", "starts_at", "ends_at", "status", "room", "url", "chamber_id"]
+django_parliament_sitting = ["id", "code", "kind", "title", "starts_at", "time_known", "ends_at", "status", "room", "url", "chamber_id"]
 django_parliament_chamber = ["id", "code"]
 django_parliament_speech = ["sitting_id"]
 

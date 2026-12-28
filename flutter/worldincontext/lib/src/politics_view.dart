@@ -123,7 +123,7 @@ class _ChamberCard extends StatelessWidget {
   Widget _sitting(BuildContext context, Sitting sitting) => ListRow(
     label: sitting.title.isEmpty ? _kind(sitting.kind) : sitting.title,
     detail:
-        '${DateFormat('EEEE d MMMM, HH:mm', 'fr').format(sitting.startsAt.toLocal())}'
+        '${DateFormat(sitting.timeKnown ? 'EEEE d MMMM, HH:mm' : 'EEEE d MMMM', 'fr').format(sitting.startsAt.toLocal())}'
         ' · ${_status(sitting.status)}',
     trailing: const Icon(Icons.chevron_right),
     onTap: () => showModal<void>(
@@ -158,7 +158,8 @@ class _ChamberCard extends StatelessWidget {
           if (chamber.legislature case final legislature?) Text(legislature),
           if (sittings.isNotEmpty) ...[
             const Text('Séances à partir de cette date', style: _bold),
-            const Text('Heures de votre appareil.'),
+            if (sittings.any((sitting) => sitting.timeKnown))
+              const Text('Heures de votre appareil.'),
             for (final sitting in sittings)
               if (sitting.kind == 'plenary') _sitting(context, sitting),
             if (others.isNotEmpty)

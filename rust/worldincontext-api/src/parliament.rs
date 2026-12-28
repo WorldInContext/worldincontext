@@ -111,6 +111,9 @@ struct Sitting {
     title: String,
     #[schema(value_type = String, format = DateTime)]
     starts_at: String,
+    /// False when the source only gives the day: `starts_at` is then noon there, and only its
+    /// day must be shown.
+    time_known: bool,
     #[schema(value_type = Option<String>, format = DateTime)]
     ends_at: Option<String>,
     /// `planned`, `confirmed` or `cancelled`, as the agenda says. Not whether it is under way.
@@ -129,6 +132,7 @@ struct SittingRow {
     kind: String,
     title: String,
     starts_at: String,
+    time_known: bool,
     ends_at: Option<String>,
     status: String,
     room: String,
@@ -289,6 +293,7 @@ async fn sittings(
             kind: row.kind,
             title: row.title,
             starts_at: row.starts_at,
+            time_known: row.time_known,
             ends_at: row.ends_at,
             status: row.status,
             room: row.room,

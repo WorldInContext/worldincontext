@@ -113,6 +113,8 @@ class SittingFact:
     starts_at: datetime
     kind: str = models.Sitting.Kind.PLENARY
     title: str = ""
+    #: False when the source only gives the day: ``starts_at`` is then noon there.
+    time_known: bool = True
     ends_at: datetime | None = None
     status: str = models.Sitting.Status.PLANNED
     room: str = ""
@@ -343,7 +345,7 @@ class ParliamentLoader:
 
     def _write_sitting(self, fact, _):
         chamber = self._chamber(fact.chamber)
-        names = ("kind", "title", "starts_at", "ends_at", "status", "room", "url")
+        names = ("kind", "title", "starts_at", "time_known", "ends_at", "status", "room", "url")
         sitting = self._save(
             models.Sitting,
             fact.code,

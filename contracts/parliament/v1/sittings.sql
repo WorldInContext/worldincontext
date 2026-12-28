@@ -7,6 +7,7 @@ SELECT
     sitting.kind,
     sitting.title,
     sitting.starts_at,
+    sitting.time_known,
     sitting.ends_at,
     sitting.status,
     sitting.room,

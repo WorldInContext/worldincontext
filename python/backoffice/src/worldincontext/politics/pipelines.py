@@ -5,7 +5,7 @@ few pipelines with its ``Chamber``. Nothing else knows which chambers exist.
 """
 
 from dataclasses import dataclass, replace
-from datetime import timedelta
+from datetime import date, timedelta
 
 from data_bridge import Fact, Rejection
 from django_data_bridge import Pipeline
@@ -18,6 +18,9 @@ from worldincontext.politics.publication import publish_parliament
 from worldincontext.population.pipelines import find_country
 from worldincontext.providers.assemblee import CHAMBER, AssembleeProvider
 from worldincontext.providers.hatvp import HatvpProvider
+from worldincontext.providers.senat import CHAMBER as SENATE
+from worldincontext.providers.senat import SenatProvider
+from worldincontext.providers.senat_reports import SenatReportsProvider
 from worldincontext.providers.wikidata_institutions import WikidataInstitutionsProvider
 
 
@@ -134,6 +137,13 @@ def _complete_ballot(ballot, texts, sittings, groups):
     )
 
 
+SENAT = House(
+    code=SENATE,
+    name="Sénat",
+    country="FRA",
+    timezone="Europe/Paris",
+    url="https://www.senat.fr/",
+)
 ASSEMBLEE = House(
     code=CHAMBER,
     name="Assemblée nationale",
@@ -226,10 +236,11 @@ class AssembleeReports16(AssembleePipeline):
 
 class HatvpDeclarations(DeclarationPipeline):
     code = "hatvp-declarations"
-    name = "Intérêts déclarés par les députés (HATVP)"
+    name = "Intérêts déclarés par les députés et les sénateurs (HATVP)"
     provider = HatvpProvider()
     page = "https://www.hatvp.fr/consulter-les-declarations/"
     needs = ("assemblee-people",)
+    after = ("senat",)
     refresh_every = timedelta(days=7)
     keep_files = 1
 
@@ -246,3 +257,74 @@ class WikidataInstitutions(CompanyPipeline):
     provider = WikidataInstitutionsProvider()
     authority = Authority.COMMUNITY
     domain = "institutions"
+
+
+class Senat(ParliamentPipeline):
+    code = "senat"
+    name = "Sénat : groupes, textes, séances et votes de chaque sénateur"
+    house = SENAT
+    page = SenatProvider.site_url
+    provider = SenatProvider()
+    needs = ("natural-earth",)  # France
+    refresh_every = timedelta(days=1)
+    keep_files = 1
+
+
+class SenatReportsPipeline(ParliamentPipeline):
+    house = SENAT
+    page = SenatReportsProvider.documentation_url
+    needs = ("senat",)
+    keep_files = 1
+
+
+class SenatReports(SenatReportsPipeline):
+    code = "senat-reports"
+    name = "Sénat : comptes rendus des débats"
+    provider = SenatReportsProvider(date(2026, 10, 1))
+    refresh_every = timedelta(days=1)
+
+
+# One import per period, so that each one is short. The past ones hardly change: once is enough.
+
+
+class SenatReports2023(SenatReportsPipeline):
+    code = "senat-reports-2023"
+    name = "Sénat, 2023-2026 : comptes rendus des débats"
+    provider = SenatReportsProvider(date(2023, 10, 1), date(2026, 9, 30))
+
+
+class SenatReports2020(SenatReportsPipeline):
+    code = "senat-reports-2020"
+    name = "Sénat, 2020-2023 : comptes rendus des débats"
+    provider = SenatReportsProvider(date(2020, 10, 1), date(2023, 9, 30))
+
+
+class SenatReports2017(SenatReportsPipeline):
+    code = "senat-reports-2017"
+    name = "Sénat, 2017-2020 : comptes rendus des débats"
+    provider = SenatReportsProvider(date(2017, 10, 1), date(2020, 9, 30))
+
+
+class SenatReports2014(SenatReportsPipeline):
+    code = "senat-reports-2014"
+    name = "Sénat, 2014-2017 : comptes rendus des débats"
+    provider = SenatReportsProvider(date(2014, 10, 1), date(2017, 9, 30))
+
+
+class SenatReports2011(SenatReportsPipeline):
+    code = "senat-reports-2011"
+    name = "Sénat, 2011-2014 : comptes rendus des débats"
+    provider = SenatReportsProvider(date(2011, 10, 1), date(2014, 9, 30))
+
+
+class SenatReports2008(SenatReportsPipeline):
+    code = "senat-reports-2008"
+    name = "Sénat, 2008-2011 : comptes rendus des débats"
+    provider = SenatReportsProvider(date(2008, 10, 1), date(2011, 9, 30))
+
+
+class SenatReports2004(SenatReportsPipeline):
+    code = "senat-reports-2004"
+    name = "Sénat, 2004-2008 : comptes rendus des débats"
+    # Until then, the reports do not identify those who speak.
+    provider = SenatReportsProvider(date(2004, 3, 5), date(2008, 9, 30))

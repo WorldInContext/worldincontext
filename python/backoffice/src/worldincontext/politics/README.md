@@ -3,9 +3,11 @@
 ```sh
 python manage.py run_pipeline assemblee-people assemblee-texts assemblee-sittings assemblee-ballots assemblee-reports   # législature actuelle, après les frontières
 python manage.py run_pipeline assemblee-14 assemblee-15 assemblee-16 assemblee-reports-15 assemblee-reports-16          # les précédentes, une seule fois
+python manage.py run_pipeline senat senat-reports     # Sénat
+python manage.py run_pipeline senat-reports-2023 senat-reports-2020 senat-reports-2017 senat-reports-2014 senat-reports-2011 senat-reports-2008 senat-reports-2004   # ses débats passés, une seule fois
 ```
 
-La source est [l'Assemblée nationale](https://data.assemblee-nationale.fr/), sous Licence Ouverte, sans compte ni clé.
+Les sources sont [l'Assemblée nationale](https://data.assemblee-nationale.fr/) et [le Sénat](https://data.senat.fr/), sous Licence Ouverte, sans compte ni clé.
 
 **Load everything** les charge aussi. Ensuite, l'agenda et les scrutins sont redemandés toutes les 6 heures, et le reste chaque jour.
 
@@ -16,9 +18,12 @@ La source est [l'Assemblée nationale](https://data.assemblee-nationale.fr/), so
 | `assemblee-sittings` | Séances publiques et réunions de commission, passées et à venir | Le jour même |
 | `assemblee-ballots` | Scrutins publics, avec le vote de chaque député | Fichier refait au moins chaque jour |
 | `assemblee-reports` | Compte rendu intégral des séances | 7 à 10 jours après la séance, en général |
-| `hatvp-declarations` | Intérêts déclarés par les députés | Redemandé tous les 7 jours |
+| `hatvp-declarations` | Intérêts déclarés par les députés et les sénateurs | Redemandé tous les 7 jours |
 | `assemblee-14`, `assemblee-15`, `assemblee-16` | Dossiers, agenda et scrutins depuis 2012 | Ne changent plus |
 | `assemblee-reports-15`, `assemblee-reports-16` | Comptes rendus depuis 2017 | Ne changent plus |
+| `senat` | Sénat : groupes, textes, séances passées et à venir, scrutins depuis 2006 avec le vote de chaque sénateur | Fichiers refaits chaque nuit |
+| `senat-reports` | Débats du Sénat depuis octobre 2026 | Un jour environ après la séance |
+| `senat-reports-2004` à `senat-reports-2023` | Débats du Sénat depuis mars 2004, par période de trois ans environ | Ne changent plus |
 
 À savoir :
 
@@ -32,6 +37,17 @@ La source est [l'Assemblée nationale](https://data.assemblee-nationale.fr/), so
 - **Autres chambres.** Le scrutin du Congrès du 4 mars 2024 et les séances du Sénat sont laissés de côté. Les réservations de salle aussi.
 - **Vie privée.** Les fichiers donnent aussi la date de naissance et l'adresse des députés : elles ne sont pas lues.
 - **Gros fichiers.** Leur serveur coupe parfois l'envoi. Le téléchargement reprend où il s'est arrêté. Si le serveur refuse aussi la reprise, l'import échoue sans rien changer : relancez-le plus tard. En décembre 2026, c'est le cas de `assemblee-reports-15` (149 Mo).
+
+## Le Sénat
+
+- **Votes vérifiés.** En décembre 2026, les votes nominatifs redonnent le total officiel pour 5 035 scrutins sur 5 050. Pour les 15 autres, la source se contredit d'une ou deux voix. Pour 29 scrutins de plus, elle donne les votes sans le résultat : ils sont mis de côté.
+- **Résultat et groupes calculés.** Les fichiers ne disent pas si le texte est adopté, ni comment chaque groupe a voté. L'import le déduit des voix. Le calcul est identique à 40 pages officielles prises au hasard.
+- **Pas de législature.** Le Sénat est renouvelé par parties tous les trois ans : chaque période entre deux renouvellements en tient lieu.
+- **Nom des groupes.** Les fichiers donnent à chaque groupe son nom d'aujourd'hui. Les anciens noms viennent des pages des scrutins : voir `_NAMES` dans `providers/senat.py`, à compléter quand un groupe change de nom.
+- **Pas d'heure.** Le Sénat ne publie dans ces fichiers que le jour des séances, une seule fois par jour. L'application n'affiche donc pas d'heure.
+- **Débats.** Tous les comptes rendus sont dans une archive de 560 Mo. Seule la période demandée est téléchargée. Avant mars 2004, ils ne disent pas qui parle : ils ne sont pas lus.
+- **Nouvelle période.** Après le renouvellement de 2029, ajoutez un import dans `politics/pipelines.py`.
+- **Rectifications de vote.** Le Sénat les publie en texte libre, sans identifiant : elles ne sont pas lues.
 
 ## Les lieux de pouvoir
 
@@ -48,12 +64,12 @@ Pour ajouter une chambre, d'un autre pays ou d'une autre assemblée, écrivez un
 
 ## Les intérêts déclarés
 
-`hatvp-declarations` lit les déclarations d'intérêts des députés, publiées par la [Haute Autorité pour la transparence de la vie publique](https://www.hatvp.fr/open-data/) sous Licence Ouverte. La fiche d'une personne les montre à côté de ses votes, avec leur date et un lien vers le document.
+`hatvp-declarations` lit les déclarations d'intérêts des députés et des sénateurs, publiées par la [Haute Autorité pour la transparence de la vie publique](https://www.hatvp.fr/open-data/) sous Licence Ouverte. La fiche d'une personne les montre à côté de ses votes, avec leur date et un lien vers le document.
 
 - **Des faits, pas un jugement.** Aucune note, aucune étiquette, aucun rapprochement automatique entre un intérêt et un vote.
 - **Seul le rôle public est lu :** activités, conseil, organes dirigeants, participations, bénévolat et mandats. L'activité du conjoint, les collaborateurs, les commentaires libres, l'identité et le patrimoine sont laissés de côté.
 - **Mots du déclarant.** Une société est écrite comme il l'a déclarée. Elle n'est pas rattachée à une entreprise connue.
 - **La dernière déclaration remplace les précédentes**, à partir du jour où elle est publiée.
-- **À qui est la déclaration ?** Le fichier ne le dit pas : elle est rapprochée de la liste de la HATVP par le nom et le jour du dépôt. En cas de doute, elle est mise de côté. C'est le cas de 27 déclarations sur 1 192 en décembre 2026.
+- **À qui est la déclaration ?** Le fichier ne le dit pas : elle est rapprochée de la liste de la HATVP par le nom et le jour du dépôt. En cas de doute, elle est mise de côté. C'est le cas de 38 déclarations sur 1 587 en décembre 2026.
 
 Pour suivre d'autres élus, complétez `_OFFICES` dans `providers/hatvp.py`. Pour un autre pays, écrivez un fournisseur qui produit des `DeclarationFact`.
