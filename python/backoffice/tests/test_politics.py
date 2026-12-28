@@ -10,7 +10,15 @@ from django.core.management import CommandError, call_command
 from django_data_bridge.models import Issue, Run
 from django_data_coverage.models import CoverageRecord
 from django_geography_core.models import CodeScheme, Territory, TerritoryCode
-from django_parliament.models import Ballot, Chamber, Participant, Sitting, Speech, Vote
+from django_parliament.models import (
+    Ballot,
+    Chamber,
+    Declaration,
+    Participant,
+    Sitting,
+    Speech,
+    Vote,
+)
 from django_temporal_core import PartialDate, TemporalRange
 
 from worldincontext.providers.assemblee import AssembleeProvider
@@ -302,3 +310,60 @@ def test_from_the_files_to_the_profile_of_france(source, world_loaded):
     assert Run.objects.latest("pk").unchanged == 1
     assert (Ballot.objects.count(), Vote.objects.count()) == (2, 6)
     assert (Sitting.objects.count(), Participant.objects.count()) == (2, 3)
+
+
+def declaration(family, given, filed="04/08/2024 21:07:53", office="depute", interests=""):
+    return f"""<declaration><dateDepot>{filed}</dateDepot><uuid>{family}</uuid>{interests}<general>
+<qualiteMandat><codTypeMandatFichier>{office}</codTypeMandatFichier></qualiteMandat><declarant>
+<nom>{family}</nom><prenom>{given}</prenom><dateNaissance>01/02/1970</dateNaissance></declarant>
+</general></declaration>"""
+
+
+INTERESTS = """
+<activProfConjointDto><items><items><nomConjoint>Secret</nomConjoint><employeurConjoint>Secret
+</employeurConjoint></items></items></activProfConjointDto>
+<activCollaborateursDto><items><items><nom>Secret</nom></items></items></activCollaborateursDto>
+<participationDirigeantDto><items><items><commentaire>Secret</commentaire>
+<nomSociete>Essai  SA</nomSociete><activite>Administratrice</activite><dateDebut>05/2022</dateDebut>
+<dateFin/></items></items></participationDirigeantDto>
+<participationFinanciereDto><items><items><nomSociete>SC
+[Données non publiées]</nomSociete><evaluation>921</evaluation></items><items>
+<nomSociete>Néant</nomSociete></items></items></participationFinanciereDto>"""
+LINES = """\ufeffprenom;nom;type_mandat;qualite;type_document;date_publication;date_depot;nom_fichier;open_data;id_origine
+Anne;EXEMPLE;depute;Députée d'essai;dia;2025-06-17;2024-08-04;a.pdf;a.xml;1
+Anne;EXEMPLE;depute;Députée d'essai;dsp;2025-06-17;2024-08-04;p.pdf;p.xml;1
+Bruno;MODÈLE-DUPONT;depute;Député d'essai;diam;;2024-08-04;b.pdf;b.xml;2
+"""  # noqa: E501
+
+
+@pytest.mark.django_db
+def test_only_the_public_role_of_a_declaration_is_read(source, world_loaded, monkeypatch):
+    declarations = [
+        declaration("Exemple", "Anne", interests=INTERESTS),
+        declaration("BRUNO", "Modele Dupont"),  # Typed in the wrong boxes.
+        declaration("Exemple", "Annette"),
+        declaration("Exemple", "Anne", office="senateur"),
+    ]
+    contents = {
+        "liste.csv": LINES,
+        "declarations.xml": f"<declarations>{''.join(declarations)}</declarations>",
+    }
+
+    def fetch(url, path, **options):
+        path.write_text(contents[url.rpartition("/")[2]], encoding="utf-8")
+
+    call_command("run_pipeline", "assemblee-people")
+    monkeypatch.setattr("worldincontext.providers.files.download", fetch)
+    call_command("run_pipeline", "hatvp-declarations")
+    anne, bruno = Declaration.objects.order_by("code")
+    assert (anne.participant.name, anne.role) == ("Anne Exemple", "Députée d'essai")
+    assert (anne.filed_on, anne.published_on) == (date(2024, 8, 4), date(2025, 6, 17))
+    assert anne.url == "https://www.hatvp.fr/livraison/dossiers/a.pdf"
+    fields = ("kind", "organization", "activity", "starts", "ends")
+    assert list(anne.interests.values_list(*fields)) == [
+        ("leadership", "Essai SA", "Administratrice", "2022-05", ""),
+        ("shareholding", "SC", "", "", ""),
+    ]
+    assert (bruno.participant.name, bruno.published_on) == ("Bruno Modèle", None)
+    # Someone else with the same family name is never taken for her.
+    assert Issue.objects.get().key == "Exemple"

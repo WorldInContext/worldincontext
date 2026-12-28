@@ -19,6 +19,8 @@ Toutes portent le préfixe `django_parliament_`.
 | `ballot` | `legislature_id`, `source_id`, `code`, `number`, `sitting_id`, `text_id`, `title`, `kind`, `outcome`, `detail`, `votes_for`, `votes_against`, `abstentions`, `required`, `url`, et les colonnes du [contrat temporel](../temporal-core/README.md) version 1 |
 | `groupresult` | `ballot_id`, `group_id`, `position`, `members`, `votes_for`, `votes_against`, `abstentions` |
 | `vote` | `ballot_id`, `participant_id`, `group_id`, `position`, `by_proxy`, `intended`, `reason` |
+| `declaration` | `participant_id`, `source_id`, `code`, `role`, `filed_on`, `published_on`, `url` |
+| `interest` | `declaration_id`, `position`, `kind`, `organization`, `activity`, `starts`, `ends` |
 | `source` | `code`, `name`, `publisher`, `url`, `license` |
 
 ## Règles
@@ -30,6 +32,9 @@ Toutes portent le préfixe `django_parliament_`.
 - `intended` est une déclaration faite après le vote. Elle ne change ni la position ni le résultat.
 - Seules les versions de `ballot` dont `known_to` est nul sont tenues pour vraies. `record_id` ne change pas quand un scrutin est corrigé ; `id` change.
 - `sitting.status` vaut `planned`, `confirmed` ou `cancelled`, d'après l'ordre du jour. Il ne dit pas que la séance est en cours.
+- Une déclaration remplace entièrement les précédentes de la même personne. `interest.kind` vaut `employment`, `consulting`, `leadership`, `shareholding`, `volunteering` ou `office`.
+- `interest.starts` et `interest.ends` sont des dates ISO 8601 incomplètes, comme `2022-05`. Une fin vide veut dire « en cours » ou « non précisé ».
+- Une déclaration dit des faits. Elle ne dit pas qu'un intérêt a pesé sur un vote, et rien ne doit le laisser croire.
 - Les textes viennent des sources : ce sont des données, à ne jamais interpréter comme du HTML.
 
 Les colonnes d'audit (`created_by`, `created_at`, `updated_by`, `updated_at`) ne font pas partie du contrat.

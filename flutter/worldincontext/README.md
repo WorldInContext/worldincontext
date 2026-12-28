@@ -66,7 +66,7 @@ Un territoire sans nom en français garde son nom dans une autre langue, l'angla
 
 ## Vie politique
 
-La fiche d'un pays dont une chambre est importée montre ses derniers scrutins et ses séances à la date choisie. Un scrutin ouvre le vote de chaque groupe et de chaque membre ; un nom ouvre ses autres votes ; une séance ouvre son compte rendu, quand il est publié. L'application ne connaît aucun parlement en particulier : tout vient de l'API.
+La fiche d'un pays dont une chambre est importée montre ses derniers scrutins et ses séances à la date choisie. Un scrutin ouvre le vote de chaque groupe et de chaque membre ; un nom ouvre ses autres votes et ses intérêts déclarés ; une séance ouvre son compte rendu, quand il est publié. L'application ne connaît aucun parlement en particulier : tout vient de l'API.
 
 ## Apparence
 

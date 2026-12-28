@@ -496,6 +496,105 @@ pub async fn votes(
 #[derive(Deserialize, IntoParams)]
 #[serde(deny_unknown_fields)]
 #[into_params(parameter_in = Query)]
+pub struct DeclarationRequest {
+    /// Day consulted: only what was public by then.
+    #[param(value_type = String, format = Date, example = "2020-06-01")]
+    at: String,
+}
+
+/// What a person declared of their interests. It states facts, and never that an interest
+/// weighed on a vote.
+#[derive(Serialize, ToSchema)]
+pub struct Declaration {
+    /// Office for which it was made, as published.
+    role: String,
+    filed_on: Date,
+    /// Null if the source does not say.
+    published_on: Option<Date>,
+    /// The original document. Can be empty.
+    url: String,
+    source_name: String,
+    source_publisher: String,
+    source_license: String,
+    interests: Vec<Interest>,
+}
+
+#[derive(Deserialize)]
+struct DeclarationRow {
+    version: i64,
+    role: String,
+    filed_on: Date,
+    published_on: Option<Date>,
+    url: String,
+    source_name: String,
+    source_publisher: String,
+    source_license: String,
+}
+
+#[derive(Deserialize, Serialize, ToSchema)]
+struct Interest {
+    /// `employment`, `consulting`, `leadership`, `shareholding`, `volunteering` or `office`.
+    #[schema(example = "leadership")]
+    kind: String,
+    /// As declared. Can be empty.
+    organization: String,
+    activity: String,
+    /// As precise as declared. Can be empty.
+    #[schema(example = "2022-05")]
+    starts: String,
+    /// Empty if it was going on, or if the source does not say.
+    ends: String,
+}
+
+/// The last declaration of interests of a person, that replaces the ones before.
+#[utoipa::path(
+    get,
+    path = "/v1/people/{scheme}/{code}/declaration",
+    params(("scheme" = String, Path), ("code" = String, Path), DeclarationRequest),
+    responses(
+        (status = 200, body = Declaration),
+        (status = 400, body = crate::ErrorBody, description = "`invalid_parameter`"),
+        (status = 401, body = crate::ErrorBody, description = "`unauthenticated`"),
+        (status = 404, body = crate::ErrorBody, description = "`declaration_not_found`"),
+    ),
+    security(("bearer" = []))
+)]
+pub async fn declaration(
+    State(bridge): State<Bridge>,
+    ApiPath((scheme, code)): ApiPath<(String, String)>,
+    ApiQuery(request): ApiQuery<DeclarationRequest>,
+) -> Result<Json<Declaration>, ApiError> {
+    let mut snapshot = bridge.engine().snapshot().await?;
+    let rows: Vec<DeclarationRow> = snapshot
+        .fetch(
+            "parliament_declaration",
+            &[("scheme", &scheme), ("code", &code), ("day", &request.at)],
+        )
+        .await?;
+    let Some(row) = rows.into_iter().next() else {
+        return Err(not_found(
+            "declaration_not_found",
+            "No declaration of this person was public on this day.",
+        ));
+    };
+    let version = row.version.to_string();
+    Ok(Json(Declaration {
+        interests: snapshot
+            .fetch("parliament_interests", &[("declaration", &version)])
+            .await?,
+        role: row.role,
+        filed_on: row.filed_on,
+        published_on: row.published_on,
+        url: row.url,
+        source_name: row.source_name,
+        source_publisher: row.source_publisher,
+        source_license: row.source_license,
+    }))
+}
+
+#[derive(Deserialize, IntoParams)]
+#[serde(deny_unknown_fields)]
+#[into_params(parameter_in = Query)]
 pub struct ReportRequest {
     /// `position` of the last passage already read. Leave it out for the beginning.
     #[serde(default)]

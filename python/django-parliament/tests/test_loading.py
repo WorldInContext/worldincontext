@@ -16,7 +16,9 @@ from django_parliament.loading import (
 from django_parliament.models import (
     AgendaItem,
     Ballot,
+    Declaration,
     Group,
+    Interest,
     Participant,
     Sitting,
     Speech,
@@ -113,6 +115,15 @@ def test_a_source_can_name_people_apart_from_their_votes(written):
     assert Participant.objects.get(code="9").name == "Ines"
     _, failures = apply(targets, withdrawn=["p"])
     assert "refer to it" in failures["p"]  # Votes still do.
+
+
+def test_a_corrected_declaration_replaces_its_interests(written):
+    former = facts()["declaration"]
+    assert [str(one) for one in Interest.objects.all()] == ["Demo Water Ltd", "Demo Bank"]
+    apply(written, updated={"declaration": replace(former, interests=former.interests[1:])})
+    assert Interest.objects.get().kind == "shareholding"
+    apply(written, withdrawn=["declaration"])
+    assert not Declaration.objects.exists() and not Interest.objects.exists()
 
 
 def test_history_cannot_lose_what_it_refers_to(written):

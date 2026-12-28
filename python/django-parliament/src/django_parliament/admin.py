@@ -10,8 +10,10 @@ from .models import (
     AgendaItem,
     Ballot,
     Chamber,
+    Declaration,
     Group,
     GroupResult,
+    Interest,
     Legislature,
     Participant,
     Sitting,
@@ -159,4 +161,22 @@ class VoteAdmin(ReadOnlyAdmin):
     list_filter = ["position", "by_proxy"]
     list_select_related = ["ballot", "participant", "group"]
     search_fields = ["participant__name"]
+    show_full_result_count = False
+
+
+@admin.register(Declaration)
+class DeclarationAdmin(ReadOnlyAdmin):
+    list_display = ["participant", "role", "filed_on", "published_on", "source"]
+    list_filter = ["source"]
+    list_select_related = ["participant", "source"]
+    search_fields = ["participant__name", "code"]
+    interests = related_list_link("Interests", "django_parliament.interest", "declaration")
+
+
+@admin.register(Interest)
+class InterestAdmin(ReadOnlyAdmin):
+    list_display = ["organization", "activity", "kind", "starts", "ends", "declaration"]
+    list_filter = ["kind"]
+    list_select_related = ["declaration__participant"]
+    search_fields = ["organization", "activity", "declaration__participant__name"]
     show_full_result_count = False

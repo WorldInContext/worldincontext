@@ -57,6 +57,15 @@ class Passage(NamedTuple):
     heading: str = ""
 
 
+class DeclaredInterest(NamedTuple):
+    kind: str
+    organization: str = ""
+    activity: str = ""
+    #: ISO 8601, as precise as the source is: 2022-05.
+    starts: str = ""
+    ends: str = ""
+
+
 @dataclass(frozen=True, kw_only=True)
 class PersonFact:
     """The name to show for someone whom other facts only give the code of."""
@@ -144,6 +153,19 @@ class BallotFact:
     votes: tuple[CastVote, ...] = ()
 
 
+@dataclass(frozen=True, kw_only=True)
+class DeclarationFact:
+    """All that someone declared on a day: it replaces what they declared before."""
+
+    person: Person
+    code: str
+    filed_on: date
+    role: str = ""
+    published_on: date | None = None
+    url: str = ""
+    interests: tuple[DeclaredInterest, ...] = ()
+
+
 class _Unknown(Exception):
     """The fact refers to something that does not exist."""
 
@@ -151,6 +173,7 @@ class _Unknown(Exception):
 #: In the order in which facts refer to each other.
 _ORDER = (
     PersonFact, LegislatureFact, GroupFact, TextFact, SittingFact, ReportFact, BallotFact,
+    DeclarationFact,
 )  # fmt: skip
 
 
@@ -200,6 +223,8 @@ class ParliamentLoader:
         name, _, pk = target.partition(":")
         if name == "ballot":
             self._current_ballot(target).retract()
+        elif name == "declaration":
+            models.Declaration.objects.filter(pk=pk).delete()
         elif name == "report":
             models.Speech.objects.filter(sitting=pk).delete()
         elif name in ("person", "group", "text", "legislature", "sitting"):
@@ -240,14 +265,13 @@ class ParliamentLoader:
         """Create the people that the facts name. The latest name replaces the former one."""
         named = {}
         for fact in facts:
-            people = (
-                [fact]
-                if isinstance(fact, PersonFact)
-                else [
-                    item.person
-                    for item in (*getattr(fact, "votes", ()), *getattr(fact, "passages", ()))
-                ]
-            )
+            if isinstance(fact, PersonFact):
+                people = [fact]
+            elif isinstance(fact, DeclarationFact):
+                people = [fact.person]
+            else:
+                items = (*getattr(fact, "votes", ()), *getattr(fact, "passages", ()))
+                people = [item.person for item in items]
             for person in filter(None, people):
                 if person.name or (person.scheme, person.code) not in named:
                     named[person.scheme, person.code] = person.name[:200]
@@ -356,6 +380,23 @@ class ParliamentLoader:
             batch_size=_BATCH,
         )
         return sitting
+
+    def _write_declaration(self, fact, _):
+        names = ("role", "filed_on", "published_on", "url")
+        declaration, _ = models.Declaration.objects.update_or_create(
+            source_id=self.source_id,
+            code=fact.code,
+            defaults={
+                "participant_id": self.people[fact.person[:2]],
+                **{name: getattr(fact, name) for name in names},
+            },
+        )
+        models.Interest.objects.filter(declaration=declaration).delete()
+        models.Interest.objects.bulk_create(
+            models.Interest(declaration=declaration, position=position, **interest._asdict())
+            for position, interest in enumerate(fact.interests, 1)
+        )
+        return declaration.pk
 
     def _current_ballot(self, target):
         ballot = models.Ballot.objects.get(pk=target.partition(":")[2])

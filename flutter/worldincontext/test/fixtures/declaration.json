@@ -1,0 +1,25 @@
+{
+  "role": "Councillor (demo)",
+  "filed_on": "2020-02-01",
+  "published_on": "2020-02-20",
+  "url": "https://example.org/declarations/1",
+  "source_name": "Invented minutes",
+  "source_publisher": "Demonstration",
+  "source_license": "",
+  "interests": [
+    {
+      "kind": "leadership",
+      "organization": "Demo Water Ltd",
+      "activity": "Director",
+      "starts": "2018-05",
+      "ends": ""
+    },
+    {
+      "kind": "shareholding",
+      "organization": "Demo Bank",
+      "activity": "",
+      "starts": "",
+      "ends": ""
+    }
+  ]
+}
