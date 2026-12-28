@@ -24,6 +24,7 @@ from worldincontext.providers.wikidata_government import (
     WikidataMinistersProvider,
 )
 
+from .official import ended_by, in_office_officially
 from .places import COUNTRY, EXECUTIVES, Places
 from .publication import KIND, publish
 from .records import EXECUTIVE
@@ -73,7 +74,9 @@ class GovernmentPipeline(Pipeline):
                 f"No territory has these {len(names)} codes of {scheme}: import their borders "
                 f"first. For example: {some}.",
             )
-        said = set()
+        said, official = set(), {}
+        if self.authority != Authority.OFFICIAL:
+            official = in_office_officially()
         for settled in settle(usable, today=today):
             if isinstance(settled, Rejection):
                 yield settled
@@ -98,6 +101,8 @@ class GovernmentPipeline(Pipeline):
                 continue
             said.add(key)
             name, _, is_shared = ROLES[role]
+            if successor := official.get((role, str(territory))):
+                valid = ended_by(successor, record.person, valid)
             yield Fact(
                 key,
                 TermFact(
@@ -215,6 +220,7 @@ class WikidataHeads(GovernmentPipeline):
     """Heads of state, of government, of regions and mayors, for every place with a code."""
 
     code = "wikidata-heads"
+    after = (*GovernmentPipeline.after, FranceMayors.code, FranceLocalExecutives.code)
     name = "Dirigeants et maires de tous les pays (Wikidata)"
     provider = WikidataHeadsProvider()
     page = WikidataHeadsProvider.site_url

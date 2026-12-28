@@ -13,6 +13,7 @@ EXECUTIVES = {COUNTRY: "head-of-government", REGION: "regional-executive", TOWN:
 LEVELS = {
     ("insee-region", 0): REGION,
     ("insee-departement", 0): REGION,
+    ("insee-collectivite", 0): REGION,
     ("insee-commune", 0): TOWN,
     ("de-ags", 2): REGION,
     ("de-ags", 5): REGION,
