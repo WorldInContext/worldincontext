@@ -32,6 +32,8 @@ def server(monkeypatch):
             accepted.append(self.headers["Accept"])
             self.send_response(status)
             self.send_header("Content-Length", str(len(CONTENT)))
+            if status == 429:
+                self.send_header("Retry-After", "0")
             self.end_headers()
             self.wfile.write(CONTENT)
 
@@ -51,6 +53,18 @@ def test_download_retries_what_may_pass(server, tmp_path):
     assert download(url, tmp_path / "file", sha256=DIGEST) == DIGEST
     assert (tmp_path / "file").read_bytes() == CONTENT
     assert calls == [503, 429, 200]
+
+
+def test_a_server_that_says_to_come_back_at_once_is_given_some_time(server, tmp_path, monkeypatch):
+    url, answers, calls = server
+    waits = []
+    monkeypatch.setattr("time.sleep", waits.append)
+    answers += [429] * 7
+    assert download(url, tmp_path / "file", sha256=DIGEST) == DIGEST
+    assert [wait for wait in waits if wait] == [4, 8]
+    answers += [429] * 50
+    with pytest.raises(DownloadError, match="Rate limit"):
+        download(url, tmp_path / "file")
 
 
 def test_a_type_of_file_can_be_asked_for(server, tmp_path):
