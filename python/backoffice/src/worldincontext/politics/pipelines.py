@@ -21,6 +21,8 @@ from worldincontext.population.pipelines import find_country
 from worldincontext.providers.assemblee import CHAMBER, AssembleeProvider
 from worldincontext.providers.bundestag import CHAMBER as BUNDESTAG_CODE
 from worldincontext.providers.bundestag import BundestagProvider
+from worldincontext.providers.congress import HOUSE, HouseProvider, SenateProvider
+from worldincontext.providers.congress import SENATE as US_SENATE
 from worldincontext.providers.hatvp import HatvpProvider
 from worldincontext.providers.senat import CHAMBER as SENATE
 from worldincontext.providers.senat import SenatProvider
@@ -167,6 +169,20 @@ BUNDESTAG = House(
     country="DEU",
     timezone="Europe/Berlin",
     url="https://www.bundestag.de/",
+)
+US_HOUSE = House(
+    code=HOUSE,
+    name="Chambre des représentants des États-Unis",
+    country="USA",
+    timezone="America/New_York",
+    url="https://www.house.gov/",
+)
+US_SENATE_HOUSE = House(
+    code=US_SENATE,
+    name="Sénat des États-Unis",
+    country="USA",
+    timezone="America/New_York",
+    url="https://www.senate.gov/",
 )
 ASSEMBLEE = House(
     code=CHAMBER,
@@ -392,3 +408,85 @@ class Bundestag17(BundestagPipeline):
     code = "bundestag-17"
     name = "Bundestag, 2012-2013 : votes nominatifs"
     provider = BundestagProvider(17)
+
+
+class CongressPipeline(ManyFilesPipeline):
+    needs = ("natural-earth",)  # The United States
+    max_duration = timedelta(hours=1)
+
+
+class UsHousePipeline(CongressPipeline):
+    house = US_HOUSE
+    page = HouseProvider.site_url
+
+
+class UsSenatePipeline(CongressPipeline):
+    house = US_SENATE_HOUSE
+    page = SenateProvider.site_url
+
+
+# A Congress lasts two years. The next one is there before it starts, on 3 January.
+
+
+class UsHouse120(UsHousePipeline):
+    code = "us-house-120"
+    name = "Chambre des représentants, 2027-2028 : votes nominatifs"
+    provider = HouseProvider(120)
+    refresh_every = timedelta(days=1)
+
+
+class UsHouse119(UsHousePipeline):
+    code = "us-house-119"
+    name = "Chambre des représentants, 2025-2026 : votes nominatifs"
+    provider = HouseProvider(119)
+    refresh_every = timedelta(days=1)
+
+
+class UsHouse118(UsHousePipeline):
+    code = "us-house-118"
+    name = "Chambre des représentants, 2023-2024 : votes nominatifs"
+    provider = HouseProvider(118)
+
+
+class UsHouse117(UsHousePipeline):
+    code = "us-house-117"
+    name = "Chambre des représentants, 2021-2022 : votes nominatifs"
+    provider = HouseProvider(117)
+
+
+class UsHouse116(UsHousePipeline):
+    code = "us-house-116"
+    name = "Chambre des représentants, 2019-2020 : votes nominatifs"
+    provider = HouseProvider(116)
+
+
+class UsSenate120(UsSenatePipeline):
+    code = "us-senate-120"
+    name = "Sénat des États-Unis, 2027-2028 : votes nominatifs"
+    provider = SenateProvider(120)
+    refresh_every = timedelta(days=1)
+
+
+class UsSenate119(UsSenatePipeline):
+    code = "us-senate-119"
+    name = "Sénat des États-Unis, 2025-2026 : votes nominatifs"
+    provider = SenateProvider(119)
+    refresh_every = timedelta(days=1)
+
+
+class UsSenate118(UsSenatePipeline):
+    code = "us-senate-118"
+    name = "Sénat des États-Unis, 2023-2024 : votes nominatifs"
+    provider = SenateProvider(118)
+
+
+class UsSenate117(UsSenatePipeline):
+    code = "us-senate-117"
+    name = "Sénat des États-Unis, 2021-2022 : votes nominatifs"
+    provider = SenateProvider(117)
+
+
+class UsSenate116(UsSenatePipeline):
+    code = "us-senate-116"
+    name = "Sénat des États-Unis, 2019-2020 : votes nominatifs"
+    provider = SenateProvider(116)

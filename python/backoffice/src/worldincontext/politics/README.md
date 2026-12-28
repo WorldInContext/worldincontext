@@ -6,9 +6,10 @@ python manage.py run_pipeline assemblee-14 assemblee-15 assemblee-16 assemblee-r
 python manage.py run_pipeline senat senat-reports     # Sénat
 python manage.py run_pipeline senat-reports-2023 senat-reports-2020 senat-reports-2017 senat-reports-2014 senat-reports-2011 senat-reports-2008 senat-reports-2004   # ses débats passés, une seule fois
 python manage.py run_pipeline bundestag bundestag-20 bundestag-19 bundestag-18 bundestag-17   # Bundestag, les anciennes périodes une seule fois
+python manage.py run_pipeline us-house-119 us-senate-119   # Congrès des États-Unis ; remplacez 119 par 116, 117 ou 118 pour les précédents
 ```
 
-Les sources sont [l'Assemblée nationale](https://data.assemblee-nationale.fr/) et [le Sénat](https://data.senat.fr/), sous Licence Ouverte, et [le Bundestag](https://www.bundestag.de/services/opendata), sans compte ni clé.
+Les sources sont [l'Assemblée nationale](https://data.assemblee-nationale.fr/) et [le Sénat](https://data.senat.fr/), sous Licence Ouverte, [le Bundestag](https://www.bundestag.de/services/opendata) et le Congrès des États-Unis ([Chambre](https://clerk.house.gov/Votes), [Sénat](https://www.senate.gov/legislative/votes_new.htm)), sans compte ni clé.
 
 **Load everything** les charge aussi. Ensuite, l'agenda et les scrutins sont redemandés toutes les 6 heures, et le reste chaque jour.
 
@@ -27,6 +28,8 @@ Les sources sont [l'Assemblée nationale](https://data.assemblee-nationale.fr/) 
 | `senat-reports-2004` à `senat-reports-2023` | Débats du Sénat depuis mars 2004, par période de trois ans environ | Ne changent plus |
 | `bundestag` | Bundestag : députés, groupes et votes nominatifs depuis mars 2025 | Redemandé chaque jour ; délai réel pas encore mesuré |
 | `bundestag-17` à `bundestag-20` | Votes nominatifs du Bundestag depuis octobre 2012, par période électorale | Ne changent plus |
+| `us-house-116` à `us-house-120` | Votes nominatifs de la Chambre des représentants depuis 2019, par Congrès de deux ans | Redemandé chaque jour pour les deux derniers ; délai réel pas encore mesuré |
+| `us-senate-116` à `us-senate-120` | Votes nominatifs du Sénat des États-Unis, de même | De même |
 
 À savoir :
 
@@ -63,6 +66,19 @@ La source est [le Bundestag](https://www.bundestag.de/services/opendata), qui ra
 - **Membres reconnus par leur nom.** Les listes n'ont pas d'identifiant commun avec le fichier des membres. Un nom absent ou porté par deux personnes compte dans le groupe, sans être rattaché à quelqu'un.
 - **Ce qui n'est pas lu.** La naissance, la religion, la famille, la profession, et la remarque qui dit parfois pourquoi quelqu'un est absent.
 - **Une requête par seconde.** Au-delà, le site rend des fichiers vides, puis bloque. Une période prend environ dix minutes. N'en lancez pas deux à la fois. Chaque jour, seules les listes des dix derniers votes sont redemandées.
+
+## Le Congrès des États-Unis
+
+La Chambre des représentants et le Sénat publient chacun leurs votes, un fichier par vote, dans le domaine public.
+
+- **Un Congrès dure deux ans.** Le 120e commence le 3 janvier 2027 : son import existe déjà et reste vide jusque-là. Pour le suivant, ajoutez une classe dans `pipelines.py`.
+- **Plus loin en arrière.** Les fichiers de la Chambre donnent un identifiant à chaque membre depuis 2003, et ceux du Sénat depuis 1989. Une classe de plus par Congrès suffit.
+- **Lenteur voulue.** Après un millier de demandes environ, le Sénat les refuse toutes pendant un moment. Son import en fait une par seconde. Chargez un seul Congrès à la fois, à quelques heures d'écart. Ensuite, une vingtaine de demandes par jour suffit.
+- **Deux identifiants.** Le Sénat a les siens. Une personne passée d'une chambre à l'autre apparaît donc deux fois.
+- **Noms.** La Chambre ne donne le nom complet que de ses membres actuels. Les anciens apparaissent avec leur nom de famille et leur État, comme « Cummings (MD) ».
+- **« Present ».** Un membre qui répond « présent » sans prendre parti est compté comme une abstention.
+- **Ce qui est laissé de côté.** L'appel des présents, et l'élection du président de la Chambre, où l'on vote pour un nom.
+- **Procédure.** Beaucoup de votes portent sur la procédure, comme la fin d'un débat (« cloture »). Le titre dit la question posée, dans les mots de la source. Une étiquette signale les votes qui demandent deux tiers ou trois cinquièmes des voix : ils peuvent être rejetés avec plus de « pour » que de « contre ».
 
 ## Les lieux de pouvoir
 
