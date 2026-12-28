@@ -6,6 +6,8 @@ Des chiffres par territoire, du pays à la ville, pour le monde entier. Aucun co
 python manage.py run_pipeline era5-temperature cmip6-warming sea-level-projections   # après les frontières
 ```
 
+Chaque mesure prend environ 5 minutes : 315 Mo téléchargés et 268 000 chiffres. Une projection prend moins d'une minute.
+
 ## Mesuré, ou projeté
 
 Les deux ne sont jamais dans le même indicateur.
