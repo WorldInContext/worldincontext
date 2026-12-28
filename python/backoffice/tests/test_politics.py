@@ -335,6 +335,7 @@ LINES = """\ufeffprenom;nom;type_mandat;qualite;type_document;date_publication;d
 Anne;EXEMPLE;depute;Députée d'essai;dia;2025-06-17;2024-08-04;a.pdf;a.xml;1
 Anne;EXEMPLE;depute;Députée d'essai;dsp;2025-06-17;2024-08-04;p.pdf;p.xml;1
 Bruno;MODÈLE-DUPONT;depute;Député d'essai;diam;;2024-08-04;b.pdf;b.xml;2
+Chloé;ESSAI;senateur;Sénatrice d'essai;dia;2025-06-17;2024-08-04;c.pdf;c.xml;3C
 """  # noqa: E501
 
 
@@ -344,7 +345,8 @@ def test_only_the_public_role_of_a_declaration_is_read(source, world_loaded, mon
         declaration("Exemple", "Anne", interests=INTERESTS),
         declaration("BRUNO", "Modele Dupont"),  # Typed in the wrong boxes.
         declaration("Exemple", "Annette"),
-        declaration("Exemple", "Anne", office="senateur"),
+        declaration("Essai", "Chloé", office="senateur"),
+        declaration("Exemple", "Anne", office="maire"),
     ]
     contents = {
         "liste.csv": LINES,
@@ -357,7 +359,7 @@ def test_only_the_public_role_of_a_declaration_is_read(source, world_loaded, mon
     call_command("run_pipeline", "assemblee-people")
     monkeypatch.setattr("worldincontext.providers.files.download", fetch)
     call_command("run_pipeline", "hatvp-declarations")
-    anne, bruno = Declaration.objects.order_by("code")
+    anne, bruno, chloe = Declaration.objects.order_by("code")
     assert (anne.participant.name, anne.role) == ("Anne Exemple", "Députée d'essai")
     assert (anne.filed_on, anne.published_on) == (date(2024, 8, 4), date(2025, 6, 17))
     assert anne.url == "https://www.hatvp.fr/livraison/dossiers/a.pdf"
@@ -367,6 +369,7 @@ def test_only_the_public_role_of_a_declaration_is_read(source, world_loaded, mon
         ("shareholding", "SC", "", "", ""),
     ]
     assert (bruno.participant.name, bruno.published_on) == ("Bruno Modèle", None)
+    assert (chloe.participant.scheme, chloe.participant.code) == ("senat", "3C")
     # Someone else with the same family name is never taken for her.
     assert Issue.objects.get().key == "Exemple"
 

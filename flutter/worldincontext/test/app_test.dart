@@ -239,6 +239,8 @@ void main() {
     client.politics = true;
     await start(tester);
     await openFrance(tester);
+    // The source only gives the day of the second one.
+    expect(find.textContaining('mercredi 11 mars · '), findsOneWidget);
     final row = find.widgetWithText(ListRow, 'First sitting (demo)');
     await tester.ensureVisible(row);
     await tester.pumpAndSettle();

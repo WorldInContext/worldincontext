@@ -107,12 +107,16 @@ class Sitting {
       kind = json['kind']! as String,
       title = json['title']! as String,
       startsAt = DateTime.parse(json['starts_at']! as String),
+      timeKnown = json['time_known']! as bool,
       status = json['status']! as String,
       hasReport = json['has_report']! as bool,
       agenda = _list(json['agenda'], (item) => item['title']! as String);
 
   final String code, kind, title, status;
   final DateTime startsAt;
+
+  /// If false, only the day of [startsAt] means something.
+  final bool timeKnown;
   final bool hasReport;
   final List<String> agenda;
 }
