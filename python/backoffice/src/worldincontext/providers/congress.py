@@ -172,7 +172,8 @@ class HouseProvider(_CongressProvider):
         """The votes of a year are numbered from 1. The page starts with the latest one."""
         ordinal = f"{session}{_get_suffix(session)}"
         page = download_text(
-            f"{self.dataset_url}?CongressNum={self.congress}&Session={ordinal}&page=1"
+            f"{self.dataset_url}?CongressNum={self.congress}&Session={ordinal}&page=1",
+            pause=self.pause,
         )
         numbers = [int(number) for number in re.findall(rf"/Votes/{year}(\d+)", page)]
         if not numbers:
@@ -234,7 +235,7 @@ class SenateProvider(_CongressProvider):
     display_name = "Senate of the United States"
     chamber = SENATE
     scheme = "us-senate"
-    #: After about a thousand requests, the site refuses all of them for a while.
+    #: Closer requests get refused, for a minute or so.
     pause = 1
     publisher = "U.S. Senate"
     site_url = "https://www.senate.gov/legislative/votes_new.htm"
@@ -245,7 +246,7 @@ class SenateProvider(_CongressProvider):
     def _list(self, session, year):
         edition = f"{self.congress}_{session}"
         menu = ElementTree.fromstring(
-            download_text(f"{self.dataset_url}/vote_menu_{edition}.xml").encode()
+            download_text(f"{self.dataset_url}/vote_menu_{edition}.xml", pause=self.pause).encode()
         )
         numbers = sorted(int(item.text) for item in menu.iter("vote_number"))
         if not numbers:
