@@ -4,7 +4,8 @@
   "territories": {
     "north": "00000000-0000-4000-8000-000000000001",
     "south": "00000000-0000-4000-8000-000000000002",
-    "merged": "00000000-0000-4000-8000-000000000003"
+    "merged": "00000000-0000-4000-8000-000000000003",
+    "city": "00000000-0000-4000-8000-000000000004"
   },
   "perspectives": ["operations", "sales"],
   "geometries": [
@@ -20,6 +21,12 @@
     {"id": 3, "territory": "north", "language": "fr", "name": "Nord", "from": ["2000-01-01", "2000-01-01", "day"], "to": [null, null, "open"], "known_from": "2026-01-01T00:00:00Z", "known_to": null},
     {"id": 4, "territory": "merged", "language": "en", "name": "City", "from": ["2010-07-01", "2010-07-01", "day"], "to": [null, null, "open"], "known_from": "2026-02-01T00:00:00Z", "known_to": null}
   ],
+  "relation_types": ["part-of", "next-to"],
+  "relations": [
+    {"id": 1, "territory": "north", "type": "part-of", "object": "city", "perspective": "operations", "from": ["2000-01-01", "2000-01-01", "day"], "to": [null, null, "open"], "known_from": "2026-01-01T00:00:00Z", "known_to": null},
+    {"id": 2, "territory": "south", "type": "part-of", "object": "city", "perspective": "operations", "from": ["2005-01-01", "2005-12-31", "year"], "to": [null, null, "open"], "known_from": "2026-02-01T00:00:00Z", "known_to": null},
+    {"id": 3, "territory": "south", "type": "next-to", "object": "city", "perspective": "operations", "from": ["2000-01-01", "2000-01-01", "day"], "to": [null, null, "open"], "known_from": "2026-01-01T00:00:00Z", "known_to": null}
+  ],
   "queries": [
     {"name": "two zones before the merger, one without a name", "valid_at": "2003-01-01", "known_at": null, "perspective": "operations", "language": "en", "expected": [[1, "north", true, ["North"]], [3, "south", true, []]]},
     {"name": "the merger replaces both zones on its day", "valid_at": "2010-07-01", "known_at": null, "perspective": "operations", "language": "en", "expected": [[4, "merged", true, ["City"]]]},
@@ -28,6 +35,11 @@
     {"name": "both names are returned during an uncertain year", "valid_at": "2005-06-01", "known_at": null, "perspective": "operations", "language": "en", "expected": [[1, "north", true, ["North", "Upper"]], [3, "south", true, []]]},
     {"name": "names follow the language", "valid_at": "2005-06-01", "known_at": null, "perspective": "operations", "language": "fr", "expected": [[1, "north", true, ["Nord"]], [3, "south", true, []]]},
     {"name": "another perspective keeps its own shape and uncertainty", "valid_at": "2000-06-01", "known_at": null, "perspective": "sales", "language": "en", "expected": [[5, "north", false, ["North"]]]},
-    {"name": "an unknown perspective shows nothing", "valid_at": "2003-01-01", "known_at": null, "perspective": "other", "language": "en", "expected": []}
+    {"name": "an unknown perspective shows nothing", "valid_at": "2003-01-01", "known_at": null, "perspective": "other", "language": "en", "expected": []},
+    {"name": "inside a territory, only its parts", "valid_at": "2003-01-01", "known_at": null, "perspective": "operations", "language": "en", "within": "city", "expected": [[1, "north", true, ["North"]]]},
+    {"name": "a part that has perhaps joined is shown", "valid_at": "2005-06-01", "known_at": null, "perspective": "operations", "language": "fr", "within": "city", "expected": [[1, "north", true, ["Nord"]], [3, "south", true, []]]},
+    {"name": "knowledge also applies to the parts", "valid_at": "2005-06-01", "known_at": "2026-01-15T00:00:00Z", "perspective": "operations", "language": "fr", "within": "city", "expected": [[1, "north", true, ["Nord"]]]},
+    {"name": "a perspective has its own parts", "valid_at": "2003-01-01", "known_at": null, "perspective": "sales", "language": "en", "within": "city", "expected": []},
+    {"name": "nothing is part of a zone", "valid_at": "2003-01-01", "known_at": null, "perspective": "operations", "language": "en", "within": "north", "expected": []}
   ]
 }

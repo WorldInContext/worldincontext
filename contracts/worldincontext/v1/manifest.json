@@ -545,6 +545,10 @@
     "geography_perspective": {
       "model": "geography.Perspective",
       "columns": {
+        "by_parent": {
+          "type": "boolean",
+          "null": false
+        },
         "description": {
           "type": "text",
           "null": false
@@ -559,6 +563,19 @@
         },
         "name": {
           "type": "varchar(200)",
+          "null": false
+        }
+      }
+    },
+    "geography_relationtype": {
+      "model": "geography.RelationType",
+      "columns": {
+        "id": {
+          "type": "bigint",
+          "null": false
+        },
+        "key": {
+          "type": "varchar(100)",
           "null": false
         }
       }
@@ -613,6 +630,43 @@
         "valid_to_precision": {
           "type": "varchar(16)",
           "null": false
+        }
+      }
+    },
+    "geography_territoryrelation": {
+      "model": "geography.TerritoryRelation",
+      "columns": {
+        "known_from": {
+          "type": "timestamp with time zone",
+          "null": false
+        },
+        "known_to": {
+          "type": "timestamp with time zone",
+          "null": true
+        },
+        "object_id": {
+          "type": "uuid",
+          "null": false
+        },
+        "perspective_id": {
+          "type": "bigint",
+          "null": false
+        },
+        "subject_id": {
+          "type": "uuid",
+          "null": false
+        },
+        "type_id": {
+          "type": "bigint",
+          "null": false
+        },
+        "valid_from_earliest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_to_latest": {
+          "type": "date",
+          "null": true
         }
       }
     }

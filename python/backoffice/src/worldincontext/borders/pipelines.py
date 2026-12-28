@@ -23,11 +23,15 @@ from django_temporal_core import PartialDate, TemporalRange
 from worldincontext.providers.bkg import BkgProvider
 from worldincontext.providers.bkg_divisions import SINCE as GERMANY_SINCE
 from worldincontext.providers.bkg_divisions import BkgDivisionsProvider
+from worldincontext.providers.bkg_gemeinden import SINCE as GEMEINDEN_SINCE
+from worldincontext.providers.bkg_gemeinden import BkgGemeindenProvider
 from worldincontext.providers.census_borders import SINCE as CENSUS_SINCE
 from worldincontext.providers.census_borders import CensusBordersProvider
 from worldincontext.providers.census_divisions import CensusDivisionsProvider
+from worldincontext.providers.census_places_outlines import CensusPlacesProvider
 from worldincontext.providers.cliopatria import EARLIER_NAMES, CliopatriaProvider
 from worldincontext.providers.ign import IgnProvider
+from worldincontext.providers.ign_communes import IgnCommunesProvider
 from worldincontext.providers.ign_divisions import SINCE as FRANCE_SINCE
 from worldincontext.providers.ign_divisions import IgnDivisionsProvider
 from worldincontext.providers.natural_earth import NaturalEarthProvider
@@ -39,20 +43,30 @@ from .facts import UnusableShape, border_facts, is_leftover, merge, subtract, un
 from .names import WikidataNames, names_during
 from .records import KnownTerritory
 from .regimes import follow_states
-from .setup import LEVELS, REFERENCE, TAKES_OVER, ensure_source_perspective, ensure_vocabulary
+from .setup import (
+    BY_PARENT,
+    LEVELS,
+    REFERENCE,
+    TAKES_OVER,
+    ensure_source_perspective,
+    ensure_vocabulary,
+)
 
 __all__ = [
     "BorderCorrections",
     "BorderTakeovers",
     "FranceBorders",
+    "FranceCommunes",
     "FranceDivisions",
     "GermanyBorders",
     "GermanyDivisions",
+    "GermanyGemeinden",
     "HistoricalBorders",
     "PresentBorders",
     "ReferenceBorders",
     "UnitedStatesBorders",
     "UnitedStatesDivisions",
+    "UnitedStatesPlaces",
     "WikidataNames",
 ]
 
@@ -258,6 +272,7 @@ class FranceDivisions(Divisions):
     provider = IgnDivisionsProvider()
     since = FRANCE_SINCE
     refresh_every = timedelta(days=30)
+    revision = 2  # With the local authorities that are neither a region nor a department.
 
 
 class GermanyDivisions(Divisions):
@@ -273,6 +288,40 @@ class UnitedStatesDivisions(Divisions):
     name = "États et comtés des États-Unis (Census Bureau)"
     provider = CensusDivisionsProvider()
     since = CENSUS_SINCE
+
+
+class Cities(Divisions):
+    """The smallest divisions of a country. Those that contain them must already be known."""
+
+    # Their mergers are not computed: there are thousands of them.
+    followed_by = ()
+    max_duration = timedelta(hours=2)
+
+
+class FranceCommunes(Cities):
+    code = "ign-france-communes"
+    name = "Communes de France (IGN, Insee)"
+    provider = IgnCommunesProvider()
+    since = FRANCE_SINCE
+    needs = (PresentBorders.code, FranceDivisions.code)
+    refresh_every = timedelta(days=30)
+
+
+class GermanyGemeinden(Cities):
+    code = "bkg-germany-gemeinden"
+    name = "Gemeinden d'Allemagne (BKG, Destatis)"
+    provider = BkgGemeindenProvider()
+    since = GEMEINDEN_SINCE
+    needs = (PresentBorders.code, GermanyDivisions.code)
+    refresh_every = timedelta(days=90)
+
+
+class UnitedStatesPlaces(Cities):
+    code = "census-united-states-places"
+    name = "Villes des États-Unis (Census Bureau)"
+    provider = CensusPlacesProvider()
+    since = CENSUS_SINCE
+    needs = (PresentBorders.code, UnitedStatesDivisions.code)
 
 
 def _outline_sources():
@@ -354,7 +403,7 @@ class BorderTakeovers(Pipeline):
             )
 
     def _takeovers(self, ignored):
-        for perspective in (REFERENCE, *LEVELS.values()):
+        for perspective in (REFERENCE, *(set(LEVELS.values()) - BY_PARENT)):
             for takeover in find_takeovers(perspective, ignored=ignored):
                 yield takeover, perspective
 

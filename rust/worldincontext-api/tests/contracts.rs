@@ -120,9 +120,9 @@ struct Shape {
 async fn geography() {
     let (url, mut database) = copy("wic_empty", "geography").await;
     let fixtures = fixtures("geography-core");
-    let insert = |table: &str, columns: &str, values: &str, key: &str| {
+    let insert = |table: &str, territory: &str, columns: &str, values: &str, key: &str| {
         format!(
-            "INSERT INTO {table} (id, record_id, territory_id, source, known_from, known_to,
+            "INSERT INTO {table} (id, record_id, {territory}, source, known_from, known_to,
                  valid_from_earliest, valid_from_latest, valid_from_precision,
                  valid_to_earliest, valid_to_latest, valid_to_precision, {columns})
              SELECT (row->>'id')::bigint, gen_random_uuid(),
@@ -142,6 +142,7 @@ async fn geography() {
             .into(),
         insert(
             "geography_geometryversion",
+            "territory_id",
             "perspective_id, geometry",
             "(SELECT id FROM geography_perspective WHERE key = row->>'perspective'),
              ST_GeomFromText(row->>'wkt', 4326)",
@@ -149,9 +150,22 @@ async fn geography() {
         ),
         insert(
             "geography_territoryname",
+            "territory_id",
             "language, name",
             "row->>'language', row->>'name'",
             "names",
+        ),
+        "INSERT INTO geography_relationtype (key, name, description)
+         SELECT value, value, '' FROM jsonb_array_elements_text($1->'relation_types') AS value"
+            .into(),
+        insert(
+            "geography_territoryrelation",
+            "subject_id",
+            "type_id, object_id, perspective_id",
+            "(SELECT id FROM geography_relationtype WHERE key = row->>'type'),
+             ($1->'territories'->>(row->>'object'))::uuid,
+             (SELECT id FROM geography_perspective WHERE key = row->>'perspective')",
+            "relations",
         ),
     ] {
         let sql = sqlx::query(sqlx::AssertSqlSafe(sql)).bind(&fixtures);
@@ -163,7 +177,10 @@ async fn geography() {
     assert!(!queries.is_empty());
     for query in queries {
         let parameters = ["valid_at", "known_at", "perspective", "language"];
-        let parameters = parameters.map(|name| (name, &query[name]));
+        let mut parameters = parameters.map(|name| (name, &query[name])).to_vec();
+        if let Some(within) = query["within"].as_str() {
+            parameters.push(("within", &fixtures["territories"][within]));
+        }
         let mut snapshot = bridge.engine().snapshot().await.unwrap();
         let rows: Vec<Shape> = snapshot
             .fetch("territory_map", &given(&parameters))

@@ -23,6 +23,16 @@ def download_all(urls, path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def write_archive(members, path):
+    """Write texts, by name, to a compressed archive that only depends on them."""
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
+        for name, text in members.items():
+            info = zipfile.ZipInfo(name, _NO_DATE)
+            info.compress_type = zipfile.ZIP_DEFLATED
+            archive.writestr(info, text)
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
 def download_text(url):
     """The content of a page, such as a list of files."""
     with tempfile.TemporaryDirectory() as folder:

@@ -192,7 +192,7 @@ pub async fn profile(
     let coverage = coverage(
         &mut snapshot,
         &request.domain,
-        Some(&key),
+        std::slice::from_ref(&key),
         &request.at,
         &now,
     )
@@ -221,10 +221,15 @@ pub async fn profile(
             ],
         )
         .await?;
-    let other_names = other_names(&mut snapshot, &request.at, &request.language, Some(&key))
-        .await?
-        .remove(&id)
-        .unwrap_or_default();
+    let other_names = other_names(
+        &mut snapshot,
+        &request.at,
+        &request.language,
+        std::slice::from_ref(&key),
+    )
+    .await?
+    .remove(&id)
+    .unwrap_or_default();
     // Another source may have figures that are recorded but not published, or reserved.
     let sources: Vec<SourceRow> = snapshot
         .fetch(

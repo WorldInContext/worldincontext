@@ -58,10 +58,15 @@ class IgnProvider(DataProvider):
             )
 
 
-def features(url, layer, answer, only=""):
+#: The service never gives more features at once.
+_PAGE = 5000
+
+
+def features(url, layer, answer, only="", sort=""):
     """The features of a layer of the web service of IGN, or those that match a CQL filter.
 
-    ``answer`` is a temporary file.
+    ``answer`` is a temporary file. ``sort`` is a column without duplicates, needed for the
+    layers with more than 5,000 features.
     """
     query = {
         "SERVICE": "WFS",
@@ -73,9 +78,17 @@ def features(url, layer, answer, only=""):
     }
     if only:
         query["CQL_FILTER"] = only
-    download(f"{url}?{urlencode(query)}", answer)
-    # Only the features: the rest of the answer contains the time of the request.
-    return sorted(json.loads(answer.read_bytes())["features"], key=lambda feature: feature["id"])
+    if sort:
+        query |= {"SORTBY": sort, "COUNT": _PAGE, "STARTINDEX": 0}
+    found = []
+    while True:
+        download(f"{url}?{urlencode(query)}", answer)
+        # Only the features: the rest of the answer contains the time of the request.
+        page = json.loads(answer.read_bytes())["features"]
+        found += page
+        if not sort or len(page) < _PAGE:
+            return sorted(found, key=lambda feature: feature["id"])
+        query["STARTINDEX"] += _PAGE
 
 
 def _first_day(year):

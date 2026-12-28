@@ -78,6 +78,13 @@ class WorldController extends LoadingController {
   Perspective? _perspective;
   Perspective? get perspective => _perspective;
 
+  /// The territories entered one after the other, to see what they are divided into.
+  final _entered = <({String id, Names names, Division division})>[];
+
+  /// The one whose divisions are on the map. Null for the whole map.
+  ({String id, Names names, Division division})? get inside =>
+      _entered.lastOrNull;
+
   Loaded<WorldMap> _map = const Loaded.nothing();
   Loaded<WorldMap> get map => _map;
   Cancellation? _mapRequest;
@@ -89,6 +96,14 @@ class WorldController extends LoadingController {
   Names _openNames = const Names([]);
   Names get openNames => _profile.value?.names ?? _openNames;
 
+  /// What the territory that is open is divided into, on this day.
+  List<Division> get openDivisions =>
+      _map.value?.territories
+          .where((territory) => territory.id == _openId)
+          .firstOrNull
+          ?.divisions ??
+      const [];
+
   Loaded<Profile> _profile = const Loaded.nothing();
   Loaded<Profile> get profile => _profile;
   Cancellation? _profileRequest;
@@ -98,7 +113,10 @@ class WorldController extends LoadingController {
     _perspectives = const Loaded.loading();
     notify();
     try {
-      final found = await _api.perspectives();
+      final found = [
+        for (final perspective in await _api.perspectives())
+          if (!perspective.byParent) perspective,
+      ];
       _perspectives = Loaded.value(found);
       if (found.length == 1) return choosePerspective(found.single);
     } on ApiException catch (error) {
@@ -109,6 +127,7 @@ class WorldController extends LoadingController {
 
   void choosePerspective(Perspective perspective) {
     _perspective = perspective;
+    _entered.clear();
     _timeline = null;
     _loadTimeline();
     notify();
@@ -130,6 +149,26 @@ class WorldController extends LoadingController {
     notify();
   }
 
+  /// Shows a [division] of the territory that is open, instead of the map it is on.
+  void enter(Division division) {
+    _entered.add((id: _openId!, names: openNames, division: division));
+    _changeMap();
+  }
+
+  /// Comes back to the map where [inside] was entered.
+  void leave() {
+    _entered.removeLast();
+    _changeMap();
+  }
+
+  void _changeMap() {
+    close();
+    // What was on the other map cannot be opened from this one.
+    _map = const Loaded.nothing();
+    _loadMap();
+    notify();
+  }
+
   void close() {
     _profileRequest?.cancel();
     _openId = null;
@@ -142,6 +181,7 @@ class WorldController extends LoadingController {
     _profileRequest?.cancel();
     _perspectives = const Loaded.nothing();
     _perspective = null;
+    _entered.clear();
     _timeline = null;
     _map = const Loaded.nothing();
     _openId = null;
@@ -203,7 +243,8 @@ class WorldController extends LoadingController {
       request,
       _api.map(
         day: day,
-        perspective: _perspective!.key,
+        perspective: inside?.division.perspective ?? _perspective!.key,
+        within: inside?.id,
         domain: domain,
         language: language,
         cancellation: request,

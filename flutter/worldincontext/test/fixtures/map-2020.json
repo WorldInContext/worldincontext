@@ -7,8 +7,10 @@
     "perspective": {
       "key": "demo",
       "name": "Demonstration",
-      "description": ""
+      "description": "",
+      "by_parent": false
     },
+    "within": null,
     "sources": [
       "Hand-drawn demonstration outline, not a real border"
     ]
@@ -69,7 +71,8 @@
             "open_profile"
           ],
           "last_day": null
-        }
+        },
+        "divisions": []
       }
     },
     {
@@ -133,7 +136,8 @@
           "status": "unavailable",
           "capabilities": [],
           "last_day": null
-        }
+        },
+        "divisions": []
       }
     }
   ]

@@ -22,16 +22,22 @@ struct Row {
     name: String,
 }
 
-/// The names to fall back on, for the territories without a name in `language` on that day.
+/// The names to fall back on, for those of `territories` without a name in `language` that day.
 pub async fn other_names(
     snapshot: &mut Snapshot<'_>,
     day: &str,
     language: &str,
-    territory: Option<&str>,
+    territories: &[String],
 ) -> Result<BTreeMap<Uuid, Vec<OtherName>>, Error> {
-    let mut parameters = vec![("valid_at", day), ("language", language)];
-    parameters.extend(territory.map(|id| ("territory_id", id)));
-    let rows: Vec<Row> = snapshot.fetch("territory_other_names", &parameters).await?;
+    let parameters = [("valid_at", day), ("language", language)];
+    let rows: Vec<Row> = snapshot
+        .fetch_among(
+            "territory_other_names",
+            &parameters,
+            "territory_id",
+            territories,
+        )
+        .await?;
     let mut found: BTreeMap<Uuid, Vec<OtherName>> = BTreeMap::new();
     for row in rows {
         found.entry(row.territory_id).or_default().push(OtherName {

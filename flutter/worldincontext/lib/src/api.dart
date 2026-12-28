@@ -25,11 +25,13 @@ class WorldApi {
     cancellation: cancellation,
   );
 
+  /// [within] is a territory, to draw only what it is divided into.
   Future<WorldMap> map({
     required DateTime day,
     required String perspective,
     required String domain,
     required String language,
+    String? within,
     Cancellation? cancellation,
   }) => _client.get(
     ['v1', 'map'],
@@ -38,6 +40,7 @@ class WorldApi {
       'perspective': perspective,
       'domain': domain,
       'language': language,
+      'within': ?within,
     },
     decode: WorldMap.fromJson,
     cancellation: cancellation,
@@ -103,14 +106,19 @@ class Perspective {
     required this.key,
     required this.name,
     required this.description,
+    this.byParent = false,
   });
 
   Perspective.fromJson(Json json)
     : key = json['key']! as String,
       name = json['name']! as String,
-      description = json['description']! as String;
+      description = json['description']! as String,
+      byParent = json['by_parent']! as bool;
 
   final String key, name, description;
+
+  /// Whether it can only be drawn inside a territory: see [Territory.divisions].
+  final bool byParent;
 }
 
 /// The days worth offering to the user.
@@ -143,9 +151,13 @@ class WorldMap {
 
   WorldMap._(Json context, this.territories)
     : perspective = Perspective.fromJson(context['perspective']! as Json),
+      within = context['within'] as String?,
       sources = _strings(context['sources']);
 
   final Perspective perspective;
+
+  /// The territory whose divisions are drawn. Null for the whole map.
+  final String? within;
 
   /// Citations of the sources of the borders. Some licences require to show them.
   final List<String> sources;
@@ -191,6 +203,7 @@ class Territory {
       names = Names.fromJson(properties),
       certain = properties['certainly_valid']! as bool,
       coverage = Coverage.fromJson(properties['coverage']! as Json),
+      divisions = _list(properties['divisions'], Division.fromJson),
       shape = GeoShape.fromGeoJson(geometry);
 
   final String id;
@@ -201,7 +214,30 @@ class Territory {
   final bool certain;
 
   final Coverage coverage;
+
+  /// What can be drawn inside it. Often empty.
+  final List<Division> divisions;
+
   final GeoShape shape;
+
+  /// Whether there is something to see: a profile, or what it is divided into.
+  bool get canOpen => coverage.canOpen || divisions.isNotEmpty;
+}
+
+/// The parts of a territory, from one viewpoint: its regions, its municipalities…
+class Division {
+  Division.fromJson(Json json)
+    : perspective = json['perspective']! as String,
+      name = json['name']! as String,
+      territories = json['territories']! as int;
+
+  /// The key of the viewpoint.
+  final String perspective;
+
+  final String name;
+
+  /// How many parts there are.
+  final int territories;
 }
 
 class Coverage {

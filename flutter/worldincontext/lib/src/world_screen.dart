@@ -124,6 +124,7 @@ class _MapArea extends StatelessWidget {
                   zoomOut: 'Dézoomer',
                   showAll: 'Tout afficher',
                 ),
+                place: world.map.value?.within,
                 // The panel is about the works: the territories are only a background.
                 selectedId: works.shown ? null : world.openId,
                 marks: works.shown ? _marks(works) : const [],
@@ -142,7 +143,7 @@ class _MapArea extends StatelessWidget {
                       id: territory.id,
                       label: formatNames(territory.names),
                       shape: territory.shape,
-                      enabled: !works.shown && territory.coverage.canOpen,
+                      enabled: !works.shown && territory.canOpen,
                       uncertain: !territory.certain,
                     ),
                 ],
@@ -319,8 +320,8 @@ class _Key extends StatelessWidget {
       spacing: 16,
       runSpacing: 4,
       children: [
-        entry(style.open, style.openBorder, 'Fiche à ouvrir'),
-        entry(style.land, style.landBorder, 'Sans fiche'),
+        entry(style.open, style.openBorder, 'À ouvrir'),
+        entry(style.land, style.landBorder, 'Rien à ouvrir'),
         if (map.territories.any(
           (territory) => territory.names.language != null,
         ))

@@ -10,6 +10,8 @@ use utoipa::ToSchema;
 
 /// The kind of subject that a territory is, in the coverage and in the indicators.
 pub const TERRITORY: &str = "territory";
+/// The column of the queries on coverage that has the identifier of a territory.
+const KEY: &str = "subject_key";
 /// The capability needed to read a profile.
 pub const OPEN_PROFILE: &str = "open_profile";
 
@@ -70,11 +72,11 @@ pub fn now() -> String {
     now.expect("the year has four digits")
 }
 
-/// Coverage by territory, or of the only territory `key`. Those without data are absent.
+/// Coverage of those of `territories` that have some data.
 pub async fn coverage(
     snapshot: &mut Snapshot<'_>,
     domain: &str,
-    key: Option<&str>,
+    territories: &[String],
     day: &str,
     now: &str,
 ) -> Result<BTreeMap<String, Coverage>, Error> {
@@ -84,8 +86,9 @@ pub async fn coverage(
         ("day", day),
         ("at", now),
     ];
-    parameters.extend(key.map(|key| ("subject_key", key)));
-    let statuses: Vec<StatusRow> = snapshot.fetch("coverage_status", &parameters).await?;
+    let statuses: Vec<StatusRow> = snapshot
+        .fetch_among("coverage_status", &parameters, KEY, territories)
+        .await?;
     let mut found: BTreeMap<_, _> = statuses
         .into_iter()
         .map(|row| {
@@ -96,14 +99,18 @@ pub async fn coverage(
             (row.subject_key, coverage)
         })
         .collect();
-    let granted: Vec<CapabilityRow> = snapshot.fetch("coverage_capabilities", &parameters).await?;
+    let granted: Vec<CapabilityRow> = snapshot
+        .fetch_among("coverage_capabilities", &parameters, KEY, territories)
+        .await?;
     for row in granted {
         if let Some(coverage) = found.get_mut(&row.subject_key) {
             coverage.capabilities.push(row.capability);
         }
     }
     parameters.push(("capability", OPEN_PROFILE));
-    let ended: Vec<LastDayRow> = snapshot.fetch("last_days", &parameters).await?;
+    let ended: Vec<LastDayRow> = snapshot
+        .fetch_among("last_days", &parameters, KEY, territories)
+        .await?;
     for row in ended {
         found.entry(row.subject_key).or_default().last_day = Some(row.day);
     }

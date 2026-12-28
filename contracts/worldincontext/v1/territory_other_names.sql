@@ -1,7 +1,6 @@
 -- Names in the other languages, of the territories without a name in the language asked.
 -- $1 date: day of validity.
 -- $2 text: language asked.
--- $3 uuid: territory, or NULL for all.
 -- Same rules as contracts/geography-core/v1/map.sql, for present knowledge.
 SELECT
     name.territory_id,
@@ -15,8 +14,7 @@ SELECT
         AND (name.valid_to_earliest IS NULL OR name.valid_to_earliest > $1)
     ) AS certainly_valid
 FROM geography_territoryname AS name
-WHERE (name.territory_id = $3 OR $3 IS NULL)
-  AND name.language <> $2
+WHERE name.language <> $2
   AND (name.valid_from_earliest IS NULL OR name.valid_from_earliest <= $1)
   AND (name.valid_to_latest IS NULL OR name.valid_to_latest > $1)
   AND name.known_to IS NULL

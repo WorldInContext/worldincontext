@@ -1,3 +1,4 @@
+import 'package:flutter_api_sdk/flutter_api_sdk.dart';
 import 'package:flutter_workspace_kit/flutter_workspace_kit.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -24,10 +25,24 @@ class SidePanel extends StatelessWidget {
       return _PerspectivePanel(world: world);
     }
     final error = perspectives.error ?? world.map.error;
+    final inside = world.inside;
     return Panel(
-      title: 'Territoires au ${formatDay(world.day)}',
+      title: inside == null
+          ? 'Territoires au ${formatDay(world.day)}'
+          : '${formatNames(inside.names)} au ${formatDay(world.day)}',
       scrollable: true,
       padding: const EdgeInsets.all(8),
+      actions: [
+        if (inside != null)
+          ActionButton(
+            label: 'Revenir à la carte précédente',
+            icon: Icons.arrow_back,
+            iconOnly: true,
+            variant: Variant.plain,
+            tone: Tone.neutral,
+            onPressed: world.leave,
+          ),
+      ],
       child: switch (world.map.value) {
         _ when error != null => Failure(error: error, onRetry: world.retry),
         null => const Waiting(),
@@ -95,15 +110,19 @@ class _Territories extends StatelessWidget {
             leading: Icon(
               territory.coverage.canOpen
                   ? Icons.article_outlined
+                  : territory.canOpen
+                  ? Icons.account_tree_outlined
                   : Icons.lock_outline,
             ),
             trailing: Tag(
-              territory.coverage.lastDay == null
-                  ? coverageLabel(territory.coverage.status)
-                  : 'Plus ancien',
-              tone: territory.coverage.canOpen ? Tone.success : Tone.neutral,
+              territory.coverage.lastDay != null
+                  ? 'Plus ancien'
+                  : territory.canOpen && !territory.coverage.canOpen
+                  ? 'À explorer'
+                  : coverageLabel(territory.coverage.status),
+              tone: territory.canOpen ? Tone.success : Tone.neutral,
             ),
-            onTap: territory.coverage.canOpen ? () => onOpen(territory) : null,
+            onTap: territory.canOpen ? () => onOpen(territory) : null,
           ),
       ],
     );
@@ -137,7 +156,18 @@ class _ProfilePanel extends StatelessWidget {
         children: [
           Text('Au ${formatDay(world.day)}'),
           if (nameLanguageNote(world.openNames) case final note?) Text(note),
-          if (profile.error case final error?)
+          for (final division in world.openDivisions)
+            ListRow(
+              label: division.name,
+              detail: 'Voir sur la carte',
+              leading: const Icon(Icons.account_tree_outlined),
+              trailing: Tag(formatNumber('${division.territories}')),
+              onTap: () => world.enter(division),
+            ),
+          if (profile.error case ApiErrorResponse(code: 'profile_unavailable')
+              when world.openDivisions.isNotEmpty)
+            const Empty('Aucun chiffre publié à cette date.')
+          else if (profile.error case final error?)
             Failure(error: error, onRetry: world.retry)
           else if (profile.value case final profile?)
             ..._figures(profile)

@@ -14,12 +14,14 @@ from datetime import date
 from pathlib import Path
 
 from data_bridge import DataProvider
-from django.contrib.gis.geos import GeometryCollection, GEOSGeometry, MultiPolygon, Polygon
+from django.contrib.gis.geos import GEOSGeometry
 
 from worldincontext.borders.divisions import Statement, division_records
 from worldincontext.borders.records import KnownTerritory
+from worldincontext.borders.setup import AUTHORITIES
 
 from .ign import IgnProvider, features
+from .rewind import Rewind, take_away, unite
 
 #: The official codes start on this day.
 SINCE = date(1943, 1, 1)
@@ -27,6 +29,7 @@ _EDITION = "ADMINEXPRESS-COG-CARTO-PE.2026"
 _DEPARTEMENTS = f"{_EDITION}:departement"
 _COMMUNES = f"{_EDITION}:commune"
 _FORMER_COMMUNES = f"{_EDITION}:commune_associee_ou_deleguee"
+_AUTHORITIES = f"{_EDITION}:collectivite_territoriale"
 _SHEETS = "CADASTRALPARCELS.PARCELLAIRE_EXPRESS:feuille"
 _REGISTRY = "CADASTRALPARCELS.PARCELLAIRE_EXPRESS:commune"
 #: In square degrees, about half a square kilometre.
@@ -178,6 +181,16 @@ _REGIONS = tuple(
 )
 
 
+#: Local authorities that are neither a region nor a department: code, first day and region. The
+#: departments that they cover still exist for the State.
+_OTHER_AUTHORITIES = (
+    ("69M", date(2015, 1, 1), ("82", "84")),  # Métropole de Lyon
+    ("6AE", date(2021, 1, 1), ("44",)),  # Collectivité européenne d'Alsace
+)
+#: Those that are made of whole departments.
+_MADE_OF = {"6AE": ("67", "68")}
+
+
 class IgnDivisionsProvider(DataProvider):
     """The departments since 1943 and the regions since 1982, overseas included."""
 
@@ -202,6 +215,9 @@ class IgnDivisionsProvider(DataProvider):
         with tempfile.TemporaryDirectory() as folder:
             answer = Path(folder) / "answer"
             content = {_DEPARTEMENTS: features(dataset.url, _DEPARTEMENTS, answer)}
+            authorities = ", ".join(f"'{code}'" for code, _, _ in _OTHER_AUTHORITIES)
+            only = f"code_insee IN ({authorities})"
+            content[_AUTHORITIES] = features(dataset.url, _AUTHORITIES, answer, only)
             for layer, codes in sorted(wanted.items()):
                 communes = ", ".join(f"'{code[:5]}'" for code in sorted(codes))
                 only = f"code_insee IN ({communes})"
@@ -216,6 +232,9 @@ class IgnDivisionsProvider(DataProvider):
             feature["properties"]["code_insee"]: feature for feature in content.pop(_DEPARTEMENTS)
         }
         names = {code: feature["properties"]["nom_officiel"] for code, feature in today.items()}
+        authorities = {
+            feature["properties"]["code_insee"]: feature for feature in content.pop(_AUTHORITIES)
+        }
         pieces = defaultdict(list)
         for layer, found in content.items():
             for feature in found:
@@ -228,6 +247,8 @@ class IgnDivisionsProvider(DataProvider):
             yield from _departement(key, versions, names)
         for code, start, end, departements, named in _REGIONS:
             yield from _region(code, start, end, [history[key] for key in departements], named)
+        for code, since, regions in _OTHER_AUTHORITIES:
+            yield from _authority(code, since, regions, authorities[code])
 
 
 def _code(layer, properties):
@@ -242,17 +263,7 @@ def _shape(feature):
 
 def _history(limits, pieces):
     """For each department, its (first day, day after the last one or None, outline)."""
-    until = dict.fromkeys(limits)
-    history = defaultdict(list)
-
-    def change(key, day, outline):
-        """The department had this ``outline`` before ``day``, or did not exist if None."""
-        end, later = until.pop(key), limits.pop(key)
-        if end != day:  # Two transfers can happen on the same day.
-            history[key].append((day, end, later))
-        if outline is not None:
-            limits[key], until[key] = outline, day
-
+    rewind = Rewind(limits)
     events = [(day, _give_back, transfer) for day, *transfer in _TRANSFERS]
     events += [(_CORSICA_SPLIT, _join_corsica, ()), (_PARIS_REFORM, _join_paris, ())]
     events += [
@@ -261,43 +272,34 @@ def _history(limits, pieces):
         if day not in (_CORSICA_SPLIT, _PARIS_REFORM)
     ]
     for day, undo, arguments in sorted(events, key=lambda event: event[0], reverse=True):
-        for key, outline in undo(limits, pieces, *arguments):
-            if key in limits:
-                change(key, day, outline)
-            else:
-                limits[key], until[key] = outline, day
-    for key in list(limits):
-        change(key, SINCE, None)
-    return history
+        for key, outline in list(undo(rewind.now, pieces, *arguments)):
+            rewind.before(day, key, outline)
+    return rewind.stop(SINCE)
 
 
 def _give_back(limits, pieces, former, new, layer, codes):
-    land = _unite(shape for code in codes for shape in pieces[layer, code])
+    land = unite(shape for code in codes for shape in pieces[layer, code])
     if land.empty:
         raise ValueError(f"No outline for {', '.join(codes)} in {layer}.")
     if new:
-        left = limits[new].difference(land)
-        # The land registry is more precise than the limits: between both, crumbs are left.
-        parts = _polygons(left)
-        crumbs = [part for part in parts if part.area < _CRUMB and part.distance(land) < _NEAR]
-        land = _unite([land, *crumbs])
-        yield new, MultiPolygon([part for part in parts if part not in crumbs], srid=4326)
+        left, land = take_away(limits[new], land, _CRUMB, _NEAR)
+        yield new, left
     if former:
-        yield former, _unite([limits[former], land])
+        yield former, unite([limits[former], land])
 
 
 def _join_corsica(limits, pieces):
-    yield "20", _unite([limits["2A"], limits["2B"]])
+    yield "20", unite([limits["2A"], limits["2B"]])
     yield "2A", None
     yield "2B", None
 
 
 def _join_paris(limits, pieces):
     new = [key for key, day in _CREATED.items() if day == _PARIS_REFORM]
-    seine = _unite(
+    seine = unite(
         [limits["75"], *(shape for c in _SEINE_COMMUNES for shape in pieces[_COMMUNES, c])]
     )
-    around = _unite(limits[key] for key in new).difference(seine)
+    around = unite(limits[key] for key in new).difference(seine)
     yield "75-seine", seine
     yield "78-seine-et-oise", around
     for key in new:
@@ -306,16 +308,6 @@ def _join_paris(limits, pieces):
 
 def _undo_creation(limits, pieces, key):
     yield key, None
-
-
-def _unite(shapes):
-    return GeometryCollection(*shapes, srid=4326).unary_union
-
-
-def _polygons(shape):
-    if isinstance(shape, Polygon):
-        return [shape]
-    return [part for part in shape if isinstance(part, Polygon)]
 
 
 def _departement(key, versions, names):
@@ -331,6 +323,9 @@ def _departement(key, versions, names):
     regions = [region for region in _REGIONS if key in region[3]]
     for region, start, end, _, _ in regions:
         said.append(Statement(start=start, end=end, part_of=(f"fr/region/{region}",)))
+    for authority, since, _ in _OTHER_AUTHORITIES:
+        if key in _MADE_OF.get(authority, ()):
+            said.append(Statement(start=since, part_of=(f"fr/authority/{authority}",)))
     said.append(
         Statement(
             start=SINCE,
@@ -356,7 +351,7 @@ def _region(code, since, until, departements, names):
         (
             start,
             end,
-            _unite(
+            unite(
                 outline
                 for versions in departements
                 for first, following, outline in versions
@@ -377,6 +372,30 @@ def _region(code, since, until, departements, names):
             *(
                 Statement(start=start, end=end, names={"fr": name})
                 for (start, name), end in zip(names.items(), ends, strict=True)
+            ),
+        ],
+    )
+
+
+def _authority(code, since, regions, feature):
+    name = feature["properties"]["nom_officiel"]
+    spans = {region: (start, end) for region, start, end, _, _ in _REGIONS}
+    yield from division_records(
+        f"fr/authority/{code}",
+        label=name,
+        level=2,
+        type="authority",
+        perspective=AUTHORITIES,
+        outlines=[(since, None, _shape(feature))],
+        statements=[
+            Statement(start=since, names={"fr": name}, codes={"insee-collectivite": code}),
+            *(
+                Statement(
+                    start=max(since, spans[region][0]),
+                    end=spans[region][1],
+                    part_of=(f"fr/region/{region}",),
+                )
+                for region in regions
             ),
         ],
     )
