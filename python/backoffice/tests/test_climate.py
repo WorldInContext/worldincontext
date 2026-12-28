@@ -282,6 +282,7 @@ def test_a_year_that_nobody_has_yet_is_not_missing(draw):
 
 def test_two_colours_meet_at_zero():
     # Otherwise a small warming would have the colour of a cooling.
-    for pipeline in vars(pipelines).values():
-        if getattr(pipeline, "low_color", ""):
-            assert "0" in pipeline.limits.split()
+    found = [value for value in vars(pipelines).values() if hasattr(value, "code")]
+    two_sided = [pipeline for pipeline in found if getattr(pipeline, "low_color", "")]
+    assert len(two_sided) == 3
+    assert all("0" in pipeline.limits.split() for pipeline in two_sided)
