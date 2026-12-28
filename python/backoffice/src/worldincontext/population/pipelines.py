@@ -6,7 +6,7 @@ To add the official source of another country, write a provider that yields
 """
 
 from collections import defaultdict
-from datetime import timedelta
+from datetime import date, timedelta
 
 from data_bridge import Fact, Rejection
 from django_data_bridge import Pipeline
@@ -15,13 +15,17 @@ from django_geography_core.models import TerritoryCode
 from django_indicators.loading import ObservationFact, ObservationLoader
 from django_indicators.models import IndicatorDisplay, Source
 
-from worldincontext.population.divisions import CodesOfTheDay
+from worldincontext.borders.setup import LEVELS
+from worldincontext.population.divisions import CodesOfTheDay, present_limits
 from worldincontext.population.records import ISO, WIKIDATA
 from worldincontext.providers.census import CensusPopulationProvider
 from worldincontext.providers.census_divisions_population import CensusDivisionsPopulationProvider
+from worldincontext.providers.census_places_population import CensusPlacesPopulationProvider
 from worldincontext.providers.destatis import DestatisPopulationProvider
 from worldincontext.providers.destatis_divisions import DestatisDivisionsProvider
+from worldincontext.providers.destatis_gemeinden import DestatisGemeindenProvider
 from worldincontext.providers.insee import InseePopulationProvider
+from worldincontext.providers.insee_communes import InseeCommunesProvider
 from worldincontext.providers.insee_divisions import InseeDivisionsProvider
 from worldincontext.providers.united_nations import UnitedNationsPopulationProvider
 from worldincontext.providers.world_bank import WorldBankPopulationProvider
@@ -31,6 +35,8 @@ KIND = "territory"
 LEVEL = "country"
 #: Any part of a country: a region or a county.
 DIVISION = "division"
+#: The smallest ones: a municipality, a city or a village.
+CITY = "city"
 #: Codes that sources add to ISO 3166-1, for countries that have none on the map.
 _ADDED_TO_ISO = {"XKX": ("Q1246", WIKIDATA)}  # Kosovo
 
@@ -207,12 +213,18 @@ class DivisionPopulation(PopulationPipeline):
     after = ()
     #: The source gives a place its present code in the past too.
     has_present_codes = False
+    #: The map of the divisions, for a source that counts the past within the present limits. A
+    #: figure is then set aside if the limits were different on its day.
+    counted_within_present: str | None = None
     # Large files, published once a year.
     refresh_every = timedelta(days=30)
     revision = 1
 
     def facts(self, records, dataset):
         schemes, unknown = {}, defaultdict(list)
+        limits, elsewhere = None, defaultdict(list)
+        if self.counted_within_present:
+            limits = present_limits(self.counted_within_present)
         for record in records:
             if isinstance(record, Rejection):
                 yield record
@@ -223,15 +235,23 @@ class DivisionPopulation(PopulationPipeline):
             found = schemes[record.scheme].find(
                 record.country, day, is_present=self.has_present_codes
             )
-            if len(found) == 1:
-                yield self.to_fact(record, found[0])
-            else:
+            if len(found) != 1:
                 unknown[record.scheme, record.country, record.label, len(found)].append(day)
+            elif limits is not None and day < limits.get(found[0], date.max):
+                elsewhere[record.scheme, record.country, record.label].append(day)
+            else:
+                yield self.to_fact(record, found[0])
         for (scheme, code, label, count), days in unknown.items():
             yield Rejection(
                 f"{scheme}/{code}/{count}/{label}",
                 f"{count} territories have the code {code} ({label}) on the days of "
                 f"{len(days)} figures, from {min(days)} to {max(days)}.",
+            )
+        for (scheme, code, label), days in elsewhere.items():
+            yield Rejection(
+                f"{scheme}/{code}/limits",
+                f"{code} ({label}) had other limits on the days of {len(days)} figures, from "
+                f"{min(days)} to {max(days)}, that the source counts within the present ones.",
             )
 
 
@@ -258,3 +278,37 @@ class UnitedStatesDivisionsPopulation(DivisionPopulation):
     has_present_codes = True
     needs = ("census-united-states-divisions",)
     page = CensusDivisionsPopulationProvider.site_url
+
+
+class CityPopulation(DivisionPopulation):
+    """The municipalities of one country. There are up to a million figures."""
+
+    level = CITY
+    max_duration = timedelta(hours=2)
+
+
+class FranceCommunesPopulation(CityPopulation):
+    code = "insee-communes-population"
+    name = "Population des communes de France (Insee)"
+    provider = InseeCommunesProvider()
+    has_present_codes = True
+    counted_within_present = LEVELS[3]
+    needs = ("ign-france-communes",)
+    page = "https://catalogue-donnees.insee.fr/fr/catalogue/recherche/DS_POPULATIONS_HISTORIQUES"
+
+
+class GermanyGemeindenPopulation(CityPopulation):
+    code = "destatis-gemeinden-population"
+    name = "Population des Gemeinden d'Allemagne (Destatis)"
+    provider = DestatisGemeindenProvider()
+    needs = ("bkg-germany-gemeinden",)
+    page = DestatisGemeindenProvider.documentation_url
+
+
+class UnitedStatesPlacesPopulation(CityPopulation):
+    code = "census-places-population"
+    name = "Population des villes des États-Unis (Census Bureau)"
+    provider = CensusPlacesPopulationProvider()
+    has_present_codes = True
+    needs = ("census-united-states-places",)
+    page = CensusPlacesPopulationProvider.site_url

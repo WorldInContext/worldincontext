@@ -144,6 +144,23 @@ Chacune est la source officielle des territoires qu'elle décrit. Elle passe apr
 
 Pour ajouter un pays, écrivez un fournisseur qui produit des `PopulationRecord` avec le code de chaque territoire, puis un import `DivisionPopulation` de quelques lignes. Si la source donne aux lieux leur code actuel même dans le passé, ajoutez `has_present_codes = True`.
 
+### Communes, Gemeinden et villes
+
+| Import | Source | Conditions | Contenu |
+|---|---|---|---|
+| `insee-communes-population` | [Insee, populations municipales](https://catalogue-donnees.insee.fr/fr/catalogue/recherche/DS_POPULATIONS_HISTORIQUES), par l'API Melodi | Sans compte ni clé ; Licence Ouverte 2.0 | Communes aux recensements de 1968, 1975, 1982, 1990 et 1999, puis chaque 1er janvier depuis 2006 |
+| `destatis-gemeinden-population` | Le même répertoire que `destatis-divisions-population` | Comme `destatis-population` | Gemeinden chaque année depuis fin 1998 |
+| `census-places-population` | [Census Bureau](https://www.census.gov/programs-surveys/popest.html), estimations | Comme `census-population` | Villes constituées depuis 1990, au 1er juillet |
+
+Ces imports suivent les mêmes règles que ceux des régions, et passent après les contours des villes. Ils sont volumineux : 1,9 million de chiffres, un quart d'heure de chargement et environ 1,8 Go dans la base.
+
+- **Limites d'aujourd'hui en France.** L'Insee compte tout le passé dans les limites actuelles : en 1968, le chiffre d'une commune nouvelle comprend celles qu'elle a réunies depuis. Il n'est donc enregistré que si la commune avait déjà ses limites actuelles ce jour-là. Environ 1 800 communes n'ont ainsi pas de chiffre avant leur dernière fusion ou séparation, ni celles qui ont disparu. Pour une autre source qui compte de cette façon, indiquez la carte avec `counted_within_present`.
+- **Limites de la décennie aux États-Unis.** Le Census Bureau compte chaque décennie dans les limites de sa dernière année, et ne publie pas les dates des annexions. Le contour affiché peut donc être un peu plus petit que la ville comptée.
+- **Années 1990 aux États-Unis.** Aucune estimation des villes n'a été corrigée après le recensement de 2000, contrairement à celles des comtés. La fiche le dit.
+- **Sans chiffre.** Les lieux statistiques américains (CDP) n'ont pas d'estimation annuelle, et les villes de Porto Rico non plus.
+- **Zéro habitant.** C'est un vrai chiffre pour les forêts allemandes hors de toute commune. L'Insee ne donne rien pour les six villages détruits en 1916, qui n'ont donc pas de chiffre.
+- **Ce qui manque.** `missing-data` ne regarde pas les villes : la liste aurait des dizaines de milliers de lignes, presque toutes pour les raisons ci-dessus.
+
 ### Les pays
 
 Un pays est retrouvé par son code ISO 3166-1 alpha-3, ou par sa fiche Wikidata s'il n'existe plus : importez d'abord les frontières. Pour ajouter la source officielle d'un autre pays, écrivez un fournisseur qui produit des `PopulationRecord`, puis un import de quelques lignes avec `official_for` dans `population/pipelines.py`.
