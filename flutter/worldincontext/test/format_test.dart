@@ -79,6 +79,26 @@ void main() {
     );
   });
 
+  test('the time of an event is written with what is known', () {
+    const open = (null, null, 'open');
+    const unknown = (null, null, 'unknown');
+    const start = ('1918-01-01', '1918-12-31', 'year');
+    final cases = {
+      period(start, ('1918-01-02', '1919-01-01', 'approximate')): 'en 1918',
+      period(start, ('1920-01-02', '1921-01-01', 'approximate')):
+          'de 1918 à 1920',
+      period(start, open): 'depuis 1918',
+      period(start, unknown): 'à partir de 1918',
+      period(unknown, ('1920-01-02', '1921-01-01', 'approximate')):
+          'jusqu’en 1920',
+      period(unknown, unknown): 'dates inconnues',
+      period(day('1919-06-28'), day('1919-06-29')): '28 juin 1919',
+    };
+    for (final MapEntry(:key, :value) in cases.entries) {
+      expect(formatEventPeriod(key), value);
+    }
+  });
+
   test('a number is rounded without being converted', () {
     for (final (number, decimals, expected) in [
       ('82.26', 1, '82.3'),

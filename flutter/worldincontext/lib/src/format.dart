@@ -60,6 +60,33 @@ String formatPeriod(Period period) {
   return 'début : ${_bound(from)}, fin : ${_bound(to)}';
 }
 
+/// `en 1918`, `de 1918 à 1920`, or the days when they are known.
+String formatEventPeriod(Period period) {
+  final Period(:from, :to) = period;
+  if (from.precision == 'day' && to.precision == 'day') {
+    return formatPeriod(period);
+  }
+  final first = from.earliest?.year;
+  // The end is not included.
+  final last = to.latest?.subtract(const Duration(days: 1)).year;
+  return switch ((first, last)) {
+    (final first?, final last?) when first == last => 'en $first',
+    (final first?, final last?) => 'de $first à $last',
+    (final first?, null) when to.precision == 'open' => 'depuis $first',
+    (final first?, null) => 'à partir de $first',
+    (null, final last?) => 'jusqu’en $last',
+    (null, null) => 'dates inconnues',
+  };
+}
+
+/// `35 000 morts`, `moins de 10 000 morts`. What is not known is never written as zero.
+String formatDeaths(WorldEvent event) => switch (event) {
+  WorldEvent(:final deaths?) => formatCount(deaths, 'mort', 'morts'),
+  WorldEvent(:final deathsBelow?) =>
+    'moins de ${formatCount(deathsBelow, 'mort', 'morts')}',
+  _ => 'nombre de morts inconnu',
+};
+
 String _bound(Bound bound) {
   if (bound.precision == 'open') return 'aucune';
   final Bound(:earliest, :latest) = bound;
