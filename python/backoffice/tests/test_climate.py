@@ -334,6 +334,9 @@ def test_a_flood_is_the_part_of_a_territory_under_water(monkeypatch, draw):
         2050: (50, "forecast"),
     }
     assert not figures(gone) and not figures(city)
+    # The years after the reference are not missing.
+    call_command("run_pipeline", "missing-data")
+    assert not CoverageGap.objects.exists()
     assert Observation.objects.values("series__indicator").distinct().count() == 2
 
 

@@ -25,6 +25,8 @@ class Floods(ClimatePipeline):
     # The maps are those of one edition.
     refresh_every = None
     levels = (LEVEL, DIVISION)
+    # One reference for all times: the other years are not gaps to fill.
+    is_expected_everywhere = False
     page = "https://www.wri.org/aqueduct"
     unit = "percent"
     status = ObservationStatus.ESTIMATED
