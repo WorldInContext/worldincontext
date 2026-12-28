@@ -44,6 +44,8 @@ Le curseur va du premier au dernier jour que couvrent les frontières du point d
 
 Quand tous les chiffres d'un pays sont plus anciens que la date choisie, sa fiche s'ouvre sur les derniers connus et le signale.
 
+Le curseur s'arrête à aujourd'hui, sauf si l'indicateur choisi a des projections : il va alors jusqu'à leur fin. L'application dit que la date est dans le futur, garde les frontières d'aujourd'hui, et ne montre ni dirigeants ni votes. Les travaux et les sociétés restent à aujourd'hui.
+
 ## Du pays à la ville
 
 La fiche d'un territoire découpé propose ses parties : un pays mène à ses régions, une région à ses départements, un département à ses communes. La carte et la liste ne montrent alors que celles-ci, à la date choisie, et la flèche du panneau revient à la carte précédente. L'application ne connaît aucun niveau : tout vient de l'API.

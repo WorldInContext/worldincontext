@@ -57,14 +57,35 @@ class SidePanel extends StatelessWidget {
         final map when map.territories.isEmpty => const Empty(
           'Aucun territoire connu à cette date.',
         ),
-        final map => _Territories(
-          map: map,
-          indicator: world.indicatorOf(map.indicator),
-          onOpen: world.open,
+        final map => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 8,
+          children: [
+            if (world.isFuture) const _Future(),
+            _Territories(
+              map: map,
+              indicator: world.indicatorOf(map.indicator),
+              onOpen: world.open,
+            ),
+          ],
         ),
       },
     );
   }
+}
+
+/// The day has not come yet.
+class _Future extends StatelessWidget {
+  const _Future();
+
+  @override
+  Widget build(BuildContext context) => const Notice(
+    icon: Icons.update,
+    tone: Tone.warning,
+    message:
+        'Cette date est dans le futur. Les frontières sont celles d’aujourd’hui, '
+        'et les chiffres sont des projections ou les derniers connus.',
+  );
 }
 
 class _PerspectivePanel extends StatelessWidget {
@@ -199,6 +220,7 @@ class _ProfilePanel extends StatelessWidget {
         spacing: 12,
         children: [
           Text('Au ${formatDay(world.day)}'),
+          if (world.isFuture) const _Future(),
           if (nameLanguageNote(world.openNames) case final note?) Text(note),
           for (final division in world.openDivisions)
             ListRow(
@@ -226,7 +248,7 @@ class _ProfilePanel extends StatelessWidget {
             onOpen: world.openEvent,
             onRetry: world.retry,
           ),
-          if (profile.value != null)
+          if (profile.value != null && !world.isFuture)
             PoliticsSection(
               api: world.politics,
               territoryId: world.openId!,

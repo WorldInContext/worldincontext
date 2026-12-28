@@ -16,6 +16,7 @@ def publish(source, *, granularity, stage=Stage.PUBLISHED):
     source that is not published, even when another source opens the same profile.
 
     The domain is the code of the indicator, so that each one has its own days and gaps.
+    ``granularity`` is the level of all the subjects, or the level of each one by key.
     """
     dataset, _ = Dataset.objects.update_or_create(
         code=source.code,
@@ -46,7 +47,7 @@ def publish(source, *, granularity, stage=Stage.PUBLISHED):
             domain=domain,
             subject_kind=kind,
             subject_key=key,
-            granularity=granularity,
+            granularity=granularity if isinstance(granularity, str) else granularity[key],
             valid_from=start,
             valid_to=end,
             stage=stage,

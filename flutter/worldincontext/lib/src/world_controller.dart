@@ -57,6 +57,23 @@ class WorldController extends LoadingController {
     companies.toggle(kind, _drawn);
   }
 
+  /// The last day to choose: today, or the end of the projections of the indicator.
+  DateTime get _end {
+    final ends = _timeline!.figures.map((range) => range.to);
+    final last = ends.nonNulls.fold(
+      today,
+      (last, to) => to.isAfter(last) ? to : last,
+    );
+    // A measure stands until the next one, for a year at most: it says nothing of the future.
+    final standing = DateTime.utc(today.year + 1, today.month, today.day);
+    return last.isAfter(standing)
+        ? DateTime.utc(last.year, last.month, last.day - 1)
+        : today;
+  }
+
+  /// Only projections are known for this day.
+  bool get isFuture => day.isAfter(today);
+
   void toggleEvents() {
     if (events.shown) return events.hide();
     if (works.shown) works.toggle();
@@ -81,7 +98,12 @@ class WorldController extends LoadingController {
     final last = _timeline!.lastDay;
     return (
       first: first,
-      last: last == null || last.isAfter(today) ? today : last,
+      // The borders that are still valid are drawn in the future too.
+      last: last == null
+          ? _end
+          : last.isAfter(today)
+          ? today
+          : last,
     );
   }
 
@@ -97,6 +119,7 @@ class WorldController extends LoadingController {
         from.year,
         to.year,
       ],
+      if (last.isAfter(today)) today.year,
       last.year,
     };
     return years.where((year) => year <= last.year).toList()..sort();
@@ -231,13 +254,20 @@ class WorldController extends LoadingController {
 
   void goTo(DateTime day) {
     if (day == this.day) return;
-    works.goTo(_day = day);
-    companies.goTo(day);
-    events.goTo(day);
+    _day = day;
+    _followDay();
     // Otherwise the map follows the timeline.
     if (!_timelineLoading) _loadMap();
     if (_openId != null) _loadOpened();
     notify();
+  }
+
+  /// Nobody knows the works, companies or events of the future: they stay on today.
+  void _followDay() {
+    final known = isFuture ? today : day;
+    works.goTo(known);
+    companies.goTo(known);
+    events.goTo(known);
   }
 
   void open(Territory territory) {
@@ -342,15 +372,18 @@ class WorldController extends LoadingController {
         }
         _timeline = timeline;
         if (period case (:final first, :final last)) {
-          final day = _day ?? _timeline!.startDay ?? last;
+          var day = _day ?? _timeline!.startDay ?? last;
+          final from = _timeline!.figures.firstOrNull?.from;
+          // Everything is projected: before, the map would be empty.
+          if (from != null && from.isAfter(today) && day.isBefore(from)) {
+            day = from;
+          }
           _day = day.isBefore(first)
               ? first
               : day.isAfter(last)
               ? last
               : day;
-          works.goTo(this.day);
-          companies.goTo(this.day);
-          events.goTo(this.day);
+          _followDay();
         }
         _loadMap();
       },
@@ -399,6 +432,10 @@ class WorldController extends LoadingController {
 
   void _loadGovernment() {
     _governmentRequest?.cancel();
+    if (isFuture) {
+      _government = const Loaded.nothing();
+      return;
+    }
     final request = _governmentRequest = Cancellation();
     // Those of another day must not stay under the new one.
     _government = const Loaded.loading();

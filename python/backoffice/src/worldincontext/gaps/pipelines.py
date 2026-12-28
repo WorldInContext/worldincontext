@@ -5,7 +5,8 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 
 from data_bridge import Fact
-from django.db.models import Min
+from django.db.models import Max, Min
+from django.db.models.functions import Coalesce
 from django.utils import timezone
 from django_data_bridge import Pipeline
 from django_data_bridge.pipelines import get_pipelines
@@ -26,6 +27,8 @@ MAPS = (
 )
 #: The borders are dated to the year: a shorter gap is only the doubt on the day they changed.
 SHORTEST = timedelta(days=366)
+#: The last years of an indicator are often not published yet, for any territory.
+PUBLICATION_DELAY = timedelta(days=730)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -63,13 +66,15 @@ class MissingData(Pipeline):
         tomorrow = timezone.localdate() + timedelta(days=1)
         labels = {str(pk): label for pk, label in Territory.objects.values_list("pk", "label")}
         seen = set()
-        for domain, perspective, since in _expected():
+        for domain, perspective, since, published_until in _expected():
             # Puerto Rico is both a country and a division: it is listed once.
             shown = _shown(perspective, since, tomorrow)
             expected = [period for period in shown if (domain, period[0]) not in seen]
             seen |= {(domain, key) for key, _, _ in expected}
             for key, start, end in missing_periods(domain, KIND, expected):
                 if end - start < SHORTEST:
+                    continue
+                if end == tomorrow and published_until <= start > tomorrow - PUBLICATION_DELAY:
                     continue
                 yield Fact(
                     f"{domain}/{key}/{start}",
@@ -89,7 +94,9 @@ class MissingData(Pipeline):
 
 
 def _expected():
-    """Every indicator that all territories should have, the maps to look at, and since when."""
+    """Every indicator that all territories should have, the maps to look at, since when, and its
+    last day.
+    """
     records = CoverageRecord.objects.filter(
         subject_kind=KIND, domain__in=IndicatorDefinition.objects.values("code")
     ).exclude(
@@ -100,9 +107,10 @@ def _expected():
         }
     )
     for level, perspective, since in MAPS:
-        starts = records.filter(granularity=level).order_by("domain").values_list("domain")
-        for domain, start in starts.annotate(Min("valid_from")):
-            yield domain, perspective, max(start or since, since)
+        domains = records.filter(granularity=level).order_by("domain").values_list("domain")
+        ends = Max(Coalesce("valid_to", date.max))
+        for domain, start, end in domains.annotate(Min("valid_from"), ends=ends):
+            yield domain, perspective, max(start or since, since), end
 
 
 def _shown(perspective, since, until):

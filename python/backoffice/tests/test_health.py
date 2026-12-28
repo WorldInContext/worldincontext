@@ -241,7 +241,7 @@ def test_a_disease_is_shown_without_any_setting(germany, tmp_path, settings, mon
     display = IndicatorDisplay.objects.get(indicator__code="influenza-cases")
     assert (display.is_published, display.keeps_last) == (True, False)
     # A country without influenza is not a gap to fill, unlike one without tuberculosis.
-    assert {domain for domain, _, _ in _expected()} == {"tuberculosis-incidence"}
+    assert {domain for domain, *_ in _expected()} == {"tuberculosis-incidence"}
     display.is_published = False
     display.save()
     answers["Influenza"] += "\n2021-W02\tDeutschland\t00\t00+\t9\t0.03"

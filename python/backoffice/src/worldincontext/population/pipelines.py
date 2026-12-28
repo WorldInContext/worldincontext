@@ -71,6 +71,15 @@ class PopulationPipeline(Pipeline):
     #: Whether a territory without any figure is listed among the missing data.
     is_expected_everywhere = True
 
+    @property
+    def levels(self):
+        """The levels of the territories that have figures."""
+        return (self.level,)
+
+    def get_granularity(self):
+        """What ``publish`` needs to know the level of each territory."""
+        return self.level
+
     def facts(self, records, dataset):
         territories = {}
         for record in records:
@@ -125,13 +134,14 @@ class PopulationPipeline(Pipeline):
         )
 
     def finish(self, dataset):
-        published = publish(Source.objects.get(code=self.code), granularity=self.level)
+        published = publish(Source.objects.get(code=self.code), granularity=self.get_granularity())
         for display in IndicatorDisplay.objects.filter(indicator__code=self.indicator):
             display.refresh_limits()
         # Never overwritten: an administrator can change these rules.
-        CoveragePolicy.objects.get_or_create(
-            domain=self.indicator, capability="open_profile", granularity=self.level
-        )
+        for level in self.levels:
+            CoveragePolicy.objects.get_or_create(
+                domain=self.indicator, capability="open_profile", granularity=level
+            )
         subjects = {"": ""}
         if self.official_for:
             # A former country is missing if only the present borders were imported.

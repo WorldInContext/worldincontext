@@ -614,6 +614,47 @@ void main() {
     expect(client.requests.last, 'map 0117-01-01 population');
   });
 
+  testWidgets('projections open the future, and only them', (tester) async {
+    await start(tester);
+    expect(world.period!.last, world.today);
+    client.overrides['timeline'] = {
+      'first_day': '1949-05-23',
+      'last_day': null,
+      'start_day': null,
+      'figures': [
+        {'from': '2050-01-01', 'to': '2051-01-01'},
+        {'from': '2100-01-01', 'to': '2101-01-01'},
+      ],
+    };
+    world.choosePerspective(world.perspective!);
+    await tester.pumpAndSettle();
+    expect(world.day, DateTime.utc(2050));
+    expect(world.period!.last, DateTime.utc(2100, 12, 31));
+    expect(world.shortcuts, containsAll([2026, 2050, 2100]));
+    expect(find.textContaining('dans le futur'), findsOneWidget);
+    // Nobody knows who will govern, nor the works.
+    client.overrides['france-2050'] = fixture('france-2020');
+    client.requests.clear();
+    world.open(world.map.value!.territories.first);
+    await tester.pumpAndSettle();
+    expect(client.requests.where((one) => one.startsWith('gov')), isEmpty);
+    expect(world.works.day, world.today);
+
+    // A measure stands for a year at most: it does not open the future.
+    client.overrides['timeline'] = {
+      'first_day': '1949-05-23',
+      'last_day': null,
+      'start_day': '2026-01-01',
+      'figures': [
+        {'from': '1980-01-01', 'to': '2027-01-01'},
+      ],
+    };
+    world.choosePerspective(world.perspective!);
+    await tester.pumpAndSettle();
+    expect(world.day, world.today);
+    expect(find.textContaining('dans le futur'), findsNothing);
+  });
+
   testWidgets('without borders there is no cursor', (tester) async {
     client.overrides['timeline'] = {
       'first_day': null,

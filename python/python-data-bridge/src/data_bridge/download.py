@@ -40,12 +40,15 @@ def download(
         try:
             transfer.run(url, timeout, accept)
             break
-        except (*_FAILURES, _ServerError) as error:
+        except (*_FAILURES, _ServerError, RateLimitError) as error:
+            # Some servers say to come back in 0 seconds, then refuse again: they need a pause.
+            if isinstance(error, RateLimitError) and error.retry_after != 0:
+                raise DownloadError(f"{url}: {error}") from error
             attempt = 1 if transfer.size > received else attempt + 1
             if attempt > attempts:
                 raise DownloadError(f"{url}: {error}") from error
             time.sleep(min(2**attempt, _LONGEST_WAIT))
-        except (requests.RequestException, RateLimitError) as error:
+        except requests.RequestException as error:
             raise DownloadError(f"{url}: {error}") from error
     found = transfer.digest.hexdigest()
     if sha256 and found != sha256.lower():
