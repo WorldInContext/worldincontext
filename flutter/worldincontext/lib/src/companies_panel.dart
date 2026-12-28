@@ -6,6 +6,56 @@ import 'companies_controller.dart';
 import 'format.dart';
 import 'parts.dart';
 
+/// What changes from one kind of organization to the other.
+enum OrganizationTexts {
+  companies(
+    title: 'Sociétés',
+    icon: Icons.business,
+    one: 'société',
+    many: 'sociétés',
+    known: 'connue',
+    none: 'Aucune société',
+    limits:
+        'Seules les grandes sociétés et les plus connues sont enregistrées : une zone '
+        'vide ne veut pas dire qu’il n’y en avait pas.',
+    order: 'les plus grandes',
+    activity: 'Activité',
+  ),
+  institutions(
+    title: 'Lieux de pouvoir',
+    icon: Icons.account_balance,
+    one: 'lieu',
+    many: 'lieux',
+    known: 'connu',
+    none: 'Aucun lieu',
+    limits:
+        'Parlements, ministères, hautes cours et sièges de fonctions publiques. La liste est '
+        'incomplète, et la date d’un déménagement manque souvent.',
+    order: 'par ordre alphabétique',
+    activity: 'Nature',
+  );
+
+  const OrganizationTexts({
+    required this.title,
+    required this.icon,
+    required this.one,
+    required this.many,
+    required this.known,
+    required this.none,
+    required this.limits,
+    required this.order,
+    required this.activity,
+  });
+
+  factory OrganizationTexts.of(OrganizationKind kind) => switch (kind) {
+    OrganizationKind.companies => companies,
+    OrganizationKind.institutions => institutions,
+  };
+
+  final String title, one, many, known, none, limits, order, activity;
+  final IconData icon;
+}
+
 /// The company that is open, or the list of those of the day.
 class CompaniesPanel extends StatelessWidget {
   const CompaniesPanel({super.key, required this.companies});
@@ -42,8 +92,9 @@ class _ListPanelState extends State<_ListPanel> {
   @override
   Widget build(BuildContext context) {
     final companies = widget.companies;
+    final texts = OrganizationTexts.of(companies.kind!);
     return Panel(
-      title: 'Sociétés au ${formatDay(companies.day)}',
+      title: '${texts.title} au ${formatDay(companies.day)}',
       scrollable: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -62,13 +113,13 @@ class _ListPanelState extends State<_ListPanel> {
               ),
             )
           else
-            const Text(
-              'Choisissez un territoire sur la carte pour ne voir que ses sociétés.',
+            Text(
+              'Choisissez un territoire sur la carte pour ne voir que ses ${texts.many}.',
             ),
           if (companies.companies.error case final error?)
             Failure(error: error, onRetry: companies.retry)
           else if (companies.companies.value case final found?)
-            ..._found(found)
+            ..._found(found, texts)
           else
             const Waiting(),
         ],
@@ -76,9 +127,9 @@ class _ListPanelState extends State<_ListPanel> {
     );
   }
 
-  List<Widget> _found(Companies found) {
+  List<Widget> _found(Companies found, OrganizationTexts texts) {
     if (found.companies.isEmpty) {
-      return const [Empty('Aucune société connue à cette date.')];
+      return [Empty('${texts.none} ${texts.known} à cette date.')];
     }
     final search = foldText(_search.trim());
     final companies = [
@@ -86,21 +137,24 @@ class _ListPanelState extends State<_ListPanel> {
         if (foldText('${company.name} ${company.place}').contains(search))
           company,
     ];
+    // Nothing ranks the institutions: the API gives them in no order.
+    if (texts == OrganizationTexts.institutions) {
+      companies.sort((a, b) => foldText(a.name).compareTo(foldText(b.name)));
+    }
     return [
       Text(
-        formatCount(found.total, 'société connue', 'sociétés connues'),
+        formatCount(
+          found.total,
+          '${texts.one} ${texts.known}',
+          '${texts.many} ${texts.known}s',
+        ),
         style: const TextStyle(fontWeight: FontWeight.w700),
       ),
       if (found.total > found.companies.length)
         Text(
           'Seules les ${formatNumber('${found.companies.length}')} plus grandes sont affichées.',
         ),
-      const Notice(
-        icon: Icons.info_outline,
-        message:
-            'Seules les grandes sociétés et les plus connues sont enregistrées : une zone '
-            'vide ne veut pas dire qu’il n’y en avait pas.',
-      ),
+      Notice(icon: Icons.info_outline, message: texts.limits),
       if (found.companies.length > _rows)
         InputField(
           label: 'Trouver un nom ou une ville',
@@ -108,7 +162,7 @@ class _ListPanelState extends State<_ListPanel> {
           onChanged: (text) => setState(() => _search = text ?? ''),
         ),
       if (companies.isEmpty)
-        const Empty('Aucune société de ce nom ou de cette ville.')
+        Empty('${texts.none} de ce nom ou de cette ville.')
       else
         Column(
           children: [
@@ -118,16 +172,17 @@ class _ListPanelState extends State<_ListPanel> {
                 detail: [
                   if (company.place.isNotEmpty) company.place,
                   if (company.activity.isNotEmpty) company.activity,
+                  if (!company.certain) 'date non confirmée',
                 ].join(' · '),
-                leading: const Icon(Icons.business_outlined),
+                leading: Icon(texts.icon),
                 onTap: () => widget.companies.openCompany(company),
               ),
           ],
         ),
       if (companies.length > _rows)
         Text(
-          '$_rows sociétés affichées sur ${formatNumber('${companies.length}')}, '
-          'les plus grandes.',
+          'Affichage de $_rows ${texts.many} sur '
+          '${formatNumber('${companies.length}')}, ${texts.order}.',
         ),
       for (final source in found.sources) SourceCard(source),
     ];
@@ -189,7 +244,14 @@ class _CompanyPanel extends StatelessWidget {
     ];
     return [
       const Text('Toute l’histoire connue, du plus récent au plus ancien.'),
-      for (final kind in order) _FactsCard(kind, kinds[kind]!),
+      for (final kind in order)
+        _FactsCard(
+          kind,
+          kinds[kind]!,
+          title: kind == 'activity'
+              ? OrganizationTexts.of(companies.kind!).activity
+              : companyFactLabel(kind),
+        ),
       for (final source in sources.values) SourceCard(source),
     ];
   }
@@ -197,9 +259,9 @@ class _CompanyPanel extends StatelessWidget {
 
 /// What the sources say on one subject. They can disagree, so each one is named.
 class _FactsCard extends StatelessWidget {
-  const _FactsCard(this.kind, this.facts);
+  const _FactsCard(this.kind, this.facts, {required this.title});
 
-  final String kind;
+  final String kind, title;
   final List<CompanyFact> facts;
 
   @override
@@ -210,10 +272,7 @@ class _FactsCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 8,
         children: [
-          Text(
-            companyFactLabel(kind),
-            style: const TextStyle(fontWeight: FontWeight.w700),
-          ),
+          Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
           for (final fact in facts)
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,

@@ -1110,3 +1110,31 @@ async fn a_company_opens_with_its_history_and_sources() {
         (&json!([]), &json!(0), &json!([]))
     );
 }
+
+#[tokio::test]
+async fn institutions_are_shown_where_they_sat() {
+    let (app, _database) = start("institutions").await;
+    let on = async |day: &str| {
+        let uri = format!("/v1/institutions?at={day}&perspective=demo");
+        get(&app, &uri).await.1
+    };
+    let (old, recent) = (on("1980-06-01").await, on("2020-06-01").await);
+    // Its creation is not dated, so it is only possible before the day when it was read.
+    let council = |place: &str, certain| json!(["Demonstration council", place, certain]);
+    assert_eq!(companies(&old), [council("Ancien palais", false)]);
+    assert_eq!(companies(&recent), [council("Nouveau palais", false)]);
+    assert_eq!(
+        companies(&on("2999-01-01").await),
+        [council("Nouveau palais", true)]
+    );
+    assert_eq!(old["companies"][0]["activity"], "parlement");
+    assert_eq!(old["sources"].as_array().unwrap().len(), 1);
+
+    let id = old["companies"][0]["id"].as_str().unwrap();
+    let (status, body) = get(&app, &format!("/v1/institutions/{id}")).await;
+    assert_eq!(status, 200);
+    assert!(body["facts"].as_array().unwrap().len() > 3);
+    // The companies are another subject.
+    let (status, _) = get(&app, &format!("/v1/companies/{id}")).await;
+    assert_eq!(status, 404);
+}

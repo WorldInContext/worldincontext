@@ -1,6 +1,7 @@
 -- Everything the published sources say of one company, over its whole history.
 -- $1 uuid: company.
 -- $2 timestamp with time zone: now, to judge staleness.
+-- $3 text: domain of the coverage: only its sources are read.
 -- "kind" is code, life, headquarters or the key of a property such as name. For a code, "value"
 -- is the code and "label" its register; for the headquarters, "value" is the town.
 -- "place" orders the sources, the most trusted first.
@@ -69,14 +70,14 @@ FROM fact
 JOIN django_data_coverage_dataset AS dataset ON dataset.code = fact.origin
 LEFT JOIN django_data_coverage_sourcerule AS rule
   ON rule.dataset_id = dataset.id
- AND rule.domain = 'companies'
+ AND rule.domain = $3
  AND rule.subject_kind = 'organization'
  AND rule.subject_key = ''
 WHERE EXISTS (
     SELECT 1
     FROM django_data_coverage_coveragerecord AS record
     WHERE record.dataset_id = dataset.id
-      AND record.domain = 'companies'
+      AND record.domain = $3
       AND record.stage = 'published'
       AND record.audience = ''
       AND (record.expires_at IS NULL OR record.expires_at > $2)

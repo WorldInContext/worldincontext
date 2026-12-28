@@ -15,8 +15,6 @@ from worldincontext.providers.wikidata import WikidataProvider, ask
 
 #: Countries searched: ISO 3166-1 alpha-2 and Wikidata item. Add a line for another one.
 COUNTRIES = {"FR": "Q142", "DE": "Q183", "US": "Q30"}
-#: Companies kept for each country, the best known first.
-_LIMIT = 1000
 _PAGE = 500
 _BATCH = 50
 #: Business, enterprise, company and public company.
@@ -42,15 +40,31 @@ class WikidataCompaniesProvider(WikidataProvider):
     name = "wikidata_companies"
     display_name = "Wikidata, sociétés"
 
+    #: Items kept for each query, the best known first.
+    limit = 1000
+
+    def queries(self):
+        """What to search: one query a country."""
+        classes = "|".join(f"P31={name}" for name in _CLASSES)
+        for country in COUNTRIES.values():
+            yield (
+                f"haswbstatement:{classes} haswbstatement:P17={country} "
+                f"haswbstatement:{_SEAT} haswbstatement:P1278|{_CLOSED}"
+            )
+
+    def content_of(self, entity):
+        """What is kept of an item found, with the properties of a company."""
+        return {"label": _label(entity), "claims": _claims(entity, _KEPT)}
+
     def fetch(self, dataset, path, *, items=()):
         with requests.Session() as session:
             session.headers["User-Agent"] = (
                 self._get_config_or_env("user_agent") or "python-data-bridge"
             )
             items = set(items)
-            for country in COUNTRIES.values():
-                items |= _search(session, country)
-            companies = _entities(session, items, _company_content)
+            for query in self.queries():
+                items |= _search(session, query, self.limit)
+            companies = _entities(session, items, self.content_of)
             linked = {
                 claim["value"]
                 for company in companies.values()
@@ -73,16 +87,14 @@ class WikidataCompaniesProvider(WikidataProvider):
                 yield Rejection(item, f"Unreadable company: {error}")
 
 
-def _search(session, country):
-    classes = "|".join(f"P31={name}" for name in _CLASSES)
+def _search(session, query, limit):
     found = set()
-    for offset in range(0, _LIMIT, _PAGE):
+    for offset in range(0, limit, _PAGE):
         answer = ask(
             session,
             action="query",
             list="search",
-            srsearch=f"haswbstatement:{classes} haswbstatement:P17={country} "
-            f"haswbstatement:{_SEAT} haswbstatement:P1278|{_CLOSED}",
+            srsearch=query,
             srsort="incoming_links_desc",
             srlimit=_PAGE,
             sroffset=offset,
@@ -146,10 +158,6 @@ def _claims(entity, names):
         if claims:
             kept[name] = claims
     return kept
-
-
-def _company_content(entity):
-    return {"label": _label(entity), "claims": _claims(entity, _KEPT)}
 
 
 def _link_content(entity):

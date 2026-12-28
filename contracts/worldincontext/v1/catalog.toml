@@ -847,6 +847,7 @@ parameters = [
     { name = "territory_id", type = "uuid", required = false },
     { name = "perspective", type = "text" },
     { name = "limit", type = "integer" },
+    { name = "domain", type = "text" },
 ]
 order_by = ["place_in_list"]
 max_rows = 10000
@@ -881,13 +882,13 @@ organizations_property = ["id", "key"]
 organizations_lifespan = [
     "organization_id", "origin",
     "valid_from_earliest", "valid_from_latest", "valid_from_precision",
-    "valid_to_earliest", "valid_to_latest", "valid_to_precision", "known_to",
+    "valid_to_earliest", "valid_to_latest", "valid_to_precision", "known_from", "known_to",
 ]
 organizations_site = [
     "organization_id", "origin", "kind_id", "country", "place", "latitude", "longitude",
     "is_approximate",
     "valid_from_earliest", "valid_from_latest", "valid_from_precision",
-    "valid_to_earliest", "valid_to_latest", "valid_to_precision", "known_to",
+    "valid_to_earliest", "valid_to_latest", "valid_to_precision", "known_from", "known_to",
 ]
 organizations_statement = [
     "id", "organization_id", "origin", "property_id", "value", "label", "number",
@@ -902,6 +903,7 @@ sql = "company_facts.sql"
 parameters = [
     { name = "company_id", type = "uuid" },
     { name = "at", type = "timestamp" },
+    { name = "domain", type = "text" },
 ]
 order_by = ["place"]
 max_rows = 5000
@@ -962,7 +964,7 @@ organizations_statement = [
 id = "company_sources"
 version = 1
 sql = "company_sources.sql"
-parameters = [{ name = "at", type = "timestamp" }]
+parameters = [{ name = "at", type = "timestamp" }, { name = "domain", type = "text" }]
 order_by = ["place"]
 max_rows = 100
 timeout_ms = 2000

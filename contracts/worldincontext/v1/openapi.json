@@ -443,6 +443,164 @@
         ]
       }
     },
+    "/v1/institutions": {
+      "get": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "The public institutions of a day, where they sat: parliaments, ministries, high courts and\npublic offices.",
+        "description": "The answer has the form of the companies: `activity` says what the institution is, and\n`place` is the building or the town. An empty area does not mean that it had none. Who holds\nan office is never given.",
+        "operationId": "institutions",
+        "parameters": [
+          {
+            "name": "at",
+            "in": "query",
+            "description": "Day to show.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "1980-06-01"
+          },
+          {
+            "name": "perspective",
+            "in": "query",
+            "description": "Key of the viewpoint on borders: it draws the territory of `territory_id`.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "reference"
+          },
+          {
+            "name": "territory_id",
+            "in": "query",
+            "description": "Only the companies inside this territory, as it was on that day. The whole world without it.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Number of companies, from 1 to 10,000.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 500,
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Companies"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_parameter`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`unknown_perspective`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/v1/institutions/{id}": {
+      "get": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "What the sources say of an institution, with its former names and seats.",
+        "operationId": "institution",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "`id` in the list of institutions",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Company"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`unknown_company`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/v1/map": {
       "get": {
         "tags": [

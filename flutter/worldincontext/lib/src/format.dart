@@ -256,10 +256,11 @@ String? _date(Bound bound) {
 /// The value of a fact, with what it means.
 String formatCompanyFact(CompanyFact fact) => switch (fact.kind) {
   'life' => switch (fact.to.precision) {
-    'open' => 'Créée : ${_date(fact.from) ?? 'date inconnue'}, encore active',
+    'open' =>
+      'Création : ${_date(fact.from) ?? 'date inconnue'}, toujours en activité',
     _ =>
-      'Créée : ${_date(fact.from) ?? 'date inconnue'}, '
-          'fermée : ${_date(fact.to) ?? 'date inconnue'}',
+      'Création : ${_date(fact.from) ?? 'date inconnue'}, '
+          'fin : ${_date(fact.to) ?? 'date inconnue'}',
   },
   'code' => '${fact.label} : ${fact.value}',
   'headquarters' => [

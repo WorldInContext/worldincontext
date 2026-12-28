@@ -3,7 +3,7 @@ import 'package:flutter_api_sdk/flutter_api_sdk.dart';
 import 'api.dart';
 import 'loaded.dart';
 
-/// The companies of a day. Nothing is asked to the API until they are shown.
+/// The companies of a day, or the institutions. Nothing is asked to the API until they are shown.
 class CompaniesController extends LoadingController {
   CompaniesController(this._api, this._day);
 
@@ -14,8 +14,13 @@ class CompaniesController extends LoadingController {
 
   String? _perspective;
 
-  bool _shown = false;
-  bool get shown => _shown;
+  /// The kind that [open] belongs to.
+  OrganizationKind? _last;
+
+  /// What the map shows. Null if it is something else.
+  OrganizationKind? _kind;
+  OrganizationKind? get kind => _kind;
+  bool get shown => _kind != null;
 
   /// Where to look. Null for the whole world.
   Territory? _territory;
@@ -33,23 +38,30 @@ class CompaniesController extends LoadingController {
   Loaded<List<CompanyFact>> get facts => _facts;
   Cancellation? _factsRequest;
 
-  /// [perspective] is the key of the one that draws the outline of the territory.
-  void toggle(String perspective) {
-    _shown = !_shown;
+  /// Shows those of [kind], or hides them. [perspective] is the key of the one that draws the
+  /// outline of the territory.
+  void toggle(OrganizationKind kind, String perspective) {
+    if (_kind == kind) return hide();
+    _factsRequest?.cancel();
+    if (kind != _last) _open = null;
+    _kind = _last = kind;
     _perspective = perspective;
-    if (_shown) {
-      _load();
-    } else {
-      _companiesRequest?.cancel();
-      _factsRequest?.cancel();
-    }
+    _load();
+    notify();
+  }
+
+  void hide() {
+    if (!shown) return;
+    _kind = null;
+    _companiesRequest?.cancel();
+    _factsRequest?.cancel();
     notify();
   }
 
   void goTo(DateTime day) {
     if (day == _day) return;
     _day = day;
-    if (_shown) _load();
+    if (shown) _load();
   }
 
   void lookIn(Territory? territory) {
@@ -75,7 +87,7 @@ class CompaniesController extends LoadingController {
   void clear() {
     _companiesRequest?.cancel();
     _factsRequest?.cancel();
-    _shown = false;
+    _kind = null;
     _perspective = null;
     _territory = null;
     _companies = const Loaded.nothing();
@@ -99,6 +111,7 @@ class CompaniesController extends LoadingController {
     follow(
       request,
       _api.companies(
+        kind: _kind!,
         day: _day,
         perspective: _perspective!,
         territoryId: _territory?.id,
@@ -116,7 +129,7 @@ class CompaniesController extends LoadingController {
     _facts = const Loaded.loading();
     follow(
       request,
-      _api.company(_open!.id, cancellation: request),
+      _api.company(_open!.id, kind: _kind!, cancellation: request),
       (result) => _facts = result,
     );
   }

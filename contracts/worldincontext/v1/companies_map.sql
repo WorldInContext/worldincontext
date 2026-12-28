@@ -4,9 +4,11 @@
 -- $3 uuid: only those inside the outline of this territory on that day, or NULL for the world.
 -- $4 text: key of the perspective that draws the outline.
 -- $5 integer: number of companies. "total" counts all of them.
+-- $6 text: domain of the coverage: companies, or another kind of organization as institutions.
 -- For each fact the best placed source that has one is used, and those that are not published
 -- are ignored. A company without a position is not shown, nor one whose creation is not
--- dated, unless its headquarters are known on that day.
+-- dated, unless its headquarters are known on that day. What a source says to be so without
+-- saying since when is certain from the day it was read.
 WITH ranked AS (
     SELECT
         dataset.code,
@@ -22,14 +24,14 @@ WITH ranked AS (
     FROM django_data_coverage_dataset AS dataset
     LEFT JOIN django_data_coverage_sourcerule AS rule
       ON rule.dataset_id = dataset.id
-     AND rule.domain = 'companies'
+     AND rule.domain = $6
      AND rule.subject_kind = 'organization'
      AND rule.subject_key = ''
     WHERE EXISTS (
         SELECT 1
         FROM django_data_coverage_coveragerecord AS record
         WHERE record.dataset_id = dataset.id
-          AND record.domain = 'companies'
+          AND record.domain = $6
           AND record.stage = 'published'
           AND record.audience = ''
           AND (record.expires_at IS NULL OR record.expires_at > $2)
@@ -43,7 +45,8 @@ life AS (
     SELECT DISTINCT ON (body.root_id)
         body.root_id AS organization_id,
         span.valid_from_earliest, span.valid_from_latest, span.valid_from_precision,
-        span.valid_to_earliest, span.valid_to_latest, span.valid_to_precision
+        span.valid_to_earliest, span.valid_to_latest, span.valid_to_precision,
+        (span.valid_from_precision = 'unknown' AND span.known_from::date <= $1) AS read_before
     FROM organizations_lifespan AS span
     JOIN body ON body.id = span.organization_id
     JOIN ranked ON ranked.code = span.origin
@@ -55,7 +58,7 @@ seat AS (
         body.root_id AS organization_id, site.country, site.place, site.latitude, site.longitude,
         site.is_approximate,
         (
-            site.valid_from_precision <> 'unknown'
+            (site.valid_from_precision <> 'unknown' OR site.known_from::date <= $1)
             AND site.valid_to_precision <> 'unknown'
             AND (site.valid_from_latest IS NULL OR site.valid_from_latest <= $1)
             AND (site.valid_to_earliest IS NULL OR site.valid_to_earliest > $1)
@@ -97,7 +100,7 @@ company AS (
         seat.country, seat.place, seat.latitude, seat.longitude, seat.is_approximate,
         (
             seat.certain
-            AND life.valid_from_precision <> 'unknown'
+            AND (life.valid_from_precision <> 'unknown' OR life.read_before)
             AND life.valid_to_precision <> 'unknown'
             AND (life.valid_from_latest IS NULL OR life.valid_from_latest <= $1)
             AND (life.valid_to_earliest IS NULL OR life.valid_to_earliest > $1)

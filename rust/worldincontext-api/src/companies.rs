@@ -11,6 +11,9 @@ use crate::coverage::now;
 use crate::indicators::Bound;
 use crate::map::{known_perspective, parsed};
 
+/// The domains of the coverage that this module reads.
+const COMPANIES: &str = "companies";
+const INSTITUTIONS: &str = "institutions";
 /// `max_rows` of the query `companies_map`.
 const MOST: u32 = 10_000;
 
@@ -102,6 +105,39 @@ pub async fn companies(
     State(bridge): State<Bridge>,
     ApiQuery(request): ApiQuery<CompaniesRequest>,
 ) -> Result<Json<Companies>, ApiError> {
+    list(&bridge, COMPANIES, &request).await
+}
+
+/// The public institutions of a day, where they sat: parliaments, ministries, high courts and
+/// public offices.
+///
+/// The answer has the form of the companies: `activity` says what the institution is, and
+/// `place` is the building or the town. An empty area does not mean that it had none. Who holds
+/// an office is never given.
+#[utoipa::path(
+    get,
+    path = "/v1/institutions",
+    params(CompaniesRequest),
+    responses(
+        (status = 200, body = Companies),
+        (status = 400, body = crate::ErrorBody, description = "`invalid_parameter`"),
+        (status = 401, body = crate::ErrorBody, description = "`unauthenticated`"),
+        (status = 404, body = crate::ErrorBody, description = "`unknown_perspective`"),
+    ),
+    security(("bearer" = []))
+)]
+pub async fn institutions(
+    State(bridge): State<Bridge>,
+    ApiQuery(request): ApiQuery<CompaniesRequest>,
+) -> Result<Json<Companies>, ApiError> {
+    list(&bridge, INSTITUTIONS, &request).await
+}
+
+async fn list(
+    bridge: &Bridge,
+    domain: &str,
+    request: &CompaniesRequest,
+) -> Result<Json<Companies>, ApiError> {
     if !(1..=MOST).contains(&request.limit) {
         return Err(ApiError::new(
             StatusCode::BAD_REQUEST,
@@ -119,10 +155,13 @@ pub async fn companies(
         ("at", &now),
         ("perspective", &request.perspective),
         ("limit", &limit),
+        ("domain", domain),
     ];
     parameters.extend(territory.iter().map(|id| ("territory_id", &**id)));
     let rows: Vec<CompanyRow> = snapshot.fetch("companies_map", &parameters).await?;
-    let sources = snapshot.fetch("company_sources", &[("at", &now)]).await?;
+    let sources = snapshot
+        .fetch("company_sources", &[("at", &now), ("domain", domain)])
+        .await?;
     Ok(Json(Companies {
         at: parsed(&request.at)?,
         sources,
@@ -236,11 +275,38 @@ pub async fn company(
     State(bridge): State<Bridge>,
     ApiPath(id): ApiPath<Uuid>,
 ) -> Result<Json<Company>, ApiError> {
+    history(&bridge, COMPANIES, id).await
+}
+
+/// What the sources say of an institution, with its former names and seats.
+#[utoipa::path(
+    get,
+    path = "/v1/institutions/{id}",
+    params(("id" = Uuid, Path, description = "`id` in the list of institutions")),
+    responses(
+        (status = 200, body = Company),
+        (status = 401, body = crate::ErrorBody, description = "`unauthenticated`"),
+        (status = 404, body = crate::ErrorBody, description = "`unknown_company`"),
+    ),
+    security(("bearer" = []))
+)]
+pub async fn institution(
+    State(bridge): State<Bridge>,
+    ApiPath(id): ApiPath<Uuid>,
+) -> Result<Json<Company>, ApiError> {
+    history(&bridge, INSTITUTIONS, id).await
+}
+
+async fn history(bridge: &Bridge, domain: &str, id: Uuid) -> Result<Json<Company>, ApiError> {
     let mut snapshot = bridge.engine().snapshot().await?;
     let rows: Vec<FactRow> = snapshot
         .fetch(
             "company_facts",
-            &[("company_id", &id.to_string()), ("at", &now())],
+            &[
+                ("company_id", &id.to_string()),
+                ("at", &now()),
+                ("domain", domain),
+            ],
         )
         .await?;
     if rows.is_empty() {

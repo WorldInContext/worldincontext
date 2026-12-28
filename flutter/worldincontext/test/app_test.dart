@@ -88,7 +88,10 @@ class FakeClient implements ApiClient {
     final kind = switch (path.last) {
       'government' => 'government',
       _ when path.contains('places') => 'works-town',
-      _ when path[1] == 'companies' && path.length == 3 => 'company',
+      _
+          when path.length == 3 &&
+              (path[1] == 'companies' || path[1] == 'institutions') =>
+        'company',
       _ when path.length > 3 => path.last,
       _ => path[1],
     };
@@ -859,7 +862,10 @@ void main() {
       await show(tester);
       await tester.tap(find.widgetWithText(ListRow, 'Moulins Durand'));
       await tester.pumpAndSettle();
-      expect(find.text('Créée : 1er mars 1962, encore active'), findsOneWidget);
+      expect(
+        find.text('Création : 1er mars 1962, toujours en activité'),
+        findsOneWidget,
+      );
       for (final text in [
         'Lyon (FR)',
         'Dijon (FR)',
@@ -902,6 +908,27 @@ void main() {
       await tester.tap(find.text('Allemagne : revenir au monde'));
       await tester.pumpAndSettle();
       expect(client.requests.last, 'companies 2020-01-01');
+    });
+
+    testWidgets('the seats of power replace them', (tester) async {
+      await show(tester);
+      await tester.tap(find.text('Lieux de pouvoir'));
+      await tester.pumpAndSettle();
+      expect(client.requests.last, 'institutions 2020-01-01');
+      expect(find.text('2 sociétés connues'), findsNothing);
+      expect(find.text('1 lieu connu'), findsOneWidget);
+      expect(
+        find.text('Ancien palais · parlement · date non confirmée'),
+        findsOneWidget,
+      );
+
+      // One kind never opens over the other.
+      await tester.tap(find.widgetWithText(ListRow, 'Demonstration council'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Sociétés'));
+      await tester.pumpAndSettle();
+      expect(world.companies.open, isNull);
+      expect(find.text('2 sociétés connues'), findsOneWidget);
     });
 
     testWidgets('a list that was cut is announced', (tester) async {
@@ -964,6 +991,8 @@ void main() {
           await check();
           await openFrance(tester);
           await check();
+          await tester.ensureVisible(find.text('Travaux publics'));
+          await tester.pumpAndSettle();
           await tester.tap(find.text('Travaux publics'));
           await tester.pumpAndSettle();
           await check();
@@ -973,6 +1002,8 @@ void main() {
           await tester.tap(town);
           await tester.pumpAndSettle();
           await check();
+          await tester.ensureVisible(find.text('Sociétés'));
+          await tester.pumpAndSettle();
           await tester.tap(find.text('Sociétés'));
           await tester.pumpAndSettle();
           await check();
@@ -980,6 +1011,11 @@ void main() {
           await tester.ensureVisible(company);
           await tester.pumpAndSettle();
           await tester.tap(company);
+          await tester.pumpAndSettle();
+          await check();
+          await tester.ensureVisible(find.text('Lieux de pouvoir'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Lieux de pouvoir'));
           await tester.pumpAndSettle();
           await check();
           semantics.dispose();
