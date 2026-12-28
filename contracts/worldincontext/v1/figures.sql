@@ -11,7 +11,8 @@
 -- the rules of contracts/data-coverage/v1/source_rules.sql: the first one is the reference.
 --
 -- Which day: when all the data of a subject ends before the day consulted, its last day is
--- used, as openings.sql says.
+-- used, as openings.sql says. A map leaves the subject out instead if the indicator does not keep
+-- its last figure: the peak of an epidemic says nothing of the years after it.
 -- Which sources: only those published for that day. One must not reveal the figures of another.
 -- Which figures: the same rows as contracts/indicators/v1/observations.sql, plus those that
 -- still stand. One given for a single day, such as a population on 1 January, is used until the
@@ -124,7 +125,14 @@ LEFT JOIN LATERAL (
     ORDER BY own.subject_key = ''
     LIMIT 1
 ) AS rule ON true
-WHERE ($3 IS NOT NULL OR (series.unit_id = display.unit_id AND series.dimensions = '{}'))
+WHERE (
+    $3 IS NOT NULL
+    OR (
+        series.unit_id = display.unit_id
+        AND series.dimensions = '{}'
+        AND (display.keeps_last OR published.day = $4)
+    )
+  )
   AND observation.known_to IS NULL
   AND (observation.valid_from_earliest IS NULL OR observation.valid_from_earliest <= published.day)
   AND (

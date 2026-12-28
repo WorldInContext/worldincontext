@@ -58,6 +58,7 @@ class IndicatorDisplayInline(admin.StackedInline):
         ("scale", "classes"),
         "limits",
         ("color", "low_color"),
+        "keeps_last",
     ]
 
 

@@ -178,6 +178,10 @@
           "type": "boolean",
           "null": false
         },
+        "keeps_last": {
+          "type": "boolean",
+          "null": false
+        },
         "label": {
           "type": "varchar(200)",
           "null": false
