@@ -17,7 +17,10 @@
 -- still stand. One given for a single day, such as a population on 1 January, is used until the
 -- next figure of its series, for one year at most. "is_earlier" then says that it was measured
 -- before that day. publication.py declares the same days as covered.
-WITH opening AS (
+--
+-- A map only asks for the territories that it draws: "NOT MATERIALIZED" and "published.subject_key"
+-- let PostgreSQL read those alone, among the millions of figures of the cities.
+WITH opening AS NOT MATERIALIZED (
     SELECT record.dataset_id, record.domain, record.subject_key, record.valid_from, record.valid_to
     FROM django_data_coverage_coveragerecord AS record
     JOIN django_data_coverage_coveragepolicy AS policy
@@ -56,7 +59,7 @@ SELECT
     observation.id,
     series.id AS series_id,
     indicator.code AS indicator,
-    subject.key AS subject_key,
+    published.subject_key,
     observation.value,
     observation.status,
     observation.value_decimals,

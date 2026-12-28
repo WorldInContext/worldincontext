@@ -2,6 +2,7 @@ import io
 import re
 import zipfile
 from collections import defaultdict
+from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
 
@@ -52,7 +53,7 @@ _COUNTED = "Population, somme des communes"
 _CENSUSES = ((2024, "2022"), (2012, "2011"))
 _LIMITS_ON = re.compile(r"Gebietsstand am\s*(\d\d)\.(\d\d)\.(\d{4})")
 #: Kinds of rows.
-_LAND, _KREIS, _MUNICIPALITY = "10", "40", "60"
+_LAND, _KREIS, MUNICIPALITY = "10", "40", "60"
 
 
 class DestatisDivisionsProvider(DestatisPopulationProvider):
@@ -71,9 +72,12 @@ class DestatisDivisionsProvider(DestatisPopulationProvider):
     )
     dataset_url = documentation_url
     citation = "Statistisches Bundesamt (Destatis), Gemeindeverzeichnis, Jahresausgaben"
+    #: The first day of the figures to download.
+    since = date.min
 
     def fetch(self, dataset, path):
-        editions = {e for e in _EDITION.findall(download_text(dataset.url)) if _counted_on(e)}
+        found = _EDITION.findall(download_text(dataset.url))
+        editions = {e for e in found if (day := _counted_on(e)) and day >= self.since}
         if not editions:
             raise DownloadError(f"{dataset.url}: no edition was found.")
         folder = dataset.url.replace("_inhalt.html", "Administrativ/Archiv/GVAuszugJ/")
@@ -90,9 +94,43 @@ class DestatisDivisionsProvider(DestatisPopulationProvider):
             for name in archive.namelist():
                 edition = name.removesuffix(".xlsx")
                 try:
-                    yield from _read_edition(edition, archive.read(name))
+                    yield from list(self.read_edition(open_edition(edition, archive.read(name))))
                 except (AttributeError, IndexError, KeyError, TypeError, ValueError) as error:
                     yield Rejection(name, f"The form of this file has changed: {error!r}")
+
+    def read_edition(self, edition):
+        return _add_up(edition)
+
+
+@dataclass(frozen=True)
+class Edition:
+    """One file: the municipalities within the limits of a day, and what contains them."""
+
+    name: str
+    header: list[tuple]
+    #: Those that have figures, and those of what contains them.
+    rows: list[tuple]
+    limits_on: date
+    counted_on: date
+
+    def column(self, title):
+        found = [
+            n for row in self.header for n, cell in enumerate(row) if str(cell).strip() == title
+        ]
+        if not found:
+            raise ValueError(f"no column '{title}'")
+        return found[0]
+
+
+def open_edition(name, content):
+    rows = _rows(content)
+    header = rows[:7]
+    text = " ".join(str(cell) for row in header for cell in row)
+    day, month, year = map(int, _LIMITS_ON.search(text).groups())
+    limits_on, counted_on = date(year, month, day), _counted_on(name)
+    if abs(limits_on - counted_on) > timedelta(days=366):
+        raise ValueError(f"the limits are those of {limits_on}")
+    return Edition(name, header, [row for row in rows[7:] if row], limits_on, counted_on)
 
 
 def _counted_on(edition):
@@ -104,21 +142,14 @@ def _counted_on(edition):
     return None
 
 
-def _read_edition(edition, content):
-    rows = _rows(content)
-    header = rows[:7]
-    land, population = _column(header, "Land"), _column(header, "insgesamt")
-    text = " ".join(str(cell) for row in header for cell in row)
-    day, month, year = map(int, _LIMITS_ON.search(text).groups())
-    limits_on, counted_on = date(year, month, day), _counted_on(edition)
-    if abs(limits_on - counted_on) > timedelta(days=366):
-        raise ValueError(f"the limits are those of {limits_on}")
-
+def _add_up(source):
+    edition, limits_on, counted_on = source.name, source.limits_on, source.counted_on
+    land, population = source.column("Land"), source.column("insgesamt")
     aliases = dict(_OTHER_CODES.get(edition, {}))
     names, totals, hidden = {}, defaultdict(int), set()
-    for row in rows[7:]:
-        kind = str(row[0]).strip() if row else ""
-        if kind not in (_LAND, _KREIS, _MUNICIPALITY):
+    for row in source.rows:
+        kind = str(row[0]).strip()
+        if kind not in (_LAND, _KREIS, MUNICIPALITY):
             continue
         parts = [str(cell or "").strip() for cell in row[land : land + 3]]
         if kind == _KREIS and "/" in parts[1]:
@@ -128,8 +159,8 @@ def _read_edition(edition, content):
             aliases |= {f"{parts[0]}{n}{parts[2]}": "".join(parts) for n in numbers}
         kreis = "".join(parts)
         kreis = aliases.get(kreis, kreis)
-        if kind != _MUNICIPALITY:
-            names[parts[0] if kind == _LAND else kreis] = _name(row, land)
+        if kind != MUNICIPALITY:
+            names[parts[0] if kind == _LAND else kreis] = name_after(row, land)
             continue
         if edition == _BEFORE_REUNIFICATION and kreis.startswith(_EAST):
             continue
@@ -154,8 +185,7 @@ def _read_edition(edition, content):
         same_edition, saarland, other_day = _SAARLAND_1956
         is_saarland = edition == same_edition and code.startswith(saarland)
         figure_day = other_day if is_saarland else counted_on
-        # The end of 31 December is 1 January, as for the whole country.
-        start = figure_day + timedelta(days=(figure_day.month, figure_day.day) == (12, 31))
+        start = first_day(figure_day)
         yield PopulationRecord(
             key=f"{code}/{edition}",
             country=code,
@@ -164,7 +194,7 @@ def _read_edition(edition, content):
             valid=TemporalRange(start, start + timedelta(days=1)),
             coded_on=start if is_saarland else coded_on,
             value=Decimal(total),
-            population=_counted(edition, counted_on.year),
+            population=_COUNTED + basis(edition),
         )
 
 
@@ -176,22 +206,21 @@ def _rows(content):
     return list(sheet.iter_rows(values_only=True))
 
 
-def _column(header, title):
-    found = [n for row in header for n, cell in enumerate(row) if str(cell).strip() == title]
-    if not found:
-        raise ValueError(f"no column '{title}'")
-    return found[0]
+def first_day(day):
+    """The end of 31 December is 1 January, as for the whole country."""
+    return day + timedelta(days=(day.month, day.day) == (12, 31))
 
 
-def _name(row, land):
+def name_after(row, land):
     """The first long text after the codes."""
     cells = (str(cell or "").strip() for cell in row[land + 3 :])
     return next((cell for cell in cells if cell and not cell.isdigit()), "")
 
 
-def _counted(edition, year):
+def basis(edition):
+    """The census that the figures of an edition start from, in the words of a reader."""
     if edition not in _COUNTS:
         for since, census in _CENSUSES:
-            if year >= since:
-                return f"{_COUNTED}, à partir du recensement de {census}"
-    return _COUNTED
+            if int(edition[4:]) >= since:
+                return f", à partir du recensement de {census}"
+    return ""
