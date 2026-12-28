@@ -327,7 +327,7 @@ class ProjectedWarming(ProjectedClimate):
     title = "Projection : réchauffement"
     definition = f"Hausse de la température moyenne, {_PROJECTED}"
     limits = "0.5 1 1.5 2 3 4"
-    color, low_color = _RED, _BLUE
+    color = _RED
 
 
 class ProjectedHotDays(ProjectedClimate):
@@ -338,7 +338,7 @@ class ProjectedHotDays(ProjectedClimate):
     title = "Projection : jours à 35 °C en plus"
     definition = f"Jours de plus dans l'année où il fait 35 °C ou plus, {_PROJECTED}"
     limits = "1 5 10 20 40 80"
-    color, low_color = _RED, _BLUE
+    color = _RED
 
 
 class ProjectedPrecipitation(ProjectedClimate):

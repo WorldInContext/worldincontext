@@ -278,3 +278,10 @@ def test_a_year_that_nobody_has_yet_is_not_missing(draw):
     call_command("run_pipeline", "missing-data")
     gaps = CoverageGap.objects.filter(domain="rain").values_list("subject_key", flat=True)
     assert list(gaps) == [str(unknown.pk)]
+
+
+def test_two_colours_meet_at_zero():
+    # Otherwise a small warming would have the colour of a cooling.
+    for pipeline in vars(pipelines).values():
+        if getattr(pipeline, "low_color", ""):
+            assert "0" in pipeline.limits.split()

@@ -629,7 +629,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(world.day, DateTime.utc(2050));
     expect(world.period!.last, DateTime.utc(2100, 12, 31));
-    expect(world.shortcuts, containsAll([2050, 2100]));
+    expect(world.shortcuts, containsAll([2026, 2050, 2100]));
     expect(find.textContaining('dans le futur'), findsOneWidget);
     // Nobody knows who will govern, nor the works.
     client.overrides['france-2050'] = fixture('france-2020');

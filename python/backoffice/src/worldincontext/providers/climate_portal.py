@@ -105,7 +105,7 @@ class ProjectedClimateProvider(ClimatePortalProvider):
 
     name = "climate_portal_cmip6"
     display_name = "CMIP6, Climate Change Knowledge Portal"
-    publisher = "Banque mondiale, d'après les modèles CMIP6 du GIEC"
+    publisher = "Banque mondiale, d'après les modèles CMIP6 (WCRP)"
     dataset_version = f"cmip6-x0.25-{SCENARIO}"
     citation = (
         "CMIP6 (World Climate Research Programme), médiane des modèles, scénario SSP2-4.5, "

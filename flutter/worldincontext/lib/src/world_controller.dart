@@ -95,6 +95,7 @@ class WorldController extends LoadingController {
         from.year,
         to.year,
       ],
+      if (last.isAfter(today)) today.year,
       last.year,
     };
     return years.where((year) => year <= last.year).toList()..sort();
