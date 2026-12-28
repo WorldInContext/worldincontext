@@ -281,6 +281,19 @@ async fn an_indicator_added_by_an_administrator_is_shown_without_code() {
         (&Value::Null, &json!("1980-12-31"))
     );
     assert_eq!(life["figures"].as_array().unwrap().len(), 1);
+    // The map keeps that last figure too, unless the indicator says not to.
+    let later = map.replace("1980", "2020");
+    let (_, body) = get(&app, &later).await;
+    let france = &body["features"][0]["properties"];
+    assert_eq!(france["figure"]["value"], "74.25");
+    let forget = "UPDATE django_indicators_indicatordisplay SET keeps_last = false";
+    database.execute(forget).await.unwrap();
+    let (_, body) = get(&app, &later).await;
+    let france = &body["features"][0]["properties"];
+    assert_eq!(france["figure"], Value::Null);
+    assert_eq!(france["coverage"]["last_day"], "1980-12-31");
+    let (_, body) = profile(&app, &id, "2020-06-01").await;
+    assert_eq!(body["indicators"][1]["figures"][0]["value"], "74.25");
     // And in 1970, nothing at all.
     assert_eq!(profile(&app, &id, "1970-06-01").await.0, 404);
     let (_, body) = get(&app, "/v1/timeline?perspective=demo&indicator=life").await;

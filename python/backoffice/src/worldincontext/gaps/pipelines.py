@@ -8,6 +8,7 @@ from data_bridge import Fact
 from django.db.models import Min
 from django.utils import timezone
 from django_data_bridge import Pipeline
+from django_data_bridge.pipelines import get_pipelines
 from django_data_coverage.gaps import missing_periods
 from django_data_coverage.models import CoverageGap, CoverageRecord
 from django_geography_core.models import GeometryVersion, Territory
@@ -88,9 +89,15 @@ class MissingData(Pipeline):
 
 
 def _expected():
-    """Every indicator with figures, the maps to look at, and since when."""
+    """Every indicator that all territories should have, the maps to look at, and since when."""
     records = CoverageRecord.objects.filter(
         subject_kind=KIND, domain__in=IndicatorDefinition.objects.values("code")
+    ).exclude(
+        domain__in={
+            pipeline.indicator
+            for pipeline in get_pipelines().values()
+            if not getattr(pipeline, "is_expected_everywhere", True)
+        }
     )
     for level, perspective, since in MAPS:
         starts = records.filter(granularity=level).order_by("domain").values_list("domain")

@@ -181,6 +181,31 @@ Un pays est retrouvé par son code ISO 3166-1 alpha-3, ou par sa fiche Wikidata 
 - **Une vérification, pas une preuve.** La Banque mondiale reprend souvent les chiffres officiels : un accord montre que l'import est juste, pas que deux comptages indépendants concordent.
 - **Date de publication.** C'est celle de la dernière mise à jour de la source quand le chiffre a été importé. Le Census Bureau ne la donne pas.
 
+## Les maladies
+
+Des totaux par territoire, jamais des données sur des personnes. Chaque chiffre est rapporté à la population : un nombre de cas montrerait surtout où vivent les gens.
+
+| Import | Source | Conditions | Contenu |
+|---|---|---|---|
+| `johns-hopkins-covid-cases`, `-deaths` | [Université Johns Hopkins](https://github.com/CSSEGISandData/COVID-19) | Sans compte ni clé ; CC BY 4.0 | Covid-19 par mois, de janvier 2020 à février 2023, dans presque tous les pays |
+| `johns-hopkins-covid-cases-united-states`, `-deaths-…` | La même | La même | États et comtés des États-Unis |
+| `spf-covid-cases`, `spf-covid-cases-divisions` | [Santé publique France](https://www.data.gouv.fr/datasets/627bb8f730b66f355009d069) | Sans compte ni clé ; Licence Ouverte 2.0 | Tests positifs par mois, de juin 2020 à mai 2023 : France, régions, départements |
+| `spf-covid-deaths-divisions` | [Santé publique France](https://www.data.gouv.fr/datasets/60190d00a7273a8100dd4d38) | La même | Décès à l'hôpital par mois, de mars 2020 à juin 2023 : régions, départements |
+| `rki-covid-cases`, `rki-covid-cases-divisions` | [Robert Koch-Institut](https://github.com/robert-koch-institut/COVID-19_7-Tage-Inzidenz_in_Deutschland) | Sans compte ni clé ; CC BY 4.0 | Cas par mois depuis janvier 2020, actualisés : Allemagne, Länder, Kreise |
+| `rki-influenza`, `rki-influenza-divisions` | [Robert Koch-Institut](https://github.com/robert-koch-institut/Influenzafaelle_in_Deutschland) | La même | Grippe par semaine depuis 2020, actualisée : Allemagne, Länder |
+| `world-bank-tuberculosis`, `-hiv`, `-malaria` | [Banque mondiale](https://data.worldbank.org/topic/health), qui reprend l'OMS et l'Onusida | Sans compte ni clé ; CC BY 4.0 | Nouveaux cas par an dans tous les pays : tuberculose et paludisme depuis 2000, VIH depuis 1990 |
+
+- **Les cas déclarés ne sont pas tous les cas.** Ils dépendent du nombre de tests, très différent d'un pays à l'autre, et qui a chuté à partir de 2022. Les décès se comparent un peu mieux.
+- **Mois entiers.** Un mois coupé par le début ou la fin d'un fichier n'est pas importé.
+- **Un total figé n'est pas un zéro.** Johns Hopkins répète le dernier total d'un lieu qui ne déclare plus rien : ses derniers mois sans changement ne sont pas importés. Au milieu de la série, rien ne permet de le savoir.
+- **Corrections.** Quand une source retire plus de cas qu'elle n'en ajoute dans un mois, le mois est mis de côté et listé dans les problèmes de l'import.
+- **France.** Les décès par région et département sont ceux de l'hôpital seulement, sans les Ehpad. Ceux du pays viennent de Johns Hopkins, qui les compte.
+- **Allemagne.** Les décès par Land ne sont publiés que par semaine : ils ne sont pas importés.
+- **Une épidémie s'arrête.** La carte ne garde pas son dernier chiffre (`keeps_last`), et `missing-data` n'attend pas de chiffre partout (`is_expected_everywhere`).
+- **Conditions de l'OMS.** Son propre site interdit d'associer ses données à la promotion d'une entreprise. Les mêmes chiffres viennent donc de la Banque mondiale, sous CC BY 4.0.
+
+Pour ajouter une source, écrivez un fournisseur qui produit des `PopulationRecord`, puis un import `CountryHealth` ou `DivisionHealth` dans `health/pipelines.py`. `health/months.py` ramène au mois des totaux de chaque jour.
+
 ## Les travaux publics
 
 | Import | Source | Conditions | Contenu |
@@ -313,6 +338,7 @@ Tout indicateur importé peut s'afficher sur la carte et dans la fiche des pays,
 | Unit | Écrite après chaque chiffre : son symbole, sinon son nom. La carte ne compare que les chiffres dans cette unité |
 | Decimals | Arrondi à l'affichage. La fiche donne aussi la valeur publiée |
 | Scale, Number of colours, Limits | Où commence chaque couleur. Calculé d'après les chiffres de toutes les dates et après chaque import, ou saisi à la main |
+| Keeps the last figure | Décoché, la carte laisse en gris un territoire dont les données sont finies, au lieu de garder son dernier chiffre. La fiche le donne toujours |
 | Colour, Colour of the lowest figures | Vide pour la couleur du thème. Deux couleurs pour un indicateur qui va des deux côtés de zéro |
 
 La population est publiée dès le départ, et se règle au même endroit. Un territoire sans chiffre reste gris : il n'est jamais montré comme un zéro. `missing-data` liste les trous de chaque indicateur.

@@ -68,6 +68,8 @@ class PopulationPipeline(Pipeline):
     indicator = "population"
     unit = "person"
     level = LEVEL
+    #: Whether a territory without any figure is listed among the missing data.
+    is_expected_everywhere = True
 
     def facts(self, records, dataset):
         territories = {}
