@@ -391,6 +391,75 @@ async fn the_map_cites_the_sources_of_its_shapes_only() {
 }
 
 #[tokio::test]
+async fn a_territory_opens_on_what_it_is_divided_into() {
+    let (app, mut database) = start("within").await;
+    let germany = territory(&app, "1980-06-01", "Allemagne de l'Est").await;
+    let zones = "INSERT INTO geography_perspective (key, name, description, by_parent)
+                 VALUES ('towns', 'Towns', '', true)";
+    database.execute(zones).await.unwrap();
+    let version = "gen_random_uuid(), now(), '1960-01-01', '1960-01-01', 'day',
+                   '1990-10-03', '1990-10-03', 'day'";
+    let columns = "record_id, known_from, valid_from_earliest, valid_from_latest,
+                   valid_from_precision, valid_to_earliest, valid_to_latest, valid_to_precision";
+    for sql in [
+        "INSERT INTO geography_territory (id, label)
+         VALUES ('00000000-0000-4000-8000-00000000000a', 'Leipzig'),
+                ('00000000-0000-4000-8000-00000000000b', 'Bonn')"
+            .into(),
+        format!(
+            "INSERT INTO geography_geometryversion ({columns}, territory_id, perspective_id,
+                 source, geometry)
+             SELECT {version}, town.id, perspective.id, 'Atlas of ' || town.label,
+                 ST_GeomFromText('POLYGON((0 0, 1 0, 1 1, 0 0))', 4326)
+             FROM geography_territory AS town, geography_perspective AS perspective
+             WHERE town.label IN ('Leipzig', 'Bonn') AND perspective.key = 'towns'"
+        ),
+        "INSERT INTO geography_relationtype (key, name, description)
+         VALUES ('part-of', '', '') ON CONFLICT DO NOTHING"
+            .into(),
+        format!(
+            "INSERT INTO geography_territoryrelation ({columns}, subject_id, type_id, object_id,
+                 perspective_id, source)
+             SELECT {version}, town.id, type.id, '{germany}', perspective.id, 'Test'
+             FROM geography_territory AS town, geography_relationtype AS type,
+                 geography_perspective AS perspective
+             WHERE town.label = 'Leipzig' AND type.key = 'part-of' AND perspective.key = 'towns'"
+        ),
+    ] {
+        database.execute(AssertSqlSafe(sql)).await.unwrap();
+    }
+    let divisions = |map: &Value| -> Vec<Value> {
+        let features = map["features"].as_array().unwrap().iter();
+        features
+            .map(|feature| feature["properties"]["divisions"].clone())
+            .collect()
+    };
+    let towns = json!([{"perspective": "towns", "name": "Towns", "territories": 1}]);
+    let old = map(&app, "1980-06-01").await;
+    assert_eq!(divisions(&old), [json!([]), json!([]), towns]);
+    let recent = map(&app, "2020-06-01").await;
+    assert_eq!(divisions(&recent), [json!([]), json!([])]);
+
+    let uri = "/v1/map?at=1980-06-01&perspective=towns&language=fr";
+    let (status, inside) = get(&app, &format!("{uri}&within={germany}")).await;
+    assert_eq!(status, 200, "{inside}");
+    let features = inside["features"].as_array().unwrap();
+    let ids: Vec<_> = features
+        .iter()
+        .map(|feature| &feature["properties"]["territory_id"])
+        .collect();
+    assert_eq!(ids, ["00000000-0000-4000-8000-00000000000a"]);
+    assert_eq!(inside["context"]["within"], json!(germany));
+    assert_eq!(inside["context"]["sources"], json!(["Atlas of Leipzig"]));
+    // There can be too many of them for one map.
+    let (status, body) = get(&app, uri).await;
+    assert_eq!(
+        (status, &body["error"]["code"]),
+        (400, &json!("within_required"))
+    );
+}
+
+#[tokio::test]
 async fn the_timeline_gives_the_days_with_data() {
     let (app, mut database) = start("timeline").await;
     let uri = "/v1/timeline?perspective=demo&indicator=population";
@@ -594,7 +663,7 @@ async fn mistakes_are_explained() {
     let (_, body) = get(&app, "/v1/queries/perspectives").await;
     assert_eq!(
         body["rows"],
-        json!([{"key": "demo", "name": "Demonstration", "description": ""}])
+        json!([{"key": "demo", "name": "Demonstration", "description": "", "by_parent": false}])
     );
 }
 

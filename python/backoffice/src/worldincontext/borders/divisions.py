@@ -8,6 +8,8 @@ from data_bridge import Rejection
 from django_geography_core.models import TerritoryCode
 from django_temporal_core import PartialDate, TemporalRange
 
+from .coverage import recorded_territories
+from .facts import intersect, subtract
 from .records import BorderRecord, KnownTerritory
 
 
@@ -22,7 +24,7 @@ class Statement:
     part_of: tuple[str | KnownTerritory, ...] = ()
 
 
-def division_records(territory, *, label, level, type, outlines, statements=()):
+def division_records(territory, *, label, level, type, outlines, statements=(), perspective=""):
     """Yield the records of one division.
 
     ``outlines`` are (first day, first day after or None, surface in WGS 84). Nothing is said for
@@ -38,6 +40,7 @@ def division_records(territory, *, label, level, type, outlines, statements=()):
                 territory=territory,
                 label=label,
                 level=level,
+                perspective=perspective,
                 type=type,
                 valid=TemporalRange(
                     PartialDate.day(first),
@@ -51,8 +54,11 @@ def division_records(territory, *, label, level, type, outlines, statements=()):
 
 
 def recognize(records):
-    """Replace each ``KnownTerritory`` by the territory already recorded."""
-    found = {}
+    """Replace each ``KnownTerritory`` by the territory already recorded.
+
+    A code can pass from one territory to another: there is then one record for each.
+    """
+    found, holders = {}, {}
 
     def resolve(reference):
         if not isinstance(reference, KnownTerritory):
@@ -65,15 +71,47 @@ def recognize(records):
         if isinstance(record, Rejection):
             yield record
             continue
-        yield replace(
-            record,
-            territory=resolve(record.territory),
-            part_of=tuple(resolve(parent) for parent in record.part_of),
+        yield from _split(
+            replace(
+                record,
+                territory=resolve(record.territory),
+                part_of=tuple(
+                    parent if getattr(parent, "scheme", "") else resolve(parent)
+                    for parent in record.part_of
+                ),
+            ),
+            holders,
         )
 
 
+def _split(record, holders):
+    """The same record, for each territory that had in turn the codes of its parents."""
+    parent = next((p for p in record.part_of if isinstance(p, KnownTerritory)), None)
+    if parent is None:
+        yield record
+        return
+    if parent not in holders:
+        codes = TerritoryCode.objects.current().filter(scheme__key=parent.scheme, code=parent.code)
+        holders[parent] = [(code.valid, code.territory_id) for code in codes.order_by("pk")]
+    others = tuple(other for other in record.part_of if other != parent)
+    parts = [
+        (shared, (*others, territory_id))
+        for valid, territory_id in holders[parent]
+        if (shared := intersect(record.valid, valid))
+    ]
+    covered = [valid for valid, _ in parts]
+    parts += [(valid, others) for valid in subtract(record.valid, covered)]
+    for valid, part_of in parts:
+        yield from _split(replace(record, valid=valid, part_of=part_of), holders)
+
+
 def find_territory(known):
-    """The territory that a source of the whole world has recorded under a code."""
+    """The territory that another source has recorded."""
+    if known.source:
+        recorded = recorded_territories(known.source, known.key)
+        if known.key not in recorded:
+            raise LookupError(f"{known.source} has no territory {known.key}: import it first.")
+        return recorded[known.key]
     codes = TerritoryCode.objects.current()
     if known.country:
         codes = codes.filter(

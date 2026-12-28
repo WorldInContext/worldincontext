@@ -14,7 +14,7 @@ from .layers import surface, zipped_layer
 
 _ROOT = "https://www2.census.gov/geo/tiger/"
 #: The territories already have an ISO code. Their first edition is the one of 2000.
-_TERRITORIES = {"60": "ASM", "66": "GUM", "69": "MNP", "72": "PRI", "78": "VIR"}
+TERRITORIES = {"60": "ASM", "66": "GUM", "69": "MNP", "72": "PRI", "78": "VIR"}
 _TERRITORIES_SINCE = date(2000, 1, 1)
 _STATES = ("cb_2025_us_state_5m", "GENZ2025/shp/cb_2025_us_state_5m.zip")
 #: Day that each edition describes, file, address, and columns of the state and of the county.
@@ -139,7 +139,7 @@ class CensusDivisionsProvider(DataProvider):
 
 def _state(fips, name, outline):
     said = {"codes": {"us-fips": fips}, "part_of": (KnownTerritory(country="USA"),)}
-    known = KnownTerritory(country=_TERRITORIES[fips]) if fips in _TERRITORIES else None
+    known = KnownTerritory(country=TERRITORIES[fips]) if fips in TERRITORIES else None
     yield from division_records(
         known or f"us/{fips}",
         label=name,
@@ -170,10 +170,10 @@ def _counties(path):
     former = {code: (day, old) for day, old, code in _RENAMED}
     renamed = {old for _, old, _ in _RENAMED}
     for code in sorted({code for _, outlines in editions for code in outlines} - renamed):
-        since = _TERRITORIES_SINCE if code[:2] in _TERRITORIES else SINCE
+        since = _TERRITORIES_SINCE if code[:2] in TERRITORIES else SINCE
         part_of = (
-            KnownTerritory(country=_TERRITORIES[code[:2]])
-            if code[:2] in _TERRITORIES
+            KnownTerritory(country=TERRITORIES[code[:2]])
+            if code[:2] in TERRITORIES
             else f"us/{code[:2]}"
         )
         day, old = former.get(code, (since, None))

@@ -10,6 +10,8 @@ use utoipa::ToSchema;
 
 /// The kind of subject that a territory is, in the coverage and in the indicators.
 pub const TERRITORY: &str = "territory";
+/// The column of the queries on coverage that has the identifier of a territory.
+const KEY: &str = "subject_key";
 /// The capability needed to read a profile.
 pub const OPEN_PROFILE: &str = "open_profile";
 
@@ -63,10 +65,11 @@ pub fn now() -> String {
     now.expect("the year has four digits")
 }
 
-/// Coverage of an indicator by territory. Those without data are absent.
+/// Coverage of an indicator, for those of `territories` that have some data.
 pub async fn coverage(
     snapshot: &mut Snapshot<'_>,
     indicator: &str,
+    territories: &[String],
     day: &str,
     now: &str,
 ) -> Result<BTreeMap<String, Coverage>, Error> {
@@ -77,7 +80,9 @@ pub async fn coverage(
         ("day", day),
         ("at", now),
     ];
-    let statuses: Vec<StatusRow> = snapshot.fetch("coverage_status", &parameters).await?;
+    let statuses: Vec<StatusRow> = snapshot
+        .fetch_among("coverage_status", &parameters, KEY, territories)
+        .await?;
     let mut found: BTreeMap<_, _> = statuses
         .into_iter()
         .map(|row| {
@@ -88,14 +93,18 @@ pub async fn coverage(
             (row.subject_key, coverage)
         })
         .collect();
-    let granted: Vec<CapabilityRow> = snapshot.fetch("coverage_capabilities", &parameters).await?;
+    let granted: Vec<CapabilityRow> = snapshot
+        .fetch_among("coverage_capabilities", &parameters, KEY, territories)
+        .await?;
     for row in granted {
         if let Some(coverage) = found.get_mut(&row.subject_key) {
             coverage.capabilities.push(row.capability);
         }
     }
     parameters.push(("capability", OPEN_PROFILE));
-    let ended: Vec<LastDayRow> = snapshot.fetch("last_days", &parameters).await?;
+    let ended: Vec<LastDayRow> = snapshot
+        .fetch_among("last_days", &parameters, KEY, territories)
+        .await?;
     for row in ended {
         found.entry(row.subject_key).or_default().last_day = Some(row.day);
     }
@@ -109,22 +118,23 @@ struct OpeningRow {
     last_day: Option<Date>,
 }
 
-/// The published indicators that open the profile of each territory, or of the only one `key`.
+/// The published indicators that open the profile of each of `territories`.
 /// The day is set when their figures all end before the day asked.
 pub async fn openings(
     snapshot: &mut Snapshot<'_>,
-    key: Option<&str>,
+    territories: &[String],
     day: &str,
     now: &str,
 ) -> Result<BTreeMap<String, BTreeMap<String, Option<Date>>>, Error> {
-    let mut parameters = vec![
+    let parameters = [
         ("subject_kind", TERRITORY),
         ("day", day),
         ("at", now),
         ("capability", OPEN_PROFILE),
     ];
-    parameters.extend(key.map(|key| ("subject_key", key)));
-    let rows: Vec<OpeningRow> = snapshot.fetch("openings", &parameters).await?;
+    let rows: Vec<OpeningRow> = snapshot
+        .fetch_among("openings", &parameters, KEY, territories)
+        .await?;
     let mut found: BTreeMap<_, BTreeMap<_, _>> = BTreeMap::new();
     for row in rows {
         let territory = found.entry(row.subject_key).or_default();

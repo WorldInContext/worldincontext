@@ -261,7 +261,19 @@ def french_file(tmp_path):
                 "geometry": box(west, west + 1, 0, 40),
             }
             for code, west in column.items()
-        ]
+        ],
+        ign_divisions._AUTHORITIES: [
+            {
+                "properties": {"code_insee": code, "nom_officiel": name},
+                "geometry": box(column[first], column[last] + 1, 0, 40),
+            }
+            for code, name, first, last in (
+                ("69M", "Métropole de Lyon", "69", "69"),
+                ("6AE", "Collectivité européenne d'Alsace", "67", "68"),
+                # It is already known as a department.
+                ("974", "La Réunion", "974", "974"),
+            )
+        ],
     }
 
     def commune(layer, code, departement, line):
@@ -309,7 +321,7 @@ def test_the_municipalities_go_back_to_their_former_department(french_file):
     assert [area for _, area in areas("971")] == [42, 42, 40]
     # The land is only moved: nothing is lost, and nothing is added.
     for day, total in ((date(1960, 1, 1), 100 * 40 + 2), (date(2020, 1, 1), 101 * 40)):
-        on = [r for r in records if r.level == 2 and _on(r, day)]
+        on = [r for r in records if r.level == 2 and not r.perspective and _on(r, day)]
         assert sum(surface(r.geometry).area for r in on) == pytest.approx(total)
 
 
@@ -341,11 +353,29 @@ def test_the_former_departments_and_regions_of_france(french_file):
     assert periods(records, "fr/region/91")[-1][0] == "[1982-03-02, 2016-01-01)"
 
 
-def division(territory, start, end, geometry, **values):
+def test_the_authorities_that_are_no_department(french_file):
+    records = list(ign_divisions.IgnDivisionsProvider().read(french_file))
+    found = {r.territory: r for r in records if r.perspective}
+    assert {(r.perspective, r.type) for r in found.values()} == {
+        ("reference-authorities", "authority")
+    }
+    alsace, lyon = found.pop("fr/authority/6AE"), found.pop("fr/authority/69M")
+    assert not found
+    assert (str(alsace.valid), alsace.codes) == (
+        "[2021-01-01, ..)",
+        {"insee-collectivite": "6AE"},
+    )
+    assert lyon.names == {"fr": "Métropole de Lyon"}
+    # Alsace covers two departments, that remain.
+    last = {code: periods(records, f"fr/departement/{code}")[-1] for code in ("67", "68", "69")}
+    assert ["fr/authority/6AE" in parent for *_, parent in last.values()] == [True, True, False]
+
+
+def division(territory, start, end, geometry, level=1, **values):
     return BorderRecord(
         territory=territory,
         label=str(territory),
-        level=1,
+        level=level,
         type="region",
         valid=TemporalRange(
             PartialDate.day(date(start, 1, 1)),

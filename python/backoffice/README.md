@@ -88,7 +88,27 @@ Chaque lieu porte son code officiel, avec sa période de validité : `insee-regi
 - **Allemagne.** Les limites sont simplifiées à 200 m près, ensemble : deux voisins gardent la même limite. Pour les mois qui suivent mai 1945, le BKG range déjà les Kreise dans les Länder créés ensuite.
 - **États-Unis.** Chaque édition redessine les côtes et les limites. Un comté ne change donc que les jours donnés par le Census Bureau, et garde sinon l'édition la plus récente. Les annexions par les villes indépendantes de Virginie, invisibles à cette échelle, sont ignorées. Les comtés de Porto Rico commencent en 2000.
 
-Pour ajouter un pays, écrivez un fournisseur qui produit ses `BorderRecord` avec `division_records`, puis un import `Divisions` dans `borders/pipelines.py`. Le fournisseur désigne le pays par `KnownTerritory`, et choisit pour chaque lieu un niveau de `borders/setup.py`.
+`ign-france-divisions` importe aussi les collectivités qui ne sont pas un département mais couvrent son sol : la Métropole de Lyon (depuis 2015) et la Collectivité européenne d'Alsace (depuis 2021), à laquelle le Bas-Rhin et le Haut-Rhin sont reliés. Elles ont leur propre perspective, `reference-authorities`, et leur code `insee-collectivite` (`69M`, `6AE`).
+
+### Communes, Gemeinden et villes
+
+Le niveau 3, `reference-level-3`, a trop de contours pour une seule carte : elle se demande pour un seul département, Kreis ou État à la fois (`Perspective.by_parent`). Ces imports passent après ceux du niveau 2 :
+
+| Import | Source | Licence | Contenu | Durée |
+|---|---|---|---|---|
+| `ign-france-communes` | IGN, ADMIN EXPRESS et Parcellaire Express ; changements datés par l'[API de l'Insee](https://api.insee.fr/metadonnees/geo/communes) | Licence Ouverte 2.0 | 37 600 communes depuis 1943 | 4 min |
+| `bkg-germany-gemeinden` | [BKG, VG250](https://gdz.bkg.bund.de/index.php/default/open-data/verwaltungsgebiete-1-250-000-ebenen-stand-01-01-vg250-ebenen-01-01.html) ; changements datés par [Destatis](https://www.destatis.de/DE/Themen/Laender-Regionen/Regionales/Gemeindeverzeichnis/Namens-Grenz-Aenderung/namens-grenz-aenderung.html) | CC BY 4.0 et Datenlizenz Deutschland 2.0 | 15 000 Gemeinden depuis 1998 | 9 min |
+| `census-united-states-places` | [Census Bureau, Cartographic Boundary Files](https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.html) de 1990, 2000, 2010, 2020 et 2025 | Libre, en citant la source | 34 000 villes et lieux statistiques depuis 1990 | 12 min |
+
+Les codes sont `insee-commune` (5 caractères), `de-ags` (8 chiffres) et `us-fips` (7 chiffres). Une commune qui change de département ou de code reste le même territoire.
+
+Personne ne publie les contours d'hier avec leurs dates. L'import part des contours d'aujourd'hui et défait les changements un par un, du plus récent au plus ancien :
+
+- **France.** Une commune disparue retrouve son contour s'il existe encore, comme commune déléguée ou dans le cadastre. Sinon, son sol reste dans celle qui l'a absorbée : 603 communes sont ainsi listées dans les problèmes de l'import. Quand une commune est créée sans que l'Insee en modifie une autre ce jour-là, rien ne dit à qui était son sol : il manque avant cette date (environ 0,2 % du pays en 1985). Les échanges de parties de communes ne sont pas dessinés.
+- **Allemagne.** Entre deux éditions du BKG, une Gemeinde agrandie prend le contour de celles qui la composent. Les échanges de moins de 5 % de la surface sont ignorés. La liste de Destatis commence en 1998.
+- **États-Unis.** Les villes annexent souvent du sol, sans liste nationale des dates : un contour vaut du jour de son édition à celui de la suivante. En 2010, seul Porto Rico est publié parmi les territoires. Beaucoup de terres n'appartiennent à aucune ville : les vides sont normaux.
+
+Pour ajouter un pays, écrivez un fournisseur qui produit ses `BorderRecord` avec `division_records`, puis un import `Divisions` (ou `Cities` pour les villes) dans `borders/pipelines.py`. Le fournisseur désigne le pays par `KnownTerritory`, et choisit pour chaque lieu un niveau de `borders/setup.py`.
 
 ### Noms et autres sources
 

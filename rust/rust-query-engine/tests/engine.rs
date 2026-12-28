@@ -38,6 +38,27 @@ async fn an_optional_parameter_filters_when_given() {
 }
 
 #[tokio::test]
+async fn only_the_rows_of_some_keys_are_read() {
+    let engine = engine_with("examples/stock/catalog.toml").await;
+    let mut snapshot = engine.snapshot().await.unwrap();
+    // Without the keys, there are too many rows: see below.
+    let keys = ["fan", "gear", "nothing"].map(String::from);
+    let rows: Vec<Value> = snapshot
+        .fetch_among("parts_in_stock", &[("at_least", "0")], "code", &keys)
+        .await
+        .unwrap();
+    let codes: Vec<_> = rows.iter().map(|row| &row["code"]).collect();
+    assert_eq!(codes, ["gear", "fan"]);
+    let keys = [String::from("12")];
+    for (column, expected) in [("quantity", Some(2)), ("price", None), ("note", None)] {
+        let rows = snapshot
+            .fetch_among::<Value>("parts_in_stock", &[("at_least", "1")], column, &keys)
+            .await;
+        assert_eq!(rows.ok().map(|rows| rows.len()), expected, "{column}");
+    }
+}
+
+#[tokio::test]
 async fn too_many_rows_is_an_error_not_a_cut() {
     let error = parts(&[("at_least", "0")]).await.unwrap_err();
     assert!(

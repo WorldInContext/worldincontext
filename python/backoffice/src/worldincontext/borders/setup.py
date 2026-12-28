@@ -7,7 +7,11 @@ REFERENCE = "reference"
 #: Sets of territories, which overlap the ones above.
 GROUPS = "reference-groups"
 #: The divisions of the countries, by level. Each level covers the one above.
-LEVELS = {1: "reference-level-1", 2: "reference-level-2"}
+LEVELS = {1: "reference-level-1", 2: "reference-level-2", 3: "reference-level-3"}
+#: The levels with too many divisions for a single map: it is asked for one parent at a time.
+BY_PARENT = {LEVELS[3]}
+#: The local authorities of a country that are not one of its divisions, but cover some.
+AUTHORITIES = "reference-authorities"
 
 _FRANCE = (
     "IGN, ADMIN EXPRESS et Parcellaire Express (Licence Ouverte 2.0), avec les changements datés "
@@ -17,6 +21,13 @@ _GERMANY = (
     "© BKG (2026) CC BY 4.0 (https://www.bkg.bund.de, "
     "https://creativecommons.org/licenses/by/4.0/), VG-Hist, simplifié, Datenquellen: "
     "https://sgx.geodatenzentrum.de/web_public/gdz/datenquellen/datenquellen_vg-hist.pdf"
+)
+
+_GEMEINDEN = (
+    "© BKG (2026) CC BY 4.0 (https://www.bkg.bund.de, "
+    "https://creativecommons.org/licenses/by/4.0/), VG250, simplifié, Datenquellen: "
+    "https://sgx.geodatenzentrum.de/web_public/gdz/datenquellen/datenquellen_vg_nuts.pdf, avec "
+    "les changements datés par Destatis (Datenlizenz Deutschland – Namensnennung – Version 2.0)"
 )
 
 PERSPECTIVES = {
@@ -59,12 +70,30 @@ PERSPECTIVES = {
         "équivalents depuis 1990, U.S. Census Bureau, Cartographic Boundary Files. "
         "Une zone vide n'est pas encore documentée.",
     ),
+    LEVELS[3]: (
+        "Communes, Gemeinden et villes",
+        "Les villes et villages d'un territoire, d'après son administration. France : communes "
+        f"depuis 1943, {_FRANCE}. Les limites d'autrefois sont reconstruites : quand le contour "
+        "d'une commune disparue n'est pas connu, son sol reste dans celle qui l'a absorbée. "
+        f"Allemagne : Gemeinden depuis 1998, {_GEMEINDEN}. États-Unis : villes et lieux "
+        "statistiques depuis 1990, U.S. Census Bureau, Cartographic Boundary Files. Les dates de "
+        "leurs agrandissements ne sont pas publiées : le contour change en 2000, 2010, 2020 et "
+        "2025, et le sol hors des villes n'est pas dessiné.",
+    ),
+    AUTHORITIES: (
+        "Collectivités à statut particulier",
+        "Collectivités qui ne sont ni une région ni un département, d'après IGN, ADMIN EXPRESS "
+        "(Licence Ouverte 2.0) : Métropole de Lyon depuis 2015 et Collectivité européenne "
+        "d'Alsace depuis 2021. Les départements qu'elles recouvrent existent toujours.",
+    ),
 }
 CODE_SCHEMES = {
     "wikidata": "Wikidata",
     "iso-3166-1-alpha-3": "ISO 3166-1 alpha-3",
     "insee-region": "Insee, Code officiel géographique, régions",
     "insee-departement": "Insee, Code officiel géographique, départements",
+    "insee-commune": "Insee, Code officiel géographique, communes",
+    "insee-collectivite": "Insee, collectivités territoriales",
     "de-ags": "Amtlicher Gemeindeschlüssel (AGS)",
     "us-fips": "FIPS codes of the United States (states, counties, places)",
 }
@@ -85,6 +114,10 @@ TERRITORY_TYPES = {
     "us-state": "State of the United States",
     "us-territory": "Territory of the United States",
     "us-county": "County or equivalent of the United States",
+    "commune": "Municipality of France",
+    "gemeinde": "Municipality of Germany, or land outside of any",
+    "us-place": "City, town, village or census place of the United States",
+    "authority": "Local authority that is not a division of its country",
 }
 PART_OF = "part-of"
 TAKES_OVER = "takes-over-land-of"
@@ -110,7 +143,12 @@ def ensure_vocabulary():
     for key, (name, description) in PERSPECTIVES.items():
         # The descriptions carry the credits: keep them up to date.
         Perspective.objects.update_or_create(
-            key=key, defaults={"name": name, "description": description}
+            key=key,
+            defaults={
+                "name": name,
+                "description": description,
+                "by_parent": key in BY_PARENT,
+            },
         )
     for key, (name, description) in RELATION_TYPES.items():
         RelationType.objects.get_or_create(

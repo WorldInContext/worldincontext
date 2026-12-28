@@ -37,11 +37,13 @@ class WorldApi {
     cancellation: cancellation,
   );
 
+  /// [within] is a territory, to draw only what it is divided into.
   Future<WorldMap> map({
     required DateTime day,
     required String perspective,
     required String? indicator,
     required String language,
+    String? within,
     Cancellation? cancellation,
   }) => _client.get(
     ['v1', 'map'],
@@ -50,6 +52,7 @@ class WorldApi {
       'perspective': perspective,
       'indicator': ?indicator,
       'language': language,
+      'within': ?within,
     },
     decode: WorldMap.fromJson,
     cancellation: cancellation,
@@ -152,14 +155,19 @@ class Perspective {
     required this.key,
     required this.name,
     required this.description,
+    this.byParent = false,
   });
 
   Perspective.fromJson(Json json)
     : key = json['key']! as String,
       name = json['name']! as String,
-      description = json['description']! as String;
+      description = json['description']! as String,
+      byParent = json['by_parent']! as bool;
 
   final String key, name, description;
+
+  /// Whether it can only be drawn inside a territory: see [Territory.divisions].
+  final bool byParent;
 }
 
 /// What is measured, and how to show it. An administrator adds one and changes it at any time:
@@ -250,10 +258,14 @@ class WorldMap {
   WorldMap._(Json context, this.territories)
     : perspective = Perspective.fromJson(context['perspective']! as Json),
       indicator = context['indicator'] as String?,
+      within = context['within'] as String?,
       sources = _strings(context['sources']),
       figureSources = _list(context['figure_sources'], Source.fromJson);
 
   final Perspective perspective;
+
+  /// The territory whose divisions are drawn. Null for the whole map.
+  final String? within;
 
   /// The code of the indicator that [Territory.figure] is about.
   final String? indicator;
@@ -373,6 +385,7 @@ class Territory {
         final figure => MapFigure.fromJson(figure as Json),
       },
       coverage = Coverage.fromJson(properties['coverage']! as Json),
+      divisions = _list(properties['divisions'], Division.fromJson),
       openDomains = _strings(properties['open_domains']),
       shape = GeoShape.fromGeoJson(geometry);
 
@@ -395,9 +408,32 @@ class Territory {
   /// What can be opened besides the indicators, such as `government`.
   final List<String> openDomains;
 
+  /// What can be drawn inside it. Often empty.
+  final List<Division> divisions;
+
   final GeoShape shape;
 
-  bool get canOpen => hasFigures || openDomains.isNotEmpty;
+  /// Whether it has a profile.
+  bool get hasProfile => hasFigures || openDomains.isNotEmpty;
+
+  /// Whether there is something to see: a profile, or what it is divided into.
+  bool get canOpen => hasProfile || divisions.isNotEmpty;
+}
+
+/// The parts of a territory, from one viewpoint: its regions, its municipalities…
+class Division {
+  Division.fromJson(Json json)
+    : perspective = json['perspective']! as String,
+      name = json['name']! as String,
+      territories = json['territories']! as int;
+
+  /// The key of the viewpoint.
+  final String perspective;
+
+  final String name;
+
+  /// How many parts there are.
+  final int territories;
 }
 
 /// The figure that a territory is coloured with: the first one of its profile.

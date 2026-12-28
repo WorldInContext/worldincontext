@@ -39,7 +39,7 @@ impl Engine {
             let types: Vec<_> = query.parameters.iter().map(|p| type_info(p.kind)).collect();
             let prepared = (&mut *connection)
                 .prepare_with(
-                    AssertSqlSafe(query.statement.clone()).into_sql_str(),
+                    AssertSqlSafe(query.statement.whole()).into_sql_str(),
                     &types,
                 )
                 .await;
@@ -87,6 +87,29 @@ impl Snapshot<'_> {
         id: &str,
         parameters: &[(&str, &str)],
     ) -> Result<Vec<T>, Error> {
+        self.run(id, parameters, None).await
+    }
+
+    /// The same as [`fetch`](Self::fetch), for the rows whose `column` is one of `keys` only.
+    ///
+    /// The column must be among those declared, and be a `text`, an `integer` or a `uuid`.
+    /// PostgreSQL filters before it sorts and counts: `max_rows` is about the rows that are kept.
+    pub async fn fetch_among<T: DeserializeOwned>(
+        &mut self,
+        id: &str,
+        parameters: &[(&str, &str)],
+        column: &str,
+        keys: &[String],
+    ) -> Result<Vec<T>, Error> {
+        self.run(id, parameters, Some((column, keys))).await
+    }
+
+    async fn run<T: DeserializeOwned>(
+        &mut self,
+        id: &str,
+        parameters: &[(&str, &str)],
+        among: Option<(&str, &[String])>,
+    ) -> Result<Vec<T>, Error> {
         let definition = self
             .catalog
             .get(id)
@@ -108,12 +131,26 @@ impl Snapshot<'_> {
             })
             .collect::<Result<Vec<_>, _>>()?;
 
-        sqlx::query("SELECT set_config('statement_timeout', $1, true)")
-            .bind(definition.timeout_ms.to_string())
-            .execute(&mut *self.transaction)
-            .await?;
-        let mut query =
-            sqlx::query_scalar::<_, String>(AssertSqlSafe(definition.statement.clone()));
+        let statement = match among {
+            None => definition.statement.whole(),
+            Some((column, _)) => match definition.output.get(column) {
+                Some(kind) if kind.is_key() => {
+                    let position = definition.parameters.len() + 1;
+                    definition.statement.among(column, *kind, position)
+                }
+                _ => return Err(Error::parameter(column, "cannot select the rows")),
+            },
+        };
+
+        // An optional parameter often changes how best to run a query: always plan for the values.
+        sqlx::query(
+            "SELECT set_config('statement_timeout', $1, true),
+                    set_config('plan_cache_mode', 'force_custom_plan', true)",
+        )
+        .bind(definition.timeout_ms.to_string())
+        .execute(&mut *self.transaction)
+        .await?;
+        let mut query = sqlx::query_scalar::<_, String>(AssertSqlSafe(statement));
         for value in values {
             query = match value {
                 Value::Text(value) => query.bind(value),
@@ -122,6 +159,9 @@ impl Snapshot<'_> {
                 Value::Timestamp(value) => query.bind(value),
                 Value::Uuid(value) => query.bind(value),
             };
+        }
+        if let Some((_, keys)) = among {
+            query = query.bind(keys);
         }
         let rows = query
             .fetch_all(&mut *self.transaction)

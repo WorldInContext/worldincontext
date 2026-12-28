@@ -29,6 +29,7 @@ class GeoMap extends StatefulWidget {
     required this.features,
     required this.onSelected,
     this.selectedId,
+    this.place,
     this.marks = const [],
     this.onMarkSelected,
     this.selectedMarkId,
@@ -38,6 +39,9 @@ class GeoMap extends StatefulWidget {
   final List<MapFeature> features;
   final ValueChanged<String> onSelected;
   final String? selectedId;
+
+  /// What the features are about. When it changes, the view moves to show the new ones.
+  final Object? place;
 
   /// Drawn above the features. Those too close to each other are drawn as one, that zooms in.
   final List<MapMark> marks;
@@ -67,7 +71,7 @@ class _GeoMapState extends State<GeoMap> {
   /// a rebuild causes another one: only a change of this value may rebuild.
   final _clickable = ValueNotifier(false);
 
-  /// The view is only moved by itself once, when there is something to show.
+  /// The view is only moved by itself once for a place, when there is something to show.
   bool _placed = false;
 
   @override
@@ -82,6 +86,7 @@ class _GeoMapState extends State<GeoMap> {
   @override
   void didUpdateWidget(GeoMap oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.place != oldWidget.place) _placed = false;
     if (!_placed && widget.features.isNotEmpty) {
       _placed = true;
       _showAll();
@@ -104,7 +109,7 @@ class _GeoMapState extends State<GeoMap> {
     return CameraFit.coordinates(
       coordinates: positions.isEmpty ? _world : positions,
       padding: const EdgeInsets.fromLTRB(48, 48, 48, 72),
-      maxZoom: 6,
+      maxZoom: 10,
     );
   }
 

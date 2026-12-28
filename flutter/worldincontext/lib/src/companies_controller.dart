@@ -12,7 +12,7 @@ class CompaniesController extends LoadingController {
   DateTime _day;
   DateTime get day => _day;
 
-  Perspective? _perspective;
+  String? _perspective;
 
   bool _shown = false;
   bool get shown => _shown;
@@ -33,8 +33,8 @@ class CompaniesController extends LoadingController {
   Loaded<List<CompanyFact>> get facts => _facts;
   Cancellation? _factsRequest;
 
-  /// [perspective] draws the outline of the territory.
-  void toggle(Perspective perspective) {
+  /// [perspective] is the key of the one that draws the outline of the territory.
+  void toggle(String perspective) {
     _shown = !_shown;
     _perspective = perspective;
     if (_shown) {
@@ -100,7 +100,7 @@ class CompaniesController extends LoadingController {
       request,
       _api.companies(
         day: _day,
-        perspective: _perspective!.key,
+        perspective: _perspective!,
         territoryId: _territory?.id,
         cancellation: request,
       ),

@@ -41,13 +41,13 @@ class WorldController extends LoadingController {
 
   /// One subject is shown at a time: the panel is about it.
   void toggleWorks() {
-    if (companies.shown) companies.toggle(_perspective!);
+    if (companies.shown) companies.toggle(_drawn);
     works.toggle();
   }
 
   void toggleCompanies() {
     if (works.shown) works.toggle();
-    companies.toggle(_perspective!);
+    companies.toggle(_drawn);
   }
 
   /// The days that can be chosen, both included. Null until known, or without any border.
@@ -99,6 +99,13 @@ class WorldController extends LoadingController {
   Perspective? _perspective;
   Perspective? get perspective => _perspective;
 
+  /// The territories entered one after the other, to see what they are divided into.
+  final _entered = <({String id, Names names, Division division})>[];
+
+  /// The one whose divisions are on the map. Null for the whole map.
+  ({String id, Names names, Division division})? get inside =>
+      _entered.lastOrNull;
+
   Loaded<WorldMap> _map = const Loaded.nothing();
   Loaded<WorldMap> get map => _map;
   Cancellation? _mapRequest;
@@ -109,6 +116,17 @@ class WorldController extends LoadingController {
   /// The names it had when it was opened, for the days without a profile.
   Names _openNames = const Names([]);
   Names get openNames => _profile.value?.names ?? _openNames;
+
+  /// The key of the perspective of the map.
+  String get _drawn => inside?.division.perspective ?? _perspective!.key;
+
+  /// What the territory that is open is divided into, on this day.
+  List<Division> get openDivisions =>
+      _map.value?.territories
+          .where((territory) => territory.id == _openId)
+          .firstOrNull
+          ?.divisions ??
+      const [];
 
   Loaded<Profile> _profile = const Loaded.nothing();
   Loaded<Profile> get profile => _profile;
@@ -135,10 +153,14 @@ class WorldController extends LoadingController {
     _indicators = const Loaded.loading();
     notify();
     try {
-      final (found, indicators) = await (
+      final (all, indicators) = await (
         _api.perspectives(),
         _api.indicators(),
       ).wait;
+      final found = [
+        for (final perspective in all)
+          if (!perspective.byParent) perspective,
+      ];
       _perspectives = Loaded.value(found);
       _indicators = Loaded.value(indicators);
       // The one chosen before may be gone.
@@ -163,6 +185,7 @@ class WorldController extends LoadingController {
 
   void choosePerspective(Perspective perspective) {
     _perspective = perspective;
+    _entered.clear();
     _timeline = null;
     _map = const Loaded.nothing();
     _loadTimeline();
@@ -194,6 +217,26 @@ class WorldController extends LoadingController {
     notify();
   }
 
+  /// Shows a [division] of the territory that is open, instead of the map it is on.
+  void enter(Division division) {
+    _entered.add((id: _openId!, names: openNames, division: division));
+    _changeMap();
+  }
+
+  /// Comes back to the map where [inside] was entered.
+  void leave() {
+    _entered.removeLast();
+    _changeMap();
+  }
+
+  void _changeMap() {
+    close();
+    // What was on the other map cannot be opened from this one.
+    _map = const Loaded.nothing();
+    _loadMap();
+    notify();
+  }
+
   void close() {
     _profileRequest?.cancel();
     _governmentRequest?.cancel();
@@ -209,6 +252,7 @@ class WorldController extends LoadingController {
     _governmentRequest?.cancel();
     _perspectives = const Loaded.nothing();
     _perspective = null;
+    _entered.clear();
     _indicators = const Loaded.nothing();
     _indicator = null;
     _timeline = null;
@@ -285,7 +329,8 @@ class WorldController extends LoadingController {
       request,
       _api.map(
         day: day,
-        perspective: _perspective!.key,
+        perspective: _drawn,
+        within: inside?.id,
         indicator: _indicator?.code,
         language: language,
         cancellation: request,

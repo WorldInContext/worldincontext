@@ -13,7 +13,7 @@ use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
 use crate::coverage::{Coverage, OPEN_PROFILE, TERRITORY, coverage, now, openings};
-use crate::indicators::{Period, check_published, figures};
+use crate::indicators::{Period, check_published, map_figures};
 use crate::names::{OtherName, other_names};
 
 #[derive(Deserialize, IntoParams)]
@@ -32,6 +32,9 @@ pub struct MapRequest {
     /// Language of the names, as a BCP 47 tag.
     #[param(example = "fr")]
     language: String,
+    /// Only draw what this territory is divided into: its regions, its municipalities… Needed for
+    /// the viewpoints that are `by_parent`. See `divisions` on the map.
+    within: Option<Uuid>,
 }
 
 /// A GeoJSON `FeatureCollection`, with the context that was used.
@@ -51,6 +54,8 @@ struct MapContext {
     language: String,
     /// Tell the user which viewpoint the borders come from.
     perspective: Perspective,
+    /// The territory whose parts are drawn. Null for the whole map.
+    within: Option<Uuid>,
     /// Citations of the sources of the shapes on this map. Always show them: some licences
     /// require it.
     #[schema(example = json!(["Cliopatria 0.2.1, Seshat Global History Databank, CC BY 4.0"]))]
@@ -91,11 +96,13 @@ struct MapSource {
     source: String,
 }
 
-#[derive(Deserialize, Serialize, ToSchema)]
+#[derive(Clone, Deserialize, Serialize, ToSchema)]
 pub struct Perspective {
     key: String,
     name: String,
     description: String,
+    /// True when it has too many shapes for one map: it is only drawn `within` a territory.
+    by_parent: bool,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -130,9 +137,30 @@ struct FeatureProperties {
     open_domains: Vec<String>,
     /// For the indicator asked.
     coverage: Coverage,
+    /// What can be drawn `within` this territory on that day. Often empty.
+    divisions: Vec<Division>,
     /// In the unit of the indicator. Null if the territory has no figure to compare on that day:
     /// say so, and never take it for 0.
     figure: Option<MapFigure>,
+}
+
+/// The parts of a territory, from one viewpoint.
+#[derive(Clone, Serialize, ToSchema)]
+struct Division {
+    /// Key of the viewpoint to ask for.
+    #[schema(example = "reference-level-2")]
+    perspective: String,
+    /// Its name.
+    name: String,
+    /// How many parts there are.
+    territories: i64,
+}
+
+#[derive(Deserialize)]
+struct DivisionRow {
+    territory_id: Uuid,
+    perspective: String,
+    territories: i64,
 }
 
 #[derive(Deserialize)]
@@ -155,10 +183,14 @@ pub async fn known_perspective(
     snapshot: &mut Snapshot<'_>,
     key: &str,
 ) -> Result<Perspective, ApiError> {
-    let perspectives: Vec<Perspective> = snapshot.fetch("perspectives", &[]).await?;
+    find(&snapshot.fetch("perspectives", &[]).await?, key)
+}
+
+fn find(perspectives: &[Perspective], key: &str) -> Result<Perspective, ApiError> {
     perspectives
-        .into_iter()
+        .iter()
         .find(|perspective| perspective.key == key)
+        .cloned()
         .ok_or_else(|| {
             ApiError::new(
                 StatusCode::NOT_FOUND,
@@ -175,7 +207,7 @@ pub async fn known_perspective(
     params(MapRequest),
     responses(
         (status = 200, body = Map),
-        (status = 400, body = crate::ErrorBody, description = "`invalid_parameter`"),
+        (status = 400, body = crate::ErrorBody, description = "`invalid_parameter`, `within_required`"),
         (status = 401, body = crate::ErrorBody, description = "`unauthenticated`"),
         (status = 404, body = crate::ErrorBody, description = "`unknown_perspective` or `unknown_indicator`"),
     ),
@@ -186,61 +218,61 @@ pub async fn map(
     ApiQuery(request): ApiQuery<MapRequest>,
 ) -> Result<Json<Map>, ApiError> {
     let mut snapshot = bridge.engine().snapshot().await?;
-    let shapes: Vec<ShapeRow> = snapshot
-        .fetch(
-            "territory_map",
-            &[
-                ("valid_at", &request.at),
-                ("perspective", &request.perspective),
-                ("language", &request.language),
-            ],
-        )
-        .await?;
-    let perspective = known_perspective(&mut snapshot, &request.perspective).await?;
-    let sources: Vec<MapSource> = snapshot
-        .fetch(
-            "map_sources",
-            &[
-                ("valid_at", &request.at),
-                ("perspective", &request.perspective),
-            ],
-        )
-        .await?;
-    let others = other_names(&mut snapshot, &request.at, &request.language, None).await?;
+    let perspectives: Vec<Perspective> = snapshot.fetch("perspectives", &[]).await?;
+    let within = request.within.map(|id| id.to_string());
+    let within = within.as_deref().map(|id| ("within", id));
+    let mut parameters = vec![
+        ("valid_at", &*request.at),
+        ("perspective", &*request.perspective),
+    ];
+    parameters.extend(within);
+    let sources: Vec<MapSource> = snapshot.fetch("map_sources", &parameters).await?;
+    let perspective = find(&perspectives, &request.perspective)?;
+    if perspective.by_parent && within.is_none() {
+        return Err(ApiError::new(
+            StatusCode::BAD_REQUEST,
+            "within_required",
+            "This perspective is only drawn within one territory.",
+        ));
+    }
+    parameters.push(("language", &*request.language));
+    let shapes: Vec<ShapeRow> = snapshot.fetch("territory_map", &parameters).await?;
+
+    let shown: BTreeSet<_> = shapes.iter().map(|shape| shape.territory_id).collect();
+    let shown: Vec<_> = shown.iter().map(Uuid::to_string).collect();
+    let others = other_names(&mut snapshot, &request.at, &request.language, &shown).await?;
     let now = now();
-    let open = openings(&mut snapshot, None, &request.at, &now).await?;
+    let open = openings(&mut snapshot, &shown, &request.at, &now).await?;
     let rows: Vec<DomainRow> = snapshot
-        .fetch(
+        .fetch_among(
             "open_domains",
             &[
                 ("subject_kind", TERRITORY),
                 ("day", &request.at),
                 ("at", &now),
                 ("capability", OPEN_PROFILE),
-                ("perspective", &request.perspective),
             ],
+            "subject_key",
+            &shown,
         )
         .await?;
     let mut domains: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for row in rows {
         domains.entry(row.subject_key).or_default().push(row.domain);
     }
+    let divided = divisions(&mut snapshot, &request.at, &shown, &perspectives).await?;
     let mut covered = BTreeMap::new();
     let mut found = BTreeMap::new();
     if let Some(indicator) = &request.indicator {
         check_published(&mut snapshot, indicator).await?;
-        covered = coverage(&mut snapshot, indicator, &request.at, &now).await?;
-        found = figures(&mut snapshot, Some(indicator), None, &request.at, &now).await?;
+        covered = coverage(&mut snapshot, indicator, &shown, &request.at, &now).await?;
+        found = map_figures(&mut snapshot, indicator, &shown, &request.at, &now).await?;
     }
-    let drawn: BTreeSet<_> = shapes
-        .iter()
-        .map(|shape| shape.territory_id.to_string())
-        .collect();
     let mut figure_sources = BTreeMap::new();
     let mut compared = BTreeMap::new();
     for (key, indicators) in found {
         let first = indicators.into_values().flatten().next();
-        let Some(figure) = first.filter(|_| drawn.contains(&key)) else {
+        let Some(figure) = first else {
             continue;
         };
         let source = figure.source;
@@ -282,6 +314,10 @@ pub async fn map(
                     names: shape.names,
                     certainly_valid: shape.certainly_valid,
                     coverage: covered.get(&key).cloned().unwrap_or_default(),
+                    divisions: divided
+                        .get(&shape.territory_id)
+                        .cloned()
+                        .unwrap_or_default(),
                 },
             }
         })
@@ -293,11 +329,39 @@ pub async fn map(
             indicator: request.indicator,
             language: request.language,
             perspective,
+            within: request.within,
             sources: sources.into_iter().map(|row| row.source).collect(),
             figure_sources: figure_sources.into_values().collect(),
         },
         features,
     }))
+}
+
+/// What each of `territories` is divided into, for those that are.
+async fn divisions(
+    snapshot: &mut Snapshot<'_>,
+    day: &str,
+    territories: &[String],
+    perspectives: &[Perspective],
+) -> Result<BTreeMap<Uuid, Vec<Division>>, ApiError> {
+    let rows: Vec<DivisionRow> = snapshot
+        .fetch_among(
+            "territory_divisions",
+            &[("valid_at", day)],
+            "territory_id",
+            territories,
+        )
+        .await?;
+    let mut found: BTreeMap<Uuid, Vec<Division>> = BTreeMap::new();
+    for row in rows {
+        let name = find(perspectives, &row.perspective)?.name;
+        found.entry(row.territory_id).or_default().push(Division {
+            perspective: row.perspective,
+            name,
+            territories: row.territories,
+        });
+    }
+    Ok(found)
 }
 
 /// The engine has already accepted this date.
