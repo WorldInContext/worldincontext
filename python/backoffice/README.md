@@ -255,10 +255,12 @@ Les sources se complètent. Si deux d'entre elles donnent la même personne pour
 
 - **Vie publique seulement.** Le répertoire des élus et le fichier américain contiennent la date de naissance, le sexe ou la profession : ces colonnes sont retirées avant d'écrire le fichier sur le disque.
 - **Maires d'hier.** Le répertoire ne donne que les élus d'aujourd'hui. L'historique se construit à chaque import : quelqu'un qui n'y est plus garde son mandat, avec une fin. Avant, seul Wikidata répond, et surtout pour les grandes villes.
-- **Alsace.** Le répertoire donne le président de la Collectivité européenne d'Alsace, que l'Insee code `6AE`. Ce lieu n'est pas dans les frontières importées : il est mis de côté.
+- **Alsace et Lyon.** Le président de la Collectivité européenne d'Alsace et celui de la Métropole de Lyon sont sur ces collectivités, dans la perspective `reference-authorities`, et non sur les départements.
 - **Allemagne et États-Unis.** Aucune liste officielle et réutilisable de tous les maires n'a été trouvée : ils viennent de Wikidata, avec des trous.
 - **Gouvernements français.** Le fichier s'arrête en 2024. Les fonctions encore en cours à cette date sont mises de côté, faute de savoir quand elles ont fini ; Wikidata prend la suite.
 - **Fins manquantes.** Quand une source oublie la fin d'un mandat, elle est placée entre son début et l'arrivée du suivant, et `certainly_valid` est faux. Un ancien mandat que rien ne borne est mis de côté.
+- **Successeur officiel.** Wikidata laisse souvent un ancien maire « en exercice ». Si la source officielle en nomme un autre, arrivé après, l'ancien mandat finit à cette arrivée au plus tard.
+- **Outre-mer.** Les 83 communes de Polynésie française, de Nouvelle-Calédonie et de Saint-Pierre-et-Miquelon n'ont pas de contours importés : leurs maires sont mis de côté.
 - **Erreurs de Wikidata.** Tout le monde peut y écrire : quelques ministres d'un Land y sont rangés avec ceux de l'Allemagne, et environ 7 000 mandats sans date de début sont mis de côté. Chaque mandat garde le lien vers la page qui le dit.
 - **Pays d'alors.** Un dirigeant va au territoire que Wikidata indique. Ceux d'un État disparu sont sur sa fiche, pas sur celle du pays actuel.
 

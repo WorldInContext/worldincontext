@@ -172,6 +172,33 @@ def test_a_mayor_who_leaves_the_list_stays_in_the_history(places, register):
     assert [name for _, name, _ in who(places["Lyon"])] == ["Léo Blanc"]
 
 
+def test_authorities_that_are_not_an_ordinary_department(places, register):
+    alsace = place("Alsace", ("insee-collectivite", "6AE"))
+    lyon = place("Métropole de Lyon", ("insee-collectivite", "69M"))
+    special = "Code de la collectivité à statut particulier"
+    heads = (
+        "Code du département;Libellé du département;Code de la région;Libellé de la région;"
+        f"{special};{special.replace('Code', 'Libellé')};Nom de l'élu;Prénom de l'élu;"
+        "Libellé de la fonction;Date de début de la fonction\n"
+    )
+    council, assembly = "Président du conseil départemental", "Président de l'assemblée"
+    register |= {
+        "elus-conseillers-departementaux-mai.csv": heads
+        + f"01;Ain;;;;;PETIT;Lou;{council};2021-07-01\n"
+        + f"6AE;Alsace;;;;;ROUX;Zoé;{council};2021-07-01\n",
+        "elus-conseillers-regionaux-mai.csv": heads,
+        "elus-membres-assemblee-mai.csv": heads
+        + f"69;Rhône;84;;69M;Métropole de Lyon;BLANC;Léo;{assembly};2020-07-02\n",
+    }
+    assert run("france-local-executives").set_aside == 0
+    for territory, name in (
+        (places["Ain"], "Lou Petit"),
+        (alsace, "Zoé Roux"),
+        (lyon, "Léo Blanc"),
+    ):
+        assert who(territory) == [("regional-executive", name, "france-local-executives")]
+
+
 # Files about one country.
 
 
@@ -335,6 +362,27 @@ def test_the_same_mayor_in_both_sources_is_one_person(places, register, wikidata
     run("wikidata-heads")
     assert len(who(places["Lyon"])) == 2
     assert Person.objects.count() == 1
+
+
+def test_an_official_successor_ends_a_term_that_wikidata_left_open(places, register, wikidata):
+    register["elus-maires-mai.csv"] = mayors(
+        ("69123", "Lyon", "ROUX", "Zoé", "2026-03-20"),
+        ("01053", "Bourg-en-Bresse", "MARTIN", "Ali", "2026-03-20"),
+    )
+    wikidata.heads = [("P6", said("e", "Q15", ("2014-03-28", "11"), place="Q456"))]
+    # The same mayor, elected again: it is not a successor.
+    wikidata.codes = {
+        "P374": said("f", "Q16", ("2014-03-28", "11"), place="Q7", code="01053"),
+    }
+    wikidata.names = {"Q16": "Ali Martin"}
+    run("france-mayors")
+    run("wikidata-heads")
+    assert [name for _, name, _ in who(places["Lyon"])] == ["Zoé Roux"]
+    assert [name for _, name, _ in who(places["Lyon"], date(2015, 1, 1))] == ["Nom Q15"]
+    first = Term.objects.get(person__name="Nom Q15")
+    assert first.valid.end == PartialDate.between(date(2014, 3, 29), date(2026, 3, 20))
+    again = Term.objects.get(source__code="wikidata-heads", office__subject_key=places["Bourg"])
+    assert again.valid.end == OPEN
 
 
 def test_wikidata_ministers(places, wikidata):

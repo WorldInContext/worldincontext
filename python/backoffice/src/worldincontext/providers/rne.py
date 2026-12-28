@@ -19,6 +19,7 @@ _FUNCTION, _SINCE = "Libellé de la fonction", "Date de début de la fonction"
 #: Local authorities that are not an ordinary region or department: who leads them, and the
 #: places that they are. The others have no place on the map, or are led by a prefect.
 _SPECIAL = {
+    "69M": ("Président de l'assemblée", [("insee-collectivite", "69M")]),
     "94": ("Président de l'organe exécutif", [("insee-region", "94")]),
     "972": (
         "Président de l'organe exécutif",
@@ -134,7 +135,9 @@ class RneLocalExecutivesProvider(RneProvider):
     def departments(self, line):
         if line[_FUNCTION] == "Président du conseil départemental":
             code, label = line["Code du département"], line["Libellé du département"]
-            yield self._row(line, "insee-departement", code, label, line[_FUNCTION])
+            # In Alsace, one authority replaced the two councils.
+            scheme = "insee-collectivite" if code == "6AE" else "insee-departement"
+            yield self._row(line, scheme, code, label, line[_FUNCTION])
 
     def regions(self, line):
         if line[_FUNCTION] == "Président du conseil régional":
