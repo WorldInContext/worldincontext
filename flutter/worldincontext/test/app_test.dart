@@ -87,6 +87,7 @@ class FakeClient implements ApiClient {
     final day = query['at'] ?? '';
     final kind = switch (path.last) {
       'government' => 'government',
+      'events' when path.contains('territories') => 'history',
       _ when path.contains('places') => 'works-town',
       _
           when path.length == 3 &&
@@ -993,6 +994,114 @@ void main() {
       await tester.tap(find.text('Réessayer'));
       await tester.pumpAndSettle();
       expect(find.widgetWithText(ListRow, 'Muster Werke'), findsOneWidget);
+    });
+  });
+
+  group('the events', () {
+    Future<void> show(WidgetTester tester) async {
+      await start(tester);
+      await tester.tap(find.text('Événements'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('replace the works, and say what is not known', (tester) async {
+      await start(tester);
+      await tester.tap(find.text('Travaux publics'));
+      await tester.pumpAndSettle();
+      expect(client.requests, isNot(contains(startsWith('events'))));
+      await tester.tap(find.text('Événements'));
+      await tester.pumpAndSettle();
+      expect(client.requests.last, 'events 2020-01-01');
+      expect(find.textContaining('projets dans'), findsNothing);
+      expect(find.text('3 événements connus'), findsOneWidget);
+      expect(find.text('Épidémie, de 1979 à 1981'), findsOneWidget);
+      expect(find.text('12\u00A0000 morts'), findsOneWidget);
+      expect(find.text('Moins de 10\u00A0000 morts'), findsOneWidget);
+      expect(find.text('Nombre de morts inconnu'), findsOneWidget);
+      expect(find.textContaining('Sans lieu précis'), findsOneWidget);
+      expect(find.text('D’après : Dupont, 1999'), findsOneWidget);
+      expect(find.text('Source : Archives d\'exemple'), findsOneWidget);
+      expect(find.textContaining('le nombre de lieux touchés'), findsOneWidget);
+
+      await tester.tap(find.text('Événements'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(ListRow, 'France'), findsOneWidget);
+    });
+
+    testWidgets('a mark keeps those of its place, until the day changes', (
+      tester,
+    ) async {
+      await show(tester);
+      final map = tester.widget<GeoMap>(find.byType(GeoMap));
+      expect(map.marks.map((mark) => mark.label), [
+        'Ville-Exemple',
+        'Pays-Exemple',
+        'Continent',
+      ]);
+      map.onMarkSelected!(map.marks.last.id);
+      await tester.pumpAndSettle();
+      expect(find.text('1 événement connu'), findsOneWidget);
+      expect(find.text('Grippe'), findsOneWidget);
+      await tester.tap(find.text('Continent : revenir au monde'));
+      await tester.pumpAndSettle();
+      expect(find.text('3 événements connus'), findsOneWidget);
+
+      world.events.lookIn(world.events.events.value!.events.first.places.first);
+      world.goTo(DateTime.utc(1980, 6));
+      await tester.pumpAndSettle();
+      expect(client.requests, contains('events 1980-06-01'));
+      expect(find.text('3 événements connus'), findsOneWidget);
+    });
+
+    testWidgets('those of a territory lead to their time', (tester) async {
+      final json = fixture('history');
+      final plague = (json['events']! as List<Object?>).single! as Json;
+      json['events'] = [
+        for (var year = 1720; year < 1728; year++)
+          {
+            ...plague,
+            'id': year,
+            'title': 'Peste $year',
+            'period': {
+              ...plague['period']! as Json,
+              'from': {
+                'earliest': '$year-01-01',
+                'latest': '$year-12-31',
+                'precision': 'year',
+              },
+            },
+          },
+      ];
+      client.overrides['history'] = json;
+      client.overrides['france-1720'] = fixture('france-1980');
+      client.overrides['government-1720'] = fixture('government-1980');
+      await start(tester);
+      await tester.tap(find.widgetWithText(ListRow, 'France'));
+      await tester.pumpAndSettle();
+      // The closest ones to the day first.
+      expect(find.text('Peste 1727'), findsOneWidget);
+      expect(find.text('Peste 1722'), findsNothing);
+      await tester.ensureVisible(find.text('Afficher les 8'));
+      await tester.tap(find.text('Afficher les 8'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Peste 1720'));
+      await tester.tap(find.text('Peste 1720'));
+      await tester.pumpAndSettle();
+      expect(world.day, DateTime.utc(1720, 7));
+      expect(world.events.shown, isTrue);
+      expect(client.requests, contains('events 1720-07-01'));
+    });
+
+    testWidgets('a failure can be retried', (tester) async {
+      await start(tester);
+      client.failure = const ApiUnreachable('test');
+      await tester.tap(find.text('Événements'));
+      await tester.pumpAndSettle();
+      expect(find.text('Le serveur ne répond pas.'), findsOneWidget);
+      client.failure = null;
+      await tester.tap(find.text('Réessayer'));
+      await tester.pumpAndSettle();
+      expect(find.text('3 événements connus'), findsOneWidget);
     });
   });
 

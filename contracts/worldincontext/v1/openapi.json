@@ -408,6 +408,65 @@
         ]
       }
     },
+    "/v1/events": {
+      "get": {
+        "tags": [
+          "events"
+        ],
+        "summary": "What was happening in the world on a day: epidemics for now.",
+        "description": "An empty area does not mean that nothing happened there.",
+        "operationId": "of_day",
+        "parameters": [
+          {
+            "name": "at",
+            "in": "query",
+            "description": "Day to show.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "1918-06-01"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Events"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_parameter`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/v1/indicators": {
       "get": {
         "tags": [
@@ -1004,6 +1063,95 @@
           },
           "404": {
             "description": "`profile_unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/v1/territories/{id}/events": {
+      "get": {
+        "tags": [
+          "events"
+        ],
+        "summary": "Everything that is known to have happened in a territory, inside its outline on a day.",
+        "description": "An event is given if one of its places is there: it can have happened elsewhere too. One of a\nlarger place, such as a country for one of its towns, is not given.\n\nThe answer is the same, without any event, for a territory that does not exist.",
+        "operationId": "of_territory",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "`territory_id` on the map",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "description": "Day of the outline of the territory. The events are those of its whole history.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "1918-06-01"
+          },
+          {
+            "name": "perspective",
+            "in": "query",
+            "description": "Key of the viewpoint on borders that draws the outline.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "reference"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Events"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_parameter`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`unknown_perspective`",
             "content": {
               "application/json": {
                 "schema": {
@@ -2240,6 +2388,185 @@
           },
           "message": {
             "type": "string"
+          }
+        }
+      },
+      "Event": {
+        "type": "object",
+        "required": [
+          "id",
+          "category",
+          "category_name",
+          "title",
+          "location",
+          "places",
+          "citation",
+          "note",
+          "period",
+          "source"
+        ],
+        "properties": {
+          "category": {
+            "type": "string",
+            "description": "What kind of event it is. Only `epidemic` for now. New ones can appear: show\n`category_name` for those that you do not know.",
+            "example": "epidemic"
+          },
+          "category_name": {
+            "type": "string",
+            "description": "In French.",
+            "example": "Épidémie"
+          },
+          "citation": {
+            "type": "string",
+            "description": "The works that the source relies on. Empty if there is none."
+          },
+          "deaths": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Deaths of the whole event, never of each place, often estimated. Null if the source gives\nno number: never show 0."
+          },
+          "deaths_below": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Set when the source only says that there were fewer deaths than this."
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "location": {
+            "type": "string",
+            "description": "Where it happened, in the words of the source. Empty if it does not say."
+          },
+          "note": {
+            "type": "string",
+            "description": "A remark of the source, in its language. Often empty."
+          },
+          "period": {
+            "$ref": "#/components/schemas/Period",
+            "description": "From the first day to the day after the last one. Often, only the years are known."
+          },
+          "places": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EventPlace"
+            },
+            "description": "The places recognized in `location`. Some can be missing, and it can be empty: then only\n`location` says where it happened."
+          },
+          "source": {
+            "type": "string",
+            "description": "`code` of the source."
+          },
+          "title": {
+            "type": "string",
+            "description": "In French. For an epidemic, its usual name or its disease.",
+            "example": "Variole"
+          }
+        }
+      },
+      "EventPlace": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string",
+            "description": "Empty if it is not known."
+          },
+          "point": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "number",
+              "format": "double"
+            },
+            "description": "Longitude and latitude of the mark to draw: the middle of a region or of a country. Null\nif there is nothing to draw."
+          }
+        }
+      },
+      "EventSource": {
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "publisher",
+          "url",
+          "license",
+          "note"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "license": {
+            "type": "string",
+            "description": "Empty if it is not known."
+          },
+          "name": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string",
+            "description": "What a reader must know, such as which events the source leaves out."
+          },
+          "publisher": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "description": "Empty if there is none."
+          }
+        }
+      },
+      "Events": {
+        "type": "object",
+        "description": "Events, the oldest first.",
+        "required": [
+          "at",
+          "events",
+          "sources",
+          "point_sources"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Event"
+            },
+            "description": "They can overlap, such as a pandemic and one of its waves: never add their deaths."
+          },
+          "point_sources": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Citations of the sources of the points. Always show them with the marks: some licences\nrequire it.",
+            "uniqueItems": true
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EventSource"
+            },
+            "description": "Every published source. Always show those of the events: some licences require it."
           }
         }
       },

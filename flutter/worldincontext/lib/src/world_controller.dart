@@ -5,6 +5,7 @@ import 'package:flutter_api_sdk/flutter_api_sdk.dart';
 import 'api.dart';
 import 'companies_controller.dart';
 import 'config.dart';
+import 'events_controller.dart';
 import 'loaded.dart';
 import 'politics_api.dart';
 import 'works_controller.dart';
@@ -14,6 +15,7 @@ class WorldController extends LoadingController {
   WorldController(this._api, {DateTime? today}) : today = today ?? _today() {
     works.addListener(notify);
     companies.addListener(notify);
+    events.addListener(notify);
   }
 
   final WorldApi _api;
@@ -39,14 +41,19 @@ class WorldController extends LoadingController {
   /// The companies or the institutions, on the same day.
   late final companies = CompaniesController(_api, day);
 
+  /// The events, on the same day.
+  late final events = EventsController(_api, day);
+
   /// One subject is shown at a time: the panel is about it.
   void toggleWorks() {
     companies.hide();
+    events.hide();
     works.toggle();
   }
 
   void toggleOrganizations(OrganizationKind kind) {
     if (works.shown) works.toggle();
+    events.hide();
     companies.toggle(kind, _drawn);
   }
 
@@ -66,6 +73,23 @@ class WorldController extends LoadingController {
 
   /// Only projections are known for this day.
   bool get isFuture => day.isAfter(today);
+
+  void toggleEvents() {
+    if (events.shown) return events.hide();
+    if (works.shown) works.toggle();
+    companies.hide();
+    events.show();
+  }
+
+  /// Shows what was happening at the time of [event], on the map.
+  void openEvent(WorldEvent event) {
+    final Bound(:earliest, :precision) = event.period.from;
+    if (earliest != null) {
+      // In the middle of the year when only the year is known.
+      goTo(precision == 'day' ? earliest : DateTime.utc(earliest.year, 7));
+    }
+    if (!events.shown) toggleEvents();
+  }
 
   /// The days that can be chosen, both included. Null until known, or without any border.
   ({DateTime first, DateTime last})? get period {
@@ -160,6 +184,11 @@ class WorldController extends LoadingController {
   Loaded<Government> get government => _government;
   Cancellation? _governmentRequest;
 
+  /// What happened in [openId] at any time, inside its borders of that day. Loaded apart too.
+  Loaded<Events> _history = const Loaded.nothing();
+  Loaded<Events> get history => _history;
+  Cancellation? _historyRequest;
+
   Loaded<List<Indicator>> _indicators = const Loaded.nothing();
   Loaded<List<Indicator>> get indicators => _indicators;
 
@@ -233,11 +262,12 @@ class WorldController extends LoadingController {
     notify();
   }
 
-  /// Nobody knows the works or the companies of the future: they stay on today.
+  /// Nobody knows the works, companies or events of the future: they stay on today.
   void _followDay() {
     final known = isFuture ? today : day;
     works.goTo(known);
     companies.goTo(known);
+    events.goTo(known);
   }
 
   void open(Territory territory) {
@@ -270,6 +300,7 @@ class WorldController extends LoadingController {
   void close() {
     _profileRequest?.cancel();
     _governmentRequest?.cancel();
+    _historyRequest?.cancel();
     _openId = null;
     notify();
   }
@@ -280,6 +311,7 @@ class WorldController extends LoadingController {
     _timelineLoading = false;
     _profileRequest?.cancel();
     _governmentRequest?.cancel();
+    _historyRequest?.cancel();
     _perspectives = const Loaded.nothing();
     _perspective = null;
     _entered.clear();
@@ -291,8 +323,10 @@ class WorldController extends LoadingController {
     _openNames = const Names([]);
     _profile = const Loaded.nothing();
     _government = const Loaded.nothing();
+    _history = const Loaded.nothing();
     works.clear();
     companies.clear();
+    events.clear();
     notify();
   }
 
@@ -309,6 +343,7 @@ class WorldController extends LoadingController {
     if (_map.error != null) _loadTimeline();
     if (_openId != null && _profile.error != null) _loadProfile();
     if (_openId != null && _government.error != null) _loadGovernment();
+    if (_openId != null && _history.error != null) _loadHistory();
     notify();
   }
 
@@ -376,6 +411,23 @@ class WorldController extends LoadingController {
   void _loadOpened() {
     _loadProfile();
     _loadGovernment();
+    _loadHistory();
+  }
+
+  void _loadHistory() {
+    _historyRequest?.cancel();
+    final request = _historyRequest = Cancellation();
+    _history = const Loaded.loading();
+    follow(
+      request,
+      _api.eventsOf(
+        _openId!,
+        day: day,
+        perspective: _drawn,
+        cancellation: request,
+      ),
+      (result) => _history = result,
+    );
   }
 
   void _loadGovernment() {
@@ -416,8 +468,10 @@ class WorldController extends LoadingController {
     _mapRequest?.cancel();
     _profileRequest?.cancel();
     _governmentRequest?.cancel();
+    _historyRequest?.cancel();
     works.dispose();
     companies.dispose();
+    events.dispose();
     super.dispose();
   }
 }

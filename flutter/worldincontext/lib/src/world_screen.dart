@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'api.dart';
 import 'companies_controller.dart';
 import 'companies_panel.dart';
+import 'events_controller.dart';
 import 'format.dart';
 import 'parts.dart';
 import 'side_panel.dart';
@@ -114,10 +115,11 @@ class _MapArea extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final territories = world.map.value?.territories ?? const <Territory>[];
-    final WorldController(:works, :companies) = world;
+    final WorldController(:works, :companies, :events) = world;
+    final marked = works.shown || companies.shown || events.shown;
     // Those of the map that is shown, until the one of another indicator arrives.
     final indicator = world.indicatorOf(world.map.value?.indicator);
-    final scale = indicator == null || works.shown || companies.shown
+    final scale = indicator == null || marked
         ? null
         : _scaleOf(context, indicator);
     final land = MapStyle.of(context).land;
@@ -135,7 +137,7 @@ class _MapArea extends StatelessWidget {
                 ),
                 place: world.map.value?.within,
                 // The panel is about the works: the territories are only a background.
-                selectedId: works.shown
+                selectedId: works.shown || events.shown
                     ? null
                     : companies.shown
                     ? companies.territory?.id
@@ -144,11 +146,17 @@ class _MapArea extends StatelessWidget {
                     ? _marks(works)
                     : companies.shown
                     ? _companyMarks(companies)
+                    : events.shown
+                    ? _eventMarks(events)
                     : const [],
                 selectedMarkId: works.shown
                     ? works.open?.id.toString()
+                    : events.shown
+                    ? events.place?.id.toString()
                     : companies.open?.id,
-                onMarkSelected: (id) => works.shown
+                onMarkSelected: (id) => events.shown
+                    ? events.lookIn(_eventPlaces(events)[id])
+                    : works.shown
                     ? works.openPlace(
                         works.places.value!.places.firstWhere(
                           (place) => '${place.id}' == id,
@@ -173,8 +181,7 @@ class _MapArea extends StatelessWidget {
                       id: territory.id,
                       label: formatNames(territory.names),
                       shape: territory.shape,
-                      enabled:
-                          companies.shown || !works.shown && territory.canOpen,
+                      enabled: companies.shown || !marked && territory.canOpen,
                       color: switch (territory.figure?.value) {
                         _ when scale == null => null,
                         null => land,
@@ -190,55 +197,54 @@ class _MapArea extends StatelessWidget {
                   left: 16,
                   top: 16,
                   right: 72, // the buttons of the map
-                  // One line on a phone too, where the legend is close.
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      spacing: 8,
-                      children: [
-                        if (world.indicator case final chosen?
-                            when !works.shown &&
-                                !companies.shown &&
-                                world.indicators.value!.length > 1)
-                          ActionButton(
-                            label: chosen.name,
-                            icon: Icons.bar_chart,
-                            variant: Variant.glass,
-                            tone: Tone.neutral,
-                            onPressed: () => showModal<void>(
-                              context,
-                              title: 'Choisir un indicateur',
-                              maxWidth: 460,
-                              builder: (_) => _IndicatorChoice(world: world),
-                            ),
+                  child: _MapButtons(
+                    children: [
+                      if (world.indicator case final chosen?
+                          when !marked && world.indicators.value!.length > 1)
+                        ActionButton(
+                          label: chosen.name,
+                          icon: Icons.bar_chart,
+                          variant: Variant.glass,
+                          tone: Tone.neutral,
+                          onPressed: () => showModal<void>(
+                            context,
+                            title: 'Choisir un indicateur',
+                            maxWidth: 460,
+                            builder: (_) => _IndicatorChoice(world: world),
                           ),
-                        for (final (label, icon, shown, toggle) in [
+                        ),
+                      for (final (label, icon, shown, toggle) in [
+                        (
+                          'Travaux publics',
+                          Icons.construction,
+                          works.shown,
+                          world.toggleWorks,
+                        ),
+                        for (final kind in OrganizationKind.values)
                           (
-                            'Travaux publics',
-                            Icons.construction,
-                            works.shown,
-                            world.toggleWorks,
+                            OrganizationTexts.of(kind).title,
+                            OrganizationTexts.of(kind).icon,
+                            companies.kind == kind,
+                            () => world.toggleOrganizations(kind),
                           ),
-                          for (final kind in OrganizationKind.values)
-                            (
-                              OrganizationTexts.of(kind).title,
-                              OrganizationTexts.of(kind).icon,
-                              companies.kind == kind,
-                              () => world.toggleOrganizations(kind),
-                            ),
-                        ])
-                          Semantics(
-                            toggled: shown,
-                            child: ActionButton(
-                              label: label,
-                              icon: icon,
-                              variant: shown ? Variant.filled : Variant.glass,
-                              tone: shown ? Tone.primary : Tone.neutral,
-                              onPressed: toggle,
-                            ),
+                        (
+                          'Événements',
+                          Icons.history_edu,
+                          events.shown,
+                          world.toggleEvents,
+                        ),
+                      ])
+                        Semantics(
+                          toggled: shown,
+                          child: ActionButton(
+                            label: label,
+                            icon: icon,
+                            variant: shown ? Variant.filled : Variant.glass,
+                            tone: shown ? Tone.primary : Tone.neutral,
+                            onPressed: toggle,
                           ),
-                      ],
-                    ),
+                        ),
+                    ],
                   ),
                 ),
               if (world.map.value case final map?)
@@ -253,6 +259,8 @@ class _MapArea extends StatelessWidget {
                         ? 'projets'
                         : companies.shown
                         ? OrganizationTexts.of(companies.kind!).many
+                        : events.shown
+                        ? 'lieux touchés'
                         : null,
                     points: works.shown
                         ? works.places.value?.pointSources ?? const []
@@ -263,12 +271,15 @@ class _MapArea extends StatelessWidget {
                                     const <Source>[])
                               source.name,
                           ]
+                        : events.shown
+                        ? events.events.value?.pointSources ?? const []
                         : const [],
                   ),
                 ),
               if (world.map.loading ||
                   works.shown && works.places.loading ||
-                  companies.shown && companies.companies.loading)
+                  companies.shown && companies.companies.loading ||
+                  events.shown && events.events.loading)
                 const Positioned(
                   left: 0,
                   right: 0,
@@ -301,6 +312,23 @@ class _MapArea extends StatelessWidget {
       ],
     );
   }
+}
+
+/// On several lines if they need them, except on a phone, where the legend is close.
+class _MapButtons extends StatelessWidget {
+  const _MapButtons({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => constraints.maxWidth >= 500
+        ? Wrap(spacing: 8, runSpacing: 8, children: children)
+        : SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(spacing: 8, children: children),
+          ),
+  );
 }
 
 ColorScale _scaleOf(BuildContext context, Indicator indicator) => ColorScale(
@@ -387,6 +415,24 @@ List<MapMark> _companyMarks(CompaniesController companies) {
         label: formatCompany(company),
         point: company.point,
       ),
+  ];
+}
+
+/// The places of the events of the day that can be drawn, by the identifier of their mark.
+Map<String, EventPlace> _eventPlaces(EventsController events) => {
+  for (final event in events.events.value?.events ?? const <WorldEvent>[])
+    for (final place in event.places)
+      if (place.point != null) '${place.id}': place,
+};
+
+final _eventMarksOf = Expando<List<MapMark>>();
+
+List<MapMark> _eventMarks(EventsController events) {
+  final found = events.events.value;
+  if (found == null) return const [];
+  return _eventMarksOf[found] ??= [
+    for (final MapEntry(key: id, value: place) in _eventPlaces(events).entries)
+      MapMark(id: id, label: place.name, point: place.point!),
   ];
 }
 

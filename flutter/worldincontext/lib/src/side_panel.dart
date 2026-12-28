@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'api.dart';
 import 'companies_panel.dart';
+import 'events_panel.dart';
 import 'format.dart';
 import 'government_section.dart';
 import 'parts.dart';
@@ -11,7 +12,7 @@ import 'politics_view.dart';
 import 'works_panel.dart';
 import 'world_controller.dart';
 
-/// The public works or the companies if they are shown, the profile that is open, or the list of territories.
+/// The public works, the companies or the events if they are shown, the profile that is open, or the list of territories.
 class SidePanel extends StatelessWidget {
   const SidePanel({super.key, required this.world});
 
@@ -25,6 +26,7 @@ class SidePanel extends StatelessWidget {
     if (world.companies.shown) {
       return CompaniesPanel(companies: world.companies);
     }
+    if (world.events.shown) return EventsPanel(events: world.events);
     if (world.openId != null) return _ProfilePanel(world: world);
     final perspectives = world.perspectives;
     if (world.perspective == null && perspectives.value != null) {
@@ -238,6 +240,14 @@ class _ProfilePanel extends StatelessWidget {
             ..._figures(profile)
           else
             const Waiting(),
+          EventsSection(
+            // The next territory starts with a short list.
+            key: ValueKey(world.openId),
+            history: world.history,
+            day: world.day,
+            onOpen: world.openEvent,
+            onRetry: world.retry,
+          ),
           if (profile.value != null && !world.isFuture)
             PoliticsSection(
               api: world.politics,
@@ -334,9 +344,14 @@ class _OtherIndicator extends StatelessWidget {
           : '${formatPeriod(figure.period)} · ${figure.source.publisher}',
       trailing: figure == null
           ? null
-          : Text(
-              _written(indicator, figure),
-              style: const TextStyle(fontWeight: FontWeight.w700),
+          : ConstrainedBox(
+              // A long unit takes several lines: the name keeps its place.
+              constraints: const BoxConstraints(maxWidth: 130),
+              child: Text(
+                _written(indicator, figure),
+                textAlign: TextAlign.end,
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
             ),
       onTap: onTap,
     );

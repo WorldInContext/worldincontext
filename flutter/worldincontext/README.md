@@ -68,6 +68,12 @@ Le bouton **Sociétés** montre celles qui existaient à la date choisie, là o�
 
 Le bouton **Lieux de pouvoir** montre de la même façon les parlements, les ministères, les hautes cours et le siège des fonctions publiques. « Date non confirmée » veut dire que la source ne dit pas depuis quand l'institution est là.
 
+## Événements
+
+Le bouton **Événements** montre ce qui se passait à la date choisie, des épidémies pour le moment, avec un repère par lieu touché. Un clic sur un repère ne garde que les événements de ce lieu. Ceux qui n'ont pas de lieu précis, comme la grippe espagnole, sont dans la liste. Un nombre de morts absent est écrit « Nombre de morts inconnu ».
+
+La fiche d'un territoire donne les événements de toute son histoire ; un clic mène à leur époque sur la carte.
+
 ## Noms et sources
 
 Un territoire sans nom en français garde son nom dans une autre langue, l'anglais de préférence, avec la mention « Nom en anglais ». La carte cite toujours les sources de ses frontières, car certaines licences l'exigent, comme CC BY 4.0 pour Cliopatria. Le bouton d'information donne la citation entière et son lien.
