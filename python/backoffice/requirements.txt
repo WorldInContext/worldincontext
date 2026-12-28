@@ -13,6 +13,8 @@
 -e ../django-providerkit-api
 defusedxml>=0.7.1
 openpyxl>=3.1
+pypdf>=6
+xlrd>=2.0
 pyarrow>=22
 django-tasks-db>=0.13,<0.14
 psycopg[binary]

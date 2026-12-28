@@ -5,9 +5,10 @@ python manage.py run_pipeline assemblee-people assemblee-texts assemblee-sitting
 python manage.py run_pipeline assemblee-14 assemblee-15 assemblee-16 assemblee-reports-15 assemblee-reports-16          # les précédentes, une seule fois
 python manage.py run_pipeline senat senat-reports     # Sénat
 python manage.py run_pipeline senat-reports-2023 senat-reports-2020 senat-reports-2017 senat-reports-2014 senat-reports-2011 senat-reports-2008 senat-reports-2004   # ses débats passés, une seule fois
+python manage.py run_pipeline bundestag bundestag-20 bundestag-19 bundestag-18 bundestag-17   # Bundestag, les anciennes périodes une seule fois
 ```
 
-Les sources sont [l'Assemblée nationale](https://data.assemblee-nationale.fr/) et [le Sénat](https://data.senat.fr/), sous Licence Ouverte, sans compte ni clé.
+Les sources sont [l'Assemblée nationale](https://data.assemblee-nationale.fr/) et [le Sénat](https://data.senat.fr/), sous Licence Ouverte, et [le Bundestag](https://www.bundestag.de/services/opendata), sans compte ni clé.
 
 **Load everything** les charge aussi. Ensuite, l'agenda et les scrutins sont redemandés toutes les 6 heures, et le reste chaque jour.
 
@@ -24,6 +25,8 @@ Les sources sont [l'Assemblée nationale](https://data.assemblee-nationale.fr/) 
 | `senat` | Sénat : groupes, textes, séances passées et à venir, scrutins depuis 2006 avec le vote de chaque sénateur | Fichiers refaits chaque nuit |
 | `senat-reports` | Débats du Sénat depuis octobre 2026 | Un jour environ après la séance |
 | `senat-reports-2004` à `senat-reports-2023` | Débats du Sénat depuis mars 2004, par période de trois ans environ | Ne changent plus |
+| `bundestag` | Bundestag : députés, groupes et votes nominatifs depuis mars 2025 | Redemandé chaque jour ; délai réel pas encore mesuré |
+| `bundestag-17` à `bundestag-20` | Votes nominatifs du Bundestag depuis octobre 2012, par période électorale | Ne changent plus |
 
 À savoir :
 
@@ -48,6 +51,18 @@ Les sources sont [l'Assemblée nationale](https://data.assemblee-nationale.fr/) 
 - **Débats.** Tous les comptes rendus sont dans une archive de 560 Mo. Seule la période demandée est téléchargée. Avant mars 2004, ils ne disent pas qui parle : ils ne sont pas lus.
 - **Nouvelle période.** Après le renouvellement de 2029, ajoutez un import dans `politics/pipelines.py`.
 - **Rectifications de vote.** Le Sénat les publie en texte libre, sans identifiant : elles ne sont pas lues.
+
+## Le Bundestag
+
+La source est [le Bundestag](https://www.bundestag.de/services/opendata), qui range ces listes de vote et le fichier de ses membres parmi ses données ouvertes, prêtes au traitement automatique. Il ne nomme aucune licence type, et le reste de son site est réservé à l'usage privé : citez la source, et demandez-lui avant un usage commercial.
+
+- **Votes nominatifs seulement.** La plupart des votes se font à main levée, sans liste de noms. Avant octobre 2012, les listes n'existent qu'en PDF et ne sont pas lues.
+- **Deux fichiers par vote.** Le tableur donne le vote de chaque membre. La première page du PDF donne l'objet, le jour et les totaux. Un vote sans l'un des deux est mis de côté.
+- **Résultat.** Il vient des totaux. S'il faut une majorité plus forte, comme pour changer la Constitution ou refuser la confiance, il n'est donné que s'il est certain.
+- **Avis de commission.** Le vote porte souvent sur l'avis (« Beschlussempfehlung ») d'une commission, qui peut proposer de rejeter une demande. « Adopté » veut alors dire que l'avis est suivi, pas que la demande est acceptée. Ces scrutins portent l'étiquette « Avis de commission ».
+- **Membres reconnus par leur nom.** Les listes n'ont pas d'identifiant commun avec le fichier des membres. Un nom absent ou porté par deux personnes compte dans le groupe, sans être rattaché à quelqu'un.
+- **Ce qui n'est pas lu.** La naissance, la religion, la famille, la profession, et la remarque qui dit parfois pourquoi quelqu'un est absent.
+- **Une requête par seconde.** Au-delà, le site rend des fichiers vides, puis bloque. Une période prend environ dix minutes. N'en lancez pas deux à la fois. Chaque jour, seules les listes des dix derniers votes sont redemandées.
 
 ## Les lieux de pouvoir
 
