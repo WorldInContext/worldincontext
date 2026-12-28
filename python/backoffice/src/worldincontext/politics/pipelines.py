@@ -4,11 +4,13 @@ To add a chamber, write a provider that yields the facts of ``django_parliament.
 few pipelines with its ``Chamber``. Nothing else knows which chambers exist.
 """
 
+import zipfile
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
 
 from data_bridge import Fact, Rejection
 from django_data_bridge import Pipeline
+from django_data_bridge.models import Snapshot
 from django_data_coverage.models import Authority
 from django_parliament.loading import BallotFact, GroupFact, ParliamentLoader, SittingFact, TextFact
 from django_parliament.models import Chamber, Group, Sitting, Source, Text
@@ -17,6 +19,8 @@ from worldincontext.companies.pipelines import CompanyPipeline
 from worldincontext.politics.publication import publish_parliament
 from worldincontext.population.pipelines import find_country
 from worldincontext.providers.assemblee import CHAMBER, AssembleeProvider
+from worldincontext.providers.bundestag import CHAMBER as BUNDESTAG_CODE
+from worldincontext.providers.bundestag import BundestagProvider
 from worldincontext.providers.hatvp import HatvpProvider
 from worldincontext.providers.senat import CHAMBER as SENATE
 from worldincontext.providers.senat import SenatProvider
@@ -116,6 +120,19 @@ class ParliamentPipeline(_PoliticsPipeline):
         publish_parliament(Source.objects.get(code=self.code))
 
 
+class ManyFilesPipeline(ParliamentPipeline):
+    """For a source with a file for each vote: those of the last time are not all asked again."""
+
+    keep_files = 1
+
+    def fetch(self, dataset, path):
+        former = Snapshot.objects.filter(provider=self.provider.name).exclude(file="").first()
+        if former is None or not former.file.storage.exists(former.file.name):
+            return self.provider.fetch(dataset, path)
+        with former.file.open("rb") as file, zipfile.ZipFile(file) as archive:
+            return self.provider.fetch(dataset, path, archive)
+
+
 def _complete_sitting(sitting, texts):
     return replace(
         sitting,
@@ -143,6 +160,13 @@ SENAT = House(
     country="FRA",
     timezone="Europe/Paris",
     url="https://www.senat.fr/",
+)
+BUNDESTAG = House(
+    code=BUNDESTAG_CODE,
+    name="Bundestag",
+    country="DEU",
+    timezone="Europe/Berlin",
+    url="https://www.bundestag.de/",
 )
 ASSEMBLEE = House(
     code=CHAMBER,
@@ -328,3 +352,43 @@ class SenatReports2004(SenatReportsPipeline):
     name = "Sénat, 2004-2008 : comptes rendus des débats"
     # Until then, the reports do not identify those who speak.
     provider = SenatReportsProvider(date(2004, 3, 5), date(2008, 9, 30))
+
+
+class BundestagPipeline(ManyFilesPipeline):
+    house = BUNDESTAG
+    page = BundestagProvider.site_url
+    needs = ("natural-earth",)  # Germany
+
+
+class Bundestag(BundestagPipeline):
+    code = "bundestag"
+    name = "Bundestag : députés, groupes et votes nominatifs"
+    provider = BundestagProvider(21)
+    refresh_every = timedelta(days=1)
+
+
+# Past terms no longer change: once is enough.
+
+
+class Bundestag20(BundestagPipeline):
+    code = "bundestag-20"
+    name = "Bundestag, 2021-2025 : votes nominatifs"
+    provider = BundestagProvider(20)
+
+
+class Bundestag19(BundestagPipeline):
+    code = "bundestag-19"
+    name = "Bundestag, 2017-2021 : votes nominatifs"
+    provider = BundestagProvider(19)
+
+
+class Bundestag18(BundestagPipeline):
+    code = "bundestag-18"
+    name = "Bundestag, 2013-2017 : votes nominatifs"
+    provider = BundestagProvider(18)
+
+
+class Bundestag17(BundestagPipeline):
+    code = "bundestag-17"
+    name = "Bundestag, 2012-2013 : votes nominatifs"
+    provider = BundestagProvider(17)

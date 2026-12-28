@@ -2,6 +2,7 @@
 
 import hashlib
 import tempfile
+import time
 import zipfile
 import zlib
 from functools import partial
@@ -13,20 +14,35 @@ import data_bridge
 #: the whole file. That takes a few minutes at most.
 download = partial(data_bridge.download, attempts=10)
 
+#: How many times a file that is empty is asked again.
+_ATTEMPTS = 5
 _NO_DATE = (1980, 1, 1, 0, 0, 0)
 
 
-def download_all(urls, path, *, compress=False, texts=()):
+def download_all(urls, path, *, compress=False, texts=(), pause=0, former=None, fresh=()):
     """Write the files of ``urls``, by name, to one archive and return its SHA-256.
 
     The archive only depends on the files: the same ones always give the same SHA-256. Compress
     long texts: the archive is kept. ``texts`` are other contents to add, by name.
+    ``pause`` is a number of seconds to wait between two files, for a site that needs it.
+    The files that ``former`` has, an archive of the last time, are copied instead of being asked
+    again, except those named in ``fresh``.
     """
     method = zipfile.ZIP_DEFLATED if compress else zipfile.ZIP_STORED
     with tempfile.TemporaryDirectory() as folder, zipfile.ZipFile(path, "w") as archive:
         file = Path(folder) / "file"
+        known = set(former.namelist()).difference(fresh) if former else ()
         for name, url in urls.items():
-            download(url, file)
+            if name in known:
+                archive.writestr(zipfile.ZipInfo(name, _NO_DATE), former.read(name), method)
+                continue
+            for attempt in range(_ATTEMPTS):
+                time.sleep(pause * (1 + 20 * attempt))
+                download(url, file)
+                if file.stat().st_size:
+                    break
+            else:  # What some sites answer to too many requests.
+                raise data_bridge.DownloadError(f"{url}: the file is empty.")
             archive.writestr(zipfile.ZipInfo(name, _NO_DATE), file.read_bytes(), method)
         for name, text in dict(texts).items():
             archive.writestr(zipfile.ZipInfo(name, _NO_DATE), text, method)
