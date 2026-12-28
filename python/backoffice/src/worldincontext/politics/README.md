@@ -78,7 +78,7 @@ La Chambre des représentants et le Sénat publient chacun leurs votes, un fichi
 
 - **Un Congrès dure deux ans.** Le 120e commence le 3 janvier 2027 : son import existe déjà et reste vide jusque-là. Pour le suivant, ajoutez une classe dans `pipelines.py`.
 - **Plus loin en arrière.** Les fichiers de la Chambre donnent un identifiant à chaque membre depuis 2003, et ceux du Sénat depuis 1989. Une classe de plus par Congrès suffit.
-- **Lenteur voulue.** Après un millier de demandes environ, le Sénat les refuse toutes pendant un moment. Son import en fait une par seconde. Chargez un seul Congrès à la fois, à quelques heures d'écart. Ensuite, une vingtaine de demandes par jour suffit.
+- **Lenteur voulue.** Le site du Sénat refuse parfois toutes les demandes pendant une minute ou deux. Son import en fait une par seconde, et attend de plus en plus longtemps après un refus. Chargez un seul Congrès à la fois. Ensuite, une vingtaine de demandes par jour et par session suffit.
 - **Deux identifiants.** Le Sénat a les siens. Une personne passée d'une chambre à l'autre apparaît donc deux fois.
 - **Noms.** La Chambre ne donne le nom complet que de ses membres actuels. Les anciens apparaissent avec leur nom de famille et leur État, comme « Cummings (MD) ».
 - **« Present ».** Un membre qui répond « présent » sans prendre parti est compté comme une abstention.
