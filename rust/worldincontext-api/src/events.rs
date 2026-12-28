@@ -5,6 +5,7 @@ use axum::extract::State;
 use django_rust_bridge::query_engine::Snapshot;
 use django_rust_bridge::{ApiError, ApiPath, ApiQuery, Bridge};
 use serde::{Deserialize, Serialize};
+use serde_json::value::RawValue;
 use time::Date;
 use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
@@ -49,8 +50,9 @@ pub struct Events {
 #[derive(Serialize, ToSchema)]
 struct Event {
     id: i64,
-    /// What kind of event it is. Only `epidemic` for now. New ones can appear: show
-    /// `category_name` for those that you do not know.
+    /// What kind of event it is: `epidemic`, `war`, `revolution`, `treaty`, or `fight` for a
+    /// battle or a siege. New ones can appear: show `category_name` for those that you do not
+    /// know.
     #[schema(example = "epidemic")]
     category: String,
     /// In French.
@@ -133,7 +135,7 @@ struct EventRow {
     source: String,
 }
 
-/// What was happening in the world on a day: epidemics for now.
+/// What was happening in the world on a day: epidemics, wars, battles, revolutions, treaties.
 ///
 /// An empty area does not mean that nothing happened there.
 #[utoipa::path(
@@ -189,6 +191,67 @@ pub async fn of_territory(
         ("perspective", &request.perspective),
     ];
     list(&mut snapshot, &request.at, &place).await
+}
+
+/// Where the fighting was around a day.
+#[derive(Serialize, ToSchema)]
+pub struct ConflictZones {
+    at: Date,
+    /// One per war, or per fight whose war is not known. They can overlap.
+    zones: Vec<ConflictZone>,
+    /// Every published source of events. Always show those of the zones: some licences require it.
+    sources: Vec<EventSource>,
+}
+
+#[derive(Deserialize, Serialize, ToSchema)]
+struct ConflictZone {
+    /// The event of the war, or of the fight.
+    id: i64,
+    /// In French.
+    #[schema(example = "Première Guerre mondiale")]
+    title: String,
+    /// Fights known in the 183 days before and after.
+    fights: i64,
+    /// Those that were surely going on that very day.
+    ongoing_fights: i64,
+    /// The land and the sea less than 150 km from these fights, in GeoJSON. It is computed: not
+    /// a front line, nor the land that an army held.
+    #[schema(value_type = Object)]
+    shape: Box<RawValue>,
+    /// The same for the fights of that very day. Null if there is none.
+    #[schema(value_type = Option<Object>)]
+    ongoing_shape: Option<Box<RawValue>>,
+    /// `code` of the source of the fights.
+    source: String,
+}
+
+/// Where the fighting was around a day, war by war.
+///
+/// It is drawn from the battles and the sieges that are known. An empty area does not mean that
+/// there was peace.
+#[utoipa::path(
+    get,
+    path = "/v1/conflict-zones",
+    params(EventsRequest),
+    responses(
+        (status = 200, body = ConflictZones),
+        (status = 400, body = crate::ErrorBody, description = "`invalid_parameter`"),
+        (status = 401, body = crate::ErrorBody, description = "`unauthenticated`"),
+    ),
+    security(("bearer" = []))
+)]
+pub async fn conflict_zones(
+    State(bridge): State<Bridge>,
+    ApiQuery(request): ApiQuery<EventsRequest>,
+) -> Result<Json<ConflictZones>, ApiError> {
+    let mut snapshot = bridge.engine().snapshot().await?;
+    Ok(Json(ConflictZones {
+        at: parsed(&request.at)?,
+        zones: snapshot
+            .fetch("conflict_zones", &[("valid_at", &request.at)])
+            .await?,
+        sources: snapshot.fetch("event_sources", &[]).await?,
+    }))
 }
 
 async fn list(

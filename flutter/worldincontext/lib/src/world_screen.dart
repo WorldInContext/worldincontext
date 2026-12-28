@@ -142,6 +142,7 @@ class _MapArea extends StatelessWidget {
                     : companies.shown
                     ? companies.territory?.id
                     : world.openId,
+                areas: events.shown ? _zones(context, events) : const [],
                 marks: works.shown
                     ? _marks(works)
                     : companies.shown
@@ -262,6 +263,9 @@ class _MapArea extends StatelessWidget {
                         : events.shown
                         ? 'lieux touchés'
                         : null,
+                    zones:
+                        events.shown &&
+                        (events.zones.value?.zones.isNotEmpty ?? false),
                     points: works.shown
                         ? works.places.value?.pointSources ?? const []
                         : companies.shown
@@ -279,7 +283,8 @@ class _MapArea extends StatelessWidget {
               if (world.map.loading ||
                   works.shown && works.places.loading ||
                   companies.shown && companies.companies.loading ||
-                  events.shown && events.events.loading)
+                  events.shown &&
+                      (events.events.loading || events.zones.loading))
                 const Positioned(
                   left: 0,
                   right: 0,
@@ -419,20 +424,49 @@ List<MapMark> _companyMarks(CompaniesController companies) {
 }
 
 /// The places of the events of the day that can be drawn, by the identifier of their mark.
-Map<String, EventPlace> _eventPlaces(EventsController events) => {
-  for (final event in events.events.value?.events ?? const <WorldEvent>[])
-    for (final place in event.places)
-      if (place.point != null) '${place.id}': place,
-};
+///
+/// The conflict zones already show where the fights and their wars were: a mark in the middle of
+/// a country would say something else.
+Map<String, EventPlace> _eventPlaces(EventsController events) {
+  final zones = {
+    for (final zone in events.zones.value?.zones ?? const <ConflictZone>[])
+      zone.id,
+  };
+  return {
+    for (final event in events.events.value?.events ?? const <WorldEvent>[])
+      if (zones.isEmpty || event.kind != 'fight' && !zones.contains(event.id))
+        for (final place in event.places)
+          if (place.point != null) '${place.id}': place,
+  };
+}
 
+/// Kept with the zones, that come with the events of the same day.
 final _eventMarksOf = Expando<List<MapMark>>();
 
 List<MapMark> _eventMarks(EventsController events) {
+  // The marks also depend on the zones.
   final found = events.events.value;
-  if (found == null) return const [];
-  return _eventMarksOf[found] ??= [
+  if (found == null || events.zones.loading) return const [];
+  return _eventMarksOf[events.zones.value ?? found] ??= [
     for (final MapEntry(key: id, value: place) in _eventPlaces(events).entries)
       MapMark(id: id, label: place.name, point: place.point!),
+  ];
+}
+
+/// The colours of the fights of the six months before and after, and of those of the day.
+(Color, Color) _zoneColors(BuildContext context) {
+  final color = ThemeTokens.of(context).palette.danger;
+  return (color.withValues(alpha: 0.25), color.withValues(alpha: 0.6));
+}
+
+List<MapArea> _zones(BuildContext context, EventsController events) {
+  final (around, today) = _zoneColors(context);
+  final zones = events.zones.value?.zones ?? const <ConflictZone>[];
+  return [
+    for (final zone in zones) MapArea(shape: zone.shape, color: around),
+    for (final zone in zones)
+      if (zone.ongoingShape case final shape?)
+        MapArea(shape: shape, color: today),
   ];
 }
 
@@ -442,6 +476,7 @@ class _Legend extends StatelessWidget {
     required this.map,
     required this.indicator,
     this.counted,
+    this.zones = false,
     this.points = const [],
   });
 
@@ -452,6 +487,9 @@ class _Legend extends StatelessWidget {
 
   /// What the marks count. Null if there are none.
   final String? counted;
+
+  /// Whether conflict zones are drawn.
+  final bool zones;
 
   /// The sources of the marks.
   final List<String> points;
@@ -484,6 +522,15 @@ class _Legend extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: 4,
                 children: [
+                  if (zones)
+                    for (final (color, text) in [
+                      (_zoneColors(context).$2, 'Combats ce jour-là'),
+                      (
+                        _zoneColors(context).$1,
+                        'Combats à moins de six mois de cette date',
+                      ),
+                    ])
+                      _Swatch(color, color.withValues(alpha: 1), text),
                   if (counted != null)
                     Text('Dans chaque cercle, le nombre de $counted.')
                   else if (indicator case final indicator?)

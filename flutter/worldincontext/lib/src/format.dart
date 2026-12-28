@@ -87,6 +87,14 @@ String formatDeaths(WorldEvent event) => switch (event) {
   _ => 'nombre de morts inconnu',
 };
 
+/// `12 combats connus, dont 2 ce jour-là`.
+String formatFights(ConflictZone zone) {
+  final all = formatCount(zone.fights, 'combat connu', 'combats connus');
+  return zone.ongoingFights == 0
+      ? all
+      : '$all, dont ${zone.ongoingFights} ce jour-là';
+}
+
 String _bound(Bound bound) {
   if (bound.precision == 'open') return 'aucune';
   final Bound(:earliest, :latest) = bound;

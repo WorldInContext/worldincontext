@@ -22,6 +22,7 @@ class EventsPanel extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 12,
       children: [
+        if (events.place == null) _Zones(events: events),
         if (events.events.error case final error?)
           Failure(error: error, onRetry: events.retry)
         else if (events.events.value case final found?)
@@ -70,6 +71,63 @@ class EventsPanel extends StatelessWidget {
   }
 }
 
+/// The wars whose fights are drawn on the map.
+class _Zones extends StatelessWidget {
+  const _Zones({required this.events});
+
+  /// Wars listed. All of them are on the map.
+  static const _most = 8;
+
+  final EventsController events;
+
+  @override
+  Widget build(BuildContext context) {
+    if (events.zones.error != null) {
+      return Notice(
+        icon: Icons.error_outline,
+        tone: Tone.danger,
+        title: 'Zones de conflit non chargées',
+        message: 'Les zones de conflit de cette date n’ont pas pu être lues.',
+        action: ActionButton(
+          label: 'Réessayer les zones',
+          variant: Variant.outlined,
+          tone: Tone.danger,
+          size: ControlSize.small,
+          onPressed: events.retry,
+        ),
+      );
+    }
+    // The wars with the most fights first: many others only have one.
+    final zones = [...?events.zones.value?.zones]
+      ..sort((a, b) => b.fights.compareTo(a.fights));
+    if (zones.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          formatCount(zones.length, 'zone de conflit', 'zones de conflit'),
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+        for (final zone in zones.take(_most))
+          ListRow(label: zone.title, detail: formatFights(zone)),
+        if (zones.length > _most)
+          Text(
+            'Et ${formatCount(zones.length - _most, 'autre zone', 'autres zones')}, avec moins de combats connus.',
+          ),
+        Text(
+          'Une zone couvre ce qui est à moins de 150 km d’un combat connu, '
+          'dans les six mois avant ou après. Ce n’est pas une ligne de front. '
+          'Source : ${[for (final source in events.zones.value!.used) '${source.publisher} (${source.license})'].join(' ; ')}',
+          style: TextStyle(
+            fontSize: 12,
+            color: ThemeTokens.of(context).palette.mutedText,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class _EventCard extends StatelessWidget {
   const _EventCard(this.event);
 
@@ -82,8 +140,12 @@ class _EventCard extends StatelessWidget {
         Text(text, style: TextStyle(fontSize: 12, color: muted));
     final places = [
       for (final place in event.places)
-        if (place.name.isNotEmpty) place.name,
+        // A battle has its own point, with its own name.
+        if (place.name.isNotEmpty &&
+            foldText(place.name) != foldText(event.title))
+          place.name,
     ];
+    final located = event.places.any((place) => place.point != null);
     return Surface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -94,17 +156,18 @@ class _EventCard extends StatelessWidget {
             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
           ),
           Text('${event.category}, ${formatEventPeriod(event.period)}'),
-          Text(
-            toBeginningOfSentenceCase(formatDeaths(event)),
-            style: event.deaths == null
-                ? null
-                : const TextStyle(fontWeight: FontWeight.w700),
-          ),
+          if (event.kind != 'treaty')
+            Text(
+              toBeginningOfSentenceCase(formatDeaths(event)),
+              style: event.deaths == null
+                  ? null
+                  : const TextStyle(fontWeight: FontWeight.w700),
+            ),
           if (places.isNotEmpty)
             Text(
               '${places.length > 1 ? 'Lieux' : 'Lieu'} : ${places.join(', ')}',
             )
-          else
+          else if (!located)
             const Text('Sans lieu précis : pas de repère sur la carte.'),
           if (!event.period.certain)
             const Tag('Jours exacts inconnus', tone: Tone.warning),
@@ -177,6 +240,9 @@ class _EventsSectionState extends State<EventsSection> {
   /// Events shown before the button.
   static const _few = 5;
 
+  /// Events shown after it: a country can have thousands of battles.
+  static const _many = 100;
+
   bool _all = false;
 
   @override
@@ -204,9 +270,10 @@ class _EventsSectionState extends State<EventsSection> {
         .inDays
         .abs();
     // The closest ones to the day, and still the oldest first.
-    final closest = ([
-      ...found.events,
-    ]..sort((a, b) => distance(a).compareTo(distance(b)))).take(_few).toSet();
+    final closest =
+        ([...found.events]..sort((a, b) => distance(a).compareTo(distance(b))))
+            .take(_all ? _many : _few)
+            .toSet();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -215,11 +282,12 @@ class _EventsSectionState extends State<EventsSection> {
           style: TextStyle(fontWeight: FontWeight.w700),
         ),
         for (final event in found.events)
-          if (_all || closest.contains(event))
+          if (closest.contains(event))
             ListRow(
               label: event.title,
               detail:
-                  '${event.category}, ${formatEventPeriod(event.period)} · ${formatDeaths(event)}',
+                  '${event.category}, ${formatEventPeriod(event.period)}'
+                  '${event.kind == 'treaty' ? '' : ' · ${formatDeaths(event)}'}',
               trailing: const Icon(Icons.chevron_right),
               onTap: () => widget.onOpen(event),
             ),
@@ -227,7 +295,11 @@ class _EventsSectionState extends State<EventsSection> {
           Align(
             alignment: Alignment.centerLeft,
             child: ActionButton(
-              label: _all ? 'Réduire' : 'Afficher les ${found.events.length}',
+              label: switch (found.events.length) {
+                _ when _all => 'Réduire',
+                > _many => 'Afficher les $_many plus proches',
+                final count => 'Afficher les $count',
+              },
               variant: Variant.plain,
               size: ControlSize.small,
               onPressed: () => setState(() => _all = !_all),

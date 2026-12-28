@@ -3,6 +3,7 @@ from decimal import Decimal
 from types import SimpleNamespace
 
 import pytest
+from django.core.exceptions import ValidationError
 from django_temporal_core import TemporalRange
 
 from django_events.loading import EventFact, EventLoader, PlaceFact, PlaceLoader
@@ -60,6 +61,16 @@ def test_an_event_that_cannot_be_recorded_does_not_stop_the_others():
     assert set(failures) == {"a", "b"} and "party" in failures["a"]
     # The former version stays until something can replace it.
     assert titles() == ["Flu", "Plague"]
+
+
+def test_an_event_can_belong_to_a_wider_one():
+    targets, _ = load(created={"a": fact("Siege", code="Q2", part_of=("Q1",))})
+    siege = Event.objects.get(pk=targets["a"])
+    assert (siege.code, siege.part_of) == ("Q2", ["Q1"])
+    siege.full_clean()
+    siege.part_of = "Q1"
+    with pytest.raises(ValidationError, match="list of codes"):
+        siege.full_clean()
 
 
 def test_a_correction_by_hand_is_never_overwritten():

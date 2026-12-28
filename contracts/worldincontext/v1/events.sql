@@ -1,4 +1,4 @@
--- What happened: epidemics, and maybe wars or treaties later.
+-- What happened: epidemics, wars, battles, revolutions, treaties.
 -- $1 date: day.
 -- $2 uuid: NULL for the events of that day in the whole world. Otherwise, the whole history of
 --          this territory, inside its outline on that day.
@@ -22,6 +22,10 @@ outline AS (
 located AS (
     SELECT
         scheme, code, area_km2,
+        -- A point of its own, such as a battlefield: its size does not matter.
+        EXISTS (
+            SELECT 1 FROM django_events_event AS event WHERE event.code = django_events_place.code
+        ) AS is_event,
         ST_SetSRID(ST_MakePoint(longitude::float8, latitude::float8), 4326) AS point
     FROM django_events_place
 ),
@@ -34,7 +38,8 @@ inside AS (
     WHERE EXISTS (
         SELECT 1
         FROM outline
-        WHERE outline.area_km2 >= located.area_km2 / 3
+        WHERE outline.area_km2 >= coalesce(located.area_km2, 0) / 3
+          AND (located.area_km2 IS NOT NULL OR located.is_event)
           AND ST_DWithin(outline.geometry, located.point, 0.1)
           AND (
             ST_Intersects(outline.geometry, located.point)

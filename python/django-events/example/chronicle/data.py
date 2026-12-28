@@ -18,11 +18,16 @@ def load_events():
     )
     epidemic = Category.objects.create(code="epidemic", name="Épidémie")
     treaty = Category.objects.create(code="treaty", name="Traité", position=1)
+    war = Category.objects.create(code="war", name="Guerre", position=2)
+    fight = Category.objects.create(code="fight", name="Bataille", position=3)
     for code, name, latitude, longitude, area in (
         # In the middle of the hand-drawn France of the other examples.
         ("1", "Ville-Exemple", "46.5", "2.5", "50"),
         ("2", "Pays-Exemple", "47", "2.4", "500000"),
         ("3", "Continent", "48", "9", "10000000"),
+        # Two battlefields, whose size is not known.
+        ("B1", "Bataille du Gué", "46.6", "2.4", None),
+        ("B2", "Siège du Fort", "46.2", "2.9", None),
     ):
         Place.objects.create(
             scheme="sample",
@@ -30,7 +35,7 @@ def load_events():
             name=name,
             latitude=Decimal(latitude),
             longitude=Decimal(longitude),
-            area_km2=Decimal(area),
+            area_km2=area and Decimal(area),
             citation="Archives d'exemple",
         )
     Event.objects.create(
@@ -63,3 +68,24 @@ def load_events():
         title="Traité sans lieu",
         valid=TemporalRange(date(1980, 6, 1), date(1980, 6, 2)),
     )
+    Event.objects.create(
+        source=source,
+        category=war,
+        code="W1",
+        title="Guerre d'Exemple",
+        location="Exampleland",
+        valid=TemporalRange(date(1960, 1, 1), date(1961, 6, 1)),
+    )
+    for code, title, first, end in (
+        ("B1", "Bataille du Gué", date(1960, 3, 10), date(1960, 3, 13)),
+        ("B2", "Siège du Fort", date(1960, 5, 1), date(1960, 7, 1)),
+    ):
+        Event.objects.create(
+            source=source,
+            category=fight,
+            code=code,
+            part_of=["W1"],
+            title=title,
+            places=[{"scheme": "sample", "code": code}],
+            valid=TemporalRange(first, end),
+        )

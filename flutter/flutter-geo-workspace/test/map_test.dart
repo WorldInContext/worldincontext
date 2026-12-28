@@ -59,6 +59,26 @@ void main() {
     expect(chosen, ['open']);
   });
 
+  testWidgets('an area leaves what is under it to be chosen', (tester) async {
+    final chosen = <String>[];
+    await show(
+      tester,
+      GeoMap(
+        features: features,
+        areas: [
+          for (final feature in features)
+            MapArea(shape: feature.shape, color: const Color(0x40FF0000)),
+        ],
+        onSelected: chosen.add,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(PolygonLayer<MapArea>), findsOneWidget);
+    await tester.tapAt(right);
+    await tester.pump(kDoubleTapTimeout);
+    expect(chosen, ['open']);
+  });
+
   testWidgets('the pointer shows what can be chosen', (tester) async {
     await show(tester, GeoMap(features: features, onSelected: (_) {}));
     await tester.pumpAndSettle();

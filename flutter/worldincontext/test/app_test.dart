@@ -1011,13 +1011,14 @@ void main() {
       expect(client.requests, isNot(contains(startsWith('events'))));
       await tester.tap(find.text('Événements'));
       await tester.pumpAndSettle();
-      expect(client.requests.last, 'events 2020-01-01');
+      expect(client.requests, contains('events 2020-01-01'));
       expect(find.textContaining('projets dans'), findsNothing);
       expect(find.text('3 événements connus'), findsOneWidget);
       expect(find.text('Épidémie, de 1979 à 1981'), findsOneWidget);
       expect(find.text('12\u00A0000 morts'), findsOneWidget);
       expect(find.text('Moins de 10\u00A0000 morts'), findsOneWidget);
-      expect(find.text('Nombre de morts inconnu'), findsOneWidget);
+      // Nobody expects a number of deaths for a treaty.
+      expect(find.text('Nombre de morts inconnu'), findsNothing);
       expect(find.textContaining('Sans lieu précis'), findsOneWidget);
       expect(find.text('D’après : Dupont, 1999'), findsOneWidget);
       expect(find.text('Source : Archives d\'exemple'), findsOneWidget);
@@ -1026,6 +1027,30 @@ void main() {
       await tester.tap(find.text('Événements'));
       await tester.pumpAndSettle();
       expect(find.widgetWithText(ListRow, 'France'), findsOneWidget);
+    });
+
+    testWidgets('show where the fighting was', (tester) async {
+      await show(tester);
+      expect(client.requests, contains('conflict-zones 2020-01-01'));
+      expect(find.text('1 zone de conflit'), findsOneWidget);
+      expect(find.text('Guerre d\'Exemple'), findsOneWidget);
+      expect(find.text('2 combats connus, dont 1 ce jour-là'), findsOneWidget);
+      expect(find.textContaining('pas une ligne de front'), findsOneWidget);
+      expect(find.text('Combats ce jour-là'), findsOneWidget);
+      final areas = tester.widget<GeoMap>(find.byType(GeoMap)).areas;
+      // The fights of the day are drawn over those of the months around.
+      expect(areas, hasLength(2));
+      expect(areas.last.color.a, greaterThan(areas.first.color.a));
+
+      // A date without any fight has neither areas nor a legend about them.
+      client.overrides['conflict-zones'] = {
+        ...fixture('conflict-zones'),
+        'zones': <Object?>[],
+      };
+      world.goTo(DateTime.utc(1980, 6));
+      await tester.pumpAndSettle();
+      expect(tester.widget<GeoMap>(find.byType(GeoMap)).areas, isEmpty);
+      expect(find.text('Combats ce jour-là'), findsNothing);
     });
 
     testWidgets('a mark keeps those of its place, until the day changes', (

@@ -116,6 +116,17 @@ class WorldApi {
         cancellation: cancellation,
       );
 
+  /// Where the fighting was around that day.
+  Future<ConflictZones> conflictZones({
+    required DateTime day,
+    Cancellation? cancellation,
+  }) => _client.get(
+    ['v1', 'conflict-zones'],
+    query: {'at': isoDay(day)},
+    decode: ConflictZones.fromJson,
+    cancellation: cancellation,
+  );
+
   /// The whole history of a territory, inside its outline of that day.
   Future<Events> eventsOf(
     String territoryId, {
@@ -312,7 +323,7 @@ class WorldMap {
   final List<Territory> territories;
 }
 
-/// What happened: epidemics, and maybe other kinds later.
+/// What happened: epidemics, wars, battles, revolutions, treaties.
 class Events {
   Events.fromJson(Json json)
     : events = _list(json['events'], WorldEvent.fromJson),
@@ -337,6 +348,7 @@ class Events {
 class WorldEvent {
   WorldEvent.fromJson(Json json)
     : id = json['id']! as int,
+      kind = json['category']! as String,
       category = json['category_name']! as String,
       title = json['title']! as String,
       location = json['location']! as String,
@@ -349,6 +361,9 @@ class WorldEvent {
       source = json['source']! as String;
 
   final int id;
+
+  /// The code of its [category], such as `treaty`.
+  final String kind;
   final String category, title;
 
   /// Where it happened, in the words of the source. Empty if it does not say.
@@ -367,6 +382,54 @@ class WorldEvent {
   final String citation, note;
 
   final Period period;
+
+  /// The code of its [EventSource].
+  final String source;
+}
+
+/// Where the fighting was around a day, war by war.
+class ConflictZones {
+  ConflictZones.fromJson(Json json)
+    : zones = _list(json['zones'], ConflictZone.fromJson),
+      sources = _list(json['sources'], EventSource.fromJson);
+
+  final List<ConflictZone> zones;
+
+  /// Every source of events. Some licences require to show those of the zones.
+  final List<EventSource> sources;
+
+  /// The sources of [zones].
+  Iterable<EventSource> get used => sources.where(
+    (source) => zones.any((zone) => zone.source == source.code),
+  );
+}
+
+class ConflictZone {
+  ConflictZone.fromJson(Json json)
+    : id = json['id']! as int,
+      title = json['title']! as String,
+      fights = json['fights']! as int,
+      ongoingFights = json['ongoing_fights']! as int,
+      shape = GeoShape.fromGeoJson(json['shape']! as Json),
+      ongoingShape = switch (json['ongoing_shape']) {
+        final Json shape => GeoShape.fromGeoJson(shape),
+        _ => null,
+      },
+      source = json['source']! as String;
+
+  final int id;
+
+  /// The war, or the fight when its war is not known.
+  final String title;
+
+  /// Known in the six months before and after, and those of that very day.
+  final int fights, ongoingFights;
+
+  /// Less than 150 km from [fights]: not a front line.
+  final GeoShape shape;
+
+  /// The same for [ongoingFights]. Null if there is none.
+  final GeoShape? ongoingShape;
 
   /// The code of its [EventSource].
   final String source;

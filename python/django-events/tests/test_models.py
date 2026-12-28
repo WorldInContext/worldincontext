@@ -65,7 +65,7 @@ def test_the_example_and_the_admin(admin_client, capsys):
     call_command("demo")
     call_command("demo")
     assert "Peste (Exempleville and Exampleland)" in capsys.readouterr().out
-    assert Event.objects.count() == 3
+    assert Event.objects.count() == 6
     for model in ("event", "place", "category", "source"):
         page = admin_client.get(f"/admin/django_events/{model}/")
         assert page.status_code == 200

@@ -1048,7 +1048,12 @@ async fn events_are_those_of_the_day_or_the_history_of_a_territory() {
     assert_eq!(status, 200, "{body}");
     assert_eq!(
         events(&body),
-        [json!(["Peste", ["Ville-Exemple", "Pays-Exemple"], false])]
+        [
+            // The size of a battlefield is not known, but it is a point.
+            json!(["Bataille du Gué", ["Bataille du Gué"], false]),
+            json!(["Siège du Fort", ["Siège du Fort"], false]),
+            json!(["Peste", ["Ville-Exemple", "Pays-Exemple"], false]),
+        ]
     );
     let germany = territory(&app, "2020-06-01", "Allemagne").await;
     let uri_of_germany = format!("/v1/territories/{germany}/events?at=2020-06-01&perspective=demo");
@@ -1069,6 +1074,54 @@ async fn events_are_those_of_the_day_or_the_history_of_a_territory() {
         (&hidden["events"], &hidden["sources"]),
         (&json!([]), &json!([]))
     );
+}
+
+#[tokio::test]
+async fn conflict_zones_are_around_the_fights_of_the_time() {
+    let (app, mut database) = start("conflicts").await;
+    let (status, body) = get(&app, "/v1/conflict-zones?at=1960-05-20").await;
+    assert_eq!(status, 200, "{body}");
+    let [zone] = &body["zones"].as_array().unwrap()[..] else {
+        panic!("{body}")
+    };
+    assert_eq!(
+        (&zone["title"], &zone["fights"], &zone["ongoing_fights"]),
+        (&json!("Guerre d'Exemple"), &json!(2), &json!(1))
+    );
+    // The two circles touch: they are one area, larger than that of the siege.
+    assert_eq!(zone["shape"]["type"], "Polygon");
+    assert_eq!(zone["ongoing_shape"]["type"], "Polygon");
+    assert_ne!(zone["shape"], zone["ongoing_shape"]);
+    assert_eq!(body["sources"][0]["code"], "sample-events");
+
+    // Six months after the battle, only the siege is left, and it is over.
+    let (_, later) = get(&app, "/v1/conflict-zones?at=1960-12-01").await;
+    assert_eq!(later["zones"][0]["fights"], 1);
+    assert_eq!(later["zones"][0]["ongoing_shape"], Value::Null);
+    let (_, peace) = get(&app, "/v1/conflict-zones?at=1980-06-01").await;
+    assert_eq!(peace["zones"], json!([]));
+    assert_eq!(get(&app, "/v1/conflict-zones?at=soon").await.0, 400);
+
+    // A fight whose war is not recorded has its own zone.
+    database
+        .execute("UPDATE django_events_event SET part_of = '[\"W2\"]' WHERE code = 'B1'")
+        .await
+        .unwrap();
+    let (_, body) = get(&app, "/v1/conflict-zones?at=1960-05-20").await;
+    let titles: Vec<_> = body["zones"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|zone| &zone["title"])
+        .collect();
+    assert_eq!(titles, ["Bataille du Gué", "Guerre d'Exemple"]);
+
+    database
+        .execute("UPDATE django_events_source SET is_published = false")
+        .await
+        .unwrap();
+    let (_, hidden) = get(&app, "/v1/conflict-zones?at=1960-05-20").await;
+    assert_eq!(hidden["zones"], json!([]));
 }
 
 /// Name, town and certainty of each company of the map.
