@@ -15,7 +15,7 @@ Ce contrat décrit les tables que Django écrit et que Rust lit directement dans
 | `geography_typeassignment` | `territory_id`, `type_id`, `perspective_id` |
 | `geography_geometryversion` | `territory_id`, `perspective_id`, `geometry` (`geometry(Geometry, 4326)`, longitude puis latitude) |
 | `geography_territoryrelation` | `subject_id`, `type_id`, `object_id`, `perspective_id` |
-| `geography_perspective`, `geography_codescheme`, `geography_territorytype`, `geography_relationtype` | `id`, `key` (clé stable), `name`, `description` |
+| `geography_perspective`, `geography_codescheme`, `geography_territorytype`, `geography_relationtype` | `id`, `key` (clé stable), `name`, `description` ; `by_parent` pour les perspectives |
 
 Les cinq tables de faits (noms, codes, types, contours, relations) ont aussi une colonne `source` et toutes les colonnes du [contrat temporel](../temporal-core/README.md), dont elles suivent les règles.
 
@@ -25,6 +25,7 @@ Les cinq tables de faits (noms, codes, types, contours, relations) ont aussi une
 - La perspective est toujours un choix explicite de l'appelant, et doit être indiquée à l'utilisateur.
 - Un territoire peut apparaître plusieurs fois dans `map.sql` si ses contours sont incertains ce jour-là (`certainly_valid` faux). `names` peut de même contenir plusieurs noms, les certains d'abord, ou être vide.
 - Les géométries sont valides, non vides et en deux dimensions. Ce ne sont pas toujours des polygones : un territoire peut être un point.
+- Le cinquième paramètre de `map.sql` ne garde que les territoires reliés à un autre par une relation dont le type a la clé `part-of`, dans la même perspective et ce jour-là. Une perspective dont `by_parent` est vrai a trop de contours : ne la demandez jamais en entier.
 - Une relation se lit `subject` `type` `object`, par exemple « Allemagne `successor-of` Allemagne de l'Est ».
 
 ## Colonnes d'audit

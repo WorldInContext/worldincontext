@@ -251,7 +251,6 @@ pub async fn map(
                 ("day", &request.at),
                 ("at", &now),
                 ("capability", OPEN_PROFILE),
-                ("perspective", &request.perspective),
             ],
             "subject_key",
             &shown,

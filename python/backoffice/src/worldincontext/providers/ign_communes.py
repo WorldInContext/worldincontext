@@ -154,7 +154,11 @@ def _outlines(archive, name, get_code):
 
 
 class _Communes:
-    """The municipalities, each designated by its last code."""
+    """The municipalities, each designated by its last code.
+
+    One that disappeared can have the last code of another that still exists: the day of its end is
+    then in its key too.
+    """
 
     def __init__(self, today, former):
         self.rewind = Rewind(today)
@@ -182,6 +186,7 @@ class _Communes:
         self.history = self.rewind.stop(SINCE)
 
     def _undo(self, day, after, before):
+        self._skip_passages(day, after, before)
         renamed = _same_place(after, before)
         new = [code for code in after if code not in before and code not in renamed.values()]
         old = [code for code in before if code not in after and code not in renamed]
@@ -196,27 +201,50 @@ class _Communes:
             self.identity.pop(code, None)
         self.identity |= identity
         holders = [*dict.fromkeys(identity.values()), *appeared.values()]
-        found = [(code, self.gone[code]) for code in old if code in self.gone]
+        taken = {*self.identity.values(), *appeared.values()}
+        keys = {
+            code: f"{code}-{day}" if code in taken else code for code in old if code in self.gone
+        }
+        # Only once: before, the same code can be the one of another municipality.
+        found = [(key, self.gone.pop(code)) for code, key in keys.items()]
+        wrong = self._separate(day, holders, {*identity.values()}, found)
+        keys = {code: key for code, key in keys.items() if key not in wrong}
         for code in old:
-            if code not in self.gone:
+            if code not in keys:
                 name = before[code]["intitule"]
                 yield Rejection(
                     f"commune/{code}/{day}",
                     f"No outline for {name}, that disappeared on {day}: its land stays in the "
                     "municipality that absorbed it.",
                 )
-        self._separate(day, holders, found)
-        self._give_back(day, appeared, [*identity.values(), *(code for code, _ in found)])
-        for code, _ in found:
-            self.identity[code] = code
+        self._give_back(day, appeared, [*identity.values(), *keys.values()])
+        self.identity |= keys
         for code, row in before.items():
             if code in self.identity:
                 self.said.append((self.identity[code], row))
 
-    def _separate(self, day, holders, found):
-        """Take the municipalities that disappeared on ``day`` out of those that hold them."""
+    def _skip_passages(self, day, after, before):
+        """Forget the codes given and removed on ``day``.
+
+        A municipality has one if it changes department on the day it is absorbed, and the outline
+        is then published with this code.
+        """
+        passing = [code for code, row in after.items() if row.get("dateSuppression") == str(day)]
+        for code in passing:
+            name = after.pop(code)["intitule"]
+            before.pop(code)
+            first = next((c for c in before if before[c]["intitule"] == name), None)
+            if first and code in self.gone:
+                self.gone.setdefault(first, self.gone.pop(code))
+
+    def _separate(self, day, holders, lasting, found):
+        """Take the municipalities that disappeared on ``day`` out of those that hold them.
+
+        Return those that have the outline of the whole holder by mistake: it was already there
+        before, since it is one of the ``lasting`` ones.
+        """
         now = self.rewind.now
-        held = defaultdict(list)
+        held, wrong = defaultdict(list), set()
         for code, outline in found:
             inside = outline.point_on_surface
             holder = next((h for h in holders if now[h].contains(inside)), None)
@@ -229,9 +257,13 @@ class _Communes:
                 left = None
                 if holder is not None:
                     left, outline = take_away(now[holder], outline, _CRUMB, _NEAR)
+                    if left.empty and holder in lasting:
+                        wrong.add(code)
+                        continue
                     # The holder has the same outline: it is a new code for the same place.
                     self.rewind.before(day, holder, None if left.empty else left)
                 self.rewind.before(day, code, outline)
+        return wrong
 
     def _give_back(self, day, appeared, others):
         """The land of those that appeared on ``day`` belonged to another one that changed."""

@@ -57,6 +57,20 @@ def french_file(tmp_path):
             commune("78018", "Argenteuil", until="1968-01-01"),
             commune("95018", "Argenteuil", "1968-01-01"),
             commune("91001", "Aïn Benian", until="1962-07-05"),
+            # The new municipality has the code of one part, then of the other.
+            commune("49069", "Champtoceaux", until="2015-12-15"),
+            commune("49126", "Drain", until="2015-12-15"),
+            commune("49069", "Orée d'Anjou", "2015-12-15", "2025-01-01"),
+            commune("49126", "Orée d'Anjou", "2025-01-01"),
+            # It changed department on the day it was absorbed.
+            commune("49144", "Freigné", until="2018-01-01"),
+            commune("44225", "Freigné", "2018-01-01", "2018-01-01"),
+            commune("44180", "Vallons-de-l'Erdre", "2018-01-01"),
+            commune("44180", "Saint-Mars", until="2018-01-01"),
+            # Its outline is the one of the whole, by mistake.
+            commune("22050", "Dinan", until="2018-01-01"),
+            commune("22050", "Dinan", "2018-01-01"),
+            commune("22123", "Léhon", until="2018-01-01"),
             # After the day of the outlines.
             commune("49500", "Future", "2026-03-01"),
         ],
@@ -66,8 +80,17 @@ def french_file(tmp_path):
             drawn(box(-2, 0, 0, 10), code_insee="49400"),
             drawn(box(30, 31, 0, 10), code_insee="49401"),
             drawn(box(50, 51, 0, 10), code_insee="95018"),
+            drawn(box(60, 63, 0, 10), code_insee="49126"),
+            drawn(box(70, 73, 0, 10), code_insee="44180"),
+            drawn(box(80, 82, 0, 10), code_insee="22050"),
         ],
-        "former": [drawn(box(15, 20, 0, 10), code_insee="49101")],
+        "former": [
+            drawn(box(15, 20, 0, 10), code_insee="49101"),
+            drawn(box(60, 62, 0, 10), code_insee="49069"),
+            drawn(box(62, 63, 0, 10), code_insee="49126"),
+            drawn(box(72, 73, 0, 10), code_insee="44225"),
+            drawn(box(80, 82, 0, 10), code_insee="22123"),
+        ],
         "sheets": [
             drawn(box(0, 1, 0, 4), code_insee="49007", com_abs="300"),
             drawn(box(0, 1, 4, 10), code_insee="49007", com_abs="300"),
@@ -93,6 +116,17 @@ def test_the_municipalities_of_france_come_back(french_file):
     assert [area for _, area, *_ in said(records, "fr/commune/49007")] == [110, 120, 100]
     # Nobody says what this one was made of: before, its land belongs to no one.
     assert said(records, "fr/commune/49401") == [("[2000-01-01, ..)", 10, "Isolée", "49401")]
+    assert said(records, "fr/commune/49126") == [
+        ("[1943-01-01, 2015-12-15)", 20, "Champtoceaux", "49069"),
+        ("[2015-12-15, 2025-01-01)", 30, "Orée d'Anjou", "49069"),
+        ("[2025-01-01, ..)", 30, "Orée d'Anjou", "49126"),
+    ]
+    assert said(records, "fr/commune/49126-2015-12-15") == [
+        ("[1943-01-01, 2015-12-15)", 10, "Drain", "49126")
+    ]
+    assert said(records, "fr/commune/49144") == [
+        ("[1943-01-01, 2018-01-01)", 10, "Freigné", "49144")
+    ]
     # The same municipality, whose department changed.
     argenteuil = sorted(periods(records, "fr/commune/95018"), key=lambda found: found[0])
     assert [(valid, code, parent[0].key) for valid, _, _, code, parent in argenteuil] == [
@@ -100,8 +134,9 @@ def test_the_municipalities_of_france_come_back(french_file):
         ("[1968-01-01, ..)", "95018", "fr/departement/95"),
     ]
     # Nobody has the outline of this one: its land stays where it is now.
-    assert rejected == ["commune/49302/1973-01-01"]
-    assert len({record.territory for record in records}) == 7
+    assert rejected == ["commune/22123/2018-01-01", "commune/49302/1973-01-01"]
+    assert [area for _, area, *_ in said(records, "fr/commune/22050")] == [20, 20]
+    assert len({record.territory for record in records}) == 12
 
 
 def test_the_municipalities_are_asked_page_by_page(tmp_path, monkeypatch):

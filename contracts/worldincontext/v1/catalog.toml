@@ -1041,7 +1041,6 @@ parameters = [
     { name = "day", type = "date" },
     { name = "at", type = "timestamp" },
     { name = "capability", type = "text" },
-    { name = "perspective", type = "text" },
 ]
 order_by = ["subject_key", "domain"]
 max_rows = 200000
@@ -1056,10 +1055,6 @@ django_data_coverage_coveragepolicy = [
     "domain", "capability", "granularity", "accepts_partial", "accepts_stale",
 ]
 django_indicators_indicatordefinition = ["code"]
-geography_perspective = ["id", "key"]
-geography_geometryversion = [
-    "perspective_id", "territory_id", "valid_from_earliest", "valid_to_latest", "known_to",
-]
 
 [[query]]
 id = "office_holders"

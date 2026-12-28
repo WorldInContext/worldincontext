@@ -43,6 +43,9 @@ class GovernmentPipeline(Pipeline):
         "ign-france-divisions",
         "bkg-germany-divisions",
         "census-united-states-divisions",
+        "ign-france-communes",
+        "bkg-germany-gemeinden",
+        "census-united-states-places",
     )
     refresh_every = timedelta(days=7)
     # Ends and successors move every week, and elections replace a third of the mayors at once.

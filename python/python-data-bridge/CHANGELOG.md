@@ -5,4 +5,5 @@ Ce projet suit le [versionnage sémantique](https://semver.org/lang/fr/).
 ## 0.1.0 (non publiée)
 
 - Première version : fournisseurs fondés sur ProviderKit, téléchargement vérifié, lecture GeoJSON et comparaison avec la version précédente.
+- `download(accept=…)` demande un type de contenu, pour les services qui l'exigent.
 - Un téléchargement coupé reprend là où il s'est arrêté, si le serveur le permet et si le fichier n'a pas changé.
