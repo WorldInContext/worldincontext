@@ -8,12 +8,16 @@ from datetime import date, timedelta
 
 from django_indicators.models import ObservationStatus
 
-from worldincontext.climate.grid import TWENTIETH_DEGREE
-from worldincontext.climate.pipelines import ClimatePipeline, read_mean, stack
+from worldincontext.climate.grid import TWENTIETH_DEGREE, mean
+from worldincontext.climate.pipelines import ClimatePipeline, stack
 from worldincontext.climate.places import get_outlines
 from worldincontext.population.pipelines import DIVISION, LEVEL
 from worldincontext.providers.aqueduct import AqueductFloodsProvider
 
+#: Square kilometres. Below, the model of the rivers gives the same depth to a whole island: it saw
+#: 68 % of Antigua under water. The source does not vouch for small places either.
+SMALLEST = 500
+_SQUARE_DEGREE = 111.32**2
 _COAST = "inuncoast_rcp4p5_wtsub_{}_rp0100_0_perc_50"
 _CAUTION = (
     "Les digues ne sont pas comptées : un pays bien protégé, comme les Pays-Bas, a un chiffre "
@@ -40,7 +44,10 @@ class Floods(ClimatePipeline):
         values = stack(layers)
         # The territories of today, even for the reference of 1980.
         for key, label, _, shape in get_outlines(self.levels, date.today() - timedelta(days=1)):
-            known = read_mean(values, shape, TWENTIETH_DEGREE)
+            cells, weights = TWENTIETH_DEGREE.weigh(TWENTIETH_DEGREE.cut(shape))
+            if weights.sum() * _SQUARE_DEGREE < SMALLEST:
+                continue
+            known = mean(values[:, cells], weights)
             yield from self.to_facts(key, label, layers, known, self.population)
 
 

@@ -29,6 +29,8 @@ from worldincontext.providers.climate_portal import (
 #: The years averaged for a city: the present reference of the World Meteorological Organization.
 NORMAL = (1991, 2020)
 _BLUE, _RED, _BROWN = "#1F6FB5", "#C0392B", "#8A5A1C"
+#: On both sides of zero, the palest blue would be that of the sea.
+_PURPLE, _GREEN = "#6C3FA0", "#1E7B4F"
 _CELLS = "sur les dernières limites du territoire (mailles de 0,25°, 28 km au plus)"
 _UNITS = {
     "degree-celsius": ("degrés Celsius", "°C"),
@@ -137,7 +139,7 @@ class ObservedClimate(ClimatePipeline):
         since = date(layers[0].first, 1, 1)
         for key, label, periods, shape in get_outlines((LEVEL, DIVISION), since):
             existed = [any(start <= day < end for start, end in periods) for day in days]
-            known = np.ma.masked_array(read_mean(values, shape))
+            known = np.ma.masked_array(_read(values, shape))
             known[~np.array(existed)] = np.ma.masked
             yield from self.to_facts(key, label, layers, known, f"Moyenne {_CELLS}")
 
@@ -146,7 +148,7 @@ class ObservedClimate(ClimatePipeline):
         during = f"Moyenne de {NORMAL[0]} à {NORMAL[1]}"
         for key, label, _, shape in get_outlines((CITY,), date(NORMAL[0], 1, 1)):
             yield from self.to_facts(
-                key, label, normal, read_mean(averages, shape), f"{during} {_CELLS}"
+                key, label, normal, _read(averages, shape), f"{during} {_CELLS}"
             )
 
 
@@ -162,7 +164,7 @@ class ProjectedClimate(ClimatePipeline):
         values = stack(layers)
         for key, label, _, shape in get_outlines(self.levels, date(layers[0].first, 1, 1)):
             yield from self.to_facts(
-                key, label, layers, read_mean(values, shape),
+                key, label, layers, _read(values, shape),
                 "Écart avec la moyenne 1995-2014, médiane des modèles CMIP6, scénario SSP2-4.5, "
                 f"{_CELLS}",
             )  # fmt: skip
@@ -213,9 +215,9 @@ def stack(layers):
     return np.ma.stack([layer.values.ravel() for layer in layers])
 
 
-def read_mean(values, shape, grid=QUARTER_DEGREE):
+def _read(values, shape):
     """The mean of each layer over ``shape``."""
-    cells, weights = grid.weigh(grid.cut(shape))
+    cells, weights = QUARTER_DEGREE.weigh(QUARTER_DEGREE.cut(shape))
     return mean(values[:, cells], weights)
 
 
@@ -230,7 +232,7 @@ class Temperature(ObservedClimate):
     title = "Température moyenne"
     definition = "Température de l'air à 2 mètres du sol, moyenne de l'année, jour et nuit."
     limits = "-5 0 5 10 15 20 25"
-    color, low_color = _RED, _BLUE
+    color, low_color = _RED, _PURPLE
 
 
 class Precipitation(ObservedClimate):
@@ -350,7 +352,7 @@ class ProjectedPrecipitation(ProjectedClimate):
     title = "Projection : pluie et neige"
     definition = f"Changement de la hauteur d'eau tombée dans l'année, {_PROJECTED}"
     limits = "-10 -5 0 5 10 20"
-    color, low_color = _BLUE, _BROWN
+    color, low_color = _GREEN, _BROWN
 
 
 class ProjectedHeavyRain(ProjectedClimate):
@@ -361,4 +363,4 @@ class ProjectedHeavyRain(ProjectedClimate):
     title = "Projection : fortes pluies"
     definition = f"Eau en plus pendant les 5 jours les plus pluvieux de l'année, {_PROJECTED}"
     limits = "-5 0 5 10 20 40"
-    color, low_color = _BLUE, _BROWN
+    color, low_color = _GREEN, _BROWN

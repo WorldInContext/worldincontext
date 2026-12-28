@@ -326,6 +326,8 @@ def test_a_flood_is_the_part_of_a_territory_under_water(monkeypatch, draw):
     country = draw("Country", "reference", ((0, 40, 10, 50), "1990-01-01", None))
     gone = draw("Gone", "reference", ((0, 40, 10, 50), "1900-01-01", "2000-01-01"))
     city = draw("City", "reference-level-3", ((1, 41, 1.01, 41.01), "2015-01-01", None))
+    # 16 km by 21: too small for these maps.
+    island = draw("Island", "reference", ((1, 41, 1.19, 41.19), "1900-01-01", None))
     run(monkeypatch, floods.RiverFloods(), [Layer(1980, 1980, share)])
     run(monkeypatch, floods.ProjectedCoastalFloods(), [Layer(2050, 2050, share)])
     found = figures(country)
@@ -333,7 +335,7 @@ def test_a_flood_is_the_part_of_a_territory_under_water(monkeypatch, draw):
         1980: (50, "estimated"),
         2050: (50, "forecast"),
     }
-    assert not figures(gone) and not figures(city)
+    assert not figures(gone) and not figures(city) and not figures(island)
     # The years after the reference are not missing.
     call_command("run_pipeline", "missing-data")
     assert not CoverageGap.objects.exists()

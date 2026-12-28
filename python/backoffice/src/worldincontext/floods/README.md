@@ -20,6 +20,7 @@ La source est [Aqueduct Floods](https://aqueduct.wridata.org/AqueductFloods20/in
 - **Sans les digues.** Les Pays-Bas ont donc un chiffre élevé alors qu'ils sont bien protégés.
 - **Au moins 10 cm d'eau.** Ce seuil est notre choix : voir `DEPTH` dans `providers/aqueduct.py`. Le lit habituel des rivières et les lacs ne comptent pas.
 - **Pas de ville.** Les mailles font environ 1 km, et la source déconseille ses cartes pour un lieu précis. Ni pour une ville, ni pour une adresse.
+- **Pas de petit territoire.** Sous 500 km², rien n'est donné. Le modèle des rivières y met parfois la même hauteur d'eau partout : il voyait 68 % d'Antigua sous l'eau. Ce seuil est notre choix : voir `SMALLEST`.
 - **Ce qui manque.** Les petits cours d'eau, et la pluie qui ruisselle dans les rues.
 - **Projection.** Scénario intermédiaire RCP 4.5, montée médiane de la mer, enfoncement du sol compris. À comparer avec la référence de la mer, pas avec les crues des rivières.
 - **Date de référence.** Le fichier des rivières porte l'année 1980. La source ne date pas celui de la mer : il est rangé à la même année.
