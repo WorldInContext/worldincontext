@@ -22,6 +22,8 @@ from .models import (
 )
 
 _BATCH = 500
+#: What makes a series of a source.
+_IDENTITY = ("indicator_id", "subject_id", "unit_id", "population", "dimensions_key")
 _REVISED = "Revised by hand since the last import: left as it is."
 
 
@@ -65,7 +67,7 @@ class ObservationLoader:
         self.source_id = Source.objects.values_list("pk", flat=True).get(code=self.source)
         self.indicators = dict(IndicatorDefinition.objects.values_list("code", "pk"))
         self.units = dict(Unit.objects.values_list("code", "pk"))
-        self.subjects, self.series = {}, {}
+        self._find_known([*changes.created.values(), *changes.updated.values()])
         former = self._close(changes, targets)
         rows = []
         for key, fact in [*changes.created.items(), *changes.updated.items()]:
@@ -82,6 +84,22 @@ class ObservationLoader:
         for start in range(0, len(rows), _BATCH):
             self._insert(rows[start : start + _BATCH], former)
         return self.written, self.failures
+
+    def _find_known(self, facts):
+        """Find all the subjects and series that exist at once: there can be 100,000 of them."""
+        self.subjects, self.series, self.known_series = {}, {}, {}
+        keys = {}
+        for fact in facts:
+            keys.setdefault(fact.subject_kind, set()).add(fact.subject_key)
+        for kind, wanted in keys.items():
+            wanted = sorted(wanted)
+            for start in range(0, len(wanted), _BATCH):
+                found = Subject.objects.filter(kind=kind, key__in=wanted[start : start + _BATCH])
+                for key, pk in found.values_list("key", "pk"):
+                    self.subjects[kind, key] = pk
+        series = Series.objects.filter(source=self.source_id).order_by()
+        for pk, *identity in series.values_list("pk", *_IDENTITY).iterator():
+            self.known_series[tuple(identity)] = pk
 
     def _close(self, changes, targets):
         """Close the versions that are replaced or withdrawn, and return the replaced ones."""
@@ -127,12 +145,10 @@ class ObservationLoader:
                 dimensions=dict(fact.dimensions),
             )
             series.clean()  # Computes the key of the dimensions.
-            names = ("indicator_id", "subject_id", "source_id", "unit_id", "population")
-            same = {name: getattr(series, name) for name in (*names, "dimensions_key")}
-            known = Series.objects.filter(**same).first()
+            known = self.known_series.get(tuple(getattr(series, name) for name in _IDENTITY))
             if known is None:
                 series.save()
-            self.series[identity] = (known or series).pk
+            self.series[identity] = known or series.pk
         return self.series[identity]
 
     def _subject(self, fact):
