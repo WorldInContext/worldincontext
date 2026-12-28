@@ -14,7 +14,7 @@ import data_bridge
 #: the whole file. That takes a few minutes at most.
 download = partial(data_bridge.download, attempts=10)
 
-#: How many times a file that is empty is asked again.
+#: How many times a file is asked for, at most, to a site that needs pauses.
 _ATTEMPTS = 5
 _NO_DATE = (1980, 1, 1, 0, 0, 0)
 
@@ -36,17 +36,29 @@ def download_all(urls, path, *, compress=False, texts=(), pause=0, former=None, 
             if name in known:
                 archive.writestr(zipfile.ZipInfo(name, _NO_DATE), former.read(name), method)
                 continue
-            for attempt in range(_ATTEMPTS):
-                time.sleep(pause * (1 + 20 * attempt))
-                download(url, file)
-                if file.stat().st_size:
-                    break
-            else:  # What some sites answer to too many requests.
-                raise data_bridge.DownloadError(f"{url}: the file is empty.")
+            _download_gently(url, file, pause)
             archive.writestr(zipfile.ZipInfo(name, _NO_DATE), file.read_bytes(), method)
         for name, text in dict(texts).items():
             archive.writestr(zipfile.ZipInfo(name, _NO_DATE), text, method)
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _download_gently(url, file, pause):
+    """After too many requests, some sites refuse the next ones or answer with an empty file.
+
+    With a ``pause``, wait longer and longer before asking again.
+    """
+    for attempt in range(1, _ATTEMPTS + 1):
+        time.sleep(pause)
+        try:
+            download(url, file)
+            if file.stat().st_size:
+                return
+            raise data_bridge.DownloadError(f"{url}: the file is empty.")
+        except data_bridge.DownloadError:
+            if not pause or attempt == _ATTEMPTS:
+                raise
+        time.sleep(20 * attempt)
 
 
 def copy_members(archive, path, is_wanted):

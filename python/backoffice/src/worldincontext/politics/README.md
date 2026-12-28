@@ -6,6 +6,7 @@ python manage.py run_pipeline assemblee-14 assemblee-15 assemblee-16 assemblee-r
 python manage.py run_pipeline senat senat-reports     # Sénat
 python manage.py run_pipeline senat-reports-2023 senat-reports-2020 senat-reports-2017 senat-reports-2014 senat-reports-2011 senat-reports-2008 senat-reports-2004   # ses débats passés, une seule fois
 python manage.py run_pipeline bundestag bundestag-20 bundestag-19 bundestag-18 bundestag-17   # Bundestag, les anciennes périodes une seule fois
+python manage.py run_pipeline bundestag-reports bundestag-reports-20 bundestag-reports-19    # ses débats, après ses votes
 python manage.py run_pipeline us-house-119 us-senate-119   # Congrès des États-Unis ; remplacez 119 par 116, 117 ou 118 pour les précédents
 ```
 
@@ -28,6 +29,8 @@ Les sources sont [l'Assemblée nationale](https://data.assemblee-nationale.fr/) 
 | `senat-reports-2004` à `senat-reports-2023` | Débats du Sénat depuis mars 2004, par période de trois ans environ | Ne changent plus |
 | `bundestag` | Bundestag : députés, groupes et votes nominatifs depuis mars 2025 | Redemandé chaque jour ; délai réel pas encore mesuré |
 | `bundestag-17` à `bundestag-20` | Votes nominatifs du Bundestag depuis octobre 2012, par période électorale | Ne changent plus |
+| `bundestag-reports` | Débats du Bundestag depuis mars 2025 | Redemandé chaque jour ; délai réel pas encore mesuré |
+| `bundestag-reports-19`, `bundestag-reports-20` | Débats du Bundestag d'octobre 2017 à mars 2025 | Ne changent plus |
 | `us-house-116` à `us-house-120` | Votes nominatifs de la Chambre des représentants depuis 2019, par Congrès de deux ans | Redemandé chaque jour pour les deux derniers ; délai réel pas encore mesuré |
 | `us-senate-116` à `us-senate-120` | Votes nominatifs du Sénat des États-Unis, de même | De même |
 
@@ -59,13 +62,15 @@ Les sources sont [l'Assemblée nationale](https://data.assemblee-nationale.fr/) 
 
 La source est [le Bundestag](https://www.bundestag.de/services/opendata), qui range ces listes de vote et le fichier de ses membres parmi ses données ouvertes, prêtes au traitement automatique. Il ne nomme aucune licence type, et le reste de son site est réservé à l'usage privé : citez la source, et demandez-lui avant un usage commercial.
 
+- **Débats depuis octobre 2017.** Avant, le compte rendu est un seul texte, sans dire qui parle : il n'est pas lu. Les interruptions et les applaudissements sont gardés, entre parenthèses, comme dans la source.
+- **Séances.** Depuis 2017, elles viennent de la liste des comptes rendus, qui donne le jour. Avant, seules celles qui ont un vote nominatif sont connues.
 - **Votes nominatifs seulement.** La plupart des votes se font à main levée, sans liste de noms. Avant octobre 2012, les listes n'existent qu'en PDF et ne sont pas lues.
 - **Deux fichiers par vote.** Le tableur donne le vote de chaque membre. La première page du PDF donne l'objet, le jour et les totaux. Un vote sans l'un des deux est mis de côté.
 - **Résultat.** Il vient des totaux. S'il faut une majorité plus forte, comme pour changer la Constitution ou refuser la confiance, il n'est donné que s'il est certain.
 - **Avis de commission.** Le vote porte souvent sur l'avis (« Beschlussempfehlung ») d'une commission, qui peut proposer de rejeter une demande. « Adopté » veut alors dire que l'avis est suivi, pas que la demande est acceptée. Ces scrutins portent l'étiquette « Avis de commission ».
 - **Membres reconnus par leur nom.** Les listes n'ont pas d'identifiant commun avec le fichier des membres. Un nom absent ou porté par deux personnes compte dans le groupe, sans être rattaché à quelqu'un.
-- **Ce qui n'est pas lu.** La naissance, la religion, la famille, la profession, et la remarque qui dit parfois pourquoi quelqu'un est absent.
-- **Une requête par seconde.** Au-delà, le site rend des fichiers vides, puis bloque. Une période prend environ dix minutes. N'en lancez pas deux à la fois. Chaque jour, seules les listes des dix derniers votes sont redemandées.
+- **Ce qui n'est pas lu.** La naissance, la religion, la famille, la profession, et ce qui dit pourquoi quelqu'un est absent, dans les listes de vote comme dans les comptes rendus. Les annexes des comptes rendus non plus.
+- **Une requête par seconde.** Au-delà, le site rend des fichiers vides, puis bloque. Une période prend jusqu'à vingt minutes. N'en lancez pas deux à la fois. Chaque jour, seules les listes des dix derniers votes sont redemandées.
 
 ## Le Congrès des États-Unis
 

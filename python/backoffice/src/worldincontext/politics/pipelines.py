@@ -21,6 +21,7 @@ from worldincontext.population.pipelines import find_country
 from worldincontext.providers.assemblee import CHAMBER, AssembleeProvider
 from worldincontext.providers.bundestag import CHAMBER as BUNDESTAG_CODE
 from worldincontext.providers.bundestag import BundestagProvider
+from worldincontext.providers.bundestag_reports import BundestagReportsProvider
 from worldincontext.providers.congress import HOUSE, HouseProvider, SenateProvider
 from worldincontext.providers.congress import SENATE as US_SENATE
 from worldincontext.providers.hatvp import HatvpProvider
@@ -379,6 +380,7 @@ class BundestagPipeline(ManyFilesPipeline):
 class Bundestag(BundestagPipeline):
     code = "bundestag"
     name = "Bundestag : députés, groupes et votes nominatifs"
+    revision = 2  # All the sittings
     provider = BundestagProvider(21)
     refresh_every = timedelta(days=1)
 
@@ -389,12 +391,14 @@ class Bundestag(BundestagPipeline):
 class Bundestag20(BundestagPipeline):
     code = "bundestag-20"
     name = "Bundestag, 2021-2025 : votes nominatifs"
+    revision = 2  # All the sittings
     provider = BundestagProvider(20)
 
 
 class Bundestag19(BundestagPipeline):
     code = "bundestag-19"
     name = "Bundestag, 2017-2021 : votes nominatifs"
+    revision = 2  # All the sittings
     provider = BundestagProvider(19)
 
 
@@ -408,6 +412,33 @@ class Bundestag17(BundestagPipeline):
     code = "bundestag-17"
     name = "Bundestag, 2012-2013 : votes nominatifs"
     provider = BundestagProvider(17)
+
+
+class BundestagReportsPipeline(ManyFilesPipeline):
+    house = BUNDESTAG
+    page = BundestagReportsProvider.site_url
+
+
+class BundestagReports(BundestagReportsPipeline):
+    code = "bundestag-reports"
+    name = "Bundestag : comptes rendus des débats"
+    provider = BundestagReportsProvider(21)
+    needs = after = ("bundestag",)
+    refresh_every = timedelta(days=1)
+
+
+class BundestagReports20(BundestagReportsPipeline):
+    code = "bundestag-reports-20"
+    name = "Bundestag, 2021-2025 : comptes rendus des débats"
+    provider = BundestagReportsProvider(20)
+    needs = after = ("bundestag-20",)
+
+
+class BundestagReports19(BundestagReportsPipeline):
+    code = "bundestag-reports-19"
+    name = "Bundestag, 2017-2021 : comptes rendus des débats"
+    provider = BundestagReportsProvider(19)
+    needs = after = ("bundestag-19",)
 
 
 class CongressPipeline(ManyFilesPipeline):
