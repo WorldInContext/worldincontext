@@ -366,6 +366,13 @@ class IndicatorDisplay(AuditedModel):
         validators=[_is_color],
         help_text="For figures with two sides, such as a growth. They meet at 0.",
     )
+    keeps_last = models.BooleanField(
+        "keeps the last figure",
+        default=True,
+        db_default=True,
+        help_text="A map still shows the last known figure of a subject after its data ends. "
+        "Untick it for what goes up and down quickly, such as an epidemic.",
+    )
 
     class Meta:
         verbose_name = "display"

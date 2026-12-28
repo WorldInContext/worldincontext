@@ -392,7 +392,7 @@ django_indicators_subject = ["id", "kind", "key"]
 django_indicators_unit = ["id", "code", "name", "symbol"]
 django_indicators_methodversion = ["id", "code", "version"]
 django_indicators_source = ["id", "code", "name", "publisher", "url", "license"]
-django_indicators_indicatordisplay = ["indicator_id", "is_published", "unit_id"]
+django_indicators_indicatordisplay = ["indicator_id", "is_published", "unit_id", "keeps_last"]
 django_data_coverage_coveragerecord = [
     "dataset_id", "domain", "subject_kind", "subject_key", "granularity",
     "valid_from", "valid_to", "stage", "is_complete", "expires_at", "audience",

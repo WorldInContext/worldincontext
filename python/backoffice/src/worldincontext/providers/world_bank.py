@@ -27,6 +27,8 @@ class WorldBankPopulationProvider(DataProvider):
         "https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=30000"
     )
     citation = "The World Bank: World Development Indicators: Population, total (SP.POP.TOTL)"
+    #: What is counted.
+    counted = MID_YEAR_RESIDENTS
 
     def read(self, path):
         page, rows = json.loads(path.read_bytes(), parse_float=Decimal)
@@ -44,6 +46,6 @@ class WorldBankPopulationProvider(DataProvider):
                 label=row["country"]["value"],
                 valid=TemporalRange.whole_year(int(row["date"])),
                 value=Decimal(row["value"]),
-                population=MID_YEAR_RESIDENTS,
+                population=self.counted,
                 published_on=published_on,
             )
