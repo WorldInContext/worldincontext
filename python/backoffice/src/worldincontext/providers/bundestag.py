@@ -4,6 +4,7 @@ Nothing private is read: the file of the members also gives their birth, religio
 the lists sometimes say why someone was away.
 """
 
+import html
 import io
 import re
 import time
@@ -43,9 +44,14 @@ _LIST = f"{_SITE}/ajax/filterlist/de/parlament/plenum/abstimmung/liste/462112-46
 _PEOPLE = f"{_SITE}/resource/blob/472878/MdB-Stammdaten.zip"
 _PAGE = 30
 #: Closer requests get empty files, then a page that only a browser passes. Do not go faster.
-_PAUSE = 1
+PAUSE = 1
 #: The lists of so many votes are asked again each time, in case they were corrected.
 _LATEST = 10
+#: The lists of the reports of the debates. Older terms only have one large text, without speakers.
+_REPORTS = {19: "543410-543410", 20: "866354-866354", 21: "1058442-1058442"}
+_REPORT = re.compile(r"der\s+(\d+)\.\s+Sitzung\s+von\s+\w+,\s+dem\s+(\d+\s*\.\s*[^\W\d]+\s*\d{4})")
+#: The site never gives more at once.
+_REPORTS_PAGE = 10
 #: The first day of each electoral term, from the first one with lists that can be read.
 TERMS = {
     17: date(2009, 10, 27),
@@ -89,7 +95,7 @@ _ALL_MEMBERS = re.compile(r"Einspruch|Vertrauen|Artikel 68", re.IGNORECASE)
 _TITLE = re.compile(
     r"Abgegebene Stimmen insgesamt:\s*\d+\s*(.*?)\s*Nicht abgegebene Stimmen", re.DOTALL
 )
-_DAY = re.compile(r"(\d{1,2})\.\s*(\w+)\s+(\d{4})")
+_DAY = re.compile(r"(\d{1,2})\s*\.\s*([^\W\d]+)\s*(\d{4})")
 
 
 class BundestagProvider(DataProvider):
@@ -119,7 +125,9 @@ class BundestagProvider(DataProvider):
             urls |= names
             if position < _LATEST:
                 fresh += names
-        return download_all(urls, path, pause=_PAUSE, former=former, fresh=fresh)
+        days = {number: day for number, day, _ in list_reports(self.term) if day}
+        texts = {"sittings": "\n".join(f"{number} {days[number]}" for number in sorted(days))}
+        return download_all(urls, path, texts=texts, pause=PAUSE, former=former, fresh=fresh)
 
     def _list(self, address):
         """The files of each vote of the term. The list starts with the latest one."""
@@ -139,7 +147,7 @@ class BundestagProvider(DataProvider):
                     day is None or self.end is None or day <= self.end
                 ):
                     yield files
-            time.sleep(_PAUSE)
+            time.sleep(PAUSE)
 
     def read(self, path):
         with zipfile.ZipFile(path) as files:
@@ -166,7 +174,9 @@ class BundestagProvider(DataProvider):
             if cover and self.start <= cover["day"] <= (self.end or date.max):
                 cover["url"] = f"{_SITE}/resource/blob/{name}"
                 covers[cover["sitting"], cover["number"]] = cover
-        groups, sittings, seen = {}, {}, set()
+        groups, seen = {}, set()
+        listed = (line.split() for line in files.read("sittings").decode().splitlines())
+        sittings = {int(number): date.fromisoformat(day) for number, day in listed}
         ballots = []
         person, to_vote = cache(Person), cache(CastVote)
         for name in sorted(files.namelist()):
@@ -192,7 +202,7 @@ class BundestagProvider(DataProvider):
                 yield Rejection(f"ballot/{name}", f"Unreadable: {error!r}")
                 continue
             seen.add(code)
-            sittings[key[0]] = cover["day"]
+            sittings.setdefault(key[0], cover["day"])
             ballots.append(ballot)
         yield from groups.values()
         for number, day in sorted(sittings.items()):
@@ -248,6 +258,25 @@ class BundestagProvider(DataProvider):
             groups=tuple(_count(group, tally) for group, tally in sorted(tallies.items())),
             votes=tuple(votes[member] for member in sorted(votes)),
         )
+
+
+def list_reports(term):
+    """The number, the day and the address of each report of the debates, the latest first."""
+    if term not in _REPORTS:
+        return
+    address = f"{_SITE}/ajax/filterlist/de/services/opendata/{_REPORTS[term]}"
+    for offset in count(0, _REPORTS_PAGE):
+        page = download_text(f"{address}?limit={_REPORTS_PAGE}&noFilterSet=true&offset={offset}")
+        urls = re.findall(rf'"({_SITE}/resource/blob/\d+/{term}(\d+)\.xml)"', page)
+        if not urls:
+            if not offset:
+                raise DownloadError(f"{address}: no report is listed.")
+            return
+        text = html.unescape(re.sub(r"<[^>]*>", " ", page))
+        days = {int(number): _read_day(day) for number, day in _REPORT.findall(text)}
+        for url, number in dict.fromkeys(urls):  # Each one has two links.
+            yield int(number), days.get(int(number)), url
+        time.sleep(PAUSE)
 
 
 class _ListParser(HTMLParser):
