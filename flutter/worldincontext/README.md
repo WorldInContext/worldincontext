@@ -44,15 +44,29 @@ Le curseur va du premier au dernier jour que couvrent les frontières du point d
 
 Quand tous les chiffres d'un pays sont plus anciens que la date choisie, sa fiche s'ouvre sur les derniers connus et le signale.
 
+## Indicateurs
+
+La carte colore les territoires selon un indicateur, et la fiche d'un pays les donne tous : celui de la carte en entier, les autres en une ligne qui y mène. Un indicateur ajouté et publié dans l'administration apparaît tout seul, avec son nom, son unité, ses décimales, son ordre et ses couleurs. **Aucun code d'indicateur ne doit être écrit dans l'application.** Voir [Afficher un indicateur sans code](../../python/backoffice/README.md#afficher-un-indicateur-sans-code).
+
+Les couleurs sont calculées d'après le thème, en clair comme en sombre, avec la `ColorScale` de [`flutter-workspace-kit`](../flutter-workspace-kit/). Leurs limites viennent de l'API et ne changent pas avec la date.
+
 ## Travaux publics
 
 Le bouton **Travaux publics** remplace les fiches par les travaux connus à la date choisie. Les repères proches se regroupent et s'écartent quand on zoome. Le panneau cherche dans les titres, liste les lieux, y compris ceux sans repère, et ouvre leurs travaux avec chaque montant donné par la source. Un coût absent est écrit « Coût non communiqué », et rien n'est additionné.
 
 Les recherches proposées sont dans la liste `workSearches` de [`config.dart`](lib/src/config.dart). Un nouveau pays ou une nouvelle source n'a rien à changer ici : l'API donne les sources, les niveaux de lieu et le sens des montants. Un niveau inconnu s'affiche tel quel, à traduire dans [`format.dart`](lib/src/format.dart).
 
+## Sociétés
+
+Le bouton **Sociétés** montre celles qui existaient à la date choisie, là où était leur siège, avec le nom qu'elles portaient alors. Un clic sur un territoire ne garde que les siennes. La fiche d'une société donne toute son histoire, et nomme la source de chaque ligne, car les sources peuvent se contredire.
+
 ## Noms et sources
 
 Un territoire sans nom en français garde son nom dans une autre langue, l'anglais de préférence, avec la mention « Nom en anglais ». La carte cite toujours les sources de ses frontières, car certaines licences l'exigent, comme CC BY 4.0 pour Cliopatria. Le bouton d'information donne la citation entière et son lien.
+
+## Vie politique
+
+La fiche d'un pays dont une chambre est importée montre ses derniers scrutins et ses séances à la date choisie. Un scrutin ouvre le vote de chaque groupe et de chaque membre ; un nom ouvre ses autres votes et ses intérêts déclarés ; une séance ouvre son compte rendu, quand il est publié. L'application ne connaît aucun parlement en particulier : tout vient de l'API.
 
 ## Apparence
 
@@ -73,7 +87,8 @@ flutter test
 - Pas de date avant notre ère : l'API ne les enregistre pas encore.
 - Les contours de démonstration sont dessinés à la main.
 - Le curseur connaît le début et la fin des frontières, pas les trous éventuels entre les deux.
-- L'interface est en français, avec un seul domaine, la population.
+- L'interface est en français. Le nom d'un indicateur est celui saisi dans l'administration, dans une seule langue.
+- La liste des indicateurs est lue à l'ouverture : rechargez l'application après une publication.
 - Les paquets ne sont pas signés pour les magasins d'applications.
 
 ## Licence

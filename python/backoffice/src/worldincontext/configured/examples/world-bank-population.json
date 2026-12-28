@@ -34,8 +34,7 @@
   },
   "figures": {
     "indicator": {"code": "population", "name": "Population"},
-    "unit": {"code": "person", "name": "Persons"},
-    "domain": "population",
+    "unit": {"code": "person", "name": "personnes"},
     "code_scheme": "iso-3166-1-alpha-3",
     "period": "year",
     "authority": "international",

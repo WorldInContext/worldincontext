@@ -1,0 +1,17 @@
+{
+    "votes": [
+        {
+            "ballot": "9aa9c842-fbb2-4b51-9d60-4a6df73f4c6b",
+            "held_on": "2020-03-10",
+            "number": 1,
+            "title": "Budget 2020 (demo)",
+            "outcome": "adopted",
+            "name": "Ada",
+            "group_name": "Reds",
+            "position": "for",
+            "by_proxy": false,
+            "intended": "",
+            "reason": ""
+        }
+    ]
+}

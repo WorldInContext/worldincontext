@@ -12,6 +12,7 @@ from django_public_works.models import AmountKind, Source
 
 from worldincontext.providers.bkg_places import BkgPlacesProvider
 from worldincontext.providers.census_places import CensusPlacesProvider
+from worldincontext.providers.decp import DecpProvider
 from worldincontext.providers.dgcl import DgclProvider
 from worldincontext.providers.ign_places import IgnPlacesProvider
 from worldincontext.providers.oeffentliche_vergabe import OeffentlicheVergabeProvider
@@ -29,6 +30,20 @@ _KINDS = (
         "contract",
         "Montant du marché",
         "Montant de l'offre retenue, publié à l'attribution. Le coût final peut être différent.",
+        True,
+    ),
+    (
+        "framework_ceiling",
+        "Maximum de l'accord-cadre",
+        "Montant maximum ou estimé des commandes possibles, publié à la signature. La dépense "
+        "peut être bien plus faible.",
+        True,
+    ),
+    (
+        "contract_revised",
+        "Montant après modification",
+        "Montant publié avec la dernière modification du contrat. Certains acheteurs n'y écrivent "
+        "que la modification elle-même.",
         True,
     ),
     (
@@ -92,6 +107,20 @@ class FranceGrantedWorks(WorkPipeline):
         "Seulement les projets des collectivités aidés par la DETR, la DSIL, la DPV ou la DSID. "
         "La commune est celle qui porte le projet. L'année est celle de l'aide, pas celle des "
         "travaux."
+    )
+
+
+class FranceAwardedWorks(WorkPipeline):
+    code = "decp-works"
+    name = "Marchés publics de travaux signés en France (DECP)"
+    provider = DecpProvider()
+    page = DecpProvider.site_url
+    max_duration = timedelta(hours=2)
+    note = (
+        "Les marchés de travaux que les acheteurs ont publiés, surtout depuis 2019. Une ligne est "
+        "un lot. Le lieu est la commune qui passe le marché quand la source ne donne qu'un code "
+        "postal partagé ou un département. Les dates vont de la signature à la fin du contrat. "
+        "Une entreprise individuelle n'est pas nommée. Les montants aberrants sont laissés vides."
     )
 
 

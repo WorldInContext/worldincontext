@@ -4,5 +4,6 @@
 
 - Carte d'éléments cliquables, dont les couleurs suivent le thème.
 - `place` : la vue se déplace quand la carte change de sujet, par exemple d'un pays à une région.
+- Couleur propre à chaque élément, pour comparer des chiffres.
 - Repères avec un nombre, regroupés quand ils sont trop proches.
 - Curseur temporel.

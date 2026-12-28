@@ -13,7 +13,7 @@ _SERIES = {
     "000067670": "Population au 1er janvier, France métropolitaine",
 }
 #: OBS_STATUS, in the documentation of the service. The status O has no figure.
-_STATUSES = {
+STATUSES = {
     "A": "reported",
     "R": "reported",
     "P": "provisional",
@@ -71,7 +71,7 @@ class InseePopulationProvider(DataProvider):
                     label="France",
                     valid=on_first_day(int(year)),
                     value=number,
-                    status=_STATUSES[status],
+                    status=STATUSES[status],
                     population=population,
                     published_on=published_on,
                 )

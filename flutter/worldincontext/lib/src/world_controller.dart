@@ -1,17 +1,24 @@
+import 'dart:async';
+
 import 'package:flutter_api_sdk/flutter_api_sdk.dart';
 
 import 'api.dart';
+import 'companies_controller.dart';
 import 'config.dart';
 import 'loaded.dart';
+import 'politics_api.dart';
 import 'works_controller.dart';
 
 /// What the screen shows: a day, the map of that day, and the territory that is open.
 class WorldController extends LoadingController {
   WorldController(this._api, {DateTime? today}) : today = today ?? _today() {
     works.addListener(notify);
+    companies.addListener(notify);
   }
 
   final WorldApi _api;
+
+  PoliticsApi get politics => _api.politics;
 
   static DateTime _today() {
     final now = DateTime.now();
@@ -29,6 +36,20 @@ class WorldController extends LoadingController {
   /// The public works, on the same day.
   late final works = WorksController(_api, day);
 
+  /// The companies, on the same day.
+  late final companies = CompaniesController(_api, day);
+
+  /// One subject is shown at a time: the panel is about it.
+  void toggleWorks() {
+    if (companies.shown) companies.toggle(_drawn);
+    works.toggle();
+  }
+
+  void toggleCompanies() {
+    if (works.shown) works.toggle();
+    companies.toggle(_drawn);
+  }
+
   /// The days that can be chosen, both included. Null until known, or without any border.
   ({DateTime first, DateTime last})? get period {
     final first = _timeline?.firstDay;
@@ -40,7 +61,7 @@ class WorldController extends LoadingController {
     );
   }
 
-  /// Years of [period] with a shortcut: some landmarks, and where profiles start and end.
+  /// Years of [period] with a shortcut: some landmarks, and where the figures start and end.
   List<int> get shortcuts {
     final period = this.period;
     if (period == null) return const [];
@@ -48,7 +69,7 @@ class WorldController extends LoadingController {
     final years = {
       for (final year in landmarks)
         if (year >= first.year) year,
-      for (final (:from, :to) in _profilesIn(first, last)) ...[
+      for (final (:from, :to) in _figuresIn(first, last)) ...[
         from.year,
         to.year,
       ],
@@ -57,12 +78,12 @@ class WorldController extends LoadingController {
     return years.where((year) => year <= last.year).toList()..sort();
   }
 
-  /// The periods of the profiles, both days included, cut to those of the borders.
-  Iterable<({DateTime from, DateTime to})> _profilesIn(
+  /// The periods of the figures, both days included, cut to those of the borders.
+  Iterable<({DateTime from, DateTime to})> _figuresIn(
     DateTime first,
     DateTime last,
   ) sync* {
-    for (final (:from, :to) in _timeline!.profiles) {
+    for (final (:from, :to) in _timeline!.figures) {
       final start = from == null || from.isBefore(first) ? first : from;
       final end = to == null || to.isAfter(last)
           ? last
@@ -96,6 +117,9 @@ class WorldController extends LoadingController {
   Names _openNames = const Names([]);
   Names get openNames => _profile.value?.names ?? _openNames;
 
+  /// The key of the perspective of the map.
+  String get _drawn => inside?.division.perspective ?? _perspective!.key;
+
   /// What the territory that is open is divided into, on this day.
   List<Division> get openDivisions =>
       _map.value?.territories
@@ -108,19 +132,53 @@ class WorldController extends LoadingController {
   Loaded<Profile> get profile => _profile;
   Cancellation? _profileRequest;
 
-  /// Loads the perspectives, then the map. Also used to try again.
+  /// Who governs [openId] that day. Loaded apart: one can be known without the other.
+  Loaded<Government> _government = const Loaded.nothing();
+  Loaded<Government> get government => _government;
+  Cancellation? _governmentRequest;
+
+  Loaded<List<Indicator>> _indicators = const Loaded.nothing();
+  Loaded<List<Indicator>> get indicators => _indicators;
+
+  /// What the map compares. Null if none is published.
+  Indicator? _indicator;
+  Indicator? get indicator => _indicator;
+
+  Indicator? indicatorOf(String? code) =>
+      _indicators.value?.where((one) => one.code == code).firstOrNull;
+
+  /// Loads what can be chosen, then the map. Also used to try again.
   Future<void> start() async {
     _perspectives = const Loaded.loading();
+    _indicators = const Loaded.loading();
     notify();
     try {
+      final (all, indicators) = await (
+        _api.perspectives(),
+        _api.indicators(),
+      ).wait;
       final found = [
-        for (final perspective in await _api.perspectives())
+        for (final perspective in all)
           if (!perspective.byParent) perspective,
       ];
       _perspectives = Loaded.value(found);
-      if (found.length == 1) return choosePerspective(found.single);
-    } on ApiException catch (error) {
+      _indicators = Loaded.value(indicators);
+      // The one chosen before may be gone.
+      _indicator = indicatorOf(_indicator?.code) ?? indicators.firstOrNull;
+      final only = found.length == 1 ? found.single : _perspective;
+      if (only != null) return choosePerspective(only);
+    } on ParallelWaitError<
+      (List<Perspective>?, List<Indicator>?),
+      (AsyncError?, AsyncError?)
+    > catch (failures) {
+      final (first, second) = failures.errors;
+      final failure = (first ?? second)!;
+      final error = failure.error;
+      if (error is! ApiException) {
+        Error.throwWithStackTrace(error, failure.stackTrace);
+      }
       _perspectives = Loaded.failed(error);
+      _indicators = Loaded.failed(error);
     }
     notify();
   }
@@ -129,23 +187,33 @@ class WorldController extends LoadingController {
     _perspective = perspective;
     _entered.clear();
     _timeline = null;
+    _map = const Loaded.nothing();
     _loadTimeline();
+    notify();
+  }
+
+  /// Compares something else on the same day.
+  void chooseIndicator(Indicator indicator) {
+    if (indicator.code == _indicator?.code) return;
+    _indicator = indicator;
+    if (_perspective != null) _loadTimeline();
     notify();
   }
 
   void goTo(DateTime day) {
     if (day == this.day) return;
     works.goTo(_day = day);
+    companies.goTo(day);
     // Otherwise the map follows the timeline.
-    if (_timeline != null) _loadMap();
-    if (_openId != null) _loadProfile();
+    if (!_timelineLoading) _loadMap();
+    if (_openId != null) _loadOpened();
     notify();
   }
 
   void open(Territory territory) {
     _openId = territory.id;
     _openNames = territory.names;
-    _loadProfile();
+    _loadOpened();
     notify();
   }
 
@@ -171,6 +239,7 @@ class WorldController extends LoadingController {
 
   void close() {
     _profileRequest?.cancel();
+    _governmentRequest?.cancel();
     _openId = null;
     notify();
   }
@@ -178,43 +247,59 @@ class WorldController extends LoadingController {
   /// Forgets everything but the day, when the user leaves.
   void clear() {
     _mapRequest?.cancel();
+    _timelineLoading = false;
     _profileRequest?.cancel();
+    _governmentRequest?.cancel();
     _perspectives = const Loaded.nothing();
     _perspective = null;
     _entered.clear();
+    _indicators = const Loaded.nothing();
+    _indicator = null;
     _timeline = null;
     _map = const Loaded.nothing();
     _openId = null;
     _openNames = const Names([]);
     _profile = const Loaded.nothing();
+    _government = const Loaded.nothing();
     works.clear();
+    companies.clear();
     notify();
   }
 
   /// Asks again for what failed.
   void retry() {
-    if (_perspectives.error != null) {
+    final gone = switch (_map.error) {
+      ApiErrorResponse(code: 'unknown_indicator') => true,
+      _ => false,
+    };
+    if (_perspectives.error != null || gone) {
       start();
       return;
     }
-    if (_map.error != null) _timeline == null ? _loadTimeline() : _loadMap();
+    if (_map.error != null) _loadTimeline();
     if (_openId != null && _profile.error != null) _loadProfile();
+    if (_openId != null && _government.error != null) _loadGovernment();
     notify();
   }
+
+  /// A change of day waits for the timeline, that loads the map.
+  bool _timelineLoading = false;
 
   /// Finds the days with data, then loads the map of one of them.
   void _loadTimeline() {
     _mapRequest?.cancel();
     final request = _mapRequest = Cancellation();
-    _map = const Loaded.loading();
+    _map = Loaded.loading(_map.value);
+    _timelineLoading = true;
     follow(
       request,
       _api.timeline(
         perspective: _perspective!.key,
-        domain: domain,
+        indicator: _indicator?.code,
         cancellation: request,
       ),
       (result) {
+        _timelineLoading = false;
         final timeline = result.value;
         if (timeline == null) {
           _map = Loaded.failed(result.error!);
@@ -229,6 +314,7 @@ class WorldController extends LoadingController {
               ? last
               : day;
           works.goTo(this.day);
+          companies.goTo(this.day);
         }
         _loadMap();
       },
@@ -243,13 +329,30 @@ class WorldController extends LoadingController {
       request,
       _api.map(
         day: day,
-        perspective: inside?.division.perspective ?? _perspective!.key,
+        perspective: _drawn,
         within: inside?.id,
-        domain: domain,
+        indicator: _indicator?.code,
         language: language,
         cancellation: request,
       ),
       (result) => _map = result,
+    );
+  }
+
+  void _loadOpened() {
+    _loadProfile();
+    _loadGovernment();
+  }
+
+  void _loadGovernment() {
+    _governmentRequest?.cancel();
+    final request = _governmentRequest = Cancellation();
+    // Those of another day must not stay under the new one.
+    _government = const Loaded.loading();
+    follow(
+      request,
+      _api.government(_openId!, day: day, cancellation: request),
+      (result) => _government = result,
     );
   }
 
@@ -263,7 +366,6 @@ class WorldController extends LoadingController {
       _api.profile(
         _openId!,
         day: day,
-        domain: domain,
         language: language,
         cancellation: request,
       ),
@@ -275,7 +377,9 @@ class WorldController extends LoadingController {
   void dispose() {
     _mapRequest?.cancel();
     _profileRequest?.cancel();
+    _governmentRequest?.cancel();
     works.dispose();
+    companies.dispose();
     super.dispose();
   }
 }

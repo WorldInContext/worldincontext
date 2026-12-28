@@ -12,7 +12,8 @@ use time::macros::format_description;
 use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
-use crate::coverage::{Coverage, coverage, now};
+use crate::coverage::{Coverage, OPEN_PROFILE, TERRITORY, coverage, now, openings};
+use crate::indicators::{Period, check_published, map_figures};
 use crate::names::{OtherName, other_names};
 
 #[derive(Deserialize, IntoParams)]
@@ -25,9 +26,9 @@ pub struct MapRequest {
     /// Key of the viewpoint on borders. There is no default: see the query `perspectives`.
     #[param(example = "demo")]
     perspective: String,
-    /// What the user consults: it decides what can be opened.
+    /// Code of the indicator to compare, from `/v1/indicators`. Without it, the map has no figure.
     #[param(example = "population")]
-    domain: String,
+    indicator: Option<String>,
     /// Language of the names, as a BCP 47 tag.
     #[param(example = "fr")]
     language: String,
@@ -49,7 +50,7 @@ pub struct Map {
 #[derive(Serialize, ToSchema)]
 struct MapContext {
     at: Date,
-    domain: String,
+    indicator: Option<String>,
     language: String,
     /// Tell the user which viewpoint the borders come from.
     perspective: Perspective,
@@ -59,6 +60,35 @@ struct MapContext {
     /// require it.
     #[schema(example = json!(["Cliopatria 0.2.1, Seshat Global History Databank, CC BY 4.0"]))]
     sources: Vec<String>,
+    /// The sources of the figures on this map. Always show them too.
+    figure_sources: Vec<FigureSource>,
+}
+
+#[derive(Serialize, ToSchema)]
+struct FigureSource {
+    code: String,
+    name: String,
+    publisher: String,
+    /// Empty if there is none.
+    url: String,
+    /// Empty if it is not known.
+    license: String,
+}
+
+/// The figure to colour a territory with: the first one of its profile that can be compared with
+/// those of the others.
+#[derive(Clone, Serialize, ToSchema)]
+struct MapFigure {
+    /// As in the profile: null when there is none, and `status` says why.
+    #[schema(example = "53731387")]
+    value: Option<String>,
+    #[schema(example = "reported")]
+    status: String,
+    period: Period,
+    /// True when it was measured before the day asked, and is still the latest of its series.
+    is_earlier: bool,
+    /// Code of the source, among `figure_sources`.
+    source: String,
 }
 
 #[derive(Deserialize)]
@@ -99,9 +129,19 @@ struct FeatureProperties {
     other_names: Vec<OtherName>,
     /// False when this shape is only possible on that day.
     certainly_valid: bool,
+    /// Whether the profile opens on that day, for this indicator or another one.
+    opens_profile: bool,
+    /// What else can be opened on that day, with or without figures, such as `government`: see
+    /// `/v1/territories/{id}/government`.
+    #[schema(example = json!(["government"]))]
+    open_domains: Vec<String>,
+    /// For the indicator asked.
     coverage: Coverage,
     /// What can be drawn `within` this territory on that day. Often empty.
     divisions: Vec<Division>,
+    /// In the unit of the indicator. Null if the territory has no figure to compare on that day:
+    /// say so, and never take it for 0.
+    figure: Option<MapFigure>,
 }
 
 /// The parts of a territory, from one viewpoint.
@@ -121,6 +161,12 @@ struct DivisionRow {
     territory_id: Uuid,
     perspective: String,
     territories: i64,
+}
+
+#[derive(Deserialize)]
+struct DomainRow {
+    subject_key: String,
+    domain: String,
 }
 
 #[derive(Deserialize)]
@@ -154,7 +200,7 @@ fn find(perspectives: &[Perspective], key: &str) -> Result<Perspective, ApiError
         })
 }
 
-/// The territories on a day, and which ones can be opened.
+/// The territories on a day, their figures, and which ones can be opened.
 #[utoipa::path(
     get,
     path = "/v1/map",
@@ -163,7 +209,7 @@ fn find(perspectives: &[Perspective], key: &str) -> Result<Perspective, ApiError
         (status = 200, body = Map),
         (status = 400, body = crate::ErrorBody, description = "`invalid_parameter`, `within_required`"),
         (status = 401, body = crate::ErrorBody, description = "`unauthenticated`"),
-        (status = 404, body = crate::ErrorBody, description = "`unknown_perspective`"),
+        (status = 404, body = crate::ErrorBody, description = "`unknown_perspective` or `unknown_indicator`"),
     ),
     security(("bearer" = []))
 )]
@@ -196,41 +242,97 @@ pub async fn map(
     let shown: Vec<_> = shown.iter().map(Uuid::to_string).collect();
     let others = other_names(&mut snapshot, &request.at, &request.language, &shown).await?;
     let now = now();
-    let covered = coverage(&mut snapshot, &request.domain, &shown, &request.at, &now).await?;
+    let open = openings(&mut snapshot, &shown, &request.at, &now).await?;
+    let rows: Vec<DomainRow> = snapshot
+        .fetch_among(
+            "open_domains",
+            &[
+                ("subject_kind", TERRITORY),
+                ("day", &request.at),
+                ("at", &now),
+                ("capability", OPEN_PROFILE),
+                ("perspective", &request.perspective),
+            ],
+            "subject_key",
+            &shown,
+        )
+        .await?;
+    let mut domains: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for row in rows {
+        domains.entry(row.subject_key).or_default().push(row.domain);
+    }
     let divided = divisions(&mut snapshot, &request.at, &shown, &perspectives).await?;
+    let mut covered = BTreeMap::new();
+    let mut found = BTreeMap::new();
+    if let Some(indicator) = &request.indicator {
+        check_published(&mut snapshot, indicator).await?;
+        covered = coverage(&mut snapshot, indicator, &shown, &request.at, &now).await?;
+        found = map_figures(&mut snapshot, indicator, &shown, &request.at, &now).await?;
+    }
+    let mut figure_sources = BTreeMap::new();
+    let mut compared = BTreeMap::new();
+    for (key, indicators) in found {
+        let first = indicators.into_values().flatten().next();
+        let Some(figure) = first else {
+            continue;
+        };
+        let source = figure.source;
+        let code = source.code.clone();
+        figure_sources
+            .entry(code.clone())
+            .or_insert_with(|| FigureSource {
+                code: source.code,
+                name: source.name,
+                publisher: source.publisher,
+                url: source.url,
+                license: source.license,
+            });
+        let figure = MapFigure {
+            value: figure.value,
+            status: figure.status,
+            period: figure.period,
+            is_earlier: figure.is_earlier,
+            source: code,
+        };
+        compared.insert(key, figure);
+    }
 
     let features = shapes
         .into_iter()
-        .map(|shape| Feature {
-            kind: "Feature",
-            id: shape.geometry_version_id,
-            geometry: shape.geometry,
-            properties: FeatureProperties {
-                territory_id: shape.territory_id,
-                // A territory can have several shapes on that day.
-                other_names: others.get(&shape.territory_id).cloned().unwrap_or_default(),
-                names: shape.names,
-                certainly_valid: shape.certainly_valid,
-                coverage: covered
-                    .get(&shape.territory_id.to_string())
-                    .cloned()
-                    .unwrap_or_default(),
-                divisions: divided
-                    .get(&shape.territory_id)
-                    .cloned()
-                    .unwrap_or_default(),
-            },
+        .map(|shape| {
+            let key = shape.territory_id.to_string();
+            Feature {
+                kind: "Feature",
+                id: shape.geometry_version_id,
+                geometry: shape.geometry,
+                properties: FeatureProperties {
+                    territory_id: shape.territory_id,
+                    opens_profile: open.contains_key(&key),
+                    open_domains: domains.get(&key).cloned().unwrap_or_default(),
+                    figure: compared.get(&key).cloned(),
+                    // A territory can have several shapes on that day.
+                    other_names: others.get(&shape.territory_id).cloned().unwrap_or_default(),
+                    names: shape.names,
+                    certainly_valid: shape.certainly_valid,
+                    coverage: covered.get(&key).cloned().unwrap_or_default(),
+                    divisions: divided
+                        .get(&shape.territory_id)
+                        .cloned()
+                        .unwrap_or_default(),
+                },
+            }
         })
         .collect();
     Ok(Json(Map {
         kind: "FeatureCollection",
         context: MapContext {
             at: parsed(&request.at)?,
-            domain: request.domain,
+            indicator: request.indicator,
             language: request.language,
             perspective,
             within: request.within,
             sources: sources.into_iter().map(|row| row.source).collect(),
+            figure_sources: figure_sources.into_values().collect(),
         },
         features,
     }))

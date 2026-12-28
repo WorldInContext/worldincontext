@@ -119,12 +119,336 @@
         }
       }
     },
+    "/v1/ballots/{id}": {
+      "get": {
+        "tags": [
+          "parliament"
+        ],
+        "summary": "A ballot, with the result of each group and the vote of each person.",
+        "operationId": "ballot",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ballot"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`unknown_ballot`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/v1/chambers/{chamber}/sittings/{sitting}/report": {
+      "get": {
+        "tags": [
+          "parliament"
+        ],
+        "summary": "The official report of a sitting, 100 passages at a time.",
+        "operationId": "report",
+        "parameters": [
+          {
+            "name": "chamber",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sitting",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "description": "`position` of the last passage already read. Leave it out for the beginning.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Report"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_parameter`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/v1/companies": {
+      "get": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "The companies that existed on a day, where their headquarters were.",
+        "description": "Only the large companies of some countries are recorded, so an empty area does not mean that\nit had none. No person is ever given.",
+        "operationId": "companies",
+        "parameters": [
+          {
+            "name": "at",
+            "in": "query",
+            "description": "Day to show.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "1980-06-01"
+          },
+          {
+            "name": "perspective",
+            "in": "query",
+            "description": "Key of the viewpoint on borders: it draws the territory of `territory_id`.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "reference"
+          },
+          {
+            "name": "territory_id",
+            "in": "query",
+            "description": "Only the companies inside this territory, as it was on that day. The whole world without it.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Number of companies, from 1 to 10,000.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 500,
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Companies"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_parameter`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`unknown_perspective`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/v1/companies/{id}": {
+      "get": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "What the sources say of a company, with its former names, activities and headquarters.",
+        "description": "The answer is the same for a company that does not exist and for one that no published source\ndescribes.",
+        "operationId": "company",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "`id` in the list of companies",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Company"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`unknown_company`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/v1/indicators": {
+      "get": {
+        "tags": [
+          "indicators"
+        ],
+        "summary": "What can be shown, and how: names, units and colours.",
+        "operationId": "indicators",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Indicators"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/v1/map": {
       "get": {
         "tags": [
           "map"
         ],
-        "summary": "The territories on a day, and which ones can be opened.",
+        "summary": "The territories on a day, their figures, and which ones can be opened.",
         "operationId": "map",
         "parameters": [
           {
@@ -149,10 +473,10 @@
             "example": "demo"
           },
           {
-            "name": "domain",
+            "name": "indicator",
             "in": "query",
-            "description": "What the user consults: it decides what can be opened.",
-            "required": true,
+            "description": "Code of the indicator to compare, from `/v1/indicators`. Without it, the map has no figure.",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -210,7 +534,166 @@
             }
           },
           "404": {
-            "description": "`unknown_perspective`",
+            "description": "`unknown_perspective` or `unknown_indicator`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/v1/people/{scheme}/{code}/declaration": {
+      "get": {
+        "tags": [
+          "parliament"
+        ],
+        "summary": "The last declaration of interests of a person, that replaces the ones before.",
+        "operationId": "declaration",
+        "parameters": [
+          {
+            "name": "scheme",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "description": "Day consulted: only what was public by then.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2020-06-01"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Declaration"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_parameter`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`declaration_not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/v1/people/{scheme}/{code}/votes": {
+      "get": {
+        "tags": [
+          "parliament"
+        ],
+        "summary": "What a person voted, the last ballot first.",
+        "description": "The list is empty for a person without any vote. It does not tell absences: a ballot in which\nthe person is not listed is not here.",
+        "operationId": "votes",
+        "parameters": [
+          {
+            "name": "scheme",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "description": "Last day.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2026-12-18"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonVotes"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_parameter`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
             "content": {
               "application/json": {
                 "schema": {
@@ -296,7 +779,7 @@
           "profile"
         ],
         "summary": "The profile of a territory, with its figures and their sources.",
-        "description": "It is refused unless the coverage grants `open_profile`, whatever the client shows. If the\ndata of the territory ends before the day asked, `coverage.last_day` is set and the figures are\nthose of that day. The answer is the same for a territory that does not exist, has no data, or has data that is\nnot public.",
+        "description": "It opens when the map says so with `opens_profile`: when at least one indicator has figures\nfor that day, or only older ones. The answer is the same for a territory that does not exist,\nhas no data, or has data that is not public.",
         "operationId": "profile",
         "parameters": [
           {
@@ -319,15 +802,6 @@
               "format": "date"
             },
             "example": "1980-01-01"
-          },
-          {
-            "name": "domain",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "example": "population"
           },
           {
             "name": "language",
@@ -388,12 +862,160 @@
         ]
       }
     },
+    "/v1/territories/{id}/government": {
+      "get": {
+        "tags": [
+          "government"
+        ],
+        "summary": "Who was in charge of a territory on a day: a country, a region or a town.",
+        "description": "The answer is the same, without any office, for a territory that does not exist, that has no\ndata, or whose data is not public.",
+        "operationId": "government",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "`territory_id` on the map",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "description": "Day to show.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "1980-06-01"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Government"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_parameter`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/v1/territories/{id}/parliament": {
+      "get": {
+        "tags": [
+          "parliament"
+        ],
+        "summary": "The political life of a territory: the last ballots of its chambers, and their agenda.",
+        "description": "Like a profile, it is refused unless the coverage grants `open_profile`, for the domain\n`politics`.",
+        "operationId": "parliament",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "`territory_id` on the map",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "description": "Day consulted.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2026-12-18"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Parliament"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_parameter`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`profile_unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/v1/timeline": {
       "get": {
         "tags": [
           "timeline"
         ],
-        "summary": "The period that the map covers, and when profiles can be opened.",
+        "summary": "The period that the map covers, and when the indicator has figures.",
         "operationId": "timeline",
         "parameters": [
           {
@@ -407,9 +1029,10 @@
             "example": "demo"
           },
           {
-            "name": "domain",
+            "name": "indicator",
             "in": "query",
-            "required": true,
+            "description": "Code of an indicator, from `/v1/indicators`. Without it, only the borders are described.",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -447,7 +1070,7 @@
             }
           },
           "404": {
-            "description": "`unknown_perspective`",
+            "description": "`unknown_perspective` or `unknown_indicator`",
             "content": {
               "application/json": {
                 "schema": {
@@ -614,6 +1237,24 @@
   },
   "components": {
     "schemas": {
+      "AgendaItem": {
+        "type": "object",
+        "required": [
+          "title"
+        ],
+        "properties": {
+          "text_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Null if the point is not about a known text."
+          },
+          "title": {
+            "type": "string"
+          }
+        }
+      },
       "Amount": {
         "type": "object",
         "required": [
@@ -672,6 +1313,224 @@
           }
         }
       },
+      "Ballot": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BallotRow"
+          },
+          {
+            "type": "object",
+            "required": [
+              "groups",
+              "votes"
+            ],
+            "properties": {
+              "groups": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/GroupResult"
+                },
+                "description": "The largest first."
+              },
+              "votes": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Vote"
+                },
+                "description": "By name. Someone who is not listed did not necessarily abstain: see `detail`."
+              }
+            }
+          }
+        ]
+      },
+      "BallotRow": {
+        "type": "object",
+        "description": "Numbers are null when the source does not publish them: never show 0 instead.",
+        "required": [
+          "id",
+          "held_on",
+          "title",
+          "kind",
+          "outcome",
+          "detail",
+          "url",
+          "recorded_at",
+          "chamber",
+          "chamber_name",
+          "legislature",
+          "source",
+          "source_name",
+          "source_publisher",
+          "source_url",
+          "source_license"
+        ],
+        "properties": {
+          "abstentions": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "chamber": {
+            "type": "string"
+          },
+          "chamber_name": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string",
+            "description": "`full` if everyone who voted is listed, `dissenters` if only those who did not follow\ntheir group are, or `none`.",
+            "example": "full"
+          },
+          "held_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "description": "In the words of the source."
+          },
+          "legislature": {
+            "type": "string"
+          },
+          "number": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "outcome": {
+            "type": "string",
+            "description": "`adopted`, `rejected` or `unknown`.",
+            "example": "adopted"
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When this version was imported."
+          },
+          "required": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Votes needed to adopt."
+          },
+          "sitting": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "type": "string"
+          },
+          "source_license": {
+            "type": "string"
+          },
+          "source_name": {
+            "type": "string"
+          },
+          "source_publisher": {
+            "type": "string"
+          },
+          "source_url": {
+            "type": "string"
+          },
+          "text_title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "text_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "description": "Page of the source about this ballot. Empty if there is none."
+          },
+          "votes_against": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "votes_for": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          }
+        }
+      },
+      "BallotSummary": {
+        "type": "object",
+        "description": "Numbers are null when the source does not publish them: never show 0 instead.",
+        "required": [
+          "id",
+          "title",
+          "outcome"
+        ],
+        "properties": {
+          "abstentions": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Stays the same when the source corrects the ballot."
+          },
+          "number": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "outcome": {
+            "type": "string",
+            "description": "`adopted`, `rejected` or `unknown`.",
+            "example": "adopted"
+          },
+          "title": {
+            "type": "string"
+          },
+          "votes_against": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "votes_for": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          }
+        }
+      },
       "Bound": {
         "type": "object",
         "description": "A date known more or less precisely. Both dates are null if it is `open` or `unknown`.",
@@ -699,6 +1558,22 @@
           }
         }
       },
+      "Bounds": {
+        "type": "object",
+        "description": "`from` is included, `to` is not.",
+        "required": [
+          "from",
+          "to"
+        ],
+        "properties": {
+          "from": {
+            "$ref": "#/components/schemas/Bound"
+          },
+          "to": {
+            "$ref": "#/components/schemas/Bound"
+          }
+        }
+      },
       "Category": {
         "type": "object",
         "required": [
@@ -715,9 +1590,333 @@
           }
         }
       },
+      "Chamber": {
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "timezone",
+          "url",
+          "ballots",
+          "sittings"
+        ],
+        "properties": {
+          "ballots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BallotSummary"
+            },
+            "description": "The last one first."
+          },
+          "ballots_on": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Day of `ballots`: the last one with ballots, until the day asked. It can be months\nearlier: always show it."
+          },
+          "code": {
+            "type": "string",
+            "example": "assemblee-nationale"
+          },
+          "legislature": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Legislature",
+                "description": "The one of the day asked. Null between two legislatures, or if it is not known."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "next_ballots_on": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "previous_ballots_on": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "The days with ballots before `ballots_on` and after the day asked."
+          },
+          "sittings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Sitting"
+            },
+            "description": "From the day before the day asked to a week after. When there is none, those of the\nfirst day after it that has some."
+          },
+          "timezone": {
+            "type": "string",
+            "description": "IANA name: show the times of the sittings in this zone.",
+            "example": "Europe/Paris"
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      },
+      "ColorScale": {
+        "type": "object",
+        "description": "The colours of the figures on the map. There is one more colour than limits.",
+        "required": [
+          "limits"
+        ],
+        "properties": {
+          "high": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Colour of the highest figures, such as `#2E9E5B`. Null for that of the theme."
+          },
+          "limits": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Where each colour starts after the first one, in increasing order: a figure equal to a\nlimit is above it. Exact numbers, in strings. The same on every date.",
+            "example": [
+              "50",
+              "60",
+              "70.5"
+            ]
+          },
+          "low": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Colour of the lowest figures, for a scale with two sides. They meet at 0 if the\nlimits go around it, otherwise in the middle. Null if there is only one side: the lowest\nfigures are then the least coloured."
+          }
+        }
+      },
+      "Companies": {
+        "type": "object",
+        "description": "The largest companies of a day, and how many there are.",
+        "required": [
+          "at",
+          "total",
+          "companies",
+          "sources"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date"
+          },
+          "companies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CompanyPoint"
+            },
+            "description": "Those with the most employees first, then those whose number is not known."
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CompanySource"
+            },
+            "description": "Every source of companies, the most trusted first. Some licences require to show them."
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Companies known on that day. If it is more than the list, tell the user."
+          }
+        }
+      },
+      "Company": {
+        "type": "object",
+        "description": "One company, with its history.",
+        "required": [
+          "id",
+          "facts"
+        ],
+        "properties": {
+          "facts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CompanyFact"
+            },
+            "description": "Everything the sources say, over the whole history: the most recent first, then the most\ntrusted source. Sources can disagree: name the one you show."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "CompanyFact": {
+        "type": "object",
+        "required": [
+          "kind",
+          "value",
+          "label",
+          "scheme",
+          "country",
+          "period",
+          "source"
+        ],
+        "properties": {
+          "country": {
+            "type": "string",
+            "description": "For `headquarters`, ISO 3166-1 alpha-2. Empty otherwise or if it is not known."
+          },
+          "is_approximate": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "For `headquarters`, whether the position on the map is that of the town, or was rounded."
+          },
+          "kind": {
+            "type": "string",
+            "description": "`code`; `life`, from the creation to the closure; `headquarters`; `name`, `activity`,\n`legal-form`, `workforce`, and maybe others later: ignore those you do not know.",
+            "example": "name"
+          },
+          "label": {
+            "type": "string",
+            "description": "What `value` means when it is a code; the register for `code`. Empty if there is nothing\nto add."
+          },
+          "period": {
+            "$ref": "#/components/schemas/Bounds"
+          },
+          "scheme": {
+            "type": "string",
+            "description": "For `code`, the key of the register, such as `siren` or `lei`. Empty otherwise."
+          },
+          "source": {
+            "$ref": "#/components/schemas/CompanySource"
+          },
+          "value": {
+            "type": "string",
+            "description": "The town for `headquarters`, empty for `life`."
+          }
+        }
+      },
+      "CompanyPoint": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "activity",
+          "place",
+          "country",
+          "longitude",
+          "latitude",
+          "is_approximate",
+          "certainly_valid"
+        ],
+        "properties": {
+          "activity": {
+            "type": "string",
+            "description": "In the words of the source, or its code. Empty if it is not known."
+          },
+          "certainly_valid": {
+            "type": "boolean",
+            "description": "False when the company, or its headquarters there, is only possible on that day."
+          },
+          "country": {
+            "type": "string",
+            "description": "ISO 3166-1 alpha-2, today. Empty if it is not known.",
+            "example": "FR"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "is_approximate": {
+            "type": "boolean",
+            "description": "True when the position is that of the town, or was rounded: do not call it an address."
+          },
+          "latitude": {
+            "type": "number",
+            "format": "double"
+          },
+          "longitude": {
+            "type": "number",
+            "format": "double"
+          },
+          "name": {
+            "type": "string",
+            "description": "The one it had on that day. Empty if it is not known."
+          },
+          "place": {
+            "type": "string",
+            "description": "Town of the headquarters."
+          }
+        }
+      },
+      "CompanySource": {
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "publisher",
+          "url",
+          "license"
+        ],
+        "properties": {
+          "authority": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`official`, `international`, `community`, or null if it was not said.",
+            "example": "official"
+          },
+          "code": {
+            "type": "string"
+          },
+          "license": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "publisher": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      },
+      "Contractor": {
+        "type": "object",
+        "required": [
+          "name",
+          "scheme",
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "scheme": {
+            "type": "string",
+            "description": "Register of the code, as in the codes of a company. Empty if the code is not known.",
+            "example": "siren"
+          }
+        }
+      },
       "Coverage": {
         "type": "object",
-        "description": "What is available on a territory, for the domain and the day asked.",
+        "description": "What is available on a territory, for the indicator and the day asked.",
         "required": [
           "status",
           "capabilities"
@@ -739,11 +1938,11 @@
               "null"
             ],
             "format": "date",
-            "description": "Set when the data of this territory ends before the day asked: the last day with a\nprofile. The profile still opens and gives the figures of that day: say that they are old."
+            "description": "Set when the figures of this territory end before the day asked: the last day with one.\nThe figures given are then those of that day: say that they are old."
           },
           "status": {
             "type": "string",
-            "description": "`unavailable`, `identified`, `collecting`, `stale`, `partial` or `available`.\n\nIt only describes the data: use `capabilities` to decide what can be opened.",
+            "description": "`unavailable`, `identified`, `collecting`, `stale`, `partial` or `available`.\n\nIt only describes the data: use `opens_profile` to know if the profile opens.",
             "example": "available"
           }
         }
@@ -780,6 +1979,56 @@
               "null"
             ],
             "format": "date"
+          }
+        }
+      },
+      "Declaration": {
+        "type": "object",
+        "description": "What a person declared of their interests. It states facts, and never that an interest\nweighed on a vote.",
+        "required": [
+          "role",
+          "filed_on",
+          "url",
+          "source_name",
+          "source_publisher",
+          "source_license",
+          "interests"
+        ],
+        "properties": {
+          "filed_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "interests": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Interest"
+            }
+          },
+          "published_on": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Null if the source does not say."
+          },
+          "role": {
+            "type": "string",
+            "description": "Office for which it was made, as published."
+          },
+          "source_license": {
+            "type": "string"
+          },
+          "source_name": {
+            "type": "string"
+          },
+          "source_publisher": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "description": "The original document. Can be empty."
           }
         }
       },
@@ -870,6 +2119,8 @@
           "names",
           "other_names",
           "certainly_valid",
+          "opens_profile",
+          "open_domains",
           "coverage",
           "divisions"
         ],
@@ -879,7 +2130,8 @@
             "description": "False when this shape is only possible on that day."
           },
           "coverage": {
-            "$ref": "#/components/schemas/Coverage"
+            "$ref": "#/components/schemas/Coverage",
+            "description": "For the indicator asked."
           },
           "divisions": {
             "type": "array",
@@ -888,12 +2140,37 @@
             },
             "description": "What can be drawn `within` this territory on that day. Often empty."
           },
+          "figure": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MapFigure",
+                "description": "In the unit of the indicator. Null if the territory has no figure to compare on that day:\nsay so, and never take it for 0."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "names": {
             "type": "array",
             "items": {
               "type": "string"
             },
             "description": "Usually one name; several when the date of a change is uncertain; none if not known in\nthis language."
+          },
+          "open_domains": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "What else can be opened on that day, with or without figures, such as `government`: see\n`/v1/territories/{id}/government`.",
+            "example": [
+              "government"
+            ]
+          },
+          "opens_profile": {
+            "type": "boolean",
+            "description": "Whether the profile opens on that day, for this indicator or another one."
           },
           "other_names": {
             "type": "array",
@@ -912,7 +2189,6 @@
       "Figure": {
         "type": "object",
         "required": [
-          "indicator",
           "status",
           "unit",
           "population",
@@ -926,10 +2202,6 @@
           "dimensions": {
             "type": "object",
             "description": "Dimension code to value code. Empty for the total."
-          },
-          "indicator": {
-            "type": "string",
-            "example": "population"
           },
           "is_earlier": {
             "type": "boolean",
@@ -973,8 +2245,7 @@
             "example": "reported"
           },
           "unit": {
-            "type": "string",
-            "example": "person"
+            "$ref": "#/components/schemas/Unit"
           },
           "value": {
             "type": [
@@ -983,6 +2254,290 @@
             ],
             "description": "Exact number as published, in a string so that it is not rounded. Null if and only if\n`status` is `missing`, `not_applicable`, `not_collected` or `suppressed`: never show 0.",
             "example": "53731387"
+          }
+        }
+      },
+      "FigureSource": {
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "publisher",
+          "url",
+          "license"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "license": {
+            "type": "string",
+            "description": "Empty if it is not known."
+          },
+          "name": {
+            "type": "string"
+          },
+          "publisher": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "description": "Empty if there is none."
+          }
+        }
+      },
+      "Government": {
+        "type": "object",
+        "required": [
+          "territory_id",
+          "at",
+          "offices"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date"
+          },
+          "offices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Office"
+            },
+            "description": "In the order to show them. Empty if no source says who was in charge: it does not mean\nthat nobody was."
+          },
+          "territory_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "GroupResult": {
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "short_name",
+          "color",
+          "position"
+        ],
+        "properties": {
+          "abstentions": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "code": {
+            "type": "string"
+          },
+          "color": {
+            "type": "string",
+            "description": "`#rrggbb`, or empty."
+          },
+          "members": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "position": {
+            "type": "string",
+            "description": "`for`, `against`, `abstention`, or empty if the source does not say."
+          },
+          "short_name": {
+            "type": "string"
+          },
+          "votes_against": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "votes_for": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          }
+        }
+      },
+      "Holder": {
+        "type": "object",
+        "required": [
+          "person_id",
+          "name",
+          "terms"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Valéry Giscard d'Estaing"
+          },
+          "person_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The same in every office and on every day."
+          },
+          "terms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Term"
+            },
+            "description": "What each source says of this person in this office, the one trusted first at the top.\nSeveral sources for one person confirm each other."
+          }
+        }
+      },
+      "Indicator": {
+        "type": "object",
+        "description": "What is measured, and how to show it. Nothing here has to be known by the client: an\nadministrator adds an indicator and changes its display at any time.",
+        "required": [
+          "code",
+          "name",
+          "definition",
+          "unit",
+          "scale"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "life-expectancy"
+          },
+          "decimals": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Most decimals to show. Null to show the figures as they are."
+          },
+          "definition": {
+            "type": "string",
+            "description": "Empty if it is not given."
+          },
+          "name": {
+            "type": "string",
+            "example": "Espérance de vie"
+          },
+          "scale": {
+            "$ref": "#/components/schemas/ColorScale"
+          },
+          "unit": {
+            "$ref": "#/components/schemas/Unit",
+            "description": "The unit of the figures on the map."
+          }
+        }
+      },
+      "IndicatorFigures": {
+        "type": "object",
+        "required": [
+          "indicator",
+          "figures"
+        ],
+        "properties": {
+          "figures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Figure"
+            },
+            "description": "One per series, those of the reference first, then in the order of trust of the sources.\nSources, populations and units differ: never add or average them. Empty if there is no\nfigure on that day: say so."
+          },
+          "indicator": {
+            "type": "string",
+            "description": "Code of the indicator: see `/v1/indicators`.",
+            "example": "population"
+          },
+          "last_day": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Set when all the figures of this territory end before the day asked: the last day with\none. The figures are those of that day: say that they are old."
+          }
+        }
+      },
+      "Indicators": {
+        "type": "object",
+        "description": "The indicators to offer, in the order to show them. The first one is to show at the start.",
+        "required": [
+          "indicators"
+        ],
+        "properties": {
+          "indicators": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Indicator"
+            }
+          }
+        }
+      },
+      "Interest": {
+        "type": "object",
+        "required": [
+          "kind",
+          "organization",
+          "activity",
+          "starts",
+          "ends"
+        ],
+        "properties": {
+          "activity": {
+            "type": "string"
+          },
+          "ends": {
+            "type": "string",
+            "description": "Empty if it was going on, or if the source does not say."
+          },
+          "kind": {
+            "type": "string",
+            "description": "`employment`, `consulting`, `leadership`, `shareholding`, `volunteering` or `office`.",
+            "example": "leadership"
+          },
+          "organization": {
+            "type": "string",
+            "description": "As declared. Can be empty."
+          },
+          "starts": {
+            "type": "string",
+            "description": "As precise as declared. Can be empty.",
+            "example": "2022-05"
+          }
+        }
+      },
+      "Legislature": {
+        "type": "object",
+        "required": [
+          "code",
+          "name"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "ends_on": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Last day, included. Null if it is not over."
+          },
+          "name": {
+            "type": "string"
+          },
+          "starts_on": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
           }
         }
       },
@@ -1014,18 +2569,28 @@
         "type": "object",
         "required": [
           "at",
-          "domain",
           "language",
           "perspective",
-          "sources"
+          "sources",
+          "figure_sources"
         ],
         "properties": {
           "at": {
             "type": "string",
             "format": "date"
           },
-          "domain": {
-            "type": "string"
+          "figure_sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FigureSource"
+            },
+            "description": "The sources of the figures on this map. Always show them too."
+          },
+          "indicator": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "language": {
             "type": "string"
@@ -1054,6 +2619,41 @@
           }
         }
       },
+      "MapFigure": {
+        "type": "object",
+        "description": "The figure to colour a territory with: the first one of its profile that can be compared with\nthose of the others.",
+        "required": [
+          "status",
+          "period",
+          "is_earlier",
+          "source"
+        ],
+        "properties": {
+          "is_earlier": {
+            "type": "boolean",
+            "description": "True when it was measured before the day asked, and is still the latest of its series."
+          },
+          "period": {
+            "$ref": "#/components/schemas/Period"
+          },
+          "source": {
+            "type": "string",
+            "description": "Code of the source, among `figure_sources`."
+          },
+          "status": {
+            "type": "string",
+            "example": "reported"
+          },
+          "value": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "As in the profile: null when there is none, and `status` says why.",
+            "example": "53731387"
+          }
+        }
+      },
       "Method": {
         "type": "object",
         "required": [
@@ -1066,6 +2666,43 @@
           },
           "version": {
             "type": "string"
+          }
+        }
+      },
+      "Office": {
+        "type": "object",
+        "required": [
+          "role",
+          "role_name",
+          "code",
+          "is_shared",
+          "holders"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Tells apart two offices of the same role. Usually empty."
+          },
+          "holders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Holder"
+            },
+            "description": "Those of the source trusted first, then those that only other sources name."
+          },
+          "is_shared": {
+            "type": "boolean",
+            "description": "True if several people normally hold it together, such as the members of a government.\nIf it is false and there are several holders, they do not have to be right together: the\nsources disagree, or the day is in an uncertain transition."
+          },
+          "role": {
+            "type": "string",
+            "description": "Kind of office: `head-of-state`, `head-of-government`, `government-member`, `mayor`…\nNew ones can appear: show `role_name` for those that you do not know.",
+            "example": "head-of-state"
+          },
+          "role_name": {
+            "type": "string",
+            "description": "In French.",
+            "example": "Chef de l'État"
           }
         }
       },
@@ -1088,9 +2725,72 @@
           }
         }
       },
+      "Parliament": {
+        "type": "object",
+        "required": [
+          "territory_id",
+          "at",
+          "chambers"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date"
+          },
+          "chambers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Chamber"
+            }
+          },
+          "territory_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "Passage": {
+        "type": "object",
+        "required": [
+          "position",
+          "speaker",
+          "heading",
+          "content"
+        ],
+        "properties": {
+          "code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "content": {
+            "type": "string",
+            "description": "Plain text."
+          },
+          "heading": {
+            "type": "string"
+          },
+          "position": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "scheme": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "With `code`, identifies the speaker. Null if the report does not."
+          },
+          "speaker": {
+            "type": "string",
+            "description": "As the report names them. Empty if nobody is speaking."
+          }
+        }
+      },
       "Period": {
         "type": "object",
-        "description": "Reference period of a figure, or period of works: `from` is included, `to` is not.",
+        "description": "Reference period of a figure, period of works or term of office: `from` is included, `to` is not.",
         "required": [
           "from",
           "to",
@@ -1106,6 +2806,82 @@
           },
           "to": {
             "$ref": "#/components/schemas/Bound"
+          }
+        }
+      },
+      "PersonVote": {
+        "type": "object",
+        "required": [
+          "ballot",
+          "held_on",
+          "title",
+          "outcome",
+          "name",
+          "position",
+          "by_proxy",
+          "intended",
+          "reason"
+        ],
+        "properties": {
+          "ballot": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "by_proxy": {
+            "type": "boolean"
+          },
+          "group_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Group of the person that day."
+          },
+          "held_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "intended": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the person, as the chamber writes it."
+          },
+          "number": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "outcome": {
+            "type": "string"
+          },
+          "position": {
+            "type": "string",
+            "description": "See the votes of a ballot."
+          },
+          "reason": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        }
+      },
+      "PersonVotes": {
+        "type": "object",
+        "description": "The last votes of a person, at most 100. Facts only: no score is computed from them.",
+        "required": [
+          "votes"
+        ],
+        "properties": {
+          "votes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PersonVote"
+            }
           }
         }
       },
@@ -1167,30 +2943,22 @@
         "required": [
           "territory_id",
           "at",
-          "domain",
           "language",
           "names",
           "other_names",
-          "coverage",
-          "figures"
+          "indicators"
         ],
         "properties": {
           "at": {
             "type": "string",
             "format": "date"
           },
-          "coverage": {
-            "$ref": "#/components/schemas/Coverage"
-          },
-          "domain": {
-            "type": "string"
-          },
-          "figures": {
+          "indicators": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Figure"
+              "$ref": "#/components/schemas/IndicatorFigures"
             },
-            "description": "Those of `coverage.last_day` if it is set, otherwise of the day asked.\nOne per series, those of the reference first, then in the order of trust of the sources.\nSources, populations and units differ: never add or average them."
+            "description": "Every published indicator, in the order of `/v1/indicators`."
           },
           "language": {
             "type": "string"
@@ -1251,6 +3019,87 @@
           }
         }
       },
+      "Report": {
+        "type": "object",
+        "required": [
+          "passages"
+        ],
+        "properties": {
+          "next": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "To send in `after` for what follows. Null at the end."
+          },
+          "passages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Passage"
+            }
+          }
+        }
+      },
+      "Sitting": {
+        "type": "object",
+        "required": [
+          "code",
+          "kind",
+          "title",
+          "starts_at",
+          "status",
+          "room",
+          "url",
+          "has_report",
+          "agenda"
+        ],
+        "properties": {
+          "agenda": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgendaItem"
+            }
+          },
+          "code": {
+            "type": "string"
+          },
+          "ends_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "has_report": {
+            "type": "boolean",
+            "description": "Whether `/v1/chambers/{chamber}/sittings/{sitting}/report` has something to read."
+          },
+          "kind": {
+            "type": "string",
+            "description": "`plenary`, `committee` or `other`.",
+            "example": "plenary"
+          },
+          "room": {
+            "type": "string"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "description": "`planned`, `confirmed` or `cancelled`, as the agenda says. Not whether it is under way.",
+            "example": "confirmed"
+          },
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      },
       "Source": {
         "type": "object",
         "required": [
@@ -1266,7 +3115,7 @@
               "string",
               "null"
             ],
-            "description": "For this domain and territory: `official`, `international`, `community`, or null if it was\nnot said. The reference is not always official: check before calling it so.",
+            "description": "For this indicator or domain, and this territory: `official`, `international`, `community`, or null if it\nwas not said. The reference is not always official: check before calling it so.",
             "example": "official"
           },
           "code": {
@@ -1288,13 +3137,62 @@
           }
         }
       },
+      "Term": {
+        "type": "object",
+        "required": [
+          "title",
+          "constituency",
+          "period",
+          "end_reason",
+          "evidence",
+          "role",
+          "source"
+        ],
+        "properties": {
+          "constituency": {
+            "type": "string",
+            "description": "Where the person was elected. Often empty."
+          },
+          "end_reason": {
+            "type": "string",
+            "description": "Why the term ended, in the words of the source. Often empty."
+          },
+          "evidence": {
+            "type": "string",
+            "description": "A web page that shows this very term. Often empty: `source.url` then helps."
+          },
+          "period": {
+            "$ref": "#/components/schemas/Period",
+            "description": "Time in office."
+          },
+          "role": {
+            "type": "string",
+            "description": "Among the sources of this office: `reference`, `enrichment` or `validation`.",
+            "example": "reference"
+          },
+          "source": {
+            "$ref": "#/components/schemas/Source"
+          },
+          "title": {
+            "type": "string",
+            "description": "Title or portfolio in the words of the source, so in its language. Often empty."
+          }
+        }
+      },
       "Timeline": {
         "type": "object",
         "description": "The days worth offering to the user.",
         "required": [
-          "profiles"
+          "figures"
         ],
         "properties": {
+          "figures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DayRange"
+            },
+            "description": "When at least one territory has a figure, from the oldest. They do not touch each other."
+          },
           "first_day": {
             "type": [
               "string",
@@ -1311,20 +3209,13 @@
             "format": "date",
             "description": "Last day with borders. Null if some are still valid."
           },
-          "profiles": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/DayRange"
-            },
-            "description": "When at least one profile can be opened, from the oldest. They do not touch each other."
-          },
           "start_day": {
             "type": [
               "string",
               "null"
             ],
             "format": "date",
-            "description": "Day to show first: the most recent one when most territories with data can be opened.\nNull if no profile can."
+            "description": "Day to show first: the most recent one when most territories with figures have one.\nNull if there are none."
           }
         }
       },
@@ -1367,6 +3258,76 @@
           }
         }
       },
+      "Unit": {
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "symbol"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "year"
+          },
+          "name": {
+            "type": "string",
+            "example": "ans"
+          },
+          "symbol": {
+            "type": "string",
+            "description": "To write after a figure rather than the name. Empty if there is none."
+          }
+        }
+      },
+      "Vote": {
+        "type": "object",
+        "required": [
+          "scheme",
+          "code",
+          "name",
+          "position",
+          "by_proxy",
+          "intended",
+          "reason"
+        ],
+        "properties": {
+          "by_proxy": {
+            "type": "boolean"
+          },
+          "code": {
+            "type": "string"
+          },
+          "group_code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Code of a group of `groups`, or null."
+          },
+          "intended": {
+            "type": "string",
+            "description": "What the person said after the ballot that they meant to vote, or empty. The result does\nnot change."
+          },
+          "name": {
+            "type": "string"
+          },
+          "position": {
+            "type": "string",
+            "description": "`for`, `against`, `abstention` or `not_voting`.",
+            "example": "for"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why they did not vote, or empty."
+          },
+          "scheme": {
+            "type": "string",
+            "description": "With `code`, identifies the person.",
+            "example": "assemblee-nationale"
+          }
+        }
+      },
       "Work": {
         "type": "object",
         "required": [
@@ -1376,6 +3337,7 @@
           "owner",
           "program",
           "amounts",
+          "contractors",
           "period",
           "source"
         ],
@@ -1397,6 +3359,13 @@
                 "type": "null"
               }
             ]
+          },
+          "contractors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Contractor"
+            },
+            "description": "The companies chosen for the works. Empty if the source gives none."
           },
           "id": {
             "type": "integer",

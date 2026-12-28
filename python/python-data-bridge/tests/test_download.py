@@ -1,5 +1,6 @@
 import hashlib
 import json
+import sys
 import threading
 import zipfile
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -79,6 +80,44 @@ def test_failures_end_after_the_last_attempt(server, tmp_path):
 def test_an_unexpected_file_is_refused(server, tmp_path, options):
     with pytest.raises(DownloadError, match="expected SHA-256|larger"):
         download(server[0], tmp_path / "file", **options)
+
+
+@pytest.mark.parametrize("version", ['"1"', '"2"'])
+def test_a_cut_transfer_goes_on_unless_the_file_changed(monkeypatch, tmp_path, version):
+    monkeypatch.setenv("NO_PROXY", "127.0.0.1")
+    monkeypatch.setattr("time.sleep", lambda seconds: None)
+    monkeypatch.setattr(sys.modules["data_bridge.download"], "_CHUNK", 1)
+    ranges = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            asked = self.headers.get("Range")
+            ranges.append(asked)
+            tag = '"1"' if len(ranges) == 1 else version
+            start = int(asked[6:-1]) if asked and self.headers["If-Range"] == tag else 0
+            self.send_response(206 if start else 200)
+            if start:
+                self.send_header("Content-Range", f"bytes {start}-8/9")
+            self.send_header("ETag", tag)
+            self.send_header("Content-Length", str(len(CONTENT) - start))
+            self.end_headers()
+            self.wfile.write(CONTENT[start : start + 3])  # Always cut, until the end.
+
+        def log_message(self, *args):
+            pass
+
+    httpd = HTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    try:
+        url = f"http://127.0.0.1:{httpd.server_port}/"
+        assert download(url, tmp_path / "file", attempts=2) == DIGEST
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+    assert (tmp_path / "file").read_bytes() == CONTENT
+    # The new version starts again from its first byte.
+    expected = [None, "bytes=3-", "bytes=6-"]
+    assert ranges == (expected if version == '"1"' else [None, "bytes=3-", "bytes=3-", "bytes=6-"])
 
 
 def test_geojson_can_be_zipped(tmp_path):

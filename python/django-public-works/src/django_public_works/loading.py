@@ -12,7 +12,9 @@ from django.core.exceptions import ValidationError
 from django.db import DatabaseError, transaction
 from django_temporal_core import TemporalError, TemporalRange
 
+from . import contractors
 from .amounts import Amount, as_json, problem
+from .contractors import Contractor
 from .models import AmountKind, Place, Source, Work
 
 _BATCH = 500
@@ -44,6 +46,16 @@ class WorkFact:
     amounts: tuple[Amount, ...] = ()
     # Not part of what the source says: a change here is not a revision of the works.
     published_on: date | None = field(default=None, metadata={"fingerprint": False})
+
+
+@dataclass(frozen=True, kw_only=True)
+class AwardedWorkFact(WorkFact):
+    """Works whose source says who does them.
+
+    Apart from ``WorkFact``, so that the works recorded without it are not all revised.
+    """
+
+    contractors: tuple[Contractor, ...] = ()
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -116,7 +128,11 @@ class WorkLoader:
             if reason := problem(amounts, self.kinds):
                 self._fail(key, reason, former)
                 continue
-            work = self._work(fact, amounts)
+            chosen = contractors.as_json(getattr(fact, "contractors", ()))
+            if reason := contractors.problem(chosen):
+                self._fail(key, reason, former)
+                continue
+            work = self._work(fact, amounts, chosen)
             if key in former:
                 work.record_id = former[key].record_id
             rows.append((key, work))
@@ -143,12 +159,13 @@ class WorkLoader:
             )
         }  # fmt: skip
 
-    def _work(self, fact, amounts):
-        values = {
-            name: value for name, value in vars(fact).items() if name not in ("place", "amounts")
-        }
+    def _work(self, fact, amounts, chosen):
+        apart = ("place", "amounts", "contractors")
+        values = {name: value for name, value in vars(fact).items() if name not in apart}
         place = fact.place and self.places[fact.place.scheme, fact.place.code]
-        return Work(source_id=self.source_id, place_id=place, amounts=amounts, **values)
+        return Work(
+            source_id=self.source_id, place_id=place, amounts=amounts, contractors=chosen, **values
+        )
 
     def _close(self, changes, targets):
         """Close the versions that are replaced or withdrawn, and return the replaced ones."""

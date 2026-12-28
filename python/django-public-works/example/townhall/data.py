@@ -5,6 +5,8 @@ from decimal import Decimal
 from django_temporal_core import TemporalRange
 
 from django_public_works.amounts import Amount, as_json
+from django_public_works.contractors import Contractor
+from django_public_works.contractors import as_json as contractors_as_json
 from django_public_works.models import AmountKind, Place, Source, Work
 
 
@@ -42,7 +44,17 @@ def load_works():
         )
 
     return [
-        work(2020, "Création d'un rond-point", town, "271336.50", "52567", program="Routes"),
+        work(
+            2020,
+            "Création d'un rond-point",
+            town,
+            "271336.50",
+            "52567",
+            program="Routes",
+            contractors=contractors_as_json(
+                [Contractor(name="Travaux Exemple", scheme="siren", code="000000000")]
+            ),
+        ),
         work(2020, "Réfection de l'école", town, "90000"),
         work(2020, "Giratoire de la zone d'activité", county, grant="1000"),
         work(2020, "Étude sans lieu", None),

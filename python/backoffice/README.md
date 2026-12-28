@@ -34,7 +34,7 @@ Seul ce qui a changé est enregistré, et l'ancienne version est gardée. Le ryt
 
 **Une base existante n'a jamais besoin d'être vidée.** Après une mise à jour du code, `migrate` puis `refresh_pipelines` suffisent.
 
-`python manage.py demo` ajoute un petit jeu d'essai, utilisé par les tests de l'API : des contours dessinés à la main, dans la perspective `demo`, la population de la France en 1980 et 2020, et des travaux inventés. Cette population vient de l'Insee et de la Banque mondiale.
+`python manage.py demo` ajoute un petit jeu d'essai, utilisé par les tests de l'API : des contours dessinés à la main, dans la perspective `demo`, la population et les dirigeants de la France en 1980 et 2020, et des travaux inventés. Cette population vient de l'Insee et de la Banque mondiale.
 
 ## Les frontières
 
@@ -106,13 +106,33 @@ Pour ajouter un pays, écrivez un fournisseur qui produit ses `BorderRecord` ave
 | `world-bank-population` | [Banque mondiale](https://data.worldbank.org/indicator/SP.POP.TOTL), SP.POP.TOTL | Sans compte ni clé ; CC BY 4.0 | Tous les pays depuis 1960, au milieu de l'année | Vérification ; référence là où aucune source officielle n'est importée |
 | `un-population` | [ONU](https://population.un.org/wpp/), World Population Prospects 2024 | Sans compte ni clé ; CC BY 3.0 IGO | 237 pays et territoires depuis 1950, au 1er juillet ; projections pour 2024 et 2025 | Vérification ; référence là où aucune autre source n'a de chiffre, comme à Taïwan, ou avant 1960 dans la plupart des pays |
 
+### Régions, départements, Länder, Kreise, États et comtés
+
+| Import | Source | Conditions | Contenu |
+|---|---|---|---|
+| `insee-divisions-population` | [BDM de l'Insee](https://www.insee.fr/fr/information/2862759), estimations de population par région et département | Comme `insee-population` | Départements depuis 1975 (outre-mer depuis 1990, Mayotte depuis 2014), régions depuis 1983, au 1er janvier |
+| `destatis-divisions-population` | [Répertoire des communes de Destatis](https://www.destatis.de/DE/Themen/Laender-Regionen/Regionales/Gemeindeverzeichnis/_inhalt.html), une édition par an | Comme `destatis-population` | Länder et Kreise chaque année depuis 1975, et en 1953, 1956, 1961 et 1970 ; à l'Est depuis fin 1990 |
+| `census-divisions-population` | [Census Bureau](https://www.census.gov/programs-surveys/popest.html), estimations | Comme `census-population` | États et comtés depuis 1990, Porto Rico et ses municipalités depuis 2000, au 1er juillet |
+
+Chacune est la source officielle des territoires qu'elle décrit. Elle passe après l'import des contours de son pays, qui donne les codes.
+
+- **Le code du jour.** Un code change parfois de titulaire : le 78 est la Seine-et-Oise jusqu'en 1967, puis les Yvelines. Le territoire est donc cherché par son code le jour du chiffre. Un chiffre pour un territoire qui n'existait pas encore, comme le Grand Est en 2010, est mis de côté et listé dans les problèmes de l'import.
+- **Sommes.** Trois niveaux sont additionnés, toujours à l'intérieur d'une même source : les anciennes régions françaises (somme de leurs départements), les Länder et les Kreise (somme de leurs communes), les États américains de 1990 à 1999 et de 2010 à 2019 (somme de leurs comtés). Si une partie manque, la somme n'est pas faite : c'est le cas de la Rhénanie-du-Nord-Westphalie et de cinq de ses Kreise fin 2016.
+- **Recensements allemands.** Le répertoire n'est jamais révisé, contrairement au rapport annuel. De fin 2011 à fin 2023, la somme des Länder dépasse donc parfois le chiffre du pays, de 1,9 % au plus. La fiche dit de quel recensement part chaque série.
+- **Connecticut.** Le Census Bureau a remplacé ses comtés par neuf régions en 2022. Les chiffres de 2020 et 2021 des anciens comtés viennent de l'édition 2021.
+- **Lacunes.** Aucun chiffre n'est importé pour les Kreise et les Bezirke de RDA, ni pour Berlin-Ouest et la Sarre avant 1961.
+
+Pour ajouter un pays, écrivez un fournisseur qui produit des `PopulationRecord` avec le code de chaque territoire, puis un import `DivisionPopulation` de quelques lignes. Si la source donne aux lieux leur code actuel même dans le passé, ajoutez `has_present_codes = True`.
+
+### Les pays
+
 Un pays est retrouvé par son code ISO 3166-1 alpha-3, ou par sa fiche Wikidata s'il n'existe plus : importez d'abord les frontières. Pour ajouter la source officielle d'un autre pays, écrivez un fournisseur qui produit des `PopulationRecord`, puis un import de quelques lignes avec `official_for` dans `population/pipelines.py`.
 
 À savoir :
 
 - **Pays d'aujourd'hui.** Les chiffres vont au pays actuel. Ceux d'avant son apparition sur la carte, comme l'Allemagne avant la réunification, sont enregistrés mais ne s'ouvrent pas.
 - **Allemagne.** Destatis compte au 31 décembre à minuit : le chiffre est enregistré au 1er janvier suivant, comme le fait Eurostat. Avant la réunification, l'Ouest et l'Est ont chacun leur fiche, avec leur partie de Berlin. Les recensements de 2011 et 2022 ont corrigé les chiffres sans réviser les années précédentes, d'où deux baisses apparentes.
-- **États-Unis.** Porto Rico et les autres territoires ne sont jamais comptés. L'Alaska et Hawaï le sont depuis 1950. De 1940 à 1979, les chiffres comprennent les forces armées à l'étranger. Chaque périmètre a sa propre série, et la fiche l'indique.
+- **États-Unis.** Porto Rico et les autres territoires ne sont jamais comptés avec le pays. L'Alaska et Hawaï le sont depuis 1950. De 1940 à 1979, les chiffres comprennent les forces armées à l'étranger. Chaque périmètre a sa propre série, et la fiche l'indique.
 - **Mise à jour.** Les imports allemand et américain cherchent eux-mêmes la dernière édition. Si un fichier change de forme, ils le signalent au lieu de deviner.
 - **Trous avant 2025.** Quelques territoires de la carte historique ne sont pas rattachés à un pays actuel : leur fiche ne s'ouvre pas.
 - **Année en cours.** L'Insee publie avant la Banque mondiale. L'application s'ouvre donc à la dernière date où la plupart des pays ont un chiffre ; après elle, la fiche d'un pays montre son dernier chiffre et dit qu'il est plus ancien.
@@ -120,7 +140,7 @@ Un pays est retrouvé par son code ISO 3166-1 alpha-3, ou par sa fiche Wikidata 
 - **Vérification.** Après chaque import, les chiffres officiels sont comparés à ceux de la Banque mondiale, et tout écart de plus de 1 % est signalé dans l'administration. Pour la France (depuis 2014) et l'Allemagne (depuis 1991), c'est la moyenne de deux 1er janvier qui est comparée, comme la Banque mondiale la calcule ; pour les États-Unis, le chiffre du 1er juillet (depuis 1980). Le reste est « non comparable » : la métropole seule, les années où la population comptée diffère ou n'est pas documentée. Les équivalences et leurs sources sont dans `population/comparable.py`.
 - **Croisement des sources.** Pour chaque pays et chaque date, la première source qui a un chiffre est la référence : l'officielle, puis la Banque mondiale, puis l'ONU. Les autres restent visibles à côté, chacune avec son nom. Rien n'est additionné ni calculé à partir de plusieurs sources.
 - **Toute l'année.** Un chiffre donné pour un seul jour, comme celui du 1er janvier, reste valable jusqu'au suivant, un an au plus. L'API le signale (`is_earlier`) et l'application affiche sa date.
-- **Ce qui manque.** Après chaque import, `missing-data` liste dans l'administration (« Coverage gaps ») les territoires de la carte sans aucun chiffre depuis 1950, pour les trous d'un an ou plus.
+- **Ce qui manque.** Après chaque import, `missing-data` liste dans l'administration (« Coverage gaps ») les territoires de la carte sans aucun chiffre depuis 1950, ou 1975 pour les parties d'un pays, pour les trous d'un an ou plus.
 - **Une vérification, pas une preuve.** La Banque mondiale reprend souvent les chiffres officiels : un accord montre que l'import est juste, pas que deux comptages indépendants concordent.
 - **Date de publication.** C'est celle de la dernière mise à jour de la source quand le chiffre a été importé. Le Census Bureau ne la donne pas.
 
@@ -129,6 +149,7 @@ Un pays est retrouvé par son code ISO 3166-1 alpha-3, ou par sa fiche Wikidata 
 | Import | Source | Conditions | Contenu |
 |---|---|---|---|
 | `dgcl-works` | [DGCL, projets aidés par l'État](https://www.data.gouv.fr/datasets/6176785207139a929a2776fe) | Sans compte ni clé ; Licence Ouverte 2.0 | 214 000 projets des collectivités françaises, de 2018 à 2025, du rond-point au groupe scolaire : intitulé, coût hors taxe, subvention, maître d'ouvrage |
+| `decp-works` | [Données essentielles de la commande publique](https://www.data.gouv.fr/datasets/608c055b35eb4e6ee20eb325) | Sans compte ni clé ; Licence Ouverte 2.0 | 753 800 marchés publics de travaux signés en France, surtout depuis 2019 : intitulé, montant hors taxe, montant après modification, acheteur, entreprises, dates |
 | `ign-places` | [IGN, ADMIN EXPRESS](https://www.data.gouv.fr/datasets/admin-express/) | Sans compte ni clé ; Licence Ouverte 2.0 | Nom des communes et des départements, et point de chaque mairie |
 | `oeffentliche-vergabe-works` | [Datenservice Öffentlicher Einkauf](https://oeffentlichevergabe.de/) | Sans compte ni clé ; CC0 | 64 800 marchés publics de travaux attribués en Allemagne depuis décembre 2022 : intitulé, montant du marché, acheteur, dates prévues |
 | `usaspending-highway-works` | [USAspending.gov](https://www.usaspending.gov/) | Sans compte ni clé ; domaine public | 293 800 travaux routiers aidés par l'État fédéral américain depuis octobre 2017 : intitulé, financement, aide fédérale, maître d'ouvrage |
@@ -145,6 +166,15 @@ Les travaux ne dépendent pas des frontières. L'API les donne avec `/v1/works` 
 - **Date.** C'est l'année de l'aide, pas celle des travaux.
 - **Ne pas additionner.** Un même projet peut avoir plusieurs lignes : une par tranche, par année ou par aide.
 - **Sans identifiant.** La source n'en donne pas. Un projet est reconnu d'une édition à l'autre par son année, son aide, son maître d'ouvrage et son intitulé : si l'intitulé change, c'est un autre projet.
+
+À savoir pour les marchés français :
+
+- **Trois sources croisées.** Le marché vient des acheteurs, la commune de l'IGN, et l'Insee dit si le titulaire est une entreprise. L'Insee donne aussi le nom qui manque au marché.
+- **Fichier réuni par un tiers.** Les acheteurs publient sur des dizaines de plateformes. Ce fichier, tenu par Colmo, les réunit et retire les doublons . Celui du ministère de l'Économie n'a que des codes : ni le nom de l'acheteur, ni celui de l'entreprise.
+- **Montant.** Celui de la signature, hors taxe, et celui de la dernière modification s'il est différent. Certains acheteurs n'écrivent dans une modification que la différence. Pour un accord-cadre, c'est un maximum, pas une dépense. Un montant que la source juge aberrant est enregistré comme absent.
+- **Lieu.** La commune quand le code n'en désigne qu'une, ou quand une commune passe elle-même le marché dans la zone indiquée ; sinon le département, sans point. Beaucoup d'acheteurs donnent le code postal de leurs bureaux : pour un département, une région ou une intercommunalité, la commune de ses bureaux n'est pas retenue.
+- **Personnes.** Une entreprise individuelle porte souvent le nom de son patron. Elle n'est pas gardée, même dans le fichier téléchargé, ni un titulaire absent du registre de l'Insee.
+- **Ne pas additionner avec les projets aidés.** Un même chantier peut être dans `dgcl-works` et ici, en plusieurs lots.
 
 À savoir pour l'Allemagne :
 
@@ -164,6 +194,39 @@ Les travaux ne dépendent pas des frontières. L'API les donne avec `/v1/works` 
 
 Pour ajouter un pays, écrivez un fournisseur qui produit des `WorkFact`, puis un import de quelques lignes dans `works/pipelines.py`. Le modèle, l'API et la recherche ne changent pas. Voir [`django-public-works`](../django-public-works/README.md).
 
+## Qui gouverne
+
+```sh
+python manage.py run_pipeline france-mayors france-local-executives france-governments united-states-executives
+python manage.py run_pipeline wikidata-heads wikidata-ministers   # quelques minutes chacun
+```
+
+| Import | Source | Licence | Contenu | Rôle |
+|---|---|---|---|---|
+| `france-mayors` | [Répertoire national des élus](https://www.data.gouv.fr/datasets/repertoire-national-des-elus-1/), ministère de l'Intérieur | Licence Ouverte 2.0 | Les maires en exercice | Officielle |
+| `france-local-executives` | La même | Licence Ouverte 2.0 | Les présidents de région et de département en exercice | Officielle |
+| `france-governments` | [Gouvernements de la Ve République](https://www.data.gouv.fr/datasets/historique-des-gouvernements-de-la-veme-republique) | Licence Ouverte 2.0 | Présidents, Premiers ministres et ministres, de 1959 à 2024 | Communautaire |
+| `united-states-executives` | [unitedstates/congress-legislators](https://github.com/unitedstates/congress-legislators) | CC0 | Présidents et vice-présidents depuis 1789 | Communautaire |
+| `wikidata-heads` | [Wikidata](https://www.wikidata.org/) | CC0 | Chefs d'État et de gouvernement, gouverneurs, présidents de région et maires, de tous les territoires connus | Communautaire |
+| `wikidata-ministers` | La même | CC0 | Les ministres de tous les pays et régions | Communautaire |
+
+Importez d'abord les frontières. Un maire est rattaché à sa commune par le code Insee, l'Ags ou le Fips qu'elle avait pendant le mandat : les problèmes de l'import disent combien de lieux ont un code inconnu, avec des exemples. **Sans contours de communes, `france-mayors` n'enregistre rien et le dit dans ses problèmes.** Il les trouve à l'actualisation qui suit leur import.
+
+Les sources se complètent. Si deux d'entre elles donnent la même personne pour la même fonction, elle n'apparaît qu'une fois, avec ses deux sources. Si elles se contredisent, les deux réponses restent visibles et la source officielle passe devant. L'API les donne avec `/v1/territories/{id}/government?at=`.
+
+À savoir :
+
+- **Vie publique seulement.** Le répertoire des élus et le fichier américain contiennent la date de naissance, le sexe ou la profession : ces colonnes sont retirées avant d'écrire le fichier sur le disque.
+- **Maires d'hier.** Le répertoire ne donne que les élus d'aujourd'hui. L'historique se construit à chaque import : quelqu'un qui n'y est plus garde son mandat, avec une fin. Avant, seul Wikidata répond, et surtout pour les grandes villes.
+- **Alsace.** Le répertoire donne le président de la Collectivité européenne d'Alsace, que l'Insee code `6AE`. Ce lieu n'est pas dans les frontières importées : il est mis de côté.
+- **Allemagne et États-Unis.** Aucune liste officielle et réutilisable de tous les maires n'a été trouvée : ils viennent de Wikidata, avec des trous.
+- **Gouvernements français.** Le fichier s'arrête en 2024. Les fonctions encore en cours à cette date sont mises de côté, faute de savoir quand elles ont fini ; Wikidata prend la suite.
+- **Fins manquantes.** Quand une source oublie la fin d'un mandat, elle est placée entre son début et l'arrivée du suivant, et `certainly_valid` est faux. Un ancien mandat que rien ne borne est mis de côté.
+- **Erreurs de Wikidata.** Tout le monde peut y écrire : quelques ministres d'un Land y sont rangés avec ceux de l'Allemagne, et environ 7 000 mandats sans date de début sont mis de côté. Chaque mandat garde le lien vers la page qui le dit.
+- **Pays d'alors.** Un dirigeant va au territoire que Wikidata indique. Ceux d'un État disparu sont sur sa fiche, pas sur celle du pays actuel.
+
+Pour ajouter une source ou un pays, écrivez un fournisseur qui produit des `OfficeRecord`, puis un import de quelques lignes dans `government/pipelines.py`. Une nouvelle fonction s'ajoute dans `government/setup.py`. Le modèle, l'API et l'application ne changent pas. Voir [`django-mandates`](../django-mandates/README.md).
+
 ## Ajouter une source sans code
 
 Dans l'administration, **Configured APIs › APIs** décrit une API web et ce que sont ses chiffres : indicateur, unité, période, code des pays, autorité, rôle et rythme. La source suit ensuite le même chemin qu'une source écrite en code : même historique, mêmes problèmes, mêmes règles de sources, même publication.
@@ -172,7 +235,7 @@ Dans l'administration, **Configured APIs › APIs** décrit une API web et ce qu
 2. **Try** interroge l'API et montre, pour quelques lignes, le territoire et la période trouvés, ou ce qui manque. Rien n'est enregistré. La page liste aussi tous les chemins de la réponse, à copier dans les champs.
 3. Cochez **active**, puis **Import** mène à la page de l'import.
 
-Deux sources déjà écrites en code sont aussi décrites de cette façon, dans [`configured/examples`](src/worldincontext/configured/examples/) : la Banque mondiale et l'Insee. Elles donnent exactement les mêmes chiffres. En ligne de commande :
+Trois exemples sont dans [`configured/examples`](src/worldincontext/configured/examples/). La population de la Banque mondiale et de l'Insee existe aussi en code, et les deux façons donnent exactement les mêmes chiffres. L'espérance de vie n'existe que sans code. En ligne de commande :
 
 ```sh
 python manage.py configure_source src/worldincontext/configured/examples/*.json   # après les frontières
@@ -189,12 +252,31 @@ python manage.py configure_source src/worldincontext/configured/examples/*.json 
 À savoir :
 
 - **Ce qui demande encore du code.** Un classeur Excel, une archive, plusieurs fichiers à assembler ou un lien à trouver dans une page (Destatis, Census Bureau), des contours (IGN, BKG, Natural Earth, Cliopatria), et une requête qui dépend de la base (Wikidata).
-- **Autre indicateur.** Il s'importe sans code, mais l'API Rust et l'application ne montrent aujourd'hui que la population.
 - **Clé.** Elle est chiffrée avec `SECRET_KEY`, qui est publique dans ces réglages de développement : n'y mettez pas une clé précieuse.
 - **Changer une description** corrige les chiffres au prochain import. L'autorité et le rôle ne servent qu'à créer la règle de source : ensuite, changez-les dans « Source rules ».
 - **Désactiver** arrête les imports et garde les chiffres déjà enregistrés.
 
 Le fonctionnement et la sécurité sont décrits dans [`django-providerkit-api`](../django-providerkit-api/).
+
+## Afficher un indicateur sans code
+
+Tout indicateur importé peut s'afficher sur la carte et dans la fiche des pays, sans toucher à Rust ni à Flutter.
+
+1. Importez-le. S'il est nouveau, créez-le depuis la page de la source, avec son unité.
+2. Le bouton **Display** de la source mène à la page de l'indicateur. Vérifiez la partie **Display**, puis cochez **Published**.
+3. Rechargez l'application : l'indicateur est dans le choix en haut de la carte.
+
+| Réglage | Effet |
+|---|---|
+| Published | Tant que la case est vide, l'API répond comme si l'indicateur n'existait pas |
+| Order | Le plus petit nombre est en premier, et s'affiche à l'ouverture |
+| Label, Definition | Nom et explication pour les lecteurs, dans la langue de l'application |
+| Unit | Écrite après chaque chiffre : son symbole, sinon son nom. La carte ne compare que les chiffres dans cette unité |
+| Decimals | Arrondi à l'affichage. La fiche donne aussi la valeur publiée |
+| Scale, Number of colours, Limits | Où commence chaque couleur. Calculé d'après les chiffres de toutes les dates et après chaque import, ou saisi à la main |
+| Colour, Colour of the lowest figures | Vide pour la couleur du thème. Deux couleurs pour un indicateur qui va des deux côtés de zéro |
+
+La population est publiée dès le départ, et se règle au même endroit. Un territoire sans chiffre reste gris : il n'est jamais montré comme un zéro. `missing-data` liste les trous de chaque indicateur.
 
 ## Ajouter un import
 
@@ -209,10 +291,10 @@ Décrivez un nouveau domaine dans son propre `src/worldincontext/<domaine>/READM
 ```python
 from worldincontext.publication import publish
 
-publish(source, domain="population", granularity="country")
+publish(source, granularity="country")
 ```
 
-`publish` recalcule la couverture d'une source à partir de ses chiffres actuels. Appelez-la après chaque import ou correction. Une source appartient à un seul domaine : un second appel avec un autre domaine remplace le premier.
+`publish` recalcule la couverture d'une source à partir de ses chiffres actuels. Appelez-la après chaque import ou correction. Le domaine est le code de l'indicateur de chaque chiffre.
 
 Les chiffres dont la source n'est pas publiée restent invisibles dans l'API.
 

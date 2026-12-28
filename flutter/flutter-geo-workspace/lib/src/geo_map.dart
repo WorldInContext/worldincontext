@@ -108,7 +108,7 @@ class _GeoMapState extends State<GeoMap> {
     ];
     return CameraFit.coordinates(
       coordinates: positions.isEmpty ? _world : positions,
-      padding: const EdgeInsets.fromLTRB(48, 48, 48, 112),
+      padding: const EdgeInsets.fromLTRB(48, 48, 48, 72),
       maxZoom: 10,
     );
   }
@@ -244,6 +244,7 @@ class _GeoMapState extends State<GeoMap> {
     final (fill, line) = style.colorsOf(
       enabled: feature.enabled,
       selected: selected,
+      color: feature.color,
     );
     return Polygon(
       points: rings.outline,
@@ -272,6 +273,7 @@ class _GeoMapState extends State<GeoMap> {
     final (fill, line) = style.colorsOf(
       enabled: feature.enabled,
       selected: feature.id == widget.selectedId,
+      color: feature.color,
     );
     return CircleMarker(
       point: point,

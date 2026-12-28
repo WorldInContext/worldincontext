@@ -1,16 +1,22 @@
 -e ../django-temporal-core
 -e ../django-geography-core
 -e ../django-indicators
+-e ../django-mandates
+-e ../django-parliament
 -e ../django-public-works
 -e ../django-data-coverage
+-e ../django-organizations
 -e ../django-rust-bridge
 -e ../python-data-bridge
 -e ../django-data-bridge
 -e ../python-providerkit-api
 -e ../django-providerkit-api
+defusedxml>=0.7.1
 openpyxl>=3.1
+pyarrow>=22
 django-tasks-db>=0.13,<0.14
 psycopg[binary]
 pytest>=8
 pytest-django>=4.11
+pyyaml>=6
 ruff>=0.8

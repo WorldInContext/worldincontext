@@ -9,13 +9,13 @@ from django_indicators.models import Observation
 
 
 @transaction.atomic
-def publish(source, *, domain, granularity, stage=Stage.PUBLISHED):
+def publish(source, *, granularity, stage=Stage.PUBLISHED):
     """Recompute the coverage of ``source`` from its current figures.
 
     The dataset has the code of the source: the API relies on it to refuse the figures of a
     source that is not published, even when another source opens the same profile.
 
-    A source belongs to one domain: publishing it in another one replaces the first.
+    The domain is the code of the indicator, so that each one has its own days and gaps.
     """
     dataset, _ = Dataset.objects.update_or_create(
         code=source.code,
@@ -29,6 +29,7 @@ def publish(source, *, domain, granularity, stage=Stage.PUBLISHED):
     observations = Observation.objects.current().filter(series__source=source)
     figures = observations.order_by("series_id", "valid_from_earliest").values_list(
         "series_id",
+        "series__indicator__code",
         "series__subject__kind",
         "series__subject__key",
         "valid_from_latest",
@@ -50,7 +51,7 @@ def publish(source, *, domain, granularity, stage=Stage.PUBLISHED):
             valid_to=end,
             stage=stage,
         )
-        for kind, key, start, end in sorted(periods, key=str)
+        for domain, kind, key, start, end in sorted(periods, key=str)
     )
     return dataset
 
@@ -58,7 +59,7 @@ def publish(source, *, domain, granularity, stage=Stage.PUBLISHED):
 def _periods(rows):
     """The days on which each figure of one series applies, and can be shown."""
     rows = list(rows)
-    for (_, kind, key, start, end, *precisions), following in zip(
+    for (_, domain, kind, key, start, end, *precisions), following in zip(
         rows, [*rows[1:], None], strict=True
     ):
         # Only the days on which the figure certainly applies.
@@ -67,9 +68,9 @@ def _periods(rows):
         if precisions == ["day", "day"] and end - start == timedelta(days=1):
             # It stands until the next one, for a year at most: see figures.sql.
             end = _a_year_after(start)
-            if following and following[3]:
-                end = min(end, max(following[3], start + timedelta(days=1)))
-        yield kind, key, start, end
+            if following and following[4]:
+                end = min(end, max(following[4], start + timedelta(days=1)))
+        yield domain, kind, key, start, end
 
 
 def _a_year_after(day):

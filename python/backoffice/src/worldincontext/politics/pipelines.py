@@ -1,0 +1,231 @@
+"""The chambers of the world, each from its own source.
+
+To add a chamber, write a provider that yields the facts of ``django_parliament.loading``, and a
+few pipelines with its ``Chamber``. Nothing else knows which chambers exist.
+"""
+
+from dataclasses import dataclass, replace
+from datetime import timedelta
+
+from data_bridge import Fact, Rejection
+from django_data_bridge import Pipeline
+from django_parliament.loading import BallotFact, GroupFact, ParliamentLoader, SittingFact, TextFact
+from django_parliament.models import Chamber, Group, Sitting, Source, Text
+
+from worldincontext.politics.publication import publish_parliament
+from worldincontext.population.pipelines import find_country
+from worldincontext.providers.assemblee import CHAMBER, AssembleeProvider
+from worldincontext.providers.hatvp import HatvpProvider
+
+
+@dataclass(frozen=True)
+class House:
+    """A chamber, and the ISO code of the country that it represents."""
+
+    code: str
+    name: str
+    country: str
+    timezone: str
+    url: str
+
+
+class _PoliticsPipeline(Pipeline):
+    #: Page that a reader can open to find the facts.
+    page: str
+
+    def get_sink(self):
+        return ParliamentLoader(self.code)
+
+    def prepare(self):
+        Source.objects.update_or_create(
+            code=self.code,
+            defaults={
+                "name": self.provider.citation,
+                "publisher": self.provider.publisher,
+                "url": self.page,
+                "license": self.provider.license,
+            },
+        )
+
+
+class DeclarationPipeline(_PoliticsPipeline):
+    """What people declare of their interests, for a provider that yields ``DeclarationFact``."""
+
+    def facts(self, records, dataset):
+        for record in records:
+            if not isinstance(record, Rejection):
+                record = Fact(f"declaration/{record.code}", record)
+            yield record
+
+
+class ParliamentPipeline(_PoliticsPipeline):
+    house: House
+
+    def facts(self, records, dataset):
+        """Leave out what the source refers to without giving it, such as a text yet to come.
+
+        Once that is known the fact changes, so the next run completes it.
+        """
+        known = {
+            GroupFact: set(self._codes(Group, "legislature__chamber")),
+            SittingFact: set(self._codes(Sitting)),
+            TextFact: set(self._codes(Text)),
+        }
+        for record in records:
+            if isinstance(record, Rejection):
+                yield record
+                continue
+            if type(record) in known:
+                known[type(record)].add(record.code)
+            if isinstance(record, SittingFact):
+                record = _complete_sitting(record, known[TextFact])
+            elif isinstance(record, BallotFact):
+                record = _complete_ballot(
+                    record, known[TextFact], known[SittingFact], known[GroupFact]
+                )
+            name = type(record).__name__.removesuffix("Fact").lower()
+            yield Fact(f"{name}/{getattr(record, 'code', None) or record.sitting}", record)
+
+    def _codes(self, model, chamber="chamber"):
+        rows = model.objects.filter(**{f"{chamber}__code": self.house.code})
+        return rows.values_list("code", flat=True)
+
+    def prepare(self):
+        super().prepare()
+        chamber, _ = Chamber.objects.get_or_create(
+            code=self.house.code,
+            defaults={
+                "name": self.house.name,
+                "timezone": self.house.timezone,
+                "url": self.house.url,
+            },
+        )
+        places = find_country(self.house.country)
+        # Without borders there is no place yet: the first run after them gives it.
+        if len(places) == 1 and chamber.place_key != places[0]:
+            chamber.place_kind, chamber.place_key = "territory", places[0]
+            chamber.save()
+
+    def finish(self, dataset):
+        publish_parliament(Source.objects.get(code=self.code))
+
+
+def _complete_sitting(sitting, texts):
+    return replace(
+        sitting,
+        agenda=tuple(
+            item if item.text in texts else item._replace(text="") for item in sitting.agenda
+        ),
+    )
+
+
+def _complete_ballot(ballot, texts, sittings, groups):
+    return replace(
+        ballot,
+        text=ballot.text if ballot.text in texts else "",
+        sitting=ballot.sitting if ballot.sitting in sittings else "",
+        groups=tuple(item for item in ballot.groups if item.group in groups),
+        votes=tuple(
+            vote if vote.group in groups else vote._replace(group="") for vote in ballot.votes
+        ),
+    )
+
+
+ASSEMBLEE = House(
+    code=CHAMBER,
+    name="Assemblée nationale",
+    country="FRA",
+    timezone="Europe/Paris",
+    url="https://www.assemblee-nationale.fr/",
+)
+
+
+class AssembleePipeline(ParliamentPipeline):
+    house = ASSEMBLEE
+    page = AssembleeProvider.site_url
+    needs = ("assemblee-people",)
+    keep_files = 1
+
+
+class AssembleePeople(AssembleePipeline):
+    code = "assemblee-people"
+    name = "Assemblée nationale : députés, groupes et législatures"
+    provider = AssembleeProvider("people")
+    needs = ("natural-earth",)  # France
+    refresh_every = timedelta(days=1)
+
+
+class AssembleeTexts(AssembleePipeline):
+    code = "assemblee-texts"
+    name = "Assemblée nationale : dossiers législatifs"
+    provider = AssembleeProvider("texts", legislature=17)
+    refresh_every = timedelta(days=1)
+
+
+class AssembleeSittings(AssembleePipeline):
+    code = "assemblee-sittings"
+    name = "Assemblée nationale : agenda des séances et des commissions"
+    provider = AssembleeProvider("sittings", legislature=17)
+    after = ("assemblee-texts",)
+    refresh_every = timedelta(hours=6)
+
+
+class AssembleeBallots(AssembleePipeline):
+    code = "assemblee-ballots"
+    name = "Assemblée nationale : scrutins et votes de chaque député"
+    provider = AssembleeProvider("ballots", legislature=17)
+    after = ("assemblee-texts", "assemblee-sittings")
+    refresh_every = timedelta(hours=6)
+
+
+class AssembleeReports(AssembleePipeline):
+    code = "assemblee-reports"
+    name = "Assemblée nationale : comptes rendus des débats"
+    provider = AssembleeProvider("reports", legislature=17)
+    needs = ("assemblee-sittings",)
+    refresh_every = timedelta(days=1)
+
+
+# Past legislatures no longer change: once is enough.
+
+
+class Assemblee14(AssembleePipeline):
+    code = "assemblee-14"
+    name = "Assemblée nationale, 2012-2017 : dossiers et scrutins"
+    provider = AssembleeProvider("texts", "ballots", legislature=14)
+
+
+class Assemblee15(AssembleePipeline):
+    code = "assemblee-15"
+    name = "Assemblée nationale, 2017-2022 : dossiers, agenda et scrutins"
+    provider = AssembleeProvider("texts", "sittings", "ballots", legislature=15)
+
+
+class Assemblee16(AssembleePipeline):
+    code = "assemblee-16"
+    name = "Assemblée nationale, 2022-2024 : dossiers, agenda et scrutins"
+    provider = AssembleeProvider("texts", "sittings", "ballots", legislature=16)
+
+
+class AssembleeReports15(AssembleePipeline):
+    code = "assemblee-reports-15"
+    name = "Assemblée nationale, 2017-2022 : comptes rendus des débats"
+    provider = AssembleeProvider("reports", legislature=15)
+    needs = ("assemblee-15",)
+
+
+class AssembleeReports16(AssembleePipeline):
+    code = "assemblee-reports-16"
+    name = "Assemblée nationale, 2022-2024 : comptes rendus des débats"
+    provider = AssembleeProvider("reports", legislature=16)
+    needs = ("assemblee-16",)
+
+
+class HatvpDeclarations(DeclarationPipeline):
+    code = "hatvp-declarations"
+    name = "Intérêts déclarés par les députés (HATVP)"
+    provider = HatvpProvider()
+    page = "https://www.hatvp.fr/consulter-les-declarations/"
+    needs = ("assemblee-people",)
+    refresh_every = timedelta(days=7)
+    keep_files = 1

@@ -1,0 +1,462 @@
+"""The National Assembly of France, from the files it publishes every day.
+
+Nothing private is read: these files also give the birth date and the addresses of the members.
+"""
+
+import json
+import re
+import zipfile
+from datetime import date, datetime
+from functools import cache
+from io import BytesIO
+from itertools import chain
+from xml.etree import ElementTree
+
+from data_bridge import DataProvider, Rejection
+from django_parliament.loading import (
+    BallotFact,
+    CastVote,
+    GroupCount,
+    GroupFact,
+    Item,
+    LegislatureFact,
+    Passage,
+    Person,
+    PersonFact,
+    ReportFact,
+    SittingFact,
+    TextFact,
+)
+from django_parliament.models import Ballot, Position, Sitting
+
+from .files import download_all
+
+#: The chamber, and who gives the identifiers of its members.
+CHAMBER = "assemblee-nationale"
+_SITE = "https://www.assemblee-nationale.fr/dyn"
+_PEOPLE = (
+    "17/amo/tous_acteurs_mandats_organes_xi_legislature/"
+    "AMO30_tous_acteurs_tous_mandats_tous_organes_historique.json.zip"
+)
+#: Where each legislature publishes each kind of file. The names of the files changed twice.
+#: The agenda of the 14th only has room bookings, and its debates are not published this way.
+_FILES = {
+    "texts": {
+        14: "14/loi/dossiers_legislatifs/Dossiers_Legislatifs_XIV.json.zip",
+        15: "15/loi/dossiers_legislatifs/Dossiers_Legislatifs_XV.json.zip",
+        16: "16/loi/dossiers_legislatifs/Dossiers_Legislatifs.json.zip",
+        17: "17/loi/dossiers_legislatifs/Dossiers_Legislatifs.json.zip",
+    },
+    "sittings": {
+        15: "15/vp/reunions/Agenda_XV.json.zip",
+        16: "16/vp/reunions/Agenda.json.zip",
+        17: "17/vp/reunions/Agenda.json.zip",
+    },
+    "ballots": {
+        14: "14/loi/scrutins/Scrutins_XIV.json.zip",
+        15: "15/loi/scrutins/Scrutins_XV.json.zip",
+        16: "16/loi/scrutins/Scrutins.json.zip",
+        17: "17/loi/scrutins/Scrutins.json.zip",
+    },
+    "reports": {
+        15: "15/vp/syceronbrut/syseron.xml.zip",
+        16: "16/vp/syceronbrut/syseron.xml.zip",
+        17: "17/vp/syceronbrut/syseron.xml.zip",
+    },
+}
+_TEXTS_14 = ("export", "dossiersLegislatifs", "dossier")
+_XML = "{http://schemas.assemblee-nationale.fr/referentiel}"
+_KINDS = {
+    "seance_type": Sitting.Kind.PLENARY,
+    "reunionCommission_type": Sitting.Kind.COMMITTEE,
+    "reunionInitParlementaire_type": Sitting.Kind.OTHER,
+}
+#: Friendship and study groups. The other meetings of this kind are bookings of a room.
+_OPEN_MEETINGS = {"GA", "GE", "GEVI"}
+_STATUSES = {
+    "Confirmé": Sitting.Status.CONFIRMED,
+    "Eventuel": Sitting.Status.PLANNED,
+    "Annulé": Sitting.Status.CANCELLED,
+    "Supprimé": Sitting.Status.CANCELLED,
+}
+_OUTCOMES = {"adopté": Ballot.Outcome.ADOPTED, "rejeté": Ballot.Outcome.REJECTED}
+#: The files write these words with or without an s.
+_POSITIONS = {
+    "pour": Position.FOR,
+    "contre": Position.AGAINST,
+    "abstention": Position.ABSTENTION,
+    "nonVotant": Position.NOT_VOTING,
+    "nonVotantsVolontaire": Position.NOT_VOTING,
+}
+_REASONS = {
+    "MG": "Membre du Gouvernement",
+    "PAN": "Préside l'Assemblée nationale",
+    "PSE": "Préside la séance",
+}
+
+
+class AssembleeProvider(DataProvider):
+    """Some kinds of facts about one legislature, or its people, bodies and groups.
+
+    ``kinds`` are read in the order in which facts refer to each other.
+    """
+
+    name = "assemblee_nationale"
+    display_name = "Assemblée nationale"
+    site_url = "https://data.assemblee-nationale.fr/"
+    documentation_url = "https://data.assemblee-nationale.fr/"
+    publisher = "Assemblée nationale"
+    license = "Licence Ouverte"
+    license_url = "https://www.etalab.gouv.fr/licence-ouverte-open-licence/"
+    dataset_url = "https://data.assemblee-nationale.fr/static/openData/repository"
+
+    def __init__(self, *kinds, legislature=None):
+        self.kinds, self.legislature = kinds, legislature
+        about = f"{legislature}e législature" if legislature else "députés, organes et groupes"
+        super().__init__(
+            name="_".join(["assemblee_nationale", *kinds, str(legislature or "")]).rstrip("_"),
+            display_name=f"Assemblée nationale, {about}",
+        )
+        self.dataset_version = about
+        self.citation = f"Assemblée nationale, données ouvertes, {about}"
+
+    def fetch(self, dataset, path):
+        files = {
+            kind: _FILES[kind][self.legislature] if kind in _FILES else _PEOPLE
+            for kind in self.kinds
+        }
+        if "sittings" in files:  # The agenda does not give the names of the committees.
+            files["people"] = _PEOPLE
+        urls = {kind: f"{dataset.url}/{file}" for kind, file in files.items()}
+        return download_all(urls, path)
+
+    def read(self, path):
+        for kind in self.kinds:
+            with _open(path, kind) as archive:
+                if kind == "sittings":
+                    with _open(path, "people") as people:
+                        bodies = _read_json(people, "organe")
+                        names = {body["uid"]: body["libelle"] for _, body in bodies}
+                    yield from _each(self._read_sitting, _read_json(archive, "reunion"), names)
+                else:
+                    yield from getattr(self, f"_read_{kind}")(archive)
+
+    # People
+
+    def _read_people(self, archive):
+        for _, body in _read_json(archive, "organe"):
+            if body["codeType"] in ("ASSEMBLEE", "GP") and body["legislature"]:
+                yield _read_body(body)
+        for _, person in _read_json(archive, "acteur"):
+            name = person["etatCivil"]["ident"]
+            yield PersonFact(
+                scheme=CHAMBER, code=person["uid"]["#text"], name=f"{name['prenom']} {name['nom']}"
+            )
+
+    # Texts
+
+    def _read_texts(self, archive):
+        return _each(self._read_text, _read_json(archive, "dossierParlementaire", _TEXTS_14))
+
+    def _read_text(self, text):
+        legislature, path = text["legislature"], text["titreDossier"]["titreChemin"]
+        days = [day for day in _find(text["actesLegislatifs"], "dateActe") if day]
+        return TextFact(
+            chamber=CHAMBER,
+            code=text["uid"],
+            title=_clean(text["titreDossier"]["titre"]),
+            kind=(text["procedureParlementaire"] or {}).get("libelle") or "",
+            opened_on=min(map(_day, days), default=None),
+            url=f"{_SITE}/{legislature}/dossiers/{path}" if path else "",
+        )
+
+    # Sittings
+
+    def _read_sitting(self, meeting, names):
+        code, kind = meeting["uid"], _KINDS[meeting["@xsi:type"]]
+        # The sittings of the Senate and of the Congress are listed too.
+        if not code.startswith(f"RUANR5L{self.legislature}"):
+            return None
+        if kind == Sitting.Kind.OTHER and meeting.get("typeReunion") not in _OPEN_MEETINGS:
+            return None
+        title = names.get(meeting["organeReuniRef"]) or ""
+        report = meeting.get("compteRenduRef")
+        if kind == Sitting.Kind.PLENARY:
+            rank = (meeting.get("identifiants") or {}).get("quantieme")
+            title = {None: "Séance publique", "Unique": "Séance unique"}.get(rank, f"{rank} séance")
+        starts_at, ends_at = (
+            datetime.fromisoformat(meeting[name]) if meeting.get(name) else None
+            for name in ("timeStampDebut", "timeStampFin")
+        )
+        return SittingFact(
+            chamber=CHAMBER,
+            code=code,
+            kind=kind,
+            title=_clean(title),
+            starts_at=starts_at,
+            ends_at=ends_at if ends_at and ends_at > starts_at else None,
+            status=_STATUSES[meeting["cycleDeVie"]["etat"]],
+            room=((meeting.get("lieu") or {}).get("libelleLong") or "")[:300],
+            url=f"{_SITE}/{self.legislature}/comptes-rendus/seance/{report}"
+            if report and kind == Sitting.Kind.PLENARY
+            else "",
+            agenda=tuple(_read_agenda(meeting.get("ODJ") or {})),
+        )
+
+    # Ballots
+
+    def _read_ballots(self, archive):
+        ballots = _read_json(archive, single=("scrutins", "scrutin"))
+        return _each(self._read_ballot, ballots, cache(Person), cache(CastVote))
+
+    def _read_ballot(self, ballot, to_person, to_vote):
+        code, number = ballot["uid"], int(ballot["numero"])
+        if not code.startswith("VTANR"):
+            return Rejection(f"ballot/{code}", "Held by another chamber, such as the Congress.")
+        breakdown = ballot["ventilationVotes"]["organe"]["groupes"]["groupe"]
+        intended = {
+            voter["acteurRef"]: position
+            for position, voter in _read_voters(ballot.get("miseAuPoint"))
+        }
+        # Before 2017, most ballots only name those who did not follow their group.
+        complete = ballot["modePublicationDesVotes"] == "DecompteNominatif"
+        # Only those in favour of a motion of no confidence are counted: the source writes 0 for
+        # the others, which does not mean that nobody was against it.
+        counted = [Position.FOR] if ballot["typeVote"].get("codeTypeVote") == "MOC" else None
+        groups, votes = [], {}
+        for group in _list(breakdown):
+            results, reference = group["vote"], group["organeRef"]
+            counts = _count(results.get("decompteVoix") or {}, counted)
+            # The source gives a position even to a group of which nobody voted.
+            position = _POSITIONS.get(results.get("positionMajoritaire"), "")
+            groups.append(
+                GroupCount(
+                    group=reference,
+                    position=position if counts.get(position) else "",
+                    members=_number(group.get("nombreMembresGroupe")),
+                    votes_for=counts.get(Position.FOR),
+                    votes_against=counts.get(Position.AGAINST),
+                    abstentions=counts.get(Position.ABSTENTION),
+                )
+            )
+            for position, voter in _read_voters(results.get("decompteNominatif")):
+                person = voter["acteurRef"]
+                votes[person] = to_vote(
+                    person=to_person(CHAMBER, person),
+                    position=position,
+                    group=reference,
+                    by_proxy=voter.get("parDelegation") == "true",
+                    intended=intended.get(person, ""),
+                    reason=_REASONS.get(voter.get("causePositionVote"), ""),
+                )
+        if complete:  # Those who were away, and said later what they meant to vote.
+            for person in intended.keys() - votes.keys():
+                votes[person] = to_vote(
+                    person=to_person(CHAMBER, person),
+                    position=Position.NOT_VOTING,
+                    intended=intended[person],
+                )
+        totals = _count(ballot["syntheseVote"]["decompte"], counted)
+        title = _clean(ballot["titre"])
+        return BallotFact(
+            chamber=CHAMBER,
+            legislature=str(ballot["legislature"]),
+            code=code,
+            number=number,
+            held_on=_day(ballot["dateScrutin"]),
+            title=title[:1].upper() + title[1:],
+            kind=ballot["typeVote"]["libelleTypeVote"],
+            outcome=_OUTCOMES.get(ballot["sort"]["code"], Ballot.Outcome.UNKNOWN),
+            detail=Ballot.Detail.FULL if complete else Ballot.Detail.DISSENTERS,
+            sitting=ballot.get("seanceRef") or "",
+            text=((ballot.get("objet") or {}).get("dossierLegislatif") or {}).get("dossierRef")
+            or "",
+            votes_for=totals.get(Position.FOR),
+            votes_against=totals.get(Position.AGAINST),
+            abstentions=totals.get(Position.ABSTENTION),
+            required=_number(ballot["syntheseVote"].get("nbrSuffragesRequis")),
+            url=f"{_SITE}/{ballot['legislature']}/scrutins/{number}",
+            groups=tuple(groups),
+            votes=tuple(votes[person] for person in sorted(votes)),
+        )
+
+    # Reports
+
+    def _read_reports(self, archive):
+        for name in sorted(archive.namelist()):
+            if name.endswith(".xml"):
+                with archive.open(name) as file:
+                    report = ElementTree.parse(file).getroot()
+                yield ReportFact(
+                    chamber=CHAMBER,
+                    sitting=report.findtext(f"{_XML}seanceRef"),
+                    passages=tuple(_read_passages(report.find(f"{_XML}contenu"), "")),
+                )
+
+
+def _open(path, kind):
+    """One of the archives, in memory: going back inside a nested one would read it all again."""
+    with zipfile.ZipFile(path) as files:
+        return zipfile.ZipFile(BytesIO(files.read(kind)))
+
+
+def _each(read, documents, *arguments):
+    """What ``read`` makes of each document, or why it cannot be read."""
+    for name, document in documents:
+        try:
+            fact = read(document, *arguments)
+        except (AttributeError, KeyError, TypeError, ValueError) as error:
+            fact = Rejection(document.get("uid") or name, f"Unreadable: {error!r}")
+        if fact:
+            yield fact
+
+
+def _read_json(archive, folder="", single=()):
+    """The documents of ``folder``, one per file, or those that are all in one file.
+
+    ``single`` is the way to them in the second case, which is that of the 14th legislature.
+    """
+    names = sorted(name for name in archive.namelist() if name.endswith(".json"))
+    for name in names:
+        if single and len(names) == 1:
+            found = json.loads(archive.read(name))
+            if single[0] in found:  # Not a legislature that only begins.
+                for key in single:
+                    found = found[key]
+                for position, document in enumerate(found):
+                    yield str(position), document.get(folder, document)
+                return
+        if f"/{folder}" in name:
+            yield name, next(iter(json.loads(archive.read(name)).values()))
+
+
+def _read_body(body):
+    """A legislature, or a group of one."""
+    legislature, dates = body["legislature"], body["viMoDe"]
+    values = {
+        "chamber": CHAMBER,
+        "starts_on": dates["dateDebut"] and _day(dates["dateDebut"]),
+        "ends_on": dates["dateFin"] and _day(dates["dateFin"]),
+    }
+    if body["codeType"] == "ASSEMBLEE":
+        return LegislatureFact(code=legislature, name=f"{legislature}e législature", **values)
+    color = body.get("couleurAssociee") or ""
+    return GroupFact(
+        legislature=legislature,
+        code=body["uid"],
+        name=body["libelle"],
+        short_name=(body["libelleAbrev"] or "")[:50],
+        color=color if re.fullmatch("#[0-9a-fA-F]{6}", color) else "",
+        **values,
+    )
+
+
+def _read_agenda(agenda):
+    """The points of a meeting or, without any, the lines of its summary or of its notice."""
+    points = [
+        Item(
+            _clean(point["objet"]),
+            next(iter(_list((point.get("dossiersLegislatifsRefs") or {}).get("dossierRef"))), ""),
+        )
+        for point in _list((agenda.get("pointsODJ") or {}).get("pointODJ"))
+        if point.get("objet") and point["cycleDeVie"]["etat"] != "Supprimé"
+    ]
+    if points:
+        return points
+    for name in ("resumeODJ", "convocationODJ"):
+        lines = [
+            _clean(line).lstrip("- ")
+            for line in _list((agenda.get(name) or {}).get("item"))
+            if line
+        ]
+        if any(lines):
+            return [Item(line) for line in lines if line]
+    return []
+
+
+def _count(counts, counted):
+    """Numbers of votes, by position: only those that are ``counted``, if it is given."""
+    found = {}
+    for name, number in counts.items():
+        position = _POSITIONS.get(name.rstrip("s"))
+        if position and number is not None and position in (counted or [position]):
+            found[position] = int(number)
+    return found
+
+
+def _read_voters(positions):
+    for name, voters in (positions or {}).items():
+        position = _POSITIONS.get(name.rstrip("s"))
+        if position:
+            for some in _list(voters):
+                # Nobody is written as null, "0", or an empty list of voters.
+                for voter in _list(some.get("votant")) if isinstance(some, dict) else ():
+                    if voter:
+                        yield position, voter
+
+
+def _read_passages(element, heading):
+    for part in element:
+        if part.tag == f"{_XML}paragraphe":
+            content = _get_text(part.find(f"{_XML}texte"))
+            if not content:
+                continue
+            speaker = part.find(f"{_XML}orateurs/{_XML}orateur")
+            person, name = None, ""
+            if speaker is not None:
+                names = (
+                    _clean(speaker.findtext(f"{_XML}{tag}") or "") for tag in ("nom", "qualite")
+                )
+                name = ", ".join(filter(None, names))
+                code = speaker.findtext(f"{_XML}id") or ""
+                if code.isdecimal() and int(code):  # Negative for someone who is not a member.
+                    person = Person(CHAMBER, f"PA{code}")
+            yield Passage(content=content, speaker=name, person=person, heading=heading)
+        else:
+            title = part.find(f"{_XML}texte") if part.tag == f"{_XML}point" else None
+            yield from _read_passages(part, _get_text(title) or heading)
+
+
+def _get_text(element):
+    """The text of an element, with its line breaks and without its styles."""
+    if element is None:
+        return ""
+    lines = (_clean(line) for line in "".join(_get_pieces(element)).split("\n"))
+    return "\n".join(filter(None, lines))
+
+
+def _get_pieces(element):
+    yield element.text or ""
+    for part in element:
+        if part.tag == f"{_XML}br":
+            yield "\n"
+        else:
+            yield from _get_pieces(part)
+        yield part.tail or ""
+
+
+def _find(value, name):
+    """Every value called ``name``, however deep."""
+    if isinstance(value, dict):
+        if name in value:
+            yield value[name]
+        yield from chain.from_iterable(_find(inner, name) for inner in value.values())
+    elif isinstance(value, list):
+        yield from chain.from_iterable(_find(inner, name) for inner in value)
+
+
+def _list(value):
+    """An element that is repeated is a list, but not when there is only one."""
+    return [] if value is None else value if isinstance(value, list) else [value]
+
+
+def _clean(text):
+    return " ".join(text.split())
+
+
+def _day(text):
+    return date.fromisoformat(text[:10])
+
+
+def _number(text):
+    return None if text is None else int(text)

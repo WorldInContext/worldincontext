@@ -1,0 +1,10 @@
+# Journal des modifications
+
+Ce projet suit le [versionnage sémantique](https://semver.org/lang/fr/). Le contrat SQL a sa propre version.
+
+## 0.1.0 (non publiée)
+
+- Première version : assemblées, législatures, groupes, textes, séances et ordre du jour, débats, scrutins versionnés et vote de chaque membre, avec leur administration.
+- `ParliamentLoader` : enregistre et révise ce que publie une source ; utilisable comme destination de `django-data-bridge`.
+- Déclarations d'intérêts (`Declaration`, `Interest`).
+- Contrat SQL version 1.

@@ -32,6 +32,28 @@ void main() {
     expect(formatNumber('1e6'), '1e6');
   });
 
+  test('times in office are written as people say them', () {
+    const open = (null, null, 'open');
+    final cases = {
+      period(day('2017-05-14'), open): 'depuis le 14 mai 2017',
+      period(day('1959-01-08'), day('1962-04-14')):
+          'du 8 janvier 1959 au 14 avril 1962',
+      period(
+        ('2014-01-01', '2014-12-31', 'year'),
+        ('2020-05-01', '2020-05-31', 'month'),
+      ): 'de 2014 à mai 2020',
+      period(('2010-01-01', '2019-12-31', 'decade'), open):
+          'depuis 2010\u20132019',
+      period(day('2001-03-18'), ('2001-03-19', '2008-03-16', 'approximate')):
+          'du 18 mars 2001 à une date inconnue, au plus tard le 16 mars 2008',
+      period((null, null, 'unknown'), day('1980-01-01')):
+          'd’une date inconnue au 1er janvier 1980',
+    };
+    for (final MapEntry(:key, :value) in cases.entries) {
+      expect(formatTerm(key), value);
+    }
+  });
+
   test('periods are written as people say them', () {
     expect(
       formatPeriod(period(day('1980-01-01'), day('1980-01-02'))),
@@ -55,6 +77,31 @@ void main() {
       formatPeriod(period((null, null, 'unknown'), day('1980-01-01'))),
       'début : inconnue, fin : 1er janvier 1980',
     );
+  });
+
+  test('a number is rounded without being converted', () {
+    for (final (number, decimals, expected) in [
+      ('82.26', 1, '82.3'),
+      ('82.26', null, '82.26'),
+      ('82.2', 3, '82.2'),
+      ('82', 1, '82'),
+      ('9.96', 1, '10.0'),
+      ('0.05', 1, '0.1'),
+      ('-0.04', 1, '0.0'),
+      ('-1.25', 1, '-1.3'),
+      ('1.5', 0, '2'),
+      ('12345678901234567890.15', 1, '12345678901234567890.2'),
+    ]) {
+      expect(roundNumber(number, decimals), expected, reason: number);
+    }
+  });
+
+  test('a limit is short, and exact when it is small', () {
+    expect(formatShort(1200000), '1,2\u00A0M');
+    expect(formatShort(110000), '110\u00A0k');
+    expect(formatShort(2500), '2\u00A0500');
+    expect(formatShort(-0.5), '\u22120,5');
+    expect(formatShort(70.0), '70');
   });
 
   test('a citation is shortened, and its address kept apart', () {

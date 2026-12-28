@@ -28,7 +28,7 @@ async fn get(app: &Router, uri: &str) -> (u16, Value) {
 }
 
 async fn map(app: &Router, day: &str) -> Value {
-    let uri = format!("/v1/map?at={day}&perspective=demo&domain=population&language=fr");
+    let uri = format!("/v1/map?at={day}&perspective=demo&indicator=population&language=fr");
     let (status, body) = get(app, &uri).await;
     assert_eq!(status, 200, "{body}");
     body
@@ -60,16 +60,15 @@ async fn territory(app: &Router, day: &str, name: &str) -> String {
 }
 
 async fn profile(app: &Router, id: &str, day: &str) -> (u16, Value) {
-    get(
-        app,
-        &format!("/v1/territories/{id}?at={day}&domain=population&language=fr"),
-    )
-    .await
+    get(app, &format!("/v1/territories/{id}?at={day}&language=fr")).await
 }
 
 /// Source and value of each figure.
 fn figures(profile: &Value) -> Vec<(&str, &str)> {
-    let figures = profile["figures"].as_array().unwrap().iter();
+    let figures = profile["indicators"][0]["figures"]
+        .as_array()
+        .unwrap()
+        .iter();
     figures
         .map(|f| {
             (
@@ -82,7 +81,10 @@ fn figures(profile: &Value) -> Vec<(&str, &str)> {
 
 /// Role and authority of each figure.
 fn roles(profile: &Value) -> Vec<(&str, &str)> {
-    let figures = profile["figures"].as_array().unwrap().iter();
+    let figures = profile["indicators"][0]["figures"]
+        .as_array()
+        .unwrap()
+        .iter();
     figures
         .map(|f| {
             (
@@ -133,7 +135,7 @@ async fn france_opens_with_its_population_and_sources() {
         figures(&old),
         [("Insee", "53731387"), ("World Bank", "55274184")]
     );
-    let insee = &old["figures"][0];
+    let insee = &old["indicators"][0]["figures"][0];
     assert_eq!(
         insee["source"]["url"],
         "https://www.insee.fr/fr/statistiques/7746154"
@@ -160,9 +162,170 @@ async fn france_opens_with_its_population_and_sources() {
     assert_eq!(figures(&summer), figures(&old));
     assert_eq!(roles(&summer), roles(&old));
     let earlier = |figure: &Value| figure["is_earlier"].clone();
-    assert_eq!(earlier(&summer["figures"][0]), json!(true));
-    assert_eq!(earlier(&summer["figures"][1]), json!(false));
-    assert_eq!(earlier(&old["figures"][0]), json!(false));
+    assert_eq!(earlier(&summer["indicators"][0]["figures"][0]), json!(true));
+    assert_eq!(
+        earlier(&summer["indicators"][0]["figures"][1]),
+        json!(false)
+    );
+    assert_eq!(earlier(&old["indicators"][0]["figures"][0]), json!(false));
+}
+
+/// Copies the population as another indicator, as an administrator could add one.
+async fn add_indicator(database: &mut PgConnection, code: &str, display: &str) {
+    for sql in [
+        "INSERT INTO django_indicators_indicatordefinition (code, name, definition)
+         VALUES ($1, 'Technical name', 'What it means')",
+        "INSERT INTO django_indicators_unit (code, name, symbol) VALUES ($1, 'years', 'y')",
+        "INSERT INTO django_indicators_series (indicator_id, subject_id, source_id, unit_id,
+             population, dimensions, dimensions_key)
+         SELECT added.id, subject_id, source_id, unit.id, population, dimensions, dimensions_key
+         FROM django_indicators_series, django_indicators_indicatordefinition AS added,
+             django_indicators_unit AS unit
+         WHERE added.code = $1 AND unit.code = $1 AND source_id =
+             (SELECT id FROM django_indicators_source WHERE code LIKE 'world-bank%')",
+        "INSERT INTO django_indicators_observation (series_id, value, value_decimals, status,
+             record_id, known_from, valid_from_earliest, valid_from_latest, valid_from_precision,
+             valid_to_earliest, valid_to_latest, valid_to_precision)
+         SELECT series.id, 74.25, 2, 'reported', gen_random_uuid(), now(),
+             '1980-01-01', '1980-01-01', 'day', '1981-01-01', '1981-01-01', 'day'
+         FROM django_indicators_series AS series
+         JOIN django_indicators_indicatordefinition AS added ON added.id = series.indicator_id
+         WHERE added.code = $1",
+        "INSERT INTO django_data_coverage_coveragepolicy
+             (domain, capability, granularity, accepts_partial, accepts_stale)
+         VALUES ($1, 'open_profile', 'country', false, false)",
+        "INSERT INTO django_data_coverage_coveragerecord (dataset_id, domain, subject_kind,
+             subject_key, granularity, valid_from, valid_to, stage, is_complete, audience)
+         SELECT dataset_id, $1, subject_kind, subject_key, granularity, valid_from, valid_to,
+             stage, is_complete, audience
+         FROM django_data_coverage_coveragerecord AS record
+         JOIN django_data_coverage_dataset AS dataset ON dataset.id = record.dataset_id
+         WHERE dataset.code LIKE 'world-bank%' AND valid_from = '1980-01-01'",
+    ] {
+        let query = sqlx::query(sql).bind(code);
+        query.execute(&mut *database).await.unwrap();
+    }
+    let sql = format!(
+        "INSERT INTO django_indicators_indicatordisplay (indicator_id, unit_id, is_published,
+             position, label, decimals, scale, classes, limits, color, low_color)
+         SELECT indicator.id, unit.id, {display}
+         FROM django_indicators_indicatordefinition AS indicator, django_indicators_unit AS unit
+         WHERE indicator.code = '{code}' AND unit.code = '{code}'"
+    );
+    database.execute(AssertSqlSafe(sql)).await.unwrap();
+}
+
+#[tokio::test]
+async fn an_indicator_added_by_an_administrator_is_shown_without_code() {
+    let (app, mut database) = start("indicators").await;
+    let (_, before) = get(&app, "/v1/indicators").await;
+    assert_eq!(before["indicators"].as_array().unwrap().len(), 1);
+    assert_eq!(before["indicators"][0]["code"], "population");
+
+    let display = "false, 5, 'Life', 1, 'manual', 6, '60 70.5', '#2E9E5B', ''";
+    add_indicator(&mut database, "life", display).await;
+    let map = "/v1/map?at=1980-06-01&perspective=demo&indicator=life&language=fr";
+    // Until it is published, it does not exist.
+    assert_eq!(get(&app, "/v1/indicators").await.1, before);
+    assert_eq!(get(&app, map).await.0, 404);
+    let id = territory(&app, "1980-06-01", "France").await;
+    assert!(
+        !profile(&app, &id, "1980-06-01")
+            .await
+            .1
+            .to_string()
+            .contains("life")
+    );
+
+    let publish = "UPDATE django_indicators_indicatordisplay SET is_published = true";
+    database.execute(publish).await.unwrap();
+    let (_, body) = get(&app, "/v1/indicators").await;
+    assert_eq!(
+        body["indicators"][1],
+        json!({
+            "code": "life", "name": "Life", "definition": "What it means",
+            "unit": {"code": "life", "name": "years", "symbol": "y"}, "decimals": 1,
+            "scale": {"limits": ["60", "70.5"], "high": "#2E9E5B", "low": null}
+        })
+    );
+    let (_, body) = get(&app, map).await;
+    let france = &body["features"][0]["properties"];
+    assert_eq!(france["figure"]["value"], "74.25");
+    assert_eq!(france["opens_profile"], true);
+    assert_eq!(body["context"]["indicator"], "life");
+    let sources = body["context"]["figure_sources"].as_array().unwrap();
+    assert_eq!(sources.len(), 1);
+    assert_eq!(sources[0]["publisher"], "World Bank");
+    assert_eq!(sources[0]["code"], france["figure"]["source"]);
+    // A gap is null, never 0.
+    let west = &body["features"][1]["properties"];
+    assert_eq!(
+        (&west["figure"], &west["opens_profile"]),
+        (&Value::Null, &json!(false))
+    );
+
+    let (_, body) = profile(&app, &id, "1980-06-01").await;
+    let life = &body["indicators"][1];
+    assert_eq!(
+        (&life["indicator"], &life["last_day"]),
+        (&json!("life"), &Value::Null)
+    );
+    assert_eq!(life["figures"][0]["value"], "74.25");
+    assert_eq!(life["figures"][0]["unit"]["symbol"], "y");
+    assert_eq!(life["figures"][0]["role"], "reference");
+    // Each indicator has its own days: the last life is from 1980, the population is current.
+    let (_, body) = profile(&app, &id, "2020-06-01").await;
+    let [people, life] = [&body["indicators"][0], &body["indicators"][1]];
+    assert_eq!(
+        (&people["last_day"], &life["last_day"]),
+        (&Value::Null, &json!("1980-12-31"))
+    );
+    assert_eq!(life["figures"].as_array().unwrap().len(), 1);
+    // And in 1970, nothing at all.
+    assert_eq!(profile(&app, &id, "1970-06-01").await.0, 404);
+    let (_, body) = get(&app, "/v1/timeline?perspective=demo&indicator=life").await;
+    assert_eq!(body["start_day"], "1980-01-01");
+
+    // The order is a choice too. So is the unit: figures in another one are not compared.
+    let sql = "UPDATE django_indicators_indicatordisplay SET position = 0,
+                   unit_id = (SELECT id FROM django_indicators_unit WHERE code = 'person')
+               WHERE limits = '60 70.5'";
+    let first = "UPDATE django_indicators_indicatordisplay SET position = 9
+                 WHERE limits <> '60 70.5'";
+    database.execute(sql).await.unwrap();
+    database.execute(first).await.unwrap();
+    let (_, body) = get(&app, "/v1/indicators").await;
+    assert_eq!(body["indicators"][0]["code"], "life");
+    let (_, body) = get(&app, map).await;
+    assert_eq!(body["features"][0]["properties"]["figure"], Value::Null);
+}
+
+#[tokio::test]
+async fn the_map_shows_the_first_figure_of_each_profile() {
+    let (app, _) = start("map_figures").await;
+    for day in ["1980-01-01", "1980-06-01", "2020-06-01", "2026-01-01"] {
+        let map = map(&app, day).await;
+        let france = &map["features"][0]["properties"];
+        let id = france["territory_id"].as_str().unwrap();
+        let (_, body) = profile(&app, id, day).await;
+        let first = &body["indicators"][0]["figures"][0];
+        for field in ["value", "status", "period"] {
+            assert_eq!(france["figure"][field], first[field], "{day}");
+        }
+        assert_eq!(france["figure"]["source"], first["source"]["code"]);
+        assert_eq!(map["context"]["figure_sources"][0]["publisher"], "Insee");
+    }
+    // Without an indicator, the borders and what opens stay.
+    let uri = "/v1/map?at=1980-06-01&perspective=demo&language=fr";
+    let (status, body) = get(&app, uri).await;
+    let france = &body["features"][0]["properties"];
+    assert_eq!((status, &france["figure"]), (200, &Value::Null));
+    assert_eq!(france["opens_profile"], true);
+    let (_, body) = get(&app, "/v1/timeline?perspective=demo").await;
+    assert_eq!(
+        (&body["start_day"], &body["figures"]),
+        (&Value::Null, &json!([]))
+    );
 }
 
 #[tokio::test]
@@ -277,7 +440,7 @@ async fn a_territory_opens_on_what_it_is_divided_into() {
     let recent = map(&app, "2020-06-01").await;
     assert_eq!(divisions(&recent), [json!([]), json!([])]);
 
-    let uri = "/v1/map?at=1980-06-01&perspective=towns&domain=population&language=fr";
+    let uri = "/v1/map?at=1980-06-01&perspective=towns&language=fr";
     let (status, inside) = get(&app, &format!("{uri}&within={germany}")).await;
     assert_eq!(status, 200, "{inside}");
     let features = inside["features"].as_array().unwrap();
@@ -299,7 +462,7 @@ async fn a_territory_opens_on_what_it_is_divided_into() {
 #[tokio::test]
 async fn the_timeline_gives_the_days_with_data() {
     let (app, mut database) = start("timeline").await;
-    let uri = "/v1/timeline?perspective=demo&domain=population";
+    let uri = "/v1/timeline?perspective=demo&indicator=population";
     let year =
         |year: u32| json!({"from": format!("{year}-01-01"), "to": format!("{}-01-01", year + 1)});
     let (status, body) = get(&app, uri).await;
@@ -308,7 +471,7 @@ async fn the_timeline_gives_the_days_with_data() {
         body,
         json!({
             "first_day": "1949-05-23", "last_day": null, "start_day": "2020-01-01",
-            "profiles": [year(1980), year(2020)]
+            "figures": [year(1980), year(2020)]
         })
     );
     // Figures from before the territory was on the map cannot be opened.
@@ -317,7 +480,7 @@ async fn the_timeline_gives_the_days_with_data() {
                WHERE territory_id = (SELECT id FROM geography_territory WHERE label = 'France')";
     database.execute(sql).await.unwrap();
     let (_, body) = get(&app, uri).await;
-    assert_eq!(body["profiles"], json!([year(2020)]));
+    assert_eq!(body["figures"], json!([year(2020)]));
     let sql = "UPDATE geography_geometryversion SET valid_from_earliest = '1958-01-01',
                    valid_from_latest = '1958-01-01'
                WHERE valid_from_earliest = '1990-01-01'";
@@ -326,7 +489,7 @@ async fn the_timeline_gives_the_days_with_data() {
                WHERE valid_from < '2000-01-01'";
     database.execute(sql).await.unwrap();
     let (_, body) = get(&app, uri).await;
-    assert_eq!(body["profiles"], json!([year(2020)]));
+    assert_eq!(body["figures"], json!([year(2020)]));
 
     // France is no longer on the map, so its profile cannot be reached.
     let sql = "DELETE FROM geography_geometryversion WHERE valid_to_latest IS NULL";
@@ -334,17 +497,17 @@ async fn the_timeline_gives_the_days_with_data() {
     let (_, body) = get(&app, uri).await;
     assert_eq!(
         body,
-        json!({"first_day": "1949-05-23", "last_day": "1990-10-02", "start_day": null, "profiles": []})
+        json!({"first_day": "1949-05-23", "last_day": "1990-10-02", "start_day": null, "figures": []})
     );
     let sql = "DELETE FROM geography_geometryversion";
     database.execute(sql).await.unwrap();
     let (_, body) = get(&app, uri).await;
     assert_eq!(
         body,
-        json!({"first_day": null, "last_day": null, "start_day": null, "profiles": []})
+        json!({"first_day": null, "last_day": null, "start_day": null, "figures": []})
     );
 
-    let (status, body) = get(&app, "/v1/timeline?perspective=none&domain=population").await;
+    let (status, body) = get(&app, "/v1/timeline?perspective=none&indicator=population").await;
     assert_eq!(
         (status, &body["error"]["code"]),
         (404, &json!("unknown_perspective"))
@@ -354,7 +517,7 @@ async fn the_timeline_gives_the_days_with_data() {
 #[tokio::test]
 async fn the_start_day_is_when_most_territories_open() {
     let (app, mut database) = start("start_day").await;
-    let uri = "/v1/timeline?perspective=demo&domain=population";
+    let uri = "/v1/timeline?perspective=demo&indicator=population";
     // The two Germanies have data in 1980, France alone in 2020: 1 of 3 is not most of them.
     let sql = "INSERT INTO django_data_coverage_coveragerecord (dataset_id, domain, subject_kind,
                    subject_key, granularity, valid_from, valid_to, stage, is_complete, audience)
@@ -390,14 +553,14 @@ async fn after_the_end_of_its_data_a_territory_opens_on_its_last_figures() {
     let id = france["territory_id"].as_str().unwrap();
     let (status, body) = profile(&app, id, "2026-01-01").await;
     assert_eq!((status, &body["at"]), (200, &json!("2026-01-01")));
-    assert_eq!(body["coverage"]["last_day"], "2020-12-31");
+    assert_eq!(body["indicators"][0]["last_day"], "2020-12-31");
     assert_eq!(
         figures(&body),
         [("Insee", "65269154"), ("World Bank", "67601110")]
     );
 
     let (_, body) = profile(&app, id, "2020-06-01").await;
-    assert_eq!(body["coverage"]["last_day"], json!(null));
+    assert_eq!(body["indicators"][0]["last_day"], json!(null));
     // 2000 is a gap: there are newer figures. Before the first figures there is nothing either.
     for day in ["2000-06-01", "1970-01-01"] {
         assert_eq!(profile(&app, id, day).await.0, 404, "{day}");
@@ -453,29 +616,39 @@ async fn mistakes_are_explained() {
     let id = "00000000-0000-4000-8000-000000000000";
     for (uri, status, code) in [
         (
-            "/v1/map?perspective=demo&domain=population&language=fr",
+            "/v1/map?perspective=demo&indicator=population&language=fr",
             400,
             "invalid_parameter",
         ),
         (
-            "/v1/map?at=1980&perspective=demo&domain=population&language=fr",
+            "/v1/map?at=1980&perspective=demo&indicator=population&language=fr",
             400,
             "invalid_parameter",
         ),
         (
-            "/v1/map?at=1980-06-01&perspective=x&domain=population&language=fr",
+            "/v1/map?at=1980-06-01&perspective=x&indicator=population&language=fr",
             404,
             "unknown_perspective",
         ),
         (
-            "/v1/territories/FRA?at=1980-06-01&domain=population&language=fr",
+            "/v1/territories/FRA?at=1980-06-01&language=fr",
             400,
             "invalid_parameter",
         ),
         (
-            &format!("/v1/territories/{id}?at=x&domain=population&language=fr"),
+            &format!("/v1/territories/{id}?at=x&language=fr"),
             400,
             "invalid_parameter",
+        ),
+        (
+            "/v1/map?at=1980-06-01&perspective=demo&indicator=x&language=fr",
+            404,
+            "unknown_indicator",
+        ),
+        (
+            "/v1/timeline?perspective=demo&indicator=x",
+            404,
+            "unknown_indicator",
         ),
         // Not exposed: it would show figures without checking what is published.
         ("/v1/queries/figures", 404, "not_found"),
@@ -538,6 +711,80 @@ async fn an_account_limited_to_the_manifest_is_enough() {
     );
 }
 
+#[tokio::test]
+async fn a_territory_leads_to_ballots_votes_and_debates() {
+    let (app, _) = start("parliament").await;
+    let id = territory(&app, "2020-06-01", "France").await;
+    let (status, body) = get(
+        &app,
+        &format!("/v1/territories/{id}/parliament?at=2020-06-01"),
+    )
+    .await;
+    assert_eq!(status, 200, "{body}");
+    let chamber = &body["chambers"][0];
+    assert_eq!(chamber["legislature"]["name"], "First council (demo)");
+    // The last day with ballots, even if it is older than the day asked.
+    assert_eq!(chamber["ballots_on"], "2020-03-10");
+    assert_eq!(chamber["ballots"][0]["votes_for"], Value::Null);
+    assert_eq!(chamber["ballots"][1]["outcome"], "adopted");
+    // Nothing in the coming week: the next sitting, three weeks later.
+    assert_eq!(chamber["sittings"][0]["code"], "s2");
+    assert_eq!(chamber["sittings"].as_array().unwrap().len(), 1);
+
+    let uri = format!("/v1/territories/{id}/parliament?at=2020-03-10");
+    let (_, that_day) = get(&app, &uri).await;
+    let sitting = &that_day["chambers"][0]["sittings"][0];
+    assert_eq!(sitting["agenda"][0]["title"], "Budget 2020 (demo)");
+    assert_eq!(sitting["has_report"], true);
+
+    let ballot = chamber["ballots"][1]["id"].as_str().unwrap();
+    let (status, ballot) = get(&app, &format!("/v1/ballots/{ballot}")).await;
+    assert_eq!(status, 200, "{ballot}");
+    assert_eq!(ballot["groups"][0]["name"], "Reds");
+    let ben = &ballot["votes"][1];
+    assert_eq!(
+        (&ben["position"], &ben["intended"], &ben["group_code"]),
+        (&json!("abstention"), &json!("for"), &json!("red"))
+    );
+
+    // Filed on the 1st, but published on the 20th.
+    let interests = "/v1/people/demo/0/declaration?at=2020-02";
+    let (status, unknown) = get(&app, &format!("{interests}-19")).await;
+    assert_eq!(status, 404);
+    assert_eq!(unknown["error"]["code"], "declaration_not_found");
+    let (_, declared) = get(&app, &format!("{interests}-20")).await;
+    assert_eq!(declared["filed_on"], "2020-02-01");
+    assert_eq!(declared["interests"][0]["organization"], "Demo Water Ltd");
+    assert_eq!(declared["interests"][0]["starts"], "2018-05");
+
+    let (_, votes) = get(&app, "/v1/people/demo/2/votes?until=2020-06-01").await;
+    assert_eq!(votes["votes"][0]["position"], "against");
+    let report = "/v1/chambers/demo-council/sittings/s1/report";
+    let (_, first) = get(&app, report).await;
+    assert_eq!(
+        (&first["passages"][1]["code"], &first["next"]),
+        (&json!("0"), &Value::Null)
+    );
+    let (_, rest) = get(&app, &format!("{report}?after=1")).await;
+    assert_eq!(rest["passages"].as_array().unwrap().len(), 1);
+
+    // Before the first ballot, and for a ballot that does not exist.
+    for (uri, code) in [
+        (
+            format!("/v1/territories/{id}/parliament?at=2019-06-01"),
+            "profile_unavailable",
+        ),
+        (format!("/v1/ballots/{id}"), "unknown_ballot"),
+    ] {
+        let (status, body) = get(&app, &uri).await;
+        assert_eq!(
+            (status, &body["error"]["code"]),
+            (404, &json!(code)),
+            "{uri}"
+        );
+    }
+}
+
 #[test]
 fn the_committed_openapi_is_up_to_date() {
     let path = contracts().join("worldincontext/v1/openapi.json");
@@ -547,6 +794,108 @@ fn the_committed_openapi_is_up_to_date() {
         committed == current,
         "run: cargo run -p worldincontext-api -- openapi > ../contracts/worldincontext/v1/openapi.json"
     );
+}
+
+async fn government(app: &Router, id: &str, day: &str) -> Value {
+    let (status, body) = get(app, &format!("/v1/territories/{id}/government?at={day}")).await;
+    assert_eq!(status, 200, "{body}");
+    body
+}
+
+/// Role of each office, with the name of each holder and the sources that say so.
+fn offices(government: &Value) -> Vec<Value> {
+    let offices = government["offices"].as_array().unwrap().iter();
+    offices
+        .map(|office| {
+            let holders = office["holders"].as_array().unwrap().iter();
+            let holders = holders.map(|holder| {
+                let terms = holder["terms"].as_array().unwrap().iter();
+                let sources = terms.map(|term| json!([term["source"]["code"], term["role"]]));
+                json!([holder["name"], sources.collect::<Vec<_>>()])
+            });
+            json!([office["role"], holders.collect::<Vec<_>>()])
+        })
+        .collect()
+}
+
+#[tokio::test]
+async fn who_governed_a_country_on_a_day() {
+    let (app, mut database) = start("government").await;
+    let id = territory(&app, "1980-06-01", "France").await;
+    let both = json!([
+        ["demo-decrees", "reference"],
+        ["demo-almanac", "validation"]
+    ]);
+    let decrees = json!([["demo-decrees", "reference"]]);
+    let old = government(&app, &id, "1980-06-01").await;
+    assert_eq!(
+        offices(&old),
+        [
+            json!(["head-of-state", [["Valéry Giscard d'Estaing", both]]]),
+            json!(["head-of-government", [["Raymond Barre", both]]]),
+            json!(["government-member", [["Christian Bonnet", decrees]]]),
+        ]
+    );
+    let interior = &old["offices"][2];
+    assert_eq!(interior["is_shared"], true);
+    let term = &interior["holders"][0]["terms"][0];
+    assert_eq!(term["title"], "Ministre de l'Intérieur");
+    assert_eq!(term["period"]["from"]["earliest"], "1977-03-30");
+    assert_eq!(term["source"]["authority"], "official");
+
+    // The almanac only knows the year of the change: both prime ministers are possible.
+    let recent = government(&app, &id, "2020-02-01").await;
+    let almanac = json!([["demo-almanac", "validation"]]);
+    assert_eq!(
+        offices(&recent)[1],
+        json!([
+            "head-of-government",
+            [["Édouard Philippe", both], ["Jean Castex", almanac]]
+        ])
+    );
+    let castex = &recent["offices"][1]["holders"][1]["terms"][0];
+    assert_eq!(castex["period"]["certainly_valid"], false);
+
+    // Nothing is recorded for 1800, nor for a territory that does not exist.
+    let unknown = "00000000-0000-4000-8000-000000000000";
+    assert!(offices(&government(&app, &id, "1800-01-01").await).is_empty());
+    assert!(offices(&government(&app, unknown, "1980-06-01").await).is_empty());
+
+    // A source that is not published stays hidden.
+    let sql = "UPDATE django_data_coverage_coveragerecord SET audience = 'staff'
+               WHERE domain = 'government' AND dataset_id = (
+                   SELECT id FROM django_data_coverage_dataset WHERE code = 'demo-decrees')";
+    database.execute(sql).await.unwrap();
+    let old = government(&app, &id, "1980-06-01").await;
+    let almanac = json!([["demo-almanac", "reference"]]);
+    assert_eq!(
+        offices(&old),
+        [
+            json!(["head-of-state", [["Valéry Giscard d'Estaing", almanac]]]),
+            json!(["head-of-government", [["Raymond Barre", almanac]]]),
+        ]
+    );
+    let (status, _) = get(&app, &format!("/v1/territories/{id}/government?at=x")).await;
+    assert_eq!(status, 400);
+}
+
+#[tokio::test]
+async fn the_map_says_what_opens_besides_the_figures() {
+    let (app, _) = start("open_domains").await;
+    let domains = |map: &Value| -> Vec<Value> {
+        let features = map["features"].as_array().unwrap().iter();
+        features
+            .map(|feature| feature["properties"]["open_domains"].clone())
+            .collect()
+    };
+    let old = map(&app, "1980-06-01").await;
+    assert_eq!(domains(&old), [json!(["government"]), json!([]), json!([])]);
+    // In 1975 the leaders are known, and there is no figure yet. In 2000 only older ones are.
+    let before = map(&app, "1975-06-01").await;
+    assert_eq!(domains(&before)[0], json!(["government"]));
+    let france = &before["features"][0]["properties"];
+    assert_eq!(france["opens_profile"], false);
+    assert_eq!(domains(&map(&app, "2000-06-01").await)[0], json!([]));
 }
 
 #[tokio::test]
@@ -593,6 +942,7 @@ async fn works_are_counted_by_place_then_listed_with_their_amounts() {
     assert_eq!(works.len(), 1);
     assert_eq!(works[0]["title"], "Création d'un rond-point");
     assert_eq!(works[0]["category"], Value::Null);
+    assert_eq!(works[0]["contractors"][0]["name"], "Travaux Exemple");
     assert_eq!(works[0]["period"]["to"]["earliest"], "2021-01-01");
     assert_eq!(
         works[0]["amounts"][0],
@@ -620,4 +970,143 @@ async fn works_are_counted_by_place_then_listed_with_their_amounts() {
         (&json!([]), &json!([]))
     );
     assert_eq!(hidden["works_without_place"], 0);
+}
+
+/// Name, town and certainty of each company of the map.
+fn companies(body: &Value) -> Vec<Value> {
+    let companies = body["companies"].as_array().unwrap().iter();
+    companies
+        .map(|company| {
+            json!([
+                company["name"],
+                company["place"],
+                company["certainly_valid"]
+            ])
+        })
+        .collect()
+}
+
+#[tokio::test]
+async fn companies_are_shown_where_they_were_with_their_name_of_the_day() {
+    let (app, mut database) = start("companies").await;
+    let on = async |day: &str, more: &str| {
+        let uri = format!("/v1/companies?at={day}&perspective=demo{more}");
+        let (status, body) = get(&app, &uri).await;
+        assert_eq!(status, 200, "{body}");
+        body
+    };
+    let old = on("1980-06-01", "").await;
+    assert_eq!(
+        companies(&old),
+        [
+            json!(["Moulins Durand", "Dijon", true]),
+            json!(["Muster Werke", "Francfort", false]),
+        ]
+    );
+    assert_eq!(old["sources"][0]["name"], "Invented companies");
+    let first = &old["companies"][0];
+    assert_eq!(first["activity"], "Meunerie");
+    assert_eq!(first["country"], "FR");
+    assert_eq!(
+        (first["longitude"].as_f64(), first["latitude"].as_f64()),
+        (Some(5.0414), Some(47.3217))
+    );
+    let recent = on("2020-06-01", "").await;
+    assert_eq!(
+        companies(&recent),
+        [json!(["Durand Alimentation", "Lyon", true])]
+    );
+    assert_eq!(on("1949-12-31", "").await["companies"], json!([]));
+
+    // A creation without a date does not hide a company whose headquarters are known that day.
+    let sql = "UPDATE organizations_lifespan SET valid_from_earliest = NULL,
+                   valid_from_latest = NULL, valid_from_precision = 'unknown'";
+    database.execute(sql).await.unwrap();
+    let undated = on("1980-06-01", "").await;
+    assert_eq!(
+        companies(&undated),
+        [json!(["Moulins Durand", "Dijon", false])]
+    );
+    let sql = "UPDATE organizations_lifespan SET valid_from_earliest = '1950-01-01',
+                   valid_from_latest = '1950-01-01', valid_from_precision = 'day'";
+    database.execute(sql).await.unwrap();
+
+    // The largest come first, and the client knows that there are others.
+    let short = on("1980-06-01", "&limit=1").await;
+    assert_eq!((companies(&short).len(), &short["total"]), (1, &json!(2)));
+    for uri in ["&limit=0", "&limit=10001", "&country=FR"] {
+        let uri = format!("/v1/companies?at=1980-06-01&perspective=demo{uri}");
+        assert_eq!(get(&app, &uri).await.0, 400, "{uri}");
+    }
+    let (status, _) = get(&app, "/v1/companies?at=1980-06-01&perspective=x").await;
+    assert_eq!(status, 404);
+
+    // Inside a territory: both points are outside the squares drawn for the demonstration, so
+    // France is first given an outline that holds Dijon.
+    let sql = "UPDATE geography_geometryversion
+               SET geometry = ST_Multi(ST_MakeEnvelope(4, 46, 6, 48, 4326))
+               WHERE territory_id = (SELECT id FROM geography_territory WHERE label = 'France')";
+    database.execute(sql).await.unwrap();
+    let france = territory(&app, "1980-06-01", "France").await;
+    let inside = on("1980-06-01", &format!("&territory_id={france}")).await;
+    assert_eq!((companies(&inside).len(), &inside["total"]), (1, &json!(1)));
+    assert_eq!(inside["companies"][0]["place"], "Dijon");
+}
+
+#[tokio::test]
+async fn a_company_opens_with_its_history_and_sources() {
+    let (app, mut database) = start("company").await;
+    let (_, body) = get(&app, "/v1/companies?at=1980-06-01&perspective=demo").await;
+    let id = body["companies"][0]["id"].as_str().unwrap();
+    let uri = format!("/v1/companies/{id}");
+    let (status, body) = get(&app, &uri).await;
+    assert_eq!(status, 200, "{body}");
+    let facts = body["facts"].as_array().unwrap();
+    let of = |kind: &str| -> Vec<&Value> { facts.iter().filter(|f| f["kind"] == kind).collect() };
+    let towns: Vec<_> = of("headquarters").iter().map(|f| &f["value"]).collect();
+    assert_eq!(towns, ["Lyon", "Dijon"]);
+    assert_eq!(of("name")[1]["period"]["to"]["earliest"], "1995-01-01");
+    assert_eq!(of("life")[0]["period"]["from"]["earliest"], "1962-03-01");
+    assert_eq!(of("life")[0]["period"]["to"]["precision"], "open");
+    let code = of("code")[0];
+    assert_eq!(
+        (&code["scheme"], &code["value"]),
+        (&json!("siren"), &json!("000000001"))
+    );
+    assert_eq!(code["source"]["license"], "CC0 1.0");
+    assert_eq!(code["source"]["authority"], "community");
+
+    // The other one turns out to be the same: both are read as one, by either identifier.
+    let sql = "UPDATE organizations_organization SET same_as_id =
+                   (SELECT organization_id FROM organizations_code WHERE code = '000000001')
+               WHERE id = (SELECT organization_id FROM organizations_code WHERE code = 'Q0')";
+    database.execute(sql).await.unwrap();
+    let (_, map) = get(&app, "/v1/companies?at=1980-06-01&perspective=demo").await;
+    assert_eq!(
+        (&map["total"], &map["companies"][0]["id"]),
+        (&json!(1), &json!(id))
+    );
+    let other = "SELECT id::text FROM organizations_organization WHERE same_as_id IS NOT NULL";
+    let other: String = sqlx::query_scalar(other)
+        .fetch_one(&mut database)
+        .await
+        .unwrap();
+    let (_, whole) = get(&app, &uri).await;
+    assert_eq!(whole["facts"].as_array().unwrap().len(), facts.len() + 4);
+    let (_, by_other) = get(&app, &format!("/v1/companies/{other}")).await;
+    assert_eq!(by_other["facts"], whole["facts"]);
+
+    // A source that is not published any more is hidden from both routes.
+    let sql = "UPDATE django_data_coverage_coveragerecord SET audience = 'staff'
+               WHERE domain = 'companies'";
+    database.execute(sql).await.unwrap();
+    let (status, hidden) = get(&app, &uri).await;
+    assert_eq!(status, 404);
+    let unknown = "/v1/companies/00000000-0000-4000-8000-000000000000";
+    assert_eq!(get(&app, unknown).await, (404, hidden));
+    let (_, body) = get(&app, "/v1/companies?at=1980-06-01&perspective=demo").await;
+    assert_eq!(
+        (&body["companies"], &body["total"], &body["sources"]),
+        (&json!([]), &json!(0), &json!([]))
+    );
 }

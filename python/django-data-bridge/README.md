@@ -80,6 +80,7 @@ Tous ces attributs sont facultatifs :
 | `needs` | Imports qui doivent avoir réussi au moins une fois. Sinon, l'exécution est passée, avec la raison |
 | `after` | Imports à lancer avant, s'ils font partie du même chargement, même s'ils échouent |
 | `followed_by` | Imports à relancer après chaque succès. L'actualisation automatique s'en passe si rien n'a changé |
+| `keep_files` | Nombre de fichiers d'origine gardés sur le disque, les derniers d'abord. `None` pour tous |
 | `refresh_every` | Rythme de l'actualisation. `None` pour une édition fixe ou un calcul |
 | `revision` | À augmenter quand le code tire d'autres faits de la même source : les bases existantes se mettent alors à jour |
 | `max_duration` | Durée après laquelle une exécution est considérée comme perdue, 30 minutes par défaut |

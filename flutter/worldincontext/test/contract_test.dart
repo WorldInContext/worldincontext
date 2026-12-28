@@ -18,6 +18,22 @@ Iterable<String> problems(
   if (schema[r'$ref'] case final String reference) {
     schema = schemas[reference.split('/').last]! as Json;
   }
+  if (schema['allOf'] case final List<Object?> parts) {
+    final all = [
+      for (final part in parts.cast<Json>())
+        if (part[r'$ref'] case final String reference)
+          schemas[reference.split('/').last]! as Json
+        else
+          part,
+    ];
+    schema = {
+      'type': 'object',
+      'properties': {for (final part in all) ...part['properties']! as Json},
+      'required': [
+        for (final part in all) ...?part['required'] as List<Object?>?,
+      ],
+    };
+  }
   if (schema['oneOf'] case final List<Object?> options) {
     final fits = options.any(
       (option) => problems(value, option! as Json, schemas, path).isEmpty,
@@ -70,13 +86,23 @@ void main() {
 
   for (final (file, schema) in [
     ('perspectives', 'QueryResult'),
+    ('indicators', 'Indicators'),
     ('timeline', 'Timeline'),
     ('map-1980', 'Map'),
     ('map-2020', 'Map'),
     ('france-1980', 'Profile'),
     ('france-2020', 'Profile'),
+    ('parliament', 'Parliament'),
+    ('ballots', 'Ballot'),
+    ('votes', 'PersonVotes'),
+    ('declaration', 'Declaration'),
+    ('report', 'Report'),
+    ('government-1980', 'Government'),
+    ('government-2020', 'Government'),
     ('works-2020', 'WorkPlaces'),
     ('works-town-2020', 'PlaceWorks'),
+    ('companies-1980', 'Companies'),
+    ('company', 'Company'),
     ('unavailable', 'ErrorBody'),
     ('tokens', 'Tokens'),
   ]) {
@@ -93,21 +119,36 @@ void main() {
     final paths = contract['paths']! as Json;
     Set<Object?> required(String path) => {
       for (final parameter
-          in ((paths[path]! as Json)['get']! as Json)['parameters']!
-              as List<Object?>)
+          in ((paths[path]! as Json)['get']! as Json)['parameters']
+                  as List<Object?>? ??
+              const [])
         if ((parameter! as Json)['required'] == true)
           (parameter as Json)['name'],
     };
-    expect(required('/v1/map'), {'at', 'perspective', 'domain', 'language'});
-    expect(required('/v1/timeline'), {'perspective', 'domain'});
-    expect(required('/v1/territories/{id}'), {
-      'id',
-      'at',
-      'domain',
-      'language',
-    });
+    expect(required('/v1/indicators'), isEmpty);
+    expect(required('/v1/map'), {'at', 'perspective', 'language'});
+    expect(required('/v1/timeline'), {'perspective'});
+    expect(required('/v1/territories/{id}'), {'id', 'at', 'language'});
     expect(required('/v1/queries/{id}'), {'id'});
+    expect(required('/v1/territories/{id}/parliament'), {'id', 'at'});
+    expect(required('/v1/ballots/{id}'), {'id'});
+    expect(required('/v1/people/{scheme}/{code}/declaration'), {
+      'scheme',
+      'code',
+      'at',
+    });
+    expect(required('/v1/people/{scheme}/{code}/votes'), {
+      'scheme',
+      'code',
+      'until',
+    });
+    expect(required('/v1/chambers/{chamber}/sittings/{sitting}/report'), {
+      'chamber',
+      'sitting',
+    });
     expect(required('/v1/works'), {'at'});
+    expect(required('/v1/companies'), {'at', 'perspective'});
+    expect(required('/v1/companies/{id}'), {'id'});
     expect(required('/v1/works/places/{id}'), {'id', 'at'});
   });
 

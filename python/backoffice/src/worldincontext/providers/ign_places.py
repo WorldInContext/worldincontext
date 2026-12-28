@@ -46,7 +46,7 @@ class IgnPlacesProvider(DataProvider):
 
     def fetch(self, dataset, path):
         layers = {
-            layer: sorted(_features(dataset.url, layer, with_point))
+            layer: sorted(features_of(dataset.url, layer, with_point))
             for layer, _, _, with_point in _LAYERS
         }
         content = json.dumps(layers, ensure_ascii=False).encode()
@@ -80,8 +80,11 @@ class IgnPlacesProvider(DataProvider):
                 )
 
 
-def _features(url, layer, with_point):
-    """Code, name and point of each feature. The rest changes from one answer to the next."""
+def features_of(url, layer, with_point, column="nom_officiel"):
+    """Code, name, or another column, and point of each feature.
+
+    The rest changes from one answer to the next.
+    """
     found, total = [], 1
     with tempfile.TemporaryDirectory() as folder:
         answer = Path(folder) / "answer"
@@ -98,7 +101,7 @@ def _features(url, layer, with_point):
                 "STARTINDEX": len(found),
             }
             if not with_point:
-                query["PROPERTYNAME"] = "code_insee,nom_officiel"  # Not their heavy outlines.
+                query["PROPERTYNAME"] = f"code_insee,{column}"  # Not their heavy outlines.
             download(f"{url}?{urlencode(query)}", answer)
             page = json.loads(answer.read_bytes())
             total = page["numberMatched"]
@@ -109,5 +112,5 @@ def _features(url, layer, with_point):
                 point = None
                 if with_point:
                     point = [f"{value:.6f}" for value in feature["geometry"]["coordinates"]]
-                found.append([properties["code_insee"], properties["nom_officiel"], point])
+                found.append([properties["code_insee"], properties[column], point])
     return found
