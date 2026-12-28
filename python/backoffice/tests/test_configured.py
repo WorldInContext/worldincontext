@@ -194,7 +194,7 @@ def test_another_indicator_has_its_own_days_and_gaps(answers, countries):  # noq
     records = CoverageRecord.objects.filter(dataset__code="life")
     assert set(records.values_list("domain", flat=True)) == {"life-expectancy"}
     assert SourceRule.objects.get(dataset__code="life").domain == "life-expectancy"
-    assert {domain for domain, _, _ in _expected()} == {"life-expectancy", "population"}
+    assert {domain for domain, *_ in _expected()} == {"life-expectancy", "population"}
 
     # An administrator publishes it. Population already is.
     display = IndicatorDisplay.objects.get(indicator__code="life-expectancy")
