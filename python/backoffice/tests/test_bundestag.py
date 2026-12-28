@@ -93,7 +93,7 @@ def site(monkeypatch, tmp_path):
         archive.writestr("__MACOSX/._MDB_STAMMDATEN.XML", "")
     pages = {
         "10&noFilterSet=true&offset=0": reports((70, 8, "6. Juni 2025"), (71, 7, "5. Juni 2025")),
-        "10&noFilterSet=true&offset=10": reports((72, 6, "4 . Juni 2025")),
+        "10&noFilterSet=true&offset=10": reports((72, 6, "4 . Juni2025")),
         "10&noFilterSet=true&offset=20": "",
         "21008.xml": REPORT.format(number=8),
         "21007.xml": REPORT.format(number=7),

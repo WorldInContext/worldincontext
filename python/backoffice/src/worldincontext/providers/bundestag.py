@@ -49,7 +49,7 @@ PAUSE = 1
 _LATEST = 10
 #: The lists of the reports of the debates. Older terms only have one large text, without speakers.
 _REPORTS = {19: "543410-543410", 20: "866354-866354", 21: "1058442-1058442"}
-_REPORT = re.compile(r"der\s+(\d+)\.\s+Sitzung\s+von\s+\w+,\s+dem\s+(\d+\s*\.\s*\w+\s+\d{4})")
+_REPORT = re.compile(r"der\s+(\d+)\.\s+Sitzung\s+von\s+\w+,\s+dem\s+(\d+\s*\.\s*[^\W\d]+\s*\d{4})")
 #: The site never gives more at once.
 _REPORTS_PAGE = 10
 #: The first day of each electoral term, from the first one with lists that can be read.
@@ -95,7 +95,7 @@ _ALL_MEMBERS = re.compile(r"Einspruch|Vertrauen|Artikel 68", re.IGNORECASE)
 _TITLE = re.compile(
     r"Abgegebene Stimmen insgesamt:\s*\d+\s*(.*?)\s*Nicht abgegebene Stimmen", re.DOTALL
 )
-_DAY = re.compile(r"(\d{1,2})\s*\.\s*(\w+)\s+(\d{4})")
+_DAY = re.compile(r"(\d{1,2})\s*\.\s*([^\W\d]+)\s*(\d{4})")
 
 
 class BundestagProvider(DataProvider):
