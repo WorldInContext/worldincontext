@@ -86,9 +86,9 @@ def write_archive(members, path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def download_text(url):
-    """The content of a page, such as a list of files."""
+def download_text(url, *, pause=0):
+    """The content of a page, such as a list of files. ``pause`` is the same as above."""
     with tempfile.TemporaryDirectory() as folder:
         file = Path(folder) / "page"
-        download(url, file)
+        _download_gently(url, file, pause)
         return file.read_text(encoding="utf-8", errors="replace")

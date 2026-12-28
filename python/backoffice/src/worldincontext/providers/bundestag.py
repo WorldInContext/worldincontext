@@ -7,7 +7,6 @@ the lists sometimes say why someone was away.
 import html
 import io
 import re
-import time
 import unicodedata
 import zipfile
 from collections import Counter, defaultdict
@@ -133,7 +132,8 @@ class BundestagProvider(DataProvider):
         """The files of each vote of the term. The list starts with the latest one."""
         for offset in count(0, _PAGE):
             parser = _ListParser()
-            parser.feed(download_text(f"{address}?limit={_PAGE}&noFilterSet=true&offset={offset}"))
+            url = f"{address}?limit={_PAGE}&noFilterSet=true&offset={offset}"
+            parser.feed(download_text(url, pause=PAUSE))
             if not parser.entries:
                 if not offset:
                     raise DownloadError(f"{address}: no vote is listed.")
@@ -147,7 +147,6 @@ class BundestagProvider(DataProvider):
                     day is None or self.end is None or day <= self.end
                 ):
                     yield files
-            time.sleep(PAUSE)
 
     def read(self, path):
         with zipfile.ZipFile(path) as files:
@@ -266,7 +265,9 @@ def list_reports(term):
         return
     address = f"{_SITE}/ajax/filterlist/de/services/opendata/{_REPORTS[term]}"
     for offset in count(0, _REPORTS_PAGE):
-        page = download_text(f"{address}?limit={_REPORTS_PAGE}&noFilterSet=true&offset={offset}")
+        page = download_text(
+            f"{address}?limit={_REPORTS_PAGE}&noFilterSet=true&offset={offset}", pause=PAUSE
+        )
         urls = re.findall(rf'"({_SITE}/resource/blob/\d+/{term}(\d+)\.xml)"', page)
         if not urls:
             if not offset:
@@ -276,7 +277,6 @@ def list_reports(term):
         days = {int(number): _read_day(day) for number, day in _REPORT.findall(text)}
         for url, number in dict.fromkeys(urls):  # Each one has two links.
             yield int(number), days.get(int(number)), url
-        time.sleep(PAUSE)
 
 
 class _ListParser(HTMLParser):
