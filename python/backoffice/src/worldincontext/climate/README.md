@@ -43,7 +43,7 @@ Les sources ne connaissent ni pays ni ville : elles donnent un chiffre par maill
 - **Pluie.** Elle est moins sûre que la température : la Banque mondiale [conseille](https://climateknowledgeportal.worldbank.org/metadata) de comparer plusieurs sources. Une seule est importée.
 - **Villes.** Une maille fait jusqu'à 28 km de côté : deux villes voisines ont souvent le même chiffre, et l'effet du béton n'y est pas. Une ville n'a que la moyenne 1991-2020, et pas de projection du climat.
 - **Mer.** Seuls les territoires à moins de 10 km environ de l'océan ont un chiffre : la moyenne de la mer le long de leurs côtes. La source ne donne rien là où le sol monte plus vite que la mer, comme en Finlande ou au sud de l'Alaska : ces lieux sont dans les problèmes de l'import. Là où cela ne touche qu'une partie des côtes, comme en Suède, la moyenne ne compte que le reste. La mer Caspienne est ignorée.
-- **Pas une carte des inondations.** La montée de la mer ne dit pas quelles rues seront sous l'eau, et une forte pluie n'est pas une crue.
+- **Pas une carte des inondations.** La montée de la mer ne dit pas quelles rues seront sous l'eau, et une forte pluie n'est pas une crue. Les inondations sont dans [`floods`](../floods/README.md).
 
 ## Ajouter une mesure
 

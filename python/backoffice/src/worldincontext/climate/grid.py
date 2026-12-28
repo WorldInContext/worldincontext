@@ -94,6 +94,7 @@ def mean(values, weights):
     return np.ma.masked_array(np.divide(total, surface, where=enough, out=total * 0), ~enough)
 
 
-#: That of ERA5 and CMIP6, and that of the sea levels of the IPCC.
+#: That of ERA5 and CMIP6, that of the sea levels of the IPCC, and that of the floods.
 QUARTER_DEGREE = Grid(0.25, -90, -180, 721, 1440)
 ONE_DEGREE = Grid(1, -89.5, -179.5, 180, 360)
+TWENTIETH_DEGREE = Grid(0.05, -89.975, -179.975, 3600, 7200)

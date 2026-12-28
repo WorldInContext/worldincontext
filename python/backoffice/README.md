@@ -185,6 +185,8 @@ Un pays est retrouvé par son code ISO 3166-1 alpha-3, ou par sa fiche Wikidata 
 
 Température, pluie, humidité, vent, chaleur, gel et sécheresse depuis 1950, projections du climat et montée de la mer : voir [`climate`](src/worldincontext/climate/README.md).
 
+Territoire que couvrirait une crue ou une submersion rare, et ses projections : voir [`floods`](src/worldincontext/floods/README.md).
+
 ## Les maladies
 
 Des totaux par territoire, jamais des données sur des personnes. Chaque chiffre est rapporté à la population : un nombre de cas montrerait surtout où vivent les gens.

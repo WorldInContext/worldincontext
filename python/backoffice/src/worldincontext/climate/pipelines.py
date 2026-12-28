@@ -132,12 +132,12 @@ class ObservedClimate(ClimatePipeline):
         in_normal = [NORMAL[0] <= layer.first <= NORMAL[1] for layer in layers]
         if sum(in_normal) != NORMAL[1] - NORMAL[0] + 1:
             raise ValueError(f"Some years are missing between {NORMAL[0]} and {NORMAL[1]}")
-        values = _stack(layers)
+        values = stack(layers)
         days = [date(layer.first, 7, 1) for layer in layers]
         since = date(layers[0].first, 1, 1)
         for key, label, periods, shape in get_outlines((LEVEL, DIVISION), since):
             existed = [any(start <= day < end for start, end in periods) for day in days]
-            known = np.ma.masked_array(_read(values, shape))
+            known = np.ma.masked_array(read_mean(values, shape))
             known[~np.array(existed)] = np.ma.masked
             yield from self.to_facts(key, label, layers, known, f"Moyenne {_CELLS}")
 
@@ -146,7 +146,7 @@ class ObservedClimate(ClimatePipeline):
         during = f"Moyenne de {NORMAL[0]} à {NORMAL[1]}"
         for key, label, _, shape in get_outlines((CITY,), date(NORMAL[0], 1, 1)):
             yield from self.to_facts(
-                key, label, normal, _read(averages, shape), f"{during} {_CELLS}"
+                key, label, normal, read_mean(averages, shape), f"{during} {_CELLS}"
             )
 
 
@@ -159,10 +159,10 @@ class ProjectedClimate(ClimatePipeline):
 
     def facts(self, records, dataset):
         layers = list(records)
-        values = _stack(layers)
+        values = stack(layers)
         for key, label, _, shape in get_outlines(self.levels, date(layers[0].first, 1, 1)):
             yield from self.to_facts(
-                key, label, layers, _read(values, shape),
+                key, label, layers, read_mean(values, shape),
                 "Écart avec la moyenne 1995-2014, médiane des modèles CMIP6, scénario SSP2-4.5, "
                 f"{_CELLS}",
             )  # fmt: skip
@@ -189,7 +189,7 @@ class SeaLevel(ClimatePipeline):
         records = iter(records)
         ocean = Ocean(next(records))
         layers = list(records)
-        values = _stack(layers)
+        values = stack(layers)
         for key, label, _, shape in get_outlines(self.levels, date(layers[0].first, 1, 1)):
             cells, weights = ONE_DEGREE.weigh(ocean.along(shape))
             if not len(cells):
@@ -208,13 +208,14 @@ class SeaLevel(ClimatePipeline):
             )  # fmt: skip
 
 
-def _stack(layers):
+def stack(layers):
     """The figures by layer, then by cell."""
     return np.ma.stack([layer.values.ravel() for layer in layers])
 
 
-def _read(values, shape):
-    cells, weights = QUARTER_DEGREE.weigh(QUARTER_DEGREE.cut(shape))
+def read_mean(values, shape, grid=QUARTER_DEGREE):
+    """The mean of each layer over ``shape``."""
+    cells, weights = grid.weigh(grid.cut(shape))
     return mean(values[:, cells], weights)
 
 

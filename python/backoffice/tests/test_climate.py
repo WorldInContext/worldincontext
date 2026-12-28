@@ -8,6 +8,7 @@ from decimal import Decimal
 import netCDF4
 import numpy as np
 import pytest
+import rasterio
 import shapely
 from data_bridge import Rejection
 from django.contrib.gis.geos import GEOSGeometry
@@ -17,10 +18,13 @@ from django_data_coverage.models import CoverageGap, CoveragePolicy, CoverageRec
 from django_geography_core.models import GeometryVersion, Perspective, Territory
 from django_indicators.models import IndicatorDefinition, IndicatorDisplay, Observation
 from django_temporal_core import PartialDate, TemporalRange
+from rasterio.transform import from_origin
 
 from worldincontext.climate import pipelines
-from worldincontext.climate.grid import QUARTER_DEGREE, Grid, mean
+from worldincontext.climate.grid import QUARTER_DEGREE, TWENTIETH_DEGREE, Grid, mean
 from worldincontext.climate.sea import Ocean
+from worldincontext.floods import pipelines as floods
+from worldincontext.providers import aqueduct
 from worldincontext.providers.climate_portal import (
     Layer,
     ObservedClimateProvider,
@@ -286,3 +290,52 @@ def test_two_colours_meet_at_zero():
     two_sided = [pipeline for pipeline in found if getattr(pipeline, "low_color", "")]
     assert len(two_sided) == 3
     assert all("0" in pipeline.limits.split() for pipeline in two_sided)
+
+
+# The floods
+
+
+def test_the_flooded_share_of_the_land_is_read_from_the_north(tmp_path, monkeypatch):
+    # Two blocks by two: the source starts in the north, a layer in the south.
+    monkeypatch.setattr(aqueduct, "_SHAPE", (12, 12))
+    monkeypatch.setattr(aqueduct, "_LINES", 6)
+    depth = np.zeros((12, 12), dtype="f4")
+    depth[:6, :3] = 2  # Half of the north-west.
+    depth[:6, 6:] = -9999  # The sea.
+    depth[6:, :6] = 0.05  # Too little water to count.
+    depth[6:9, 6:] = -9999
+    depth[9:, 6:] = 0.1  # All the land that this block has.
+    with rasterio.open(
+        tmp_path / "a.tif", "w", driver="GTiff", width=12, height=12, count=1, dtype="float32",
+        nodata=-9999, transform=from_origin(-180, 90, 1, 1),
+    ) as file:  # fmt: skip
+        file.write(depth, 1)
+    path = archive(tmp_path / "data", ("2050.tif", (tmp_path / "a.tif").read_bytes()))
+    (layer,) = floods.RiverFloods.provider.read(path)
+    assert (layer.first, layer.last) == (2050, 2050)
+    assert layer.values.tolist() == [[0, 100], [50, None]]
+
+    monkeypatch.undo()
+    with pytest.raises(ValueError, match="The grid has changed"):
+        list(floods.RiverFloods.provider.read(path))
+
+
+def test_a_flood_is_the_part_of_a_territory_under_water(monkeypatch, draw):
+    share = np.ma.masked_array(np.zeros((3600, 7200), dtype="f4"))
+    share[:, 3600:3700] = 100  # From longitude 0 to 5.
+    country = draw("Country", "reference", ((0, 40, 10, 50), "1990-01-01", None))
+    gone = draw("Gone", "reference", ((0, 40, 10, 50), "1900-01-01", "2000-01-01"))
+    city = draw("City", "reference-level-3", ((1, 41, 1.01, 41.01), "2015-01-01", None))
+    run(monkeypatch, floods.RiverFloods(), [Layer(1980, 1980, share)])
+    run(monkeypatch, floods.ProjectedCoastalFloods(), [Layer(2050, 2050, share)])
+    found = figures(country)
+    assert {year: (row.value, row.status) for year, row in found.items()} == {
+        1980: (50, "estimated"),
+        2050: (50, "forecast"),
+    }
+    assert not figures(gone) and not figures(city)
+    assert Observation.objects.values("series__indicator").distinct().count() == 2
+
+
+def test_the_cells_of_the_floods_cover_the_world():
+    assert TWENTIETH_DEGREE.box(0, 3600, 0, 7200) == pytest.approx((-180, -90, 180, 90))
