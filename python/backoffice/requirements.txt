@@ -1,6 +1,7 @@
 -e ../django-temporal-core
 -e ../django-geography-core
 -e ../django-indicators
+-e ../django-events
 -e ../django-mandates
 -e ../django-parliament
 -e ../django-public-works

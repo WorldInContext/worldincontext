@@ -1,0 +1,61 @@
+{
+  "at": "2020-06-01",
+  "events": [
+    {
+      "id": 1,
+      "category": "epidemic",
+      "category_name": "Épidémie",
+      "title": "Peste",
+      "location": "Exempleville and Exampleland",
+      "places": [
+        {
+          "id": 1,
+          "name": "Ville-Exemple",
+          "point": [
+            2.5,
+            46.5
+          ]
+        },
+        {
+          "id": 2,
+          "name": "Pays-Exemple",
+          "point": [
+            2.4,
+            47.0
+          ]
+        }
+      ],
+      "deaths": 12000,
+      "deaths_below": null,
+      "citation": "Dupont, 1999",
+      "note": "",
+      "period": {
+        "from": {
+          "earliest": "1979-01-01",
+          "latest": "1979-12-31",
+          "precision": "year"
+        },
+        "to": {
+          "earliest": "1981-01-02",
+          "latest": "1982-01-01",
+          "precision": "approximate"
+        },
+        "certainly_valid": false
+      },
+      "source": "sample-events"
+    }
+  ],
+  "sources": [
+    {
+      "code": "sample-events",
+      "name": "Chronique d'exemple",
+      "publisher": "Archives d'exemple",
+      "url": "",
+      "license": "CC0 1.0",
+      "note": "Événements inventés."
+    }
+  ],
+  "point_sources": [
+    "Archives d'exemple"
+  ]
+}

@@ -1,0 +1,24 @@
+name: django-events
+
+on:
+  pull_request:
+    paths: &paths
+      - python/django-events/**
+      - python/django-temporal-core/**
+      - python/dev/**
+      - contracts/events/**
+      - .github/workflows/django-events.yml
+      - .github/workflows/django-package.yml
+  push:
+    branches: [main]
+    paths: *paths
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    uses: ./.github/workflows/django-package.yml
+    with:
+      package: django-events
+      local-dependencies: django-temporal-core

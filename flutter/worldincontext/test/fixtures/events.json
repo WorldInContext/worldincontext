@@ -1,0 +1,122 @@
+{
+  "at": "1980-06-01",
+  "events": [
+    {
+      "id": 1,
+      "category": "epidemic",
+      "category_name": "Épidémie",
+      "title": "Peste",
+      "location": "Exempleville and Exampleland",
+      "places": [
+        {
+          "id": 1,
+          "name": "Ville-Exemple",
+          "point": [
+            2.5,
+            46.5
+          ]
+        },
+        {
+          "id": 2,
+          "name": "Pays-Exemple",
+          "point": [
+            2.4,
+            47.0
+          ]
+        }
+      ],
+      "deaths": 12000,
+      "deaths_below": null,
+      "citation": "Dupont, 1999",
+      "note": "",
+      "period": {
+        "from": {
+          "earliest": "1979-01-01",
+          "latest": "1979-12-31",
+          "precision": "year"
+        },
+        "to": {
+          "earliest": "1981-01-02",
+          "latest": "1982-01-01",
+          "precision": "approximate"
+        },
+        "certainly_valid": true
+      },
+      "source": "sample-events"
+    },
+    {
+      "id": 2,
+      "category": "epidemic",
+      "category_name": "Épidémie",
+      "title": "Grippe",
+      "location": "Continent and the world",
+      "places": [
+        {
+          "id": 3,
+          "name": "Continent",
+          "point": [
+            9.0,
+            48.0
+          ]
+        }
+      ],
+      "deaths": null,
+      "deaths_below": 10000,
+      "citation": "",
+      "note": "",
+      "period": {
+        "from": {
+          "earliest": "1980-01-01",
+          "latest": "1980-12-31",
+          "precision": "year"
+        },
+        "to": {
+          "earliest": "1980-01-02",
+          "latest": "1981-01-01",
+          "precision": "approximate"
+        },
+        "certainly_valid": false
+      },
+      "source": "sample-events"
+    },
+    {
+      "id": 3,
+      "category": "treaty",
+      "category_name": "Traité",
+      "title": "Traité sans lieu",
+      "location": "",
+      "places": [],
+      "deaths": null,
+      "deaths_below": null,
+      "citation": "",
+      "note": "",
+      "period": {
+        "from": {
+          "earliest": "1980-06-01",
+          "latest": "1980-06-01",
+          "precision": "day"
+        },
+        "to": {
+          "earliest": "1980-06-02",
+          "latest": "1980-06-02",
+          "precision": "day"
+        },
+        "certainly_valid": true
+      },
+      "source": "sample-events"
+    }
+  ],
+  "sources": [
+    {
+      "code": "sample-events",
+      "name": "Chronique d'exemple",
+      "publisher": "Archives d'exemple",
+      "url": "",
+      "license": "CC0 1.0",
+      "note": "Événements inventés."
+    }
+  ],
+  "point_sources": [
+    "Archives d'exemple"
+  ]
+}

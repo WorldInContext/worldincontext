@@ -107,6 +107,28 @@ class WorldApi {
     cancellation: cancellation,
   );
 
+  /// What was happening in the world that day.
+  Future<Events> events({required DateTime day, Cancellation? cancellation}) =>
+      _client.get(
+        ['v1', 'events'],
+        query: {'at': isoDay(day)},
+        decode: Events.fromJson,
+        cancellation: cancellation,
+      );
+
+  /// The whole history of a territory, inside its outline of that day.
+  Future<Events> eventsOf(
+    String territoryId, {
+    required DateTime day,
+    required String perspective,
+    Cancellation? cancellation,
+  }) => _client.get(
+    ['v1', 'territories', territoryId, 'events'],
+    query: {'at': isoDay(day), 'perspective': perspective},
+    decode: Events.fromJson,
+    cancellation: cancellation,
+  );
+
   /// Those of [territoryId], or of the whole world.
   Future<Companies> companies({
     OrganizationKind kind = OrganizationKind.companies,
@@ -153,6 +175,12 @@ DateTime? _day(Object? json) => switch (json) {
   final String day => DateTime.parse('${day}T00:00:00Z'),
   _ => throw FormatException('Not a day: $json'),
 };
+
+LatLng? _point(Object? json) => json == null
+    ? null
+    : GeoShape.fromGeoJson({'type': 'Point', 'coordinates': json})
+          .points
+          .single;
 
 class Perspective {
   const Perspective({
@@ -282,6 +310,94 @@ class WorldMap {
 
   /// A territory appears twice when the date of a border change is uncertain.
   final List<Territory> territories;
+}
+
+/// What happened: epidemics, and maybe other kinds later.
+class Events {
+  Events.fromJson(Json json)
+    : events = _list(json['events'], WorldEvent.fromJson),
+      sources = _list(json['sources'], EventSource.fromJson),
+      pointSources = _strings(json['point_sources']);
+
+  /// The oldest first.
+  final List<WorldEvent> events;
+
+  /// Every one, even without events.
+  final List<EventSource> sources;
+
+  /// Citations of the sources of the points. Some licences require to show them.
+  final List<String> pointSources;
+
+  /// The sources of [events].
+  Iterable<EventSource> get used => sources.where(
+    (source) => events.any((event) => event.source == source.code),
+  );
+}
+
+class WorldEvent {
+  WorldEvent.fromJson(Json json)
+    : id = json['id']! as int,
+      category = json['category_name']! as String,
+      title = json['title']! as String,
+      location = json['location']! as String,
+      places = _list(json['places'], EventPlace.fromJson),
+      deaths = json['deaths'] as int?,
+      deathsBelow = json['deaths_below'] as int?,
+      citation = json['citation']! as String,
+      note = json['note']! as String,
+      period = Period.fromJson(json['period']! as Json),
+      source = json['source']! as String;
+
+  final int id;
+  final String category, title;
+
+  /// Where it happened, in the words of the source. Empty if it does not say.
+  final String location;
+
+  /// Those recognized in [location]: some can be missing.
+  final List<EventPlace> places;
+
+  /// Of the whole event. Null if the source gives no number.
+  final int? deaths;
+
+  /// When the source only says that there were fewer deaths than this.
+  final int? deathsBelow;
+
+  /// The works that the source relies on, and its remark. Empty if there are none.
+  final String citation, note;
+
+  final Period period;
+
+  /// The code of its [EventSource].
+  final String source;
+}
+
+class EventPlace {
+  EventPlace.fromJson(Json json)
+    : id = json['id']! as int,
+      name = json['name']! as String,
+      point = _point(json['point']);
+
+  final int id;
+
+  /// Empty if it is not known.
+  final String name;
+
+  /// Null if there is nothing to draw.
+  final LatLng? point;
+}
+
+class EventSource {
+  EventSource.fromJson(Json json)
+    : code = json['code']! as String,
+      name = json['name']! as String,
+      publisher = json['publisher']! as String,
+      url = json['url']! as String,
+      license = json['license']! as String,
+      note = json['note']! as String;
+
+  /// Empty when it is not known.
+  final String code, name, publisher, url, license, note;
 }
 
 /// What the API lists in the same form: organizations, where they sat on a day.
@@ -678,13 +794,7 @@ class WorkPlace {
       code = json['code']! as String,
       name = json['name']! as String,
       level = json['level']! as String,
-      point = switch (json['point']) {
-        null => null,
-        final point => GeoShape.fromGeoJson({
-          'type': 'Point',
-          'coordinates': point,
-        }).points.single,
-      },
+      point = _point(json['point']),
       works = json['works']! as int;
 
   final int id;

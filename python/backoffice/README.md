@@ -206,6 +206,26 @@ Des totaux par territoire, jamais des données sur des personnes. Chaque chiffre
 
 Pour ajouter une source, écrivez un fournisseur qui produit des `PopulationRecord`, puis un import `CountryHealth` ou `DivisionHealth` dans `health/pipelines.py`. `health/months.py` ramène au mois des totaux de chaque jour.
 
+## Les événements
+
+Ce qui s'est passé, avec ses dates et ses lieux. Seules les épidémies sont importées pour le moment ; le modèle convient aussi à des guerres, des traités ou des catastrophes.
+
+| Import | Source | Conditions | Contenu |
+|---|---|---|---|
+| `marani-epidemics` | [Marani, Katul, Pan et Parolari, 2021](https://zenodo.org/records/4626111) | Sans compte ni clé ; CC BY 4.0 | 538 épidémies de 1500 à 2018 : maladie, années, lieu, nombre de morts quand il est connu, ouvrage cité |
+| `event-places` | [Wikidata](https://www.wikidata.org/) | Sans compte ni clé ; CC0 | Nom, point et surface des lieux des événements |
+
+L'API les donne avec `/v1/events` et `/v1/territories/{id}/events`.
+
+- **Lieux.** La source les écrit en texte libre : « China, Hupeh, Shansi », « Siege of Metz ». [`epidemic_places.csv`](src/worldincontext/providers/epidemic_places.csv) dit à quelle fiche de Wikidata chaque texte correspond, et ce qui est laissé de côté. Un continent, une armée ou un nom ambigu comme « Congo » n'a pas de repère : l'épidémie reste dans la liste, avec les mots de la source.
+- **Ce qui manque est listé** dans les problèmes de l'import : 44 textes sans lieu, ou dont un lieu manque, et une ligne écartée parce que sa date est fausse.
+- **Morts.** Le nombre compte toute l'épidémie, jamais chaque lieu. La source écrit 0 pour « moins de 10 000 » et -999 pour « inconnu » : aucun des deux ne devient un zéro.
+- **Années.** Les jours ne sont pas connus : une épidémie de 1720 est possible toute l'année 1720.
+- **Fiche d'un territoire.** Elle liste les événements dont un lieu est dans ses frontières du jour. Le territoire doit faire au moins un tiers de la surface du lieu : « Italie » n'est donc pas dans la fiche des États pontificaux. Un lieu dont la surface est inconnue n'a qu'un repère sur la carte.
+- **Pas exhaustif.** Le sida, le paludisme et la Covid-19 ne sont pas dans cette source.
+
+Pour ajouter une source ou un type d'événement, écrivez un fournisseur qui produit des `EventFact`, puis un `EventPipeline` avec sa catégorie dans `events/pipelines.py`. Le modèle, l'API et l'application ne changent pas. Voir [`django-events`](../django-events/README.md).
+
 ## Les travaux publics
 
 | Import | Source | Conditions | Contenu |

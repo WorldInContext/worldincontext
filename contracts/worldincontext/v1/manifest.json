@@ -138,6 +138,170 @@
         }
       }
     },
+    "django_events_category": {
+      "model": "django_events.Category",
+      "columns": {
+        "code": {
+          "type": "varchar(100)",
+          "null": false
+        },
+        "id": {
+          "type": "bigint",
+          "null": false
+        },
+        "name": {
+          "type": "varchar(200)",
+          "null": false
+        }
+      }
+    },
+    "django_events_event": {
+      "model": "django_events.Event",
+      "columns": {
+        "category_id": {
+          "type": "bigint",
+          "null": false
+        },
+        "citation": {
+          "type": "text",
+          "null": false
+        },
+        "deaths": {
+          "type": "bigint",
+          "null": true
+        },
+        "deaths_below": {
+          "type": "bigint",
+          "null": true
+        },
+        "id": {
+          "type": "bigint",
+          "null": false
+        },
+        "known_to": {
+          "type": "timestamp with time zone",
+          "null": true
+        },
+        "location": {
+          "type": "text",
+          "null": false
+        },
+        "note": {
+          "type": "text",
+          "null": false
+        },
+        "places": {
+          "type": "jsonb",
+          "null": false
+        },
+        "source_id": {
+          "type": "bigint",
+          "null": false
+        },
+        "title": {
+          "type": "varchar(300)",
+          "null": false
+        },
+        "valid_from_earliest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_from_latest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_from_precision": {
+          "type": "varchar(16)",
+          "null": false
+        },
+        "valid_to_earliest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_to_latest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_to_precision": {
+          "type": "varchar(16)",
+          "null": false
+        }
+      }
+    },
+    "django_events_place": {
+      "model": "django_events.Place",
+      "columns": {
+        "area_km2": {
+          "type": "numeric(12, 2)",
+          "null": true
+        },
+        "citation": {
+          "type": "text",
+          "null": false
+        },
+        "code": {
+          "type": "varchar(100)",
+          "null": false
+        },
+        "id": {
+          "type": "bigint",
+          "null": false
+        },
+        "latitude": {
+          "type": "numeric(8, 6)",
+          "null": true
+        },
+        "longitude": {
+          "type": "numeric(9, 6)",
+          "null": true
+        },
+        "name": {
+          "type": "varchar(300)",
+          "null": false
+        },
+        "scheme": {
+          "type": "varchar(100)",
+          "null": false
+        }
+      }
+    },
+    "django_events_source": {
+      "model": "django_events.Source",
+      "columns": {
+        "code": {
+          "type": "varchar(100)",
+          "null": false
+        },
+        "id": {
+          "type": "bigint",
+          "null": false
+        },
+        "is_published": {
+          "type": "boolean",
+          "null": false
+        },
+        "license": {
+          "type": "varchar(200)",
+          "null": false
+        },
+        "name": {
+          "type": "varchar(300)",
+          "null": false
+        },
+        "note": {
+          "type": "text",
+          "null": false
+        },
+        "publisher": {
+          "type": "varchar(200)",
+          "null": false
+        },
+        "url": {
+          "type": "varchar(500)",
+          "null": false
+        }
+      }
+    },
     "django_indicators_indicatordefinition": {
       "model": "django_indicators.IndicatorDefinition",
       "columns": {

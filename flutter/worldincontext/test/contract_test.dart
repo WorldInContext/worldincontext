@@ -104,6 +104,8 @@ void main() {
     ('companies-1980', 'Companies'),
     ('company', 'Company'),
     ('institutions', 'Companies'),
+    ('events', 'Events'),
+    ('history', 'Events'),
     ('unavailable', 'ErrorBody'),
     ('tokens', 'Tokens'),
   ]) {
@@ -146,6 +148,12 @@ void main() {
     expect(required('/v1/chambers/{chamber}/sittings/{sitting}/report'), {
       'chamber',
       'sitting',
+    });
+    expect(required('/v1/events'), {'at'});
+    expect(required('/v1/territories/{id}/events'), {
+      'id',
+      'at',
+      'perspective',
     });
     expect(required('/v1/works'), {'at'});
     expect(required('/v1/companies'), {'at', 'perspective'});

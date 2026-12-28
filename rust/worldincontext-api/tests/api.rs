@@ -985,6 +985,92 @@ async fn works_are_counted_by_place_then_listed_with_their_amounts() {
     assert_eq!(hidden["works_without_place"], 0);
 }
 
+/// Title, places and certainty of each event.
+fn events(body: &Value) -> Vec<Value> {
+    let events = body["events"].as_array().unwrap().iter();
+    events
+        .map(|event| {
+            let places = event["places"].as_array().unwrap().iter();
+            json!([
+                event["title"],
+                places.map(|place| &place["name"]).collect::<Vec<_>>(),
+                event["period"]["certainly_valid"]
+            ])
+        })
+        .collect()
+}
+
+#[tokio::test]
+async fn events_are_those_of_the_day_or_the_history_of_a_territory() {
+    let (app, mut database) = start("events").await;
+    let (status, body) = get(&app, "/v1/events?at=1980-06-01").await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(
+        events(&body),
+        [
+            json!(["Peste", ["Ville-Exemple", "Pays-Exemple"], true]),
+            json!(["Grippe", ["Continent"], false]),
+            json!(["Traité sans lieu", [], true]),
+        ]
+    );
+    let [plague, flu, treaty] = &body["events"].as_array().unwrap()[..] else {
+        panic!("{body}")
+    };
+    assert_eq!(
+        (&plague["category"], &plague["category_name"]),
+        (&json!("epidemic"), &json!("Épidémie"))
+    );
+    assert_eq!(plague["places"][0]["point"], json!([2.5, 46.5]));
+    assert_eq!(plague["period"]["from"]["precision"], "year");
+    assert_eq!(plague["deaths"], 12000);
+    // What is not known is null, not 0.
+    assert_eq!(
+        (&flu["deaths"], &flu["deaths_below"]),
+        (&Value::Null, &json!(10000))
+    );
+    assert_eq!(
+        (&treaty["deaths"], &treaty["deaths_below"]),
+        (&Value::Null, &Value::Null)
+    );
+    assert_eq!(body["sources"][0]["publisher"], "Archives d'exemple");
+    assert_eq!(body["point_sources"], json!(["Archives d'exemple"]));
+    let (_, later) = get(&app, "/v1/events?at=1982-01-01").await;
+    assert!(events(&later).is_empty());
+
+    // The continent is too large to be in France, even with its middle there.
+    database
+        .execute("UPDATE django_events_place SET longitude = 2.4 WHERE name = 'Continent'")
+        .await
+        .unwrap();
+    let france = territory(&app, "2020-06-01", "France").await;
+    let uri = |more: &str| format!("/v1/territories/{france}/events?at=2020-06-01{more}");
+    let (status, body) = get(&app, &uri("&perspective=demo")).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(
+        events(&body),
+        [json!(["Peste", ["Ville-Exemple", "Pays-Exemple"], false])]
+    );
+    let germany = territory(&app, "2020-06-01", "Allemagne").await;
+    let uri_of_germany = format!("/v1/territories/{germany}/events?at=2020-06-01&perspective=demo");
+    assert_eq!(get(&app, &uri_of_germany).await.1["events"], json!([]));
+
+    assert_eq!(get(&app, &uri("&perspective=nobody")).await.0, 404);
+    assert_eq!(get(&app, &uri("")).await.0, 400);
+    for wrong in ["", "?at=soon"] {
+        assert_eq!(get(&app, &format!("/v1/events{wrong}")).await.0, 400);
+    }
+
+    database
+        .execute("UPDATE django_events_source SET is_published = false")
+        .await
+        .unwrap();
+    let (_, hidden) = get(&app, "/v1/events?at=1980-06-01").await;
+    assert_eq!(
+        (&hidden["events"], &hidden["sources"]),
+        (&json!([]), &json!([]))
+    );
+}
+
 /// Name, town and certainty of each company of the map.
 fn companies(body: &Value) -> Vec<Value> {
     let companies = body["companies"].as_array().unwrap().iter();
