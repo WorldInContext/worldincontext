@@ -33,6 +33,15 @@ La source est [l'Assemblée nationale](https://data.assemblee-nationale.fr/), so
 - **Vie privée.** Les fichiers donnent aussi la date de naissance et l'adresse des députés : elles ne sont pas lues.
 - **Gros fichiers.** Leur serveur coupe parfois l'envoi. Le téléchargement reprend où il s'est arrêté. Si le serveur refuse aussi la reprise, l'import échoue sans rien changer : relancez-le plus tard. En décembre 2026, c'est le cas de `assemblee-reports-15` (149 Mo).
 
+## Les lieux de pouvoir
+
+`wikidata-institutions` place sur la carte les parlements, les ministères, les hautes cours et le siège des fonctions publiques (présidence, gouvernement, régions), dans le monde entier. Les données viennent de Wikidata, sous licence CC0. Un déménagement daté est suivi : le Bundestag est à Bonn jusqu'en 1999, puis à Berlin.
+
+- **Même base que les sociétés** : une institution est une organisation avec des noms, une existence et des sièges, dans le domaine `institutions`. Un annuaire officiel s'ajoute de la même façon, avec un import de quelques lignes.
+- **Beaucoup de dates manquent.** Sans date d'emménagement, un lieu n'est sûr qu'à partir du jour où il a été lu. Avant, il est noté « date non confirmée », ou absent si la création n'est pas datée non plus. C'est le cas du palais de l'Élysée.
+- **Personne n'est nommé.** L'import ne lit pas les titulaires. Il écarte les conjoints de dirigeants, les ambassadeurs et les fonctions religieuses.
+- **Durée** : environ 20 minutes, car Wikidata limite les demandes. Renseignez `DATA_BRIDGE_WIKIDATA_USER_AGENT` pour aller plus vite.
+
 ## Ajouter une chambre
 
 Pour ajouter une chambre, d'un autre pays ou d'une autre assemblée, écrivez un fournisseur qui produit les faits de [`django-parliament`](../../../../django-parliament/), puis des imports de quelques lignes dans `politics/pipelines.py`, avec leur `House`. L'API et l'application n'ont pas à changer.

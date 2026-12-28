@@ -32,7 +32,7 @@ use utoipa::{Modify, OpenApi, ToSchema};
     paths(
         login, refresh, logout, indicators::indicators, map::map, profile::profile, government::government, timeline::timeline,
         parliament::parliament, parliament::ballot, parliament::votes, parliament::declaration, parliament::report,
-        works::places, works::of_place, companies::companies, companies::company, run_query
+        works::places, works::of_place, companies::companies, companies::company, companies::institutions, companies::institution, run_query
     ),
     components(schemas(ErrorBody)),
     modifiers(&Bearer)
@@ -191,6 +191,8 @@ pub fn app(bridge: Bridge, access: Access, allowed_origins: Vec<HeaderValue>) ->
         )
         .route("/v1/companies", get(companies::companies))
         .route("/v1/companies/{id}", get(companies::company))
+        .route("/v1/institutions", get(companies::institutions))
+        .route("/v1/institutions/{id}", get(companies::institution))
         .route("/v1/works", get(works::places))
         .route("/v1/works/places/{id}", get(works::of_place));
     let public = Router::new().route("/v1/openapi.json", get(async || Json(ApiDoc::openapi())));

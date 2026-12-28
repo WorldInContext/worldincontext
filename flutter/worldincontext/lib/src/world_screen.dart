@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart';
 import 'companies_controller.dart';
+import 'companies_panel.dart';
 import 'format.dart';
 import 'parts.dart';
 import 'side_panel.dart';
@@ -188,51 +189,55 @@ class _MapArea extends StatelessWidget {
                   left: 16,
                   top: 16,
                   right: 72, // the buttons of the map
-                  child: Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      if (world.indicator case final chosen?
-                          when !works.shown &&
-                              !companies.shown &&
-                              world.indicators.value!.length > 1)
-                        ActionButton(
-                          label: chosen.name,
-                          icon: Icons.bar_chart,
-                          variant: Variant.glass,
-                          tone: Tone.neutral,
-                          onPressed: () => showModal<void>(
-                            context,
-                            title: 'Choisir un indicateur',
-                            maxWidth: 460,
-                            builder: (_) => _IndicatorChoice(world: world),
+                  // One line on a phone too, where the legend is close.
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      spacing: 8,
+                      children: [
+                        if (world.indicator case final chosen?
+                            when !works.shown &&
+                                !companies.shown &&
+                                world.indicators.value!.length > 1)
+                          ActionButton(
+                            label: chosen.name,
+                            icon: Icons.bar_chart,
+                            variant: Variant.glass,
+                            tone: Tone.neutral,
+                            onPressed: () => showModal<void>(
+                              context,
+                              title: 'Choisir un indicateur',
+                              maxWidth: 460,
+                              builder: (_) => _IndicatorChoice(world: world),
+                            ),
                           ),
-                        ),
-                      for (final (label, icon, shown, toggle) in [
-                        (
-                          'Travaux publics',
-                          Icons.construction,
-                          works.shown,
-                          world.toggleWorks,
-                        ),
-                        (
-                          'Sociétés',
-                          Icons.business,
-                          companies.shown,
-                          world.toggleCompanies,
-                        ),
-                      ])
-                        Semantics(
-                          toggled: shown,
-                          child: ActionButton(
-                            label: label,
-                            icon: icon,
-                            variant: shown ? Variant.filled : Variant.glass,
-                            tone: shown ? Tone.primary : Tone.neutral,
-                            onPressed: toggle,
+                        for (final (label, icon, shown, toggle) in [
+                          (
+                            'Travaux publics',
+                            Icons.construction,
+                            works.shown,
+                            world.toggleWorks,
                           ),
-                        ),
-                    ],
+                          for (final kind in OrganizationKind.values)
+                            (
+                              OrganizationTexts.of(kind).title,
+                              OrganizationTexts.of(kind).icon,
+                              companies.kind == kind,
+                              () => world.toggleOrganizations(kind),
+                            ),
+                        ])
+                          Semantics(
+                            toggled: shown,
+                            child: ActionButton(
+                              label: label,
+                              icon: icon,
+                              variant: shown ? Variant.filled : Variant.glass,
+                              tone: shown ? Tone.primary : Tone.neutral,
+                              onPressed: toggle,
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               if (world.map.value case final map?)
@@ -246,7 +251,7 @@ class _MapArea extends StatelessWidget {
                     counted: works.shown
                         ? 'projets'
                         : companies.shown
-                        ? 'sociétés'
+                        ? OrganizationTexts.of(companies.kind!).many
                         : null,
                     points: works.shown
                         ? works.places.value?.pointSources ?? const []

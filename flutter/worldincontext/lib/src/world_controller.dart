@@ -36,18 +36,18 @@ class WorldController extends LoadingController {
   /// The public works, on the same day.
   late final works = WorksController(_api, day);
 
-  /// The companies, on the same day.
+  /// The companies or the institutions, on the same day.
   late final companies = CompaniesController(_api, day);
 
   /// One subject is shown at a time: the panel is about it.
   void toggleWorks() {
-    if (companies.shown) companies.toggle(_perspective!);
+    companies.hide();
     works.toggle();
   }
 
-  void toggleCompanies() {
+  void toggleOrganizations(OrganizationKind kind) {
     if (works.shown) works.toggle();
-    companies.toggle(_perspective!);
+    companies.toggle(kind, _perspective!);
   }
 
   /// The days that can be chosen, both included. Null until known, or without any border.

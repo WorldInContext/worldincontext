@@ -1,0 +1,27 @@
+{
+  "at": "1980-06-01",
+  "total": 1,
+  "companies": [
+    {
+      "id": "104d802f-ca36-54db-8f11-49f479bc0800",
+      "name": "Demonstration council",
+      "activity": "parlement",
+      "place": "Ancien palais",
+      "country": "FR",
+      "longitude": 4.8414,
+      "latitude": 45.7589,
+      "is_approximate": false,
+      "certainly_valid": false
+    }
+  ],
+  "sources": [
+    {
+      "code": "demo-institutions",
+      "name": "Invented companies",
+      "publisher": "Demonstration",
+      "url": "https://example.org/",
+      "license": "CC0 1.0",
+      "authority": "community"
+    }
+  ]
+}

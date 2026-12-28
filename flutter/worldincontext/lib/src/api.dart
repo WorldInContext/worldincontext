@@ -106,12 +106,13 @@ class WorldApi {
 
   /// Those of [territoryId], or of the whole world.
   Future<Companies> companies({
+    OrganizationKind kind = OrganizationKind.companies,
     required DateTime day,
     required String perspective,
     String? territoryId,
     Cancellation? cancellation,
   }) => _client.get(
-    ['v1', 'companies'],
+    ['v1', kind.name],
     query: {
       'at': isoDay(day),
       'perspective': perspective,
@@ -123,12 +124,15 @@ class WorldApi {
   );
 
   /// Everything the sources say of a company, the most recent first.
-  Future<List<CompanyFact>> company(String id, {Cancellation? cancellation}) =>
-      _client.get(
-        ['v1', 'companies', id],
-        decode: (json) => _list(json['facts'], CompanyFact.fromJson),
-        cancellation: cancellation,
-      );
+  Future<List<CompanyFact>> company(
+    String id, {
+    OrganizationKind kind = OrganizationKind.companies,
+    Cancellation? cancellation,
+  }) => _client.get(
+    ['v1', kind.name, id],
+    decode: (json) => _list(json['facts'], CompanyFact.fromJson),
+    cancellation: cancellation,
+  );
 }
 
 typedef Json = Map<String, Object?>;
@@ -268,6 +272,9 @@ class WorldMap {
   final List<Territory> territories;
 }
 
+/// What the API lists in the same form: organizations, where they sat on a day.
+enum OrganizationKind { companies, institutions }
+
 /// The companies of a day, where their headquarters were.
 class Companies {
   Companies.fromJson(Json json)
@@ -291,12 +298,16 @@ class CompanyPoint {
       name = json['name']! as String,
       activity = json['activity']! as String,
       place = json['place']! as String,
+      certain = json['certainly_valid']! as bool,
       point = LatLng(
         (json['latitude']! as num).toDouble(),
         (json['longitude']! as num).toDouble(),
       );
 
   final String id;
+
+  /// False when it is only possible that it was there on that day.
+  final bool certain;
 
   /// Empty when it is not known.
   final String name, activity, place;

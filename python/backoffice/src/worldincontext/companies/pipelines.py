@@ -32,6 +32,7 @@ from worldincontext.providers.gleif import GleifProvider
 from worldincontext.providers.sirene import SireneProvider
 from worldincontext.providers.wikidata_companies import WikidataCompaniesProvider
 
+#: What the map shows together. Another one, such as the institutions, has its own pipelines.
 DOMAIN = "companies"
 KIND = "organization"
 _ALWAYS = TemporalRange(PartialDate.open(), PartialDate.open())
@@ -52,6 +53,7 @@ def wanted_codes(scheme):
 class CompanyPipeline(Pipeline):
     authority: Authority
     support = Role.ENRICHMENT
+    domain = DOMAIN
     refresh_every = timedelta(days=30)
 
     def facts(self, records, dataset):
@@ -102,7 +104,7 @@ class CompanyPipeline(Pipeline):
         published.replace_coverage(
             [
                 CoverageRecord(
-                    domain=DOMAIN,
+                    domain=self.domain,
                     subject_kind="register",
                     stage=Stage.PUBLISHED,
                     subject_key=self.code,
@@ -113,7 +115,7 @@ class CompanyPipeline(Pipeline):
         # Never overwritten: an administrator can change this rule.
         SourceRule.objects.get_or_create(
             dataset=published,
-            domain=DOMAIN,
+            domain=self.domain,
             subject_kind=KIND,
             subject_key="",
             defaults={"authority": self.authority, "support": self.support},

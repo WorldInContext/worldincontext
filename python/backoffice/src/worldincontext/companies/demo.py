@@ -1,4 +1,4 @@
-"""Two invented companies, for the tests of the API."""
+"""Invented companies and an invented parliament, for the tests of the API."""
 
 from datetime import date
 from decimal import Decimal
@@ -73,6 +73,43 @@ _COMPANIES = [
         ),
     ),
 ]
+_INSTITUTIONS = [
+    CompanyRecord(
+        key="council",
+        label="Demonstration council",
+        codes=(("wikidata", "Q00"),),
+        said=(
+            Said(
+                property="name",
+                value="Demonstration council",
+                valid=_between(PartialDate.unknown()),
+            ),
+            Said(
+                property="activity",
+                value="Q35749",
+                label="parlement",
+                valid=_between(PartialDate.unknown()),
+            ),
+        ),
+        life=_between(PartialDate.unknown()),
+        headquarters=(
+            Headquarters(
+                valid=_between(date(1950, 1, 1), date(1999, 7, 1)),
+                country="FR",
+                place="Ancien palais",
+                latitude=Decimal("45.7589"),
+                longitude=Decimal("4.8414"),
+            ),
+            Headquarters(
+                valid=_between(date(1999, 7, 1)),
+                country="FR",
+                place="Nouveau palais",
+                latitude=Decimal("48.8567"),
+                longitude=Decimal("2.3522"),
+            ),
+        ),
+    ),
+]
 
 
 class _DemoProvider(DataProvider):
@@ -91,10 +128,19 @@ class _DemoCompanies(CompanyPipeline):
     authority = Authority.COMMUNITY
 
 
+class _DemoInstitutions(_DemoCompanies):
+    code = "demo-institutions"
+    domain = "institutions"
+
+
 def load_companies():
-    pipeline = _DemoCompanies()
+    _load(_DemoCompanies(), _COMPANIES)
+    _load(_DemoInstitutions(), _INSTITUTIONS)
+
+
+def _load(pipeline, records):
     dataset = pipeline.provider.describe()
-    changes = compare({}, pipeline.facts(_COMPANIES, dataset))
+    changes = compare({}, pipeline.facts(records, dataset))
     pipeline.prepare()
     _, failures = pipeline.get_sink().apply(changes, {})
     if failures:

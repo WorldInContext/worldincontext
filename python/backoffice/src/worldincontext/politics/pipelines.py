@@ -9,13 +9,16 @@ from datetime import timedelta
 
 from data_bridge import Fact, Rejection
 from django_data_bridge import Pipeline
+from django_data_coverage.models import Authority
 from django_parliament.loading import BallotFact, GroupFact, ParliamentLoader, SittingFact, TextFact
 from django_parliament.models import Chamber, Group, Sitting, Source, Text
 
+from worldincontext.companies.pipelines import CompanyPipeline
 from worldincontext.politics.publication import publish_parliament
 from worldincontext.population.pipelines import find_country
 from worldincontext.providers.assemblee import CHAMBER, AssembleeProvider
 from worldincontext.providers.hatvp import HatvpProvider
+from worldincontext.providers.wikidata_institutions import WikidataInstitutionsProvider
 
 
 @dataclass(frozen=True)
@@ -229,3 +232,17 @@ class HatvpDeclarations(DeclarationPipeline):
     needs = ("assemblee-people",)
     refresh_every = timedelta(days=7)
     keep_files = 1
+
+
+class WikidataInstitutions(CompanyPipeline):
+    """Where power sits on the map, in the domain ``institutions``.
+
+    To add an official directory, write a pipeline like this one: the sources are then crossed
+    and ranked as those of the companies are.
+    """
+
+    code = "wikidata-institutions"
+    name = "Lieux de pouvoir : parlements, ministères, hautes cours (Wikidata)"
+    provider = WikidataInstitutionsProvider()
+    authority = Authority.COMMUNITY
+    domain = "institutions"

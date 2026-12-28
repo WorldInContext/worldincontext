@@ -10,6 +10,7 @@ from django.core.management import CommandError, call_command
 from django_data_bridge.models import Issue, Run
 from django_data_coverage.models import CoverageRecord
 from django_geography_core.models import CodeScheme, Territory, TerritoryCode
+from django_organizations.models import Site
 from django_parliament.models import (
     Ballot,
     Chamber,
@@ -22,6 +23,7 @@ from django_parliament.models import (
 from django_temporal_core import PartialDate, TemporalRange
 
 from worldincontext.providers.assemblee import AssembleeProvider
+from worldincontext.providers.wikidata_institutions import WikidataInstitutionsProvider
 
 
 def body(code, kind, name, **more):
@@ -367,3 +369,67 @@ def test_only_the_public_role_of_a_declaration_is_read(source, world_loaded, mon
     assert (bruno.participant.name, bruno.published_on) == ("Bruno Modèle", None)
     # Someone else with the same family name is never taken for her.
     assert Issue.objects.get().key == "Exemple"
+
+
+def _statement(value, **qualifiers):
+    def snak(value):
+        return {"datavalue": {"value": value}}
+
+    qualifiers = {name: [snak(value)] for name, value in qualifiers.items()}
+    return {"mainsnak": snak(value), "rank": "normal", "qualifiers": qualifiers}
+
+
+def _year(year):
+    model = "http://www.wikidata.org/entity/Q1985727"
+    return {"time": f"+{year}-00-00T00:00:00Z", "precision": 9, "calendarmodel": model}
+
+
+@pytest.mark.django_db
+def test_institutions_move_from_one_seat_to_the_next(tmp_path, settings, monkeypatch):
+    settings.MEDIA_ROOT = tmp_path / "media"
+    item = lambda name: {"id": name}  # noqa: E731
+    place = {"P625": [_statement({"latitude": 50.7, "longitude": 7.1})]}
+    entities = {
+        "Q1": ("Bundestag", {
+            "P31": [_statement(item("Q999")), _statement(item("Q35749"))],
+            "P571": [_statement(_year(1949))],
+            "P159": [
+                _statement(item("Q10"), P580=_year(1949), P582=_year(1999)),
+                _statement(item("Q11"), P580=_year(1999)),
+            ],
+            "P488": [_statement(item("Q666"))],  # Its chair: a person.
+        }),
+        "Q2": ("Presidency", {
+            "P31": [_statement(item("Q30461"))],
+            "P571": [_statement(_year(1848))],
+            "P263": [_statement(item("Q12"))],
+        }),
+        "Q10": ("Bundeshaus", place), "Q11": ("Reichstag", place), "Q12": ("Palace", place),
+        "Q35749": ("parliament", {}), "Q30461": ("president", {}),
+    }  # fmt: skip
+
+    def ask(session, **query):
+        if query["action"] == "query":
+            search = query["srsearch"]
+            found = "Q1" if "P31=Q35749 " in search else "Q2" if "P263" in search else None
+            return {"query": {"search": [{"title": found}] if found else []}}
+        return {
+            "entities": {
+                key: {"labels": {"fr": {"value": entities[key][0]}}, "claims": entities[key][1]}
+                for key in query["ids"].split("|")
+            }
+        }
+
+    monkeypatch.setattr("worldincontext.providers.wikidata_companies.ask", ask)
+    provider, path = WikidataInstitutionsProvider(), tmp_path / "found.json"
+    provider.fetch(provider.describe(), path)
+    assert "Q666" not in path.read_text()
+    parliament, presidency = provider.read(path)
+    assert [seat.place for seat in parliament.headquarters] == ["Bundeshaus", "Reichstag"]
+    kinds = [said.label for said in parliament.said if said.property == "activity"]
+    assert kinds == ["parliament"]
+    assert [seat.place for seat in presidency.headquarters] == ["Palace"]
+
+    call_command("run_pipeline", "wikidata-institutions")
+    assert Site.objects.current().count() == 3
+    assert set(CoverageRecord.objects.values_list("domain", flat=True)) == {"institutions"}

@@ -60,6 +60,8 @@ Les recherches proposées sont dans la liste `workSearches` de [`config.dart`](l
 
 Le bouton **Sociétés** montre celles qui existaient à la date choisie, là où était leur siège, avec le nom qu'elles portaient alors. Un clic sur un territoire ne garde que les siennes. La fiche d'une société donne toute son histoire, et nomme la source de chaque ligne, car les sources peuvent se contredire.
 
+Le bouton **Lieux de pouvoir** montre de la même façon les parlements, les ministères, les hautes cours et le siège des fonctions publiques. « Date non confirmée » veut dire que la source ne dit pas depuis quand l'institution est là.
+
 ## Noms et sources
 
 Un territoire sans nom en français garde son nom dans une autre langue, l'anglais de préférence, avec la mention « Nom en anglais ». La carte cite toujours les sources de ses frontières, car certaines licences l'exigent, comme CC BY 4.0 pour Cliopatria. Le bouton d'information donne la citation entière et son lien.
