@@ -2,6 +2,7 @@
   "query": "perspectives",
   "rows": [
     {
+      "by_parent": false,
       "description": "",
       "key": "demo",
       "name": "Demonstration"

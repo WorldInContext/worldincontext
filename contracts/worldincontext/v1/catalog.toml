@@ -10,9 +10,9 @@ exposed = true
 order_by = ["key"]
 max_rows = 1000
 timeout_ms = 2000
-output = { key = "text", name = "text", description = "text" }
+output = { key = "text", name = "text", description = "text", by_parent = "boolean" }
 [query.reads]
-geography_perspective = ["key", "name", "description"]
+geography_perspective = ["key", "name", "description", "by_parent"]
 
 [[query]]
 id = "territory_map"
@@ -23,6 +23,7 @@ parameters = [
     { name = "known_at", type = "timestamp", required = false },
     { name = "perspective", type = "text" },
     { name = "language", type = "text" },
+    { name = "within", type = "uuid", required = false },
 ]
 order_by = ["geometry_version_id"]
 max_rows = 5000
@@ -46,6 +47,11 @@ geography_territoryname = [
     "valid_from_earliest", "valid_from_latest", "valid_from_precision",
     "valid_to_earliest", "valid_to_latest", "valid_to_precision",
     "known_from", "known_to",
+]
+geography_relationtype = ["id", "key"]
+geography_territoryrelation = [
+    "subject_id", "type_id", "object_id", "perspective_id",
+    "valid_from_earliest", "valid_to_latest", "known_from", "known_to",
 ]
 
 [[query]]
@@ -76,7 +82,6 @@ sql = "territory_other_names.sql"
 parameters = [
     { name = "valid_at", type = "date" },
     { name = "language", type = "text" },
-    { name = "territory_id", type = "uuid", required = false },
 ]
 order_by = ["territory_id", "language", "certainly_valid desc", "id"]
 max_rows = 50000
@@ -97,6 +102,7 @@ sql = "map_sources.sql"
 parameters = [
     { name = "valid_at", type = "date" },
     { name = "perspective", type = "text" },
+    { name = "within", type = "uuid", required = false },
 ]
 order_by = ["source"]
 max_rows = 1000
@@ -105,7 +111,29 @@ output = { source = "text" }
 [query.reads]
 geography_perspective = ["id", "key"]
 geography_geometryversion = [
-    "perspective_id", "source",
+    "territory_id", "perspective_id", "source",
+    "valid_from_earliest", "valid_to_latest", "known_to",
+]
+geography_relationtype = ["id", "key"]
+geography_territoryrelation = [
+    "subject_id", "type_id", "object_id", "perspective_id",
+    "valid_from_earliest", "valid_to_latest", "known_to",
+]
+
+[[query]]
+id = "territory_divisions"
+version = 1
+sql = "territory_divisions.sql"
+parameters = [{ name = "valid_at", type = "date" }]
+order_by = ["territory_id", "perspective"]
+max_rows = 20000
+timeout_ms = 5000
+output = { territory_id = "uuid", perspective = "text", territories = "integer" }
+[query.reads]
+geography_perspective = ["id", "key"]
+geography_relationtype = ["id", "key"]
+geography_territoryrelation = [
+    "subject_id", "type_id", "object_id", "perspective_id",
     "valid_from_earliest", "valid_to_latest", "known_to",
 ]
 
@@ -1015,7 +1043,6 @@ parameters = [
     { name = "day", type = "date" },
     { name = "at", type = "timestamp" },
     { name = "capability", type = "text" },
-    { name = "perspective", type = "text" },
 ]
 order_by = ["subject_key", "domain"]
 max_rows = 200000
@@ -1030,10 +1057,6 @@ django_data_coverage_coveragepolicy = [
     "domain", "capability", "granularity", "accepts_partial", "accepts_stale",
 ]
 django_indicators_indicatordefinition = ["code"]
-geography_perspective = ["id", "key"]
-geography_geometryversion = [
-    "perspective_id", "territory_id", "valid_from_earliest", "valid_to_latest", "known_to",
-]
 
 [[query]]
 id = "office_holders"

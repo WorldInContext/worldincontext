@@ -50,7 +50,8 @@ def border_facts(records, *, source, outlines="", since=date.min, until=None):
         if valid is None:
             continue
         labels[record.territory] = record.label
-        perspective = GROUPS if record.is_group else LEVELS.get(record.level, REFERENCE)
+        level = record.perspective or LEVELS.get(record.level, REFERENCE)
+        perspective = GROUPS if record.is_group else level
         try:
             geometry = clean_geometry(record.geometry)
         except UnusableShape as error:
@@ -61,9 +62,7 @@ def border_facts(records, *, source, outlines="", since=date.min, until=None):
         said = [("type", record.type, perspective)]
         said += [("name", language, name) for language, name in record.names.items() if name]
         said += [("code", scheme, code) for scheme, code in record.codes.items() if code]
-        said += [
-            ("part-of", whole, LEVELS.get(record.level, REFERENCE)) for whole in record.part_of
-        ]
+        said += [("part-of", whole, level) for whole in record.part_of]
         for statement in said:
             history[record.territory, statement].append((valid, record.is_group))
 

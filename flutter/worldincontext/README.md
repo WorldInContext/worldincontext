@@ -44,6 +44,10 @@ Le curseur va du premier au dernier jour que couvrent les frontières du point d
 
 Quand tous les chiffres d'un pays sont plus anciens que la date choisie, sa fiche s'ouvre sur les derniers connus et le signale.
 
+## Du pays à la ville
+
+La fiche d'un territoire découpé propose ses parties : un pays mène à ses régions, une région à ses départements, un département à ses communes. La carte et la liste ne montrent alors que celles-ci, à la date choisie, et la flèche du panneau revient à la carte précédente. L'application ne connaît aucun niveau : tout vient de l'API.
+
 ## Indicateurs
 
 La carte colore les territoires selon un indicateur, et la fiche d'un pays les donne tous : celui de la carte en entier, les autres en une ligne qui y mène. Un indicateur ajouté et publié dans l'administration apparaît tout seul, avec son nom, son unité, ses décimales, son ordre et ses couleurs. **Aucun code d'indicateur ne doit être écrit dans l'application.** Voir [Afficher un indicateur sans code](../../python/backoffice/README.md#afficher-un-indicateur-sans-code).

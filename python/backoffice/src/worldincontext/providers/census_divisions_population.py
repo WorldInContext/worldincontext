@@ -42,9 +42,9 @@ class CensusDivisionsPopulationProvider(CensusPopulationProvider):
     def fetch(self, dataset, path):
         datasets, tables = f"{dataset.url}datasets/", f"{dataset.url}tables/"
         vintages = sorted(set(VINTAGE.findall(download_text(datasets))), reverse=True)
-        states = _latest(vintages, datasets, "state")
-        counties = _latest(vintages, datasets, "counties")
-        municipios = _latest(vintages, tables, "municipios")
+        states = latest_vintage(vintages, datasets, "state")
+        counties = latest_vintage(vintages, datasets, "counties")
+        municipios = latest_vintage(vintages, tables, "municipios")
         between = f"{datasets}2010-2020/intercensal/county/asrh/"
         files = {
             _NINETIES.format(year=year): f"{tables}1990-2000/intercensal/st-co/"
@@ -95,7 +95,7 @@ class CensusDivisionsPopulationProvider(CensusPopulationProvider):
             )
 
 
-def _latest(vintages, folder, level):
+def latest_vintage(vintages, folder, level):
     """States are published some months before counties: the last year that has ``level``."""
     for vintage in vintages:
         if f'href="{level}/"' in download_text(f"{folder}2020-{vintage}/"):

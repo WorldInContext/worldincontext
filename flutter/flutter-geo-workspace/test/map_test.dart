@@ -98,6 +98,30 @@ void main() {
     expect(camera().zoom, near + 1);
   });
 
+  testWidgets('the view goes to another place when it changes', (tester) async {
+    MapCamera camera() =>
+        MapCamera.of(tester.element(find.byType(PolygonLayer<MapFeature>)));
+    Future<void> showIn(Object? place, List<MapFeature> features) async {
+      await show(
+        tester,
+        GeoMap(features: features, place: place, onSelected: (_) {}),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await showIn(null, features);
+    final whole = camera().zoom;
+    // Nothing to show yet: the view waits.
+    await showIn('town', const []);
+    expect(camera().zoom, whole);
+    final town = MapFeature(id: 'a', label: 'A', shape: square(4, 4, 0.1));
+    await showIn('town', [town]);
+    expect(camera().zoom, greaterThan(8));
+    expect(camera().center.longitude, closeTo(4.05, 0.1));
+    await showIn(null, features);
+    expect(camera().zoom, whole);
+  });
+
   group('marks', () {
     MapMark mark(String id, double longitude, {int count = 1}) =>
         MapMark(id: id, label: id, point: LatLng(5, longitude), count: count);

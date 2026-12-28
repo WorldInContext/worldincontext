@@ -31,10 +31,14 @@ def recorded_by(code, model):
     return [int(target.removeprefix(prefix)) for target in targets.values_list("target", flat=True)]
 
 
-def recorded_territories(code):
-    """The UUID of each territory that a pipeline gives, by its identity in the source."""
+def recorded_territories(code, only=""):
+    """The UUID of each territory that a pipeline gives, by its identity in the source.
+
+    ``only`` is the identity of the one to look for, if not all of them.
+    """
     prefix = territory_key("")
-    facts = RecordedFact.objects.filter(pipeline__code=code, key__startswith=prefix)
+    lookup = {"key": territory_key(only)} if only else {"key__startswith": prefix}
+    facts = RecordedFact.objects.filter(pipeline__code=code, **lookup)
     return {
         key.removeprefix(prefix): UUID(target.partition(":")[2])
         for key, target in facts.values_list("key", "target")

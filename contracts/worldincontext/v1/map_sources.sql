@@ -1,6 +1,7 @@
 -- Where the shapes of a map come from, to credit them.
 -- $1 date: day of validity.
 -- $2 text: key of the perspective.
+-- $3 uuid: only the territories that are part of this one, or NULL for all.
 -- Same shapes as contracts/geography-core/v1/map.sql, for present knowledge.
 SELECT DISTINCT shape.source
 FROM geography_geometryversion AS shape
@@ -9,3 +10,18 @@ WHERE perspective.key = $2
   AND (shape.valid_from_earliest IS NULL OR shape.valid_from_earliest <= $1)
   AND (shape.valid_to_latest IS NULL OR shape.valid_to_latest > $1)
   AND shape.known_to IS NULL
+  AND (
+    $3 IS NULL
+    OR shape.territory_id IN (
+        SELECT part.subject_id
+        FROM geography_territoryrelation AS part
+        JOIN geography_relationtype AS type ON type.id = part.type_id
+        JOIN geography_perspective AS drawn ON drawn.id = part.perspective_id
+        WHERE part.object_id = $3
+          AND type.key = 'part-of'
+          AND drawn.key = $2
+          AND (part.valid_from_earliest IS NULL OR part.valid_from_earliest <= $1)
+          AND (part.valid_to_latest IS NULL OR part.valid_to_latest > $1)
+          AND part.known_to IS NULL
+    )
+  )

@@ -48,6 +48,12 @@ class Reference(AuditedModel):
 class Perspective(Reference):
     """The declared viewpoint or convention behind a geometry, a type or a relation."""
 
+    by_parent = models.BooleanField(
+        default=False,
+        db_default=False,
+        db_comment="Too many shapes for one map: ask for those that are part of one territory.",
+    )
+
 
 class CodeScheme(Reference):
     """A system of external codes, such as ISO 3166-1 alpha-3."""

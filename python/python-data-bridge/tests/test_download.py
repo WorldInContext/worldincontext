@@ -13,17 +13,23 @@ CONTENT = b"some data"
 DIGEST = hashlib.sha256(CONTENT).hexdigest()
 
 
+#: The types of file that the server was asked for.
+accepted = []
+
+
 @pytest.fixture
 def server(monkeypatch):
     """A local server that answers with the statuses of ``answers``, then with 200."""
     monkeypatch.setenv("NO_PROXY", "127.0.0.1")
     monkeypatch.setattr("time.sleep", lambda seconds: None)
     answers, calls = [], []
+    accepted.clear()
 
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
             status = answers.pop(0) if answers else 200
             calls.append(status)
+            accepted.append(self.headers["Accept"])
             self.send_response(status)
             self.send_header("Content-Length", str(len(CONTENT)))
             self.end_headers()
@@ -45,6 +51,13 @@ def test_download_retries_what_may_pass(server, tmp_path):
     assert download(url, tmp_path / "file", sha256=DIGEST) == DIGEST
     assert (tmp_path / "file").read_bytes() == CONTENT
     assert calls == [503, 429, 200]
+
+
+def test_a_type_of_file_can_be_asked_for(server, tmp_path):
+    url, *_ = server
+    download(url, tmp_path / "file")
+    download(url, tmp_path / "file", accept="application/json")
+    assert accepted == ["*/*", "application/json"]
 
 
 def test_a_refusal_is_final(server, tmp_path):

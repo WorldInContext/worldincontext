@@ -58,6 +58,19 @@ pub enum OutputType {
 }
 
 impl OutputType {
+    /// Whether values of this type, given as text, can be compared with a column.
+    pub(crate) fn is_key(self) -> bool {
+        matches!(self, Self::Text | Self::Integer | Self::Uuid)
+    }
+
+    fn cast(self) -> &'static str {
+        match self {
+            Self::Uuid => "uuid",
+            Self::Integer => "bigint",
+            _ => "text",
+        }
+    }
+
     fn select(self, column: &str) -> String {
         let cast = match self {
             Self::Text | Self::Decimal | Self::Uuid => "text",
@@ -116,7 +129,29 @@ pub struct Query {
     pub timeout_ms: u32,
     /// Tables and columns it needs. The engine does not check them.
     pub reads: BTreeMap<String, BTreeSet<String>>,
-    pub(crate) statement: Arc<str>,
+    pub(crate) statement: Statement,
+}
+
+/// The pieces of a statement, between which a condition can be added.
+#[derive(Clone, Debug)]
+pub(crate) struct Statement {
+    rows: Arc<str>,
+    end: Arc<str>,
+}
+
+impl Statement {
+    pub(crate) fn whole(&self) -> String {
+        format!("{}\n{}", self.rows, self.end)
+    }
+
+    /// The same, for the rows whose `column` is in the array that parameter `position` gives.
+    pub(crate) fn among(&self, column: &str, kind: OutputType, position: usize) -> String {
+        let cast = kind.cast();
+        format!(
+            "{}\nWHERE q.\"{column}\" = ANY(${position}::text[]::{cast}[])\n{}",
+            self.rows, self.end
+        )
+    }
 }
 
 /// Named queries read from a `catalog.toml` and the SQL files it points to.
@@ -202,10 +237,12 @@ impl Definition {
             .collect::<Result<Vec<_>, String>>()?;
         // One row more than allowed tells a full result from one that is too large. The line
         // breaks protect the rest from a final comment in the file.
-        let statement = format!(
-            "SELECT row_to_json((SELECT r FROM (SELECT {}) AS r))::text\nFROM (\n{sql}\n) AS q\n\
-             ORDER BY {}\nLIMIT {}",
+        let rows = format!(
+            "SELECT row_to_json((SELECT r FROM (SELECT {}) AS r))::text\nFROM (\n{sql}\n) AS q",
             columns.join(", "),
+        );
+        let end = format!(
+            "ORDER BY {}\nLIMIT {}",
             order.join(", "),
             u64::from(self.max_rows) + 1,
         );
@@ -218,7 +255,10 @@ impl Definition {
             max_rows: self.max_rows,
             timeout_ms: self.timeout_ms,
             reads: self.reads,
-            statement: statement.into(),
+            statement: Statement {
+                rows: rows.into(),
+                end: end.into(),
+            },
         })
     }
 }

@@ -81,7 +81,7 @@ pub async fn profile(
     let key = id.to_string();
     let now = now();
     let mut snapshot = bridge.engine().snapshot().await?;
-    let mut open = openings(&mut snapshot, Some(&key), &request.at, &now)
+    let mut open = openings(&mut snapshot, std::slice::from_ref(&key), &request.at, &now)
         .await?
         .remove(&key)
         .ok_or_else(|| {
@@ -91,7 +91,7 @@ pub async fn profile(
                 "This profile cannot be opened for this day.",
             )
         })?;
-    let mut found = figures(&mut snapshot, None, Some(&key), &request.at, &now)
+    let mut found = figures(&mut snapshot, &key, &request.at, &now)
         .await?
         .remove(&key)
         .unwrap_or_default();
@@ -113,10 +113,15 @@ pub async fn profile(
             ],
         )
         .await?;
-    let other_names = other_names(&mut snapshot, &request.at, &request.language, Some(&key))
-        .await?
-        .remove(&id)
-        .unwrap_or_default();
+    let other_names = other_names(
+        &mut snapshot,
+        &request.at,
+        &request.language,
+        std::slice::from_ref(&key),
+    )
+    .await?
+    .remove(&id)
+    .unwrap_or_default();
     Ok(Json(Profile {
         territory_id: id,
         at: parsed(&request.at)?,

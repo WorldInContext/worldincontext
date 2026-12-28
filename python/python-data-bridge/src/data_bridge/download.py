@@ -24,8 +24,11 @@ def download(
     max_bytes: int = 1 << 30,
     attempts: int = 3,
     timeout: float = 60,
+    accept: str = "*/*",
 ) -> str:
     """Write ``url`` to ``path`` and return its SHA-256.
+
+    ``accept`` is the media type to ask for, for the services that need one.
 
     Network failures and server errors are retried with a growing delay, and rate limits as
     the server asks. Any other refusal is final. A transfer that was cut goes on from where it
@@ -35,7 +38,7 @@ def download(
     while True:
         received = transfer.size
         try:
-            transfer.run(url, timeout)
+            transfer.run(url, timeout, accept)
             break
         except (*_FAILURES, _ServerError) as error:
             attempt = 1 if transfer.size > received else attempt + 1
@@ -66,10 +69,10 @@ class _Transfer:
         #: Tells the server which version of the file the received part comes from.
         self.validator = None
 
-    def run(self, url, timeout):
-        headers = {}
+    def run(self, url, timeout, accept):
+        headers = {"Accept": accept}
         if self.size and self.validator:
-            headers = {"Range": f"bytes={self.size}-", "If-Range": self.validator}
+            headers |= {"Range": f"bytes={self.size}-", "If-Range": self.validator}
         response = call_with_rate_limit(
             lambda: requests.get(url, headers=headers, stream=True, timeout=timeout),
             default_wait=5,

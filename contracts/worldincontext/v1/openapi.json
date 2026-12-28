@@ -649,6 +649,16 @@
               "type": "string"
             },
             "example": "fr"
+          },
+          {
+            "name": "within",
+            "in": "query",
+            "description": "Only draw what this territory is divided into: its regions, its municipalities… Needed for\nthe viewpoints that are `by_parent`. See `divisions` on the map.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         ],
         "responses": {
@@ -662,7 +672,7 @@
             }
           },
           "400": {
-            "description": "`invalid_parameter`",
+            "description": "`invalid_parameter`, `within_required`",
             "content": {
               "application/json": {
                 "schema": {
@@ -2180,6 +2190,31 @@
           }
         }
       },
+      "Division": {
+        "type": "object",
+        "description": "The parts of a territory, from one viewpoint.",
+        "required": [
+          "perspective",
+          "name",
+          "territories"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Its name."
+          },
+          "perspective": {
+            "type": "string",
+            "description": "Key of the viewpoint to ask for.",
+            "example": "reference-level-2"
+          },
+          "territories": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many parts there are."
+          }
+        }
+      },
       "ErrorBody": {
         "type": "object",
         "description": "Every error has this form. `code` is stable; `message` is for developers.",
@@ -2244,7 +2279,8 @@
           "certainly_valid",
           "opens_profile",
           "open_domains",
-          "coverage"
+          "coverage",
+          "divisions"
         ],
         "properties": {
           "certainly_valid": {
@@ -2254,6 +2290,13 @@
           "coverage": {
             "$ref": "#/components/schemas/Coverage",
             "description": "For the indicator asked."
+          },
+          "divisions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Division"
+            },
+            "description": "What can be drawn `within` this territory on that day. Often empty."
           },
           "figure": {
             "oneOf": [
@@ -2723,6 +2766,14 @@
             "example": [
               "Cliopatria 0.2.1, Seshat Global History Databank, CC BY 4.0"
             ]
+          },
+          "within": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The territory whose parts are drawn. Null for the whole map."
           }
         }
       },
@@ -2997,9 +3048,14 @@
         "required": [
           "key",
           "name",
-          "description"
+          "description",
+          "by_parent"
         ],
         "properties": {
+          "by_parent": {
+            "type": "boolean",
+            "description": "True when it has too many shapes for one map: it is only drawn `within` a territory."
+          },
           "description": {
             "type": "string"
           },

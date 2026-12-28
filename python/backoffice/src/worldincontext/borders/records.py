@@ -8,12 +8,18 @@ from django_temporal_core import TemporalRange
 
 @dataclass(frozen=True, kw_only=True)
 class KnownTerritory:
-    """A territory that a source of the whole world has already recorded, by one of its codes."""
+    """A territory that another source has already recorded, by its code or its identity there."""
 
     #: ISO 3166-1 alpha-3 code of a country of today.
     country: str = ""
     #: Wikidata item of a territory that no longer exists.
     wikidata: str = ""
+    #: Code of the pipeline that recorded it, and its identity in that source.
+    source: str = ""
+    key: str = ""
+    #: Code of one of ``setup.CODE_SCHEMES``. Several territories can have it, one after the other.
+    scheme: str = ""
+    code: str = ""
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -56,3 +62,5 @@ class BorderRecord:
     #: 0 for a country, otherwise its level among the divisions of a country: see
     #: ``setup.LEVELS``.
     level: int = 0
+    #: Perspective of its outline, if it is not the one of its level.
+    perspective: str = ""

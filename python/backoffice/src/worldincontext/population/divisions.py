@@ -1,9 +1,9 @@
-"""Find the part of a country that an official code designates on a given day."""
+"""Find the part of a country that an official code designates on a given day, and its limits."""
 
 from collections import defaultdict
 from datetime import date
 
-from django_geography_core.models import TerritoryCode
+from django_geography_core.models import GeometryVersion, TerritoryCode
 
 
 class CodesOfTheDay:
@@ -40,3 +40,14 @@ class CodesOfTheDay:
 
 def _contains(period, day):
     return period[0] <= day < period[1]
+
+
+def present_limits(perspective):
+    """The first day of the present limits of each territory that still exists."""
+    shapes = GeometryVersion.objects.current().filter(
+        perspective__key=perspective, valid_to_latest__isnull=True
+    )
+    return {
+        str(territory): start or date.min
+        for territory, start in shapes.values_list("territory_id", "valid_from_earliest")
+    }

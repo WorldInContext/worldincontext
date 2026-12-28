@@ -230,25 +230,48 @@ pub async fn check_published(snapshot: &mut Snapshot<'_>, code: &str) -> Result<
     ))
 }
 
-/// The figures of a day by territory then by indicator, the reference first.
-///
-/// Without a `key`, only those that a map compares: totals in the unit of the indicator.
+/// By territory then by indicator, the reference first.
+pub type Figures = BTreeMap<String, BTreeMap<String, Vec<Figure>>>;
+
+/// The figures of the territory `key` on a day.
 pub async fn figures(
     snapshot: &mut Snapshot<'_>,
-    indicator: Option<&str>,
-    key: Option<&str>,
+    key: &str,
     day: &str,
     now: &str,
-) -> Result<BTreeMap<String, BTreeMap<String, Vec<Figure>>>, Error> {
-    let mut parameters = vec![
+) -> Result<Figures, Error> {
+    let parameters = [
+        ("subject_kind", TERRITORY),
+        ("subject_key", key),
+        ("day", day),
+        ("at", now),
+        ("capability", OPEN_PROFILE),
+    ];
+    Ok(by_territory(snapshot.fetch("figures", &parameters).await?))
+}
+
+/// The figures of `territories` that a map compares: totals in the unit of the indicator.
+pub async fn map_figures(
+    snapshot: &mut Snapshot<'_>,
+    indicator: &str,
+    territories: &[String],
+    day: &str,
+    now: &str,
+) -> Result<Figures, Error> {
+    let parameters = [
+        ("indicator", indicator),
         ("subject_kind", TERRITORY),
         ("day", day),
         ("at", now),
         ("capability", OPEN_PROFILE),
     ];
-    parameters.extend(indicator.map(|code| ("indicator", code)));
-    parameters.extend(key.map(|key| ("subject_key", key)));
-    let rows: Vec<FigureRow> = snapshot.fetch("figures", &parameters).await?;
+    let rows = snapshot
+        .fetch_among("figures", &parameters, "subject_key", territories)
+        .await?;
+    Ok(by_territory(rows))
+}
+
+fn by_territory(rows: Vec<FigureRow>) -> Figures {
     let mut found: BTreeMap<String, BTreeMap<String, Vec<Figure>>> = BTreeMap::new();
     for mut row in rows {
         let subject = found
@@ -263,7 +286,7 @@ pub async fn figures(
             .is_none_or(|first| first.source.code == row.source);
         figures.push(figure(row, is_reference));
     }
-    Ok(found)
+    found
 }
 
 fn figure(row: FigureRow, is_reference: bool) -> Figure {

@@ -12,7 +12,7 @@ class CompaniesController extends LoadingController {
   DateTime _day;
   DateTime get day => _day;
 
-  Perspective? _perspective;
+  String? _perspective;
 
   /// The kind that [open] belongs to.
   OrganizationKind? _last;
@@ -38,8 +38,9 @@ class CompaniesController extends LoadingController {
   Loaded<List<CompanyFact>> get facts => _facts;
   Cancellation? _factsRequest;
 
-  /// Shows those of [kind], or hides them. [perspective] draws the outline of the territory.
-  void toggle(OrganizationKind kind, Perspective perspective) {
+  /// Shows those of [kind], or hides them. [perspective] is the key of the one that draws the
+  /// outline of the territory.
+  void toggle(OrganizationKind kind, String perspective) {
     if (_kind == kind) return hide();
     _factsRequest?.cancel();
     if (kind != _last) _open = null;
@@ -112,7 +113,7 @@ class CompaniesController extends LoadingController {
       _api.companies(
         kind: _kind!,
         day: _day,
-        perspective: _perspective!.key,
+        perspective: _perspective!,
         territoryId: _territory?.id,
         cancellation: request,
       ),

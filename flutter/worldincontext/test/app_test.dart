@@ -67,6 +67,9 @@ class FakeClient implements ApiClient {
   ApiException? failure;
   bool politics = false;
 
+  /// The territories without a profile.
+  final closed = <String>{};
+
   /// This API has no users.
   @override
   ApiSession? get session => null;
@@ -99,6 +102,7 @@ class FakeClient implements ApiClient {
         ?query['search'],
         ?query['indicator'],
         ?query['territory_id'],
+        ?query['within'],
       ].join(' ').trim(),
     );
     await hold[day]?.future;
@@ -125,7 +129,7 @@ class FakeClient implements ApiClient {
     if (name == 'government-1995') {
       return decode({'territory_id': '', 'at': day, 'offices': <Object?>[]});
     }
-    if (name == 'france-1995') {
+    if (name == 'france-1995' || closed.contains(path.last)) {
       throw const ApiErrorResponse(
         status: 404,
         code: 'profile_unavailable',
@@ -371,7 +375,7 @@ void main() {
     await start(tester);
     expect(client.requests.last, 'map 2020-01-01');
     expect(find.widgetWithText(ListRow, 'France'), findsOneWidget);
-    expect(find.text('Fiche à ouvrir'), findsOneWidget);
+    expect(find.text('À ouvrir'), findsOneWidget);
   });
 
   testWidgets('an indicator that is no longer published is replaced', (
@@ -406,6 +410,46 @@ void main() {
       'timeline  population',
       'map 2020-01-01 population',
     ]);
+  });
+
+  testWidgets('a territory opens on what it is divided into', (tester) async {
+    final map = fixture('map-2020');
+    final germany = (map['features']! as List<Object?>).last! as Json;
+    final properties = germany['properties']! as Json
+      ..['divisions'] = [
+        {'perspective': 'laender', 'name': 'Länder', 'territories': 16},
+      ];
+    final id = properties['territory_id']! as String;
+    client.overrides['map-2020'] = map;
+    client.closed.add(id);
+    await start(tester);
+    // It has no profile, but there is something to see.
+    await tester.tap(find.widgetWithText(ListRow, 'Allemagne'));
+    await tester.pumpAndSettle();
+    expect(world.openId, id);
+    expect(find.text('16'), findsOneWidget);
+    expect(find.text('Pas de fiche à cette date'), findsNothing);
+
+    client.overrides['map-2020'] = {
+      ...fixture('map-1980'),
+      'context': {...map['context']! as Json, 'within': id},
+    };
+    await tester.tap(find.widgetWithText(ListRow, 'Länder'));
+    await tester.pumpAndSettle();
+    expect(client.requests.last, 'map 2020-01-01 population $id');
+    expect(world.openId, isNull);
+    expect(find.text('Allemagne au 1er janvier 2020'), findsOneWidget);
+    expect(find.textContaining('Est'), findsWidgets);
+
+    // The day changes inside it too.
+    world.goTo(DateTime.utc(1980));
+    await tester.pumpAndSettle();
+    expect(client.requests.last, 'map 1980-01-01 population $id');
+
+    await tester.tap(find.bySemanticsLabel('Revenir à la carte précédente'));
+    await tester.pumpAndSettle();
+    expect(client.requests.last, 'map 1980-01-01 population');
+    expect(find.text('Territoires au 1er janvier 1980'), findsOneWidget);
   });
 
   testWidgets('a profile refused after a change of date is explained', (
@@ -608,9 +652,14 @@ void main() {
   });
 
   testWidgets('the user chooses between several perspectives', (tester) async {
-    Json row(String name) => {'key': name, 'name': name, 'description': ''};
+    Json row(String name) => {
+      'key': name,
+      'name': name,
+      'description': '',
+      'by_parent': name == 'Inside',
+    };
     client.overrides['perspectives'] = {
-      'rows': [row('A'), row('B')],
+      'rows': [row('A'), row('B'), row('Inside')],
     };
     await start(tester);
     expect(client.requests, ['queries', 'indicators']);
