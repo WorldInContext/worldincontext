@@ -44,7 +44,7 @@ Les sources sont [l'Assemblée nationale](https://data.assemblee-nationale.fr/) 
 - **Listes incomplètes.** Les votes nominatifs redonnent le total officiel pour tous les scrutins de la 17e et de la 14e, mais pas pour 4 de la 16e ni pour une trentaine de la 15e, où des noms manquent à la source.
 - **Groupe inconnu.** En décembre 2024, un groupe des scrutins n'est décrit nulle part. Les votes de ses membres sont gardés, sans groupe.
 - **Autres chambres.** Le scrutin du Congrès du 4 mars 2024 et les séances du Sénat sont laissés de côté. Les réservations de salle aussi.
-- **Vie privée.** Les fichiers donnent aussi la date de naissance et l'adresse des députés : elles ne sont pas lues.
+- **Vie privée.** Les fichiers donnent aussi la date de naissance et l'adresse des députés : ces imports ne les lisent pas. Seul `france-people` les enregistre, pour l'administration : voir [`people`](../people/README.md).
 - **Gros fichiers.** Leur serveur coupe parfois l'envoi. Le téléchargement reprend où il s'est arrêté. Si le serveur refuse aussi la reprise, l'import échoue sans rien changer : relancez-le plus tard. En décembre 2026, c'est le cas de `assemblee-reports-15` (149 Mo).
 
 ## Le Sénat
