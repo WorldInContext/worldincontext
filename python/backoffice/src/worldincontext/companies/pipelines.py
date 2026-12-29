@@ -16,18 +16,20 @@ from django_data_coverage.models import (
     SourceRule,
     Stage,
 )
-from django_organizations.loading import (
+from django_organizationatlas.managers.reference import IDENTIFIER_CATEGORY
+from django_organizationatlas.models import OrganizationAtlasOrganizationData
+from django_temporal_core import PartialDate, TemporalRange
+
+from worldincontext.companies.loading import (
     CodeFact,
     LifespanFact,
     OrganizationFact,
     OrganizationLoader,
     SiteFact,
     StatementFact,
+    data_type,
 )
-from django_organizations.models import Code, CodeScheme, Property, SiteKind, WantedOrganization
-from django_temporal_core import PartialDate, TemporalRange
-
-from worldincontext.companies.records import CODE_SCHEMES, HEADQUARTERS, PROPERTIES
+from worldincontext.companies.records import CODE_SCHEMES, HEADQUARTERS
 from worldincontext.providers.gleif import GleifProvider
 from worldincontext.providers.sirene import SireneProvider
 from worldincontext.providers.wikidata_companies import WikidataCompaniesProvider
@@ -39,15 +41,11 @@ _ALWAYS = TemporalRange(PartialDate.open(), PartialDate.open())
 
 
 def known_codes(scheme, **filters):
-    """The codes of a register found in any source."""
-    codes = Code.objects.current().filter(scheme__key=scheme, **filters)
-    return set(codes.values_list("code", flat=True))
-
-
-def wanted_codes(scheme):
-    """The companies that an administrator or another import asked for."""
-    wanted = WantedOrganization.objects.filter(scheme__key=scheme)
-    return set(wanted.values_list("code", flat=True))
+    """The codes of a register, found in any source or entered by hand."""
+    codes = OrganizationAtlasOrganizationData.objects.active().filter(
+        data_type__data_type=scheme, **filters
+    )
+    return {code.replace(" ", "") for code in codes.values_list("value", flat=True)}
 
 
 class CompanyPipeline(Pipeline):
@@ -78,17 +76,16 @@ class CompanyPipeline(Pipeline):
             for site in record.headquarters:
                 yield Fact(
                     f"{key}/{HEADQUARTERS}/{site.valid.start}",
-                    SiteFact(kind=HEADQUARTERS, **vars(site), **about),
+                    SiteFact(**vars(site), **about),
                 )
 
     def get_sink(self):
         return OrganizationLoader(self.code)
 
     def prepare(self):
-        for model, names in ((CodeScheme, CODE_SCHEMES), (Property, PROPERTIES)):
-            for key, name in names.items():
-                model.objects.get_or_create(key=key, defaults={"name": name})
-        SiteKind.objects.get_or_create(key=HEADQUARTERS, defaults={"name": "Siège"})
+        # So that an administrator can enter the code of a company to load.
+        for scheme in CODE_SCHEMES:
+            data_type(scheme, IDENTIFIER_CATEGORY)
 
     def finish(self, dataset):
         published, _ = Dataset.objects.update_or_create(
@@ -132,7 +129,9 @@ class WikidataCompanies(CompanyPipeline):
 
     def fetch(self, dataset, path):
         # Those already here stay, even if others have become better known.
-        items = known_codes("wikidata", origin=self.code) | wanted_codes("wikidata")
+        items = known_codes("wikidata", source=self.code) | known_codes(
+            "wikidata", country_code="XX"
+        )
         return self.provider.fetch(dataset, path, items=items)
 
 
@@ -145,7 +144,7 @@ class GleifCompanies(CompanyPipeline):
     after = (WikidataCompanies.code,)  # It gives most of the LEI to look for.
 
     def fetch(self, dataset, path):
-        leis = known_codes("lei") | wanted_codes("lei")
+        leis = known_codes("lei")
         return self.provider.fetch(dataset, path, leis=leis)
 
 
@@ -158,5 +157,5 @@ class SireneCompanies(CompanyPipeline):
     authority = Authority.OFFICIAL
 
     def fetch(self, dataset, path):
-        sirens = known_codes("siren") | wanted_codes("siren")
+        sirens = known_codes("siren")
         return self.provider.fetch(dataset, path, sirens=sirens)

@@ -6,10 +6,10 @@
 -e ../django-parliament
 -e ../django-public-works
 -e ../django-data-coverage
--e ../django-organizations
 -e ../django-rust-bridge
 -e ../python-data-bridge
 -e ../django-data-bridge
+django-organizationatlas>=0.3.1
 providerkit>=1.1.8,<2
 django-providerkit>=1.1.8,<2
 defusedxml>=0.7.1

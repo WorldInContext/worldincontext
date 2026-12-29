@@ -8,15 +8,12 @@ import pytest
 from data_bridge import DownloadError, Rejection
 from django.core.management import call_command
 from django_data_coverage.models import CoverageRecord, SourceRule
-from django_organizations.models import (
-    Code,
-    CodeScheme,
-    Lifespan,
-    Organization,
-    Site,
-    Statement,
-    WantedOrganization,
+from django_organizationatlas.models import (
+    OrganizationAtlasAddress,
+    OrganizationAtlasData,
+    OrganizationAtlasOrganization,
 )
+from django_organizationatlas.services.organization_matches import add_organization_code
 
 from worldincontext.providers import gleif, remote, sirene, wikidata_companies
 from worldincontext.providers.gleif import GleifProvider
@@ -288,17 +285,20 @@ def test_nothing_is_asked_when_no_lei_is_known(monkeypatch, tmp_path):
 @pytest.mark.django_db
 def test_the_sources_are_crossed_on_the_same_company(register, wikidata, world_index):
     call_command("run_pipeline", "wikidata-companies", "gleif-companies", "sirene-companies")
-    assert Organization.objects.count() == 2
-    company = Code.objects.get(code="Q1").organization
-    codes = Code.objects.current().filter(organization=company)
-    assert set(codes.values_list("scheme__key", "code")) == {
+    # Each source has its own record of the company, and the shared codes link them.
+    assert OrganizationAtlasOrganization.objects.count() == 4
+    company = OrganizationAtlasOrganization.objects.with_code("wikidata", "Q1").get()
+    records = company.records()
+    assert records.count() == 3
+    said = OrganizationAtlasData.objects.filter(object_id__in=records.values("pk"))
+    codes = said.filter(data_type__data_type__in=["siren", "lei", "wikidata"])
+    assert set(codes.values_list("data_type__data_type", "value")) == {
         ("siren", LARGE),
         ("lei", LEI),
         ("wikidata", "Q1"),
     }
-    # Each source keeps what it says: none overwrites another.
-    lives = Lifespan.objects.current().filter(organization=company)
-    assert {life.origin: life.valid_from_precision for life in lives} == {
+    lives = said.filter(data_type__data_type="life")
+    assert {life.source: life.valid_from_precision for life in lives} == {
         "wikidata-companies": "year",
         "gleif-companies": "day",
         "sirene-companies": "day",
@@ -315,25 +315,48 @@ def test_the_sources_are_crossed_on_the_same_company(register, wikidata, world_i
 
 
 @pytest.mark.django_db
-def test_a_wanted_company_is_loaded_and_a_change_is_kept(register):
+def test_a_company_entered_by_hand_is_loaded_and_a_change_is_kept(register):
     call_command("run_pipeline", "sirene-companies")
-    assert not Code.objects.filter(code=SMALL).exists()
-    scheme = CodeScheme.objects.get(key="siren")
-    WantedOrganization.objects.create(scheme=scheme, code=SMALL, reason="Public works")
+    organizations = OrganizationAtlasOrganization.objects
+    assert not organizations.with_code("siren", SMALL).exists()
+    wanted = organizations.create(denomination="Petit", code="petit", source="1", country_code="XX")
+    add_organization_code(wanted, "siren", "222 222 222", source="1", country_code="XX")
     call_command("run_pipeline", "sirene-companies")
-    assert Code.objects.filter(code=SMALL).exists()
+    assert wanted.records().count() == 2
 
     rows = pq.read_table(register / "StockUniteLegaleHistorique").to_pylist()
     rows[0]["denominationUniteLegale"] = "DURAND"
     pq.write_table(pa.Table.from_pylist(rows), register / "StockUniteLegaleHistorique")
     call_command("run_pipeline", "sirene-companies")
-    names = Statement.objects.filter(property__key="name", valid_from_earliest=date(2004, 9, 1))
-    # What was believed before stays, with the day when it was corrected.
-    assert {(name.value, name.known_to is None) for name in names} == {
-        ("DURAND ALIMENTATION", False),
-        ("DURAND", True),
-    }
-    assert Site.objects.current().filter(place="LYON").count() == 1
+    name = OrganizationAtlasData.objects.get(
+        data_type__data_type="name", valid_from=date(2004, 9, 1)
+    )
+    # What was believed before stays in the history.
+    assert [former.value for former in name.history.order_by("history_id")] == [
+        "DURAND ALIMENTATION",
+        "DURAND",
+    ]
+    seats = OrganizationAtlasAddress.objects.headquarters()
+    assert [seat.address["city"] for seat in seats].count("LYON") == 1
+
+
+@pytest.mark.django_db
+def test_a_correction_stays_until_the_source_says_something_new(register):
+    call_command("run_pipeline", "sirene-companies")
+    name = OrganizationAtlasData.objects.get(value="DURAND ALIMENTATION")
+    name.value = "Durand"
+    name.save()
+    rows = pq.read_table(register / "StockUniteLegaleHistorique").to_pylist()
+
+    def publish(changes):
+        rows[0].update(changes)
+        pq.write_table(pa.Table.from_pylist(rows), register / "StockUniteLegaleHistorique")
+        call_command("run_pipeline", "sirene-companies")
+        name.refresh_from_db()
+        return name.value
+
+    assert publish({"activitePrincipaleUniteLegale": "10.61B"}) == "Durand"
+    assert publish({"denominationUniteLegale": "DURAND GROUPE"}) == "DURAND GROUPE"
 
 
 def test_a_missing_file_is_explained(monkeypatch):

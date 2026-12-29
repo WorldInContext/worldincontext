@@ -6,45 +6,57 @@
 -- is the code and "label" its register; for the headquarters, "value" is the town.
 -- "place" orders the sources, the most trusted first.
 WITH body AS (
-    -- An organization recorded twice is read as one, whichever is asked for.
+    -- An organization recorded by several sources is read as one, whichever record is asked for.
     SELECT member.id
-    FROM organizations_organization AS asked
-    JOIN organizations_organization AS member
+    FROM django_organizationatlas_organizationatlasorganization AS asked
+    JOIN django_organizationatlas_organizationatlasorganization AS member
       ON coalesce(member.same_as_id, member.id) = coalesce(asked.same_as_id, asked.id)
-    WHERE asked.id = $1
+    WHERE asked.uuid = $1
+),
+item AS (
+    SELECT
+        CASE WHEN category.name = 'Identifier' THEN 'code' ELSE type.data_type END AS kind,
+        CASE WHEN type.data_type = 'life' THEN '' ELSE data.value END AS value,
+        coalesce(data.metadata ->> 'label', '') AS label,
+        CASE WHEN category.name = 'Identifier' THEN type.data_type ELSE '' END AS scheme,
+        '' AS country, NULL::boolean AS is_approximate, data.source AS origin, data.id,
+        data.valid_from, data.valid_from_latest, data.valid_from_precision,
+        data.valid_to, data.valid_to_earliest, data.valid_to_precision
+    FROM django_organizationatlas_organizationatlasdata AS data
+    JOIN django_organizationatlas_organizationatlasdatatype AS type ON type.id = data.data_type_id
+    LEFT JOIN django_organizationatlas_organizationatlasreferencecategory AS category
+      ON category.id = type.category_id
+    JOIN django_content_type AS owner
+      ON owner.id = data.content_type_id
+     AND owner.app_label = 'django_organizationatlas'
+     AND owner.model = 'organizationatlasorganization'
+    WHERE data.object_id IN (SELECT id FROM body)
+    UNION ALL
+    SELECT
+        'headquarters', coalesce(site.address ->> 'city', ''), '', '',
+        coalesce(site.address ->> 'country_code', ''),
+        coalesce((site.metadata ->> 'is_approximate')::boolean, false), site.source, site.id,
+        site.valid_from, site.valid_from_latest, site.valid_from_precision,
+        site.valid_to, site.valid_to_earliest, site.valid_to_precision
+    FROM django_organizationatlas_organizationatlasaddress AS site
+    WHERE site.organization_id IN (SELECT id FROM body)
+      AND (site.is_headquarters OR (site.metadata ->> 'provider_headquarters')::boolean)
 ),
 fact AS (
+    -- The library gives the last day of a period, and the API the first one after it.
     SELECT
-        'code' AS kind, item.code AS value, scheme.name AS label, scheme.key AS scheme,
-        '' AS country, NULL::boolean AS is_approximate, item.origin, item.id,
-        item.valid_from_earliest, item.valid_from_latest, item.valid_from_precision,
-        item.valid_to_earliest, item.valid_to_latest, item.valid_to_precision
-    FROM organizations_code AS item
-    JOIN organizations_codescheme AS scheme ON scheme.id = item.scheme_id
-    WHERE item.organization_id IN (SELECT id FROM body) AND item.known_to IS NULL
-    UNION ALL
-    SELECT
-        'life', '', '', '', '', NULL, item.origin, item.id,
-        item.valid_from_earliest, item.valid_from_latest, item.valid_from_precision,
-        item.valid_to_earliest, item.valid_to_latest, item.valid_to_precision
-    FROM organizations_lifespan AS item
-    WHERE item.organization_id IN (SELECT id FROM body) AND item.known_to IS NULL
-    UNION ALL
-    SELECT
-        kind.key, item.place, '', '', item.country, item.is_approximate, item.origin, item.id,
-        item.valid_from_earliest, item.valid_from_latest, item.valid_from_precision,
-        item.valid_to_earliest, item.valid_to_latest, item.valid_to_precision
-    FROM organizations_site AS item
-    JOIN organizations_sitekind AS kind ON kind.id = item.kind_id
-    WHERE item.organization_id IN (SELECT id FROM body) AND item.known_to IS NULL
-    UNION ALL
-    SELECT
-        property.key, item.value, item.label, '', '', NULL, item.origin, item.id,
-        item.valid_from_earliest, item.valid_from_latest, item.valid_from_precision,
-        item.valid_to_earliest, item.valid_to_latest, item.valid_to_precision
-    FROM organizations_statement AS item
-    JOIN organizations_property AS property ON property.id = item.property_id
-    WHERE item.organization_id IN (SELECT id FROM body) AND item.known_to IS NULL
+        kind, value, label, scheme, country, is_approximate, origin, id,
+        valid_from AS valid_from_earliest,
+        coalesce(valid_from_latest, valid_from) AS valid_from_latest,
+        CASE WHEN valid_from_precision <> '' THEN valid_from_precision
+            WHEN valid_from IS NULL THEN 'unknown' ELSE 'day' END AS valid_from_precision,
+        CASE WHEN valid_to_precision IN ('', 'day') THEN valid_to + 1
+            ELSE valid_to_earliest END AS valid_to_earliest,
+        CASE WHEN valid_to_precision IN ('', 'day') THEN valid_to + 1
+            ELSE valid_to END AS valid_to_latest,
+        CASE WHEN valid_to_precision <> '' THEN valid_to_precision
+            WHEN valid_to IS NULL THEN 'open' ELSE 'day' END AS valid_to_precision
+    FROM item
 )
 SELECT
     fact.*,

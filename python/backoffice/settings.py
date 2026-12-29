@@ -30,7 +30,9 @@ INSTALLED_APPS = [
     "django_parliament",
     "django_public_works",
     "django_data_coverage",
-    "django_organizations",
+    "django_geoaddress",
+    "simple_history",
+    "django_organizationatlas",
     "django_rust_bridge",
     "django_providerkit",
     "django_data_bridge",
@@ -38,6 +40,7 @@ INSTALLED_APPS = [
     "django_tasks_db",
     "worldincontext",
 ]
+ROOT_URLCONF = "worldincontext.urls"
 DATABASES = postgres("worldincontext", engine="django.contrib.gis.db.backends.postgis")
 
 # The files of the sources, kept as they were published.

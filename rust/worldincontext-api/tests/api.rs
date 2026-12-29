@@ -1342,16 +1342,20 @@ async fn companies_are_shown_where_they_were_with_their_name_of_the_day() {
     assert_eq!(on("1949-12-31", "").await["companies"], json!([]));
 
     // A creation without a date does not hide a company whose headquarters are known that day.
-    let sql = "UPDATE organizations_lifespan SET valid_from_earliest = NULL,
-                   valid_from_latest = NULL, valid_from_precision = 'unknown'";
+    let sql = "UPDATE django_organizationatlas_organizationatlasdata
+               SET valid_from = NULL, valid_from_latest = NULL, valid_from_precision = 'unknown'
+               WHERE data_type_id = (SELECT id FROM django_organizationatlas_organizationatlasdatatype
+                                     WHERE data_type = 'life')";
     database.execute(sql).await.unwrap();
     let undated = on("1980-06-01", "").await;
     assert_eq!(
         companies(&undated),
         [json!(["Moulins Durand", "Dijon", false])]
     );
-    let sql = "UPDATE organizations_lifespan SET valid_from_earliest = '1950-01-01',
-                   valid_from_latest = '1950-01-01', valid_from_precision = 'day'";
+    let sql = "UPDATE django_organizationatlas_organizationatlasdata
+               SET valid_from = '1950-01-01', valid_from_precision = 'day'
+               WHERE data_type_id = (SELECT id FROM django_organizationatlas_organizationatlasdatatype
+                                     WHERE data_type = 'life')";
     database.execute(sql).await.unwrap();
 
     // The largest come first, and the client knows that there are others.
@@ -1400,16 +1404,18 @@ async fn a_company_opens_with_its_history_and_sources() {
     assert_eq!(code["source"]["authority"], "community");
 
     // The other one turns out to be the same: both are read as one, by either identifier.
-    let sql = "UPDATE organizations_organization SET same_as_id =
-                   (SELECT organization_id FROM organizations_code WHERE code = '000000001')
-               WHERE id = (SELECT organization_id FROM organizations_code WHERE code = 'Q0')";
+    let sql = "UPDATE django_organizationatlas_organizationatlasorganization
+               SET same_as_id = (SELECT id FROM django_organizationatlas_organizationatlasorganization
+                                 WHERE code = 'demo-companies:moulins')
+               WHERE code = 'demo-companies:werke'";
     database.execute(sql).await.unwrap();
     let (_, map) = get(&app, "/v1/companies?at=1980-06-01&perspective=demo").await;
     assert_eq!(
         (&map["total"], &map["companies"][0]["id"]),
         (&json!(1), &json!(id))
     );
-    let other = "SELECT id::text FROM organizations_organization WHERE same_as_id IS NOT NULL";
+    let other = "SELECT uuid::text FROM django_organizationatlas_organizationatlasorganization
+                 WHERE same_as_id IS NOT NULL";
     let other: String = sqlx::query_scalar(other)
         .fetch_one(&mut database)
         .await
