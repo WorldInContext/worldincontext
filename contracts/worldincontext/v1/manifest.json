@@ -960,6 +960,10 @@
           "type": "varchar(10)",
           "null": false
         },
+        "id": {
+          "type": "bigint",
+          "null": false
+        },
         "kind": {
           "type": "varchar(16)",
           "null": false

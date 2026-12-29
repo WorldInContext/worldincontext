@@ -121,3 +121,52 @@ class Empty extends StatelessWidget {
   Widget build(BuildContext context) =>
       Padding(padding: const EdgeInsets.all(8), child: Text(message));
 }
+
+/// Buttons on several lines if they need them, except on a phone, where they slide.
+class ButtonStrip extends StatelessWidget {
+  const ButtonStrip({super.key, required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => constraints.maxWidth >= 500
+        ? Wrap(spacing: 8, runSpacing: 8, children: children)
+        : SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(spacing: 8, children: children),
+          ),
+  );
+}
+
+/// A button that stays pressed while what it shows is there.
+class ShownButton extends StatelessWidget {
+  const ShownButton({
+    super.key,
+    required this.label,
+    required this.shown,
+    required this.onPressed,
+    this.icon,
+    this.idle = Variant.outlined,
+  });
+
+  final String label;
+  final IconData? icon;
+  final bool shown;
+  final VoidCallback onPressed;
+
+  /// When it is not pressed.
+  final Variant idle;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    toggled: shown,
+    child: ActionButton(
+      label: label,
+      icon: icon,
+      variant: shown ? Variant.filled : idle,
+      tone: shown ? Tone.primary : Tone.neutral,
+      onPressed: onPressed,
+    ),
+  );
+}

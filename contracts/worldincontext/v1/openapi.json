@@ -768,6 +768,65 @@
         ]
       }
     },
+    "/v1/network": {
+      "get": {
+        "tags": [
+          "network"
+        ],
+        "summary": "The organizations that several members of the chambers declare, and these members.",
+        "description": "It states facts, and never that an interest weighed on a vote.",
+        "operationId": "network",
+        "parameters": [
+          {
+            "name": "at",
+            "in": "query",
+            "description": "Day consulted: only what was public by then.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2026-12-18"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Network"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_parameter`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/v1/people/{scheme}/{code}/declaration": {
       "get": {
         "tags": [
@@ -3150,6 +3209,159 @@
             "type": "string"
           },
           "version": {
+            "type": "string"
+          }
+        }
+      },
+      "Network": {
+        "type": "object",
+        "required": [
+          "at",
+          "since",
+          "declared",
+          "people",
+          "organizations",
+          "sources"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date"
+          },
+          "declared": {
+            "type": "integer",
+            "description": "How many people voted since then and have a public declaration, linked or not.",
+            "minimum": 0
+          },
+          "organizations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NetworkOrganization"
+            },
+            "description": "Those that at least two of these people declare, the most declared first."
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NetworkPerson"
+            },
+            "description": "Those with a link, by name."
+          },
+          "since": {
+            "type": "string",
+            "format": "date",
+            "description": "First day of the votes that tell who sits in a chamber."
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NetworkSource"
+            }
+          }
+        }
+      },
+      "NetworkLink": {
+        "type": "object",
+        "required": [
+          "person",
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "`employment`, `consulting`, `leadership`, `shareholding` or `volunteering`.",
+            "example": "shareholding"
+          },
+          "person": {
+            "type": "integer",
+            "description": "Rank in `people`, from 0.",
+            "minimum": 0
+          }
+        }
+      },
+      "NetworkOrganization": {
+        "type": "object",
+        "required": [
+          "name",
+          "links"
+        ],
+        "properties": {
+          "links": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NetworkLink"
+            }
+          },
+          "name": {
+            "type": "string",
+            "description": "One of the ways it is declared. It is known by its name only: other spellings than those\nwith another accent, capital or legal form are separate organizations, and two organizations\nwith the same name are one.",
+            "example": "TotalEnergies"
+          }
+        }
+      },
+      "NetworkPerson": {
+        "type": "object",
+        "required": [
+          "scheme",
+          "code",
+          "name",
+          "chamber",
+          "chamber_name"
+        ],
+        "properties": {
+          "chamber": {
+            "type": "string",
+            "description": "Where they last voted."
+          },
+          "chamber_name": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "group_color": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`#rrggbb`. Null if it is not known."
+          },
+          "group_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The one of their last vote. Null if it is not known."
+          },
+          "name": {
+            "type": "string"
+          },
+          "scheme": {
+            "type": "string",
+            "description": "With `code`, identifies the person.",
+            "example": "assemblee-nationale"
+          }
+        }
+      },
+      "NetworkSource": {
+        "type": "object",
+        "required": [
+          "publisher",
+          "name",
+          "url",
+          "license"
+        ],
+        "properties": {
+          "license": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "publisher": {
+            "type": "string"
+          },
+          "url": {
             "type": "string"
           }
         }

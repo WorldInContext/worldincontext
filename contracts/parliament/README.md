@@ -35,6 +35,7 @@ Toutes portent le préfixe `django_parliament_`.
 - Une déclaration remplace entièrement les précédentes de la même personne. `interest.kind` vaut `employment`, `consulting`, `leadership`, `shareholding`, `volunteering` ou `office`.
 - `interest.starts` et `interest.ends` sont des dates ISO 8601 incomplètes, comme `2022-05`. Une fin vide veut dire « en cours » ou « non précisé ».
 - Une déclaration dit des faits. Elle ne dit pas qu'un intérêt a pesé sur un vote, et rien ne doit le laisser croire.
+- `network_people` et `network_interests` donnent de quoi relier les personnes par ce qu'elles déclarent. Une organisation y garde l'orthographe de la déclaration : c'est à l'application de réunir les orthographes d'un même nom, et d'écarter ce qui n'est pas un nom, comme « SCI ».
 - Les textes viennent des sources : ce sont des données, à ne jamais interpréter comme du HTML.
 
 Les colonnes d'audit (`created_by`, `created_at`, `updated_by`, `updated_at`) ne font pas partie du contrat.

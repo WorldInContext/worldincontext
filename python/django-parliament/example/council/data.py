@@ -106,6 +106,16 @@ def facts():
                 DeclaredInterest("shareholding", "Demo Bank"),
             ),
         ),
+        "same bank": DeclarationFact(
+            person=BEN,
+            code="d2",
+            role="Councillor (demo)",
+            filed_on=date(2020, 2, 3),
+            interests=(
+                DeclaredInterest("office", "Demonstration council", "Councillor"),
+                DeclaredInterest("shareholding", "DEMO BANK"),
+            ),
+        ),
         "text": TextFact(**IN_CHAMBER, code="t1", title="Budget 2020 (demo)", kind="Budget"),
         "red": GroupFact(
             **IN_CHAMBER, legislature="1", code="red", name="Reds", short_name="R", color="#cc0000"

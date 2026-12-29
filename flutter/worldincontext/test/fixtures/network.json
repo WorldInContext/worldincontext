@@ -1,0 +1,48 @@
+{
+  "at": "2020-06-01",
+  "since": "2020-02-02",
+  "declared": 2,
+  "people": [
+    {
+      "scheme": "demo",
+      "code": "0",
+      "name": "Ada",
+      "chamber": "demo-council",
+      "chamber_name": "Demonstration council",
+      "group_name": "Reds",
+      "group_color": "#cc0000"
+    },
+    {
+      "scheme": "demo",
+      "code": "1",
+      "name": "Ben",
+      "chamber": "demo-council",
+      "chamber_name": "Demonstration council",
+      "group_name": "Reds",
+      "group_color": "#cc0000"
+    }
+  ],
+  "organizations": [
+    {
+      "name": "Demo Bank",
+      "links": [
+        {
+          "person": 0,
+          "kind": "shareholding"
+        },
+        {
+          "person": 1,
+          "kind": "shareholding"
+        }
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "publisher": "Demonstration",
+      "name": "Invented minutes",
+      "url": "",
+      "license": ""
+    }
+  ]
+}

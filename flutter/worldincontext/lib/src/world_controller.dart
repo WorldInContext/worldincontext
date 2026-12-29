@@ -7,6 +7,7 @@ import 'companies_controller.dart';
 import 'config.dart';
 import 'events_controller.dart';
 import 'loaded.dart';
+import 'network_controller.dart';
 import 'politics_api.dart';
 import 'works_controller.dart';
 
@@ -16,6 +17,7 @@ class WorldController extends LoadingController {
     works.addListener(notify);
     companies.addListener(notify);
     events.addListener(notify);
+    network.addListener(notify);
   }
 
   final WorldApi _api;
@@ -43,6 +45,9 @@ class WorldController extends LoadingController {
 
   /// The events, on the same day.
   late final events = EventsController(_api, day);
+
+  /// Who declares what, on the same day. It takes the place of the map.
+  late final network = NetworkController(politics, day);
 
   /// One subject is shown at a time: the panel is about it.
   void toggleWorks() {
@@ -106,6 +111,10 @@ class WorldController extends LoadingController {
           : last,
     );
   }
+
+  /// The same for what does not need borders: it can be chosen before a perspective is.
+  ({DateTime first, DateTime last}) get days =>
+      period ?? (first: DateTime.utc(landmarks.last), last: today);
 
   /// Years of [period] with a shortcut: some landmarks, and where the figures start and end.
   List<int> get shortcuts {
@@ -257,17 +266,18 @@ class WorldController extends LoadingController {
     _day = day;
     _followDay();
     // Otherwise the map follows the timeline.
-    if (!_timelineLoading) _loadMap();
+    if (_perspective != null && !_timelineLoading) _loadMap();
     if (_openId != null) _loadOpened();
     notify();
   }
 
-  /// Nobody knows the works, companies or events of the future: they stay on today.
+  /// Nobody knows the works, companies, events or votes of the future: they stay on today.
   void _followDay() {
     final known = isFuture ? today : day;
     works.goTo(known);
     companies.goTo(known);
     events.goTo(known);
+    network.goTo(known);
   }
 
   void open(Territory territory) {
@@ -327,6 +337,7 @@ class WorldController extends LoadingController {
     works.clear();
     companies.clear();
     events.clear();
+    network.clear();
     notify();
   }
 
@@ -472,6 +483,7 @@ class WorldController extends LoadingController {
     works.dispose();
     companies.dispose();
     events.dispose();
+    network.dispose();
     super.dispose();
   }
 }

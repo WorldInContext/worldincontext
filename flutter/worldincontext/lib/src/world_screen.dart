@@ -8,6 +8,7 @@ import 'companies_controller.dart';
 import 'companies_panel.dart';
 import 'events_controller.dart';
 import 'format.dart';
+import 'network_view.dart';
 import 'parts.dart';
 import 'side_panel.dart';
 import 'works_controller.dart';
@@ -34,15 +35,38 @@ class WorldScreen extends StatelessWidget {
         listenable: world,
         builder: (context, _) => Column(
           children: [
-            AppHeader(themes: themes, onSignOut: onSignOut),
-            Expanded(
-              child: SplitLayout(
-                main: _MapArea(world: world),
-                side: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: SidePanel(world: world),
+            AppHeader(
+              themes: themes,
+              onSignOut: onSignOut,
+              views: [
+                ShownButton(
+                  label: 'Carte',
+                  icon: Icons.public,
+                  shown: !world.network.shown,
+                  onPressed: world.network.hide,
                 ),
-              ),
+                ShownButton(
+                  label: 'Réseau',
+                  icon: Icons.hub_outlined,
+                  shown: world.network.shown,
+                  onPressed: world.network.show,
+                ),
+              ],
+            ),
+            Expanded(
+              child: world.network.shown
+                  ? NetworkView(
+                      network: world.network,
+                      api: world.politics,
+                      cursor: DayCursor(world: world, days: world.days),
+                    )
+                  : SplitLayout(
+                      main: _MapArea(world: world),
+                      side: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: SidePanel(world: world),
+                      ),
+                    ),
             ),
           ],
         ),
@@ -52,26 +76,45 @@ class WorldScreen extends StatelessWidget {
 }
 
 class AppHeader extends StatelessWidget {
-  const AppHeader({super.key, required this.themes, this.onSignOut});
+  const AppHeader({
+    super.key,
+    required this.themes,
+    this.onSignOut,
+    this.views = const [],
+  });
 
   final ThemeController themes;
   final VoidCallback? onSignOut;
 
+  /// The ways to look at the data. On a phone, they take the place of the title.
+  final List<Widget> views;
+
   @override
-  Widget build(BuildContext context) => Padding(
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) =>
+        _row(context, narrow: constraints.maxWidth < 600 && views.isNotEmpty),
+  );
+
+  static const _title = Text(
+    'WorldInContext',
+    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+  );
+
+  Widget _row(BuildContext context, {required bool narrow}) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
     child: Row(
       spacing: 8,
       children: [
-        const Expanded(
-          child: Text(
-            'WorldInContext',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-          ),
-        ),
+        if (views.isEmpty)
+          const Expanded(child: _title)
+        else ...[
+          if (!narrow) ...const [_title, SizedBox(width: 8)],
+          Expanded(child: ButtonStrip(children: views)),
+        ],
         ActionButton(
           label: 'Apparence',
           icon: Icons.palette_outlined,
+          iconOnly: narrow,
           variant: Variant.outlined,
           tone: Tone.neutral,
           onPressed: () => showModal<void>(
@@ -197,7 +240,7 @@ class _MapArea extends StatelessWidget {
                   left: 16,
                   top: 16,
                   right: 72, // the buttons of the map
-                  child: _MapButtons(
+                  child: ButtonStrip(
                     children: [
                       if (world.indicator case final chosen?
                           when !marked && world.indicators.value!.length > 1)
@@ -234,15 +277,12 @@ class _MapArea extends StatelessWidget {
                           world.toggleEvents,
                         ),
                       ])
-                        Semantics(
-                          toggled: shown,
-                          child: ActionButton(
-                            label: label,
-                            icon: icon,
-                            variant: shown ? Variant.filled : Variant.glass,
-                            tone: shown ? Tone.primary : Tone.neutral,
-                            onPressed: toggle,
-                          ),
+                        ShownButton(
+                          label: label,
+                          icon: icon,
+                          shown: shown,
+                          idle: Variant.glass,
+                          onPressed: toggle,
                         ),
                     ],
                   ),
@@ -291,43 +331,37 @@ class _MapArea extends StatelessWidget {
             ],
           ),
         ),
-        if (world.period case (:final first, :final last))
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
-            child: TimeCursor(
-              day: world.day,
-              firstDay: first,
-              lastDay: last,
-              bookmarks: world.shortcuts,
-              format: formatDay,
-              onChanged: world.goTo,
-              labels: const TimeCursorLabels(
-                year: 'Année',
-                previousYear: 'Année précédente',
-                nextYear: 'Année suivante',
-                chooseDay: 'Choisir un jour',
-              ),
-            ),
-          ),
+        // Without borders there is nothing to choose.
+        if (world.period case final days?) DayCursor(world: world, days: days),
       ],
     );
   }
 }
 
-/// On several lines if they need them, except on a phone, where the legend is close.
-class _MapButtons extends StatelessWidget {
-  const _MapButtons({required this.children});
+/// Chooses the day of the whole screen.
+class DayCursor extends StatelessWidget {
+  const DayCursor({super.key, required this.world, required this.days});
 
-  final List<Widget> children;
+  final WorldController world;
+  final ({DateTime first, DateTime last}) days;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) => constraints.maxWidth >= 500
-        ? Wrap(spacing: 8, runSpacing: 8, children: children)
-        : SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(spacing: 8, children: children),
-          ),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+    child: TimeCursor(
+      day: world.day,
+      firstDay: days.first,
+      lastDay: days.last,
+      bookmarks: world.shortcuts,
+      format: formatDay,
+      onChanged: world.goTo,
+      labels: const TimeCursorLabels(
+        year: 'Année',
+        previousYear: 'Année précédente',
+        nextYear: 'Année suivante',
+        chooseDay: 'Choisir un jour',
+      ),
+    ),
   );
 }
 
