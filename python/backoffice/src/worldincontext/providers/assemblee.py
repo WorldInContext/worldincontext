@@ -6,10 +6,12 @@ Nothing private is read: these files also give the birth date and the addresses 
 import json
 import re
 import zipfile
+from collections import defaultdict
 from datetime import date, datetime
 from functools import cache
 from io import BytesIO
 from itertools import chain
+from statistics import median
 from xml.etree import ElementTree
 
 from data_bridge import DataProvider, Rejection
@@ -144,14 +146,27 @@ class AssembleeProvider(DataProvider):
     # People
 
     def _read_people(self, archive):
-        for _, body in _read_json(archive, "organe"):
-            if body["codeType"] in ("ASSEMBLEE", "GP") and body["legislature"]:
-                yield _read_body(body)
+        people, seats = [], defaultdict(list)
         for _, person in _read_json(archive, "acteur"):
             name = person["etatCivil"]["ident"]
-            yield PersonFact(
-                scheme=CHAMBER, code=person["uid"]["#text"], name=f"{name['prenom']} {name['nom']}"
+            people.append(
+                PersonFact(
+                    scheme=CHAMBER,
+                    code=person["uid"]["#text"],
+                    name=f"{name['prenom']} {name['nom']}",
+                )
             )
+            for group, seat in _read_seats(person):
+                seats[group].append(seat)
+        bodies = [
+            body
+            for _, body in _read_json(archive, "organe")
+            if body["codeType"] in ("ASSEMBLEE", "GP") and body["legislature"]
+        ]
+        places = _places(bodies, seats)
+        for body in bodies:
+            yield _read_body(body, places.get(body["uid"]))
+        yield from people
 
     # Texts
 
@@ -330,7 +345,41 @@ def _read_json(archive, folder="", single=()):
             yield name, next(iter(json.loads(archive.read(name)).values()))
 
 
-def _read_body(body):
+def _read_seats(person):
+    """The seat of a member in the legislature of each of their groups, when it is published."""
+    terms = _list((person.get("mandats") or {}).get("mandat"))
+    seats = {
+        term["legislature"]: (term.get("mandature") or {}).get("placeHemicycle")
+        for term in terms
+        if term["typeOrgane"] == "ASSEMBLEE"
+    }
+    for term in terms:
+        seat = seats.get(term.get("legislature"))
+        if term["typeOrgane"] == "GP" and seat and seat.isdecimal():
+            yield term["organes"]["organeRef"], int(seat)
+
+
+def _places(bodies, seats):
+    """The rank of each group from left to right, as its members sit.
+
+    The seats are numbered from the right. Those who belong to no group do not sit together.
+    """
+    places = {}
+    for legislature in {body["legislature"] for body in bodies}:
+        groups = [
+            body["uid"]
+            for body in bodies
+            if body["codeType"] == "GP"
+            and body["legislature"] == legislature
+            and body["libelleAbrev"] != "NI"
+            and body["uid"] in seats
+        ]
+        groups.sort(key=lambda group: (-median(seats[group]), group))
+        places |= {group: rank for rank, group in enumerate(groups, 1)}
+    return places
+
+
+def _read_body(body, place=None):
     """A legislature, or a group of one."""
     legislature, dates = body["legislature"], body["viMoDe"]
     values = {
@@ -347,6 +396,7 @@ def _read_body(body):
         name=body["libelle"],
         short_name=(body["libelleAbrev"] or "")[:50],
         color=color if re.fullmatch("#[0-9a-fA-F]{6}", color) else "",
+        place=place,
         **values,
     )
 

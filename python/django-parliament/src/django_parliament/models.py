@@ -88,6 +88,12 @@ class Group(AuditedModel):
     color = models.CharField(
         max_length=7, blank=True, db_comment="#rrggbb published by the source, or empty."
     )
+    place = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+        db_comment="Where its members sit, from left to right: 1 is the leftmost group. "
+        "NULL if it is not known, or if they do not sit together.",
+    )
     starts_on = models.DateField(null=True, blank=True)
     ends_on = models.DateField(null=True, blank=True, db_comment="Last day; NULL if current.")
 

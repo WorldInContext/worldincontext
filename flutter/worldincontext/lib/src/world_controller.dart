@@ -6,6 +6,7 @@ import 'api.dart';
 import 'companies_controller.dart';
 import 'config.dart';
 import 'events_controller.dart';
+import 'hemicycle_controller.dart';
 import 'loaded.dart';
 import 'network_controller.dart';
 import 'politics_api.dart';
@@ -18,6 +19,7 @@ class WorldController extends LoadingController {
     companies.addListener(notify);
     events.addListener(notify);
     network.addListener(notify);
+    hemicycle.addListener(notify);
   }
 
   final WorldApi _api;
@@ -48,6 +50,24 @@ class WorldController extends LoadingController {
 
   /// Who declares what, on the same day. It takes the place of the map.
   late final network = NetworkController(politics, day);
+
+  /// The votes of a chamber, on the same day. It takes the place of the map too.
+  late final hemicycle = HemicycleController(politics, day);
+
+  void showMap() {
+    network.hide();
+    hemicycle.hide();
+  }
+
+  void showNetwork() {
+    hemicycle.hide();
+    network.show();
+  }
+
+  void showHemicycle() {
+    network.hide();
+    hemicycle.show();
+  }
 
   /// One subject is shown at a time: the panel is about it.
   void toggleWorks() {
@@ -278,6 +298,7 @@ class WorldController extends LoadingController {
     companies.goTo(known);
     events.goTo(known);
     network.goTo(known);
+    hemicycle.goTo(known);
   }
 
   void open(Territory territory) {
@@ -338,6 +359,7 @@ class WorldController extends LoadingController {
     companies.clear();
     events.clear();
     network.clear();
+    hemicycle.clear();
     notify();
   }
 
@@ -484,6 +506,7 @@ class WorldController extends LoadingController {
     companies.dispose();
     events.dispose();
     network.dispose();
+    hemicycle.dispose();
     super.dispose();
   }
 }

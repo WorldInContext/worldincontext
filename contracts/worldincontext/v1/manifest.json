@@ -914,6 +914,10 @@
           "type": "varchar(300)",
           "null": false
         },
+        "place": {
+          "type": "smallint",
+          "null": true
+        },
         "short_name": {
           "type": "varchar(50)",
           "null": false

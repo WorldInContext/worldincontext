@@ -755,6 +755,20 @@ async fn people_are_linked_by_what_they_declare() {
 }
 
 #[tokio::test]
+async fn every_chamber_gives_its_last_ballots() {
+    let (app, _) = start("chambers").await;
+    let (status, body) = get(&app, "/v1/chambers?at=2020-06-01").await;
+    assert_eq!(status, 200, "{body}");
+    let chamber = &body["chambers"][0];
+    assert_eq!(chamber["code"], "demo-council");
+    assert_eq!(chamber["ballots_on"], "2020-03-10");
+    assert_eq!(chamber["ballots"].as_array().unwrap().len(), 2);
+    // Before its first ballot, there is nothing to show of it.
+    let (_, before) = get(&app, "/v1/chambers?at=2020-03-09").await;
+    assert_eq!(before["chambers"], json!([]));
+}
+
+#[tokio::test]
 async fn a_territory_leads_to_ballots_votes_and_debates() {
     let (app, _) = start("parliament").await;
     let id = territory(&app, "2020-06-01", "France").await;
@@ -784,6 +798,7 @@ async fn a_territory_leads_to_ballots_votes_and_debates() {
     let (status, ballot) = get(&app, &format!("/v1/ballots/{ballot}")).await;
     assert_eq!(status, 200, "{ballot}");
     assert_eq!(ballot["groups"][0]["name"], "Reds");
+    assert_eq!(ballot["groups"][0]["place"], 2);
     let ben = &ballot["votes"][1];
     assert_eq!(
         (&ben["position"], &ben["intended"], &ben["group_code"]),

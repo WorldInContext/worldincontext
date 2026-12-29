@@ -175,6 +175,64 @@
         ]
       }
     },
+    "/v1/chambers": {
+      "get": {
+        "tags": [
+          "parliament"
+        ],
+        "summary": "The last ballots of every chamber, wherever it is.",
+        "operationId": "chambers",
+        "parameters": [
+          {
+            "name": "at",
+            "in": "query",
+            "description": "Day consulted.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2026-12-18"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Chambers"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_parameter`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/v1/chambers/{chamber}/sittings/{sitting}/report": {
       "get": {
         "tags": [
@@ -2090,6 +2148,71 @@
           }
         }
       },
+      "ChamberBallots": {
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "ballots_on",
+          "ballots"
+        ],
+        "properties": {
+          "ballots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BallotSummary"
+            },
+            "description": "The last one first."
+          },
+          "ballots_on": {
+            "type": "string",
+            "format": "date",
+            "description": "Day of `ballots`: the last one with ballots, until the day asked. It can be months\nearlier: always show it."
+          },
+          "code": {
+            "type": "string",
+            "example": "assemblee-nationale"
+          },
+          "name": {
+            "type": "string"
+          },
+          "next_ballots_on": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "previous_ballots_on": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "The days with ballots before `ballots_on` and after the day asked."
+          }
+        }
+      },
+      "Chambers": {
+        "type": "object",
+        "required": [
+          "at",
+          "chambers"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date"
+          },
+          "chambers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChamberBallots"
+            },
+            "description": "Those that have voted by then, by name."
+          }
+        }
+      },
       "ColorScale": {
         "type": "object",
         "description": "The colours of the figures on the map. There is one more colour than limits.",
@@ -3032,6 +3155,14 @@
           },
           "name": {
             "type": "string"
+          },
+          "place": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Where its members sit: 1 is the leftmost group. Null if it is not known, or if they do not\nsit together."
           },
           "position": {
             "type": "string",
