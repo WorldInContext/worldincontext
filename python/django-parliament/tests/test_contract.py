@@ -38,6 +38,8 @@ def test_a_place_leads_to_its_ballots():
     (chamber,) = query("chambers", "city", "42")
     assert chamber["name"] == "Demonstration council"
     assert query("chambers", "city", "43") == []
+    (chamber,) = query("all_chambers")
+    assert chamber["code"] == "demo-council"
     assert query("legislatures", "demo-council")[0]["name"] == "First council (demo)"
     (days,) = query("ballot_days", "demo-council", date(2021, 1, 1))
     assert (str(days["latest"]), days["previous"], days["next"]) == ("2020-03-10", None, None)

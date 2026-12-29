@@ -92,6 +92,8 @@ class GroupFact:
     name: str
     short_name: str = ""
     color: str = ""
+    #: From left to right, 1 for the leftmost one. None if it is not known.
+    place: int | None = None
     starts_on: date | None = None
     ends_on: date | None = None
 
@@ -326,7 +328,7 @@ class ParliamentLoader:
         )
 
     def _write_group(self, fact, _):
-        names = ("name", "short_name", "color", "starts_on", "ends_on")
+        names = ("name", "short_name", "color", "place", "starts_on", "ends_on")
         return self._save(
             models.Group,
             fact.code,

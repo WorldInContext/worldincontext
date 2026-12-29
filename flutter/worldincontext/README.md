@@ -84,11 +84,17 @@ La fiche d'un pays dont une chambre est importée montre ses derniers scrutins e
 
 ## Réseau
 
-**Carte** et **Réseau**, en haut, sont deux façons de regarder les mêmes données à la même date. Le réseau relie les personnes qui déclarent la même organisation : une société dont elles ont des parts, un ancien employeur, un organisme qu'elles dirigent. On choisit la chambre et la sorte d'intérêt.
+**Carte**, **Réseau** et **Hémicycle**, en haut, sont trois façons de regarder les mêmes données à la même date. Le réseau relie les personnes qui déclarent la même organisation : une société dont elles ont des parts, un ancien employeur, un organisme qu'elles dirigent. On choisit la chambre et la sorte d'intérêt.
 
 Le dessin montre les organisations les plus déclarées, et les personnes qui en relient au moins deux ; le nombre à côté d'un nom compte toutes ses personnes. Toucher une organisation, une personne ou un groupe la met au centre, avec ce qui l'entoure. Une personne montre aussi ses intérêts déclarés et ses derniers votes. Sur un téléphone, une liste puis un arbre remplacent le dessin.
 
 Ce sont des faits déclarés : l'application rappelle toujours qu'un intérêt ne prouve pas qu'il a pesé sur un vote. Une organisation n'est reconnue que par son nom, voir [`network.rs`](../../rust/worldincontext-api/src/network.rs).
+
+## Hémicycle
+
+Un scrutin, siège par siège : les couleurs sont celles des votes ou des groupes. Toucher un siège donne le nom et le vote de la personne, et la suit d'un scrutin à l'autre. La liste donne les autres scrutins du jour, et mène aux jours d'avant et d'après.
+
+Les groupes sont rangés de gauche à droite quand la source publie les places, comme l'Assemblée nationale, sinon du plus grand au plus petit. Ce n'est pas la place exacte de chacun. Un siège vide est un membre sans vote enregistré : ce n'est ni une abstention, ni un vote contre.
 
 ## Apparence
 

@@ -15,6 +15,7 @@ from django_parliament.models import (
     Ballot,
     Chamber,
     Declaration,
+    Group,
     Participant,
     Sitting,
     Speech,
@@ -36,9 +37,25 @@ def body(code, kind, name, **more):
     }  # fmt: skip
 
 
-def person(code, given, family):
+def seated(group, seat):
+    """The mandates of a member of ``group``."""
+    return {
+        "mandat": [
+            {"typeOrgane": "GP", "legislature": "17", "organes": {"organeRef": group}},
+            {
+                "typeOrgane": "ASSEMBLEE",
+                "legislature": "17",
+                "organes": {"organeRef": "PO1"},
+                "mandature": {"placeHemicycle": seat},
+            },
+        ]
+    }
+
+
+def person(code, given, family, mandates=None):
     return f"json/acteur/{code}.json", {
         "acteur": {
+            "mandats": mandates,
             "uid": {"#text": code},
             "etatCivil": {"ident": {"prenom": given, "nom": family}, "infoNaissance": {}},
         }
@@ -50,9 +67,9 @@ PEOPLE = [
     body("PO10", "GP", "Groupe Un", couleurAssociee="#112233"),
     body("PO11", "GP", "Groupe Deux", couleurAssociee="bleu"),
     body("PO20", "COMPER", "Commission des essais", legislature=None),
-    person("PA1", "Anne", "Exemple"),
-    person("PA2", "Bruno", "Modèle"),
-    person("PA3", "Chloé", "Essai"),
+    person("PA1", "Anne", "Exemple", seated("PO10", "20")),
+    person("PA2", "Bruno", "Modèle", seated("PO11", "300")),
+    person("PA3", "Chloé", "Essai", seated("PO10", None)),
 ]
 TEXT = {
     "uid": "DLR17",
@@ -270,6 +287,8 @@ def test_from_the_files_to_the_profile_of_france(source, world_loaded):
         call_command("run_pipeline", "assemblee-ballots")  # People and groups come first.
 
     call_command("run_pipeline", "assemblee-people", "assemblee-ballots")
+    # The seats are numbered from the right.
+    assert dict(Group.objects.values_list("code", "place")) == {"PO10": 2, "PO11": 1}
     first = Ballot.objects.get()
     assert first.text is None and first.sitting is None
     call_command(

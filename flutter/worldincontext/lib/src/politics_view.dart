@@ -211,8 +211,8 @@ class _ChamberCard extends StatelessWidget {
           for (final ballot in ballots)
             ListRow(
               label: ballot.title,
-              detail: _tally(ballot.tally),
-              trailing: _Outcome(ballot.outcome),
+              detail: tallyLabel(ballot.tally),
+              trailing: OutcomeTag(ballot.outcome),
               onTap: () => showModal<void>(
                 context,
                 title: ballot.number == null
@@ -222,7 +222,7 @@ class _ChamberCard extends StatelessWidget {
                 builder: (_) => _Loader(
                   load: () => api.ballot(ballot.id),
                   builder: (_, ballot) =>
-                      _BallotView(api: api, ballot: ballot, day: day),
+                      BallotView(api: api, ballot: ballot, day: day),
                 ),
               ),
             ),
@@ -232,8 +232,10 @@ class _ChamberCard extends StatelessWidget {
   }
 }
 
-class _BallotView extends StatelessWidget {
-  const _BallotView({
+/// What is known of a ballot, down to the vote of each person.
+class BallotView extends StatelessWidget {
+  const BallotView({
+    super.key,
     required this.api,
     required this.ballot,
     required this.day,
@@ -254,12 +256,12 @@ class _BallotView extends StatelessWidget {
           spacing: 8,
           runSpacing: 8,
           children: [
-            _Outcome(ballot.summary.outcome),
+            OutcomeTag(ballot.summary.outcome),
             Tag(formatDay(ballot.heldOn)),
             if (ballot.kind.isNotEmpty) Tag(ballot.kind),
           ],
         ),
-        Text(_tally(ballot.summary.tally)),
+        Text(tallyLabel(ballot.summary.tally)),
         if (ballot.required case final votes?)
           Text('Voix nécessaires pour adopter : $votes'),
         if (ballot.detail != 'full')
@@ -463,7 +465,7 @@ class _GroupTileState extends State<_GroupTile> {
       children: [
         ListRow(
           label: group.name,
-          detail: _tally(group.tally),
+          detail: tallyLabel(group.tally),
           leading: votes.isEmpty
               ? null
               : Icon(_unfolded ? Icons.expand_less : Icons.expand_more),
@@ -571,8 +573,8 @@ class _SittingViewState extends State<_SittingView> {
   }
 }
 
-class _Outcome extends StatelessWidget {
-  const _Outcome(this.outcome);
+class OutcomeTag extends StatelessWidget {
+  const OutcomeTag(this.outcome, {super.key});
 
   final String outcome;
 
@@ -591,12 +593,12 @@ class _Position extends StatelessWidget {
   final String position;
 
   @override
-  Widget build(BuildContext context) => Tag(_position(position));
+  Widget build(BuildContext context) => Tag(positionLabel(position));
 }
 
 const _bold = TextStyle(fontWeight: FontWeight.w700);
 
-String _position(String position) => switch (position) {
+String positionLabel(String position) => switch (position) {
   'for' => 'Pour',
   'against' => 'Contre',
   'abstention' => 'Abstention',
@@ -605,9 +607,9 @@ String _position(String position) => switch (position) {
 };
 
 String _intended(String position) =>
-    'A déclaré ensuite avoir voulu voter : ${_position(position).toLowerCase()}';
+    'A déclaré ensuite avoir voulu voter : ${positionLabel(position).toLowerCase()}';
 
-String _tally(Tally tally) {
+String tallyLabel(Tally tally) {
   final counts = [
     if (tally.votesFor case final count?) '$count pour',
     if (tally.against case final count?) '$count contre',

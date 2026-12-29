@@ -1,0 +1,32 @@
+{
+  "at": "2020-06-01",
+  "chambers": [
+    {
+      "code": "demo-council",
+      "name": "Demonstration council",
+      "ballots_on": "2020-03-10",
+      "previous_ballots_on": null,
+      "next_ballots_on": null,
+      "ballots": [
+        {
+          "id": "7c5a63a7-54d2-4ae5-afce-7fc47bdef09b",
+          "number": 2,
+          "title": "Amendment (demo)",
+          "outcome": "rejected",
+          "votes_for": null,
+          "votes_against": null,
+          "abstentions": null
+        },
+        {
+          "id": "8b321dc6-6e8f-436e-88e1-93973cf4fc43",
+          "number": 1,
+          "title": "Budget 2020 (demo)",
+          "outcome": "adopted",
+          "votes_for": 1,
+          "votes_against": 1,
+          "abstentions": 1
+        }
+      ]
+    }
+  ]
+}

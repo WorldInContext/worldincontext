@@ -1278,6 +1278,86 @@ void main() {
     });
   });
 
+  group('the half circle', () {
+    Future<void> tap(WidgetTester tester, Finder finder) async {
+      await tester.ensureVisible(finder);
+      await tester.pumpAndSettle();
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    /// The seat at the left end: the only one of the Blues.
+    Future<void> tapFirstSeat(WidgetTester tester) async {
+      final circle = find.bySemanticsLabel(RegExp('Hémicycle de'));
+      final box = tester.getRect(circle);
+      await tester.tapAt(box.bottomLeft + Offset(box.width * 0.13, -30));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('shows the ballot with published votes first', (tester) async {
+      await start(tester);
+      expect(client.requests, isNot(contains(startsWith('chambers'))));
+      await tap(tester, find.text('Hémicycle'));
+      expect(client.requests, contains('chambers 2020-01-01'));
+      expect(client.requests.last, 'ballots');
+      expect(find.byType(GeoMap), findsNothing);
+      expect(
+        find.bySemanticsLabel(RegExp('Hémicycle de 3 sièges')),
+        findsOneWidget,
+      );
+      expect(find.text('Pour (1)'), findsOneWidget);
+      expect(find.textContaining('de gauche à droite'), findsOneWidget);
+
+      await tap(tester, find.text('Par groupe'));
+      expect(find.text('Reds (2)'), findsOneWidget);
+
+      // One subject takes the place of another.
+      await tap(tester, find.text('Réseau'));
+      expect(find.text('Par groupe'), findsNothing);
+      await tap(tester, find.text('Carte'));
+      expect(find.byType(GeoMap), findsOneWidget);
+    });
+
+    testWidgets('someone is followed from their seat', (tester) async {
+      await start(tester);
+      await tap(tester, find.text('Hémicycle'));
+      await tapFirstSeat(tester);
+      expect(find.text('Cleo'), findsOneWidget);
+      expect(find.text('Blues · Contre'), findsOneWidget);
+
+      final empty = fixture('ballots');
+      empty['votes'] = <Object?>[];
+      client.overrides['ballots'] = empty;
+      await tap(tester, find.widgetWithText(ListRow, 'Amendment (demo)'));
+      expect(find.text('Cleo'), findsOneWidget);
+      expect(
+        find.text('N’est pas dans la liste de ce scrutin.'),
+        findsOneWidget,
+      );
+      await tap(tester, find.text('Votes et intérêts de Cleo'));
+      expect(client.requests, contains('votes'));
+    });
+
+    testWidgets('a day without ballots, and a failure, are said', (
+      tester,
+    ) async {
+      client.overrides['chambers'] = {'at': '', 'chambers': <Object?>[]};
+      await start(tester);
+      await tap(tester, find.text('Hémicycle'));
+      expect(find.text('Aucun scrutin connu à cette date.'), findsOneWidget);
+
+      client.failure = const ApiUnreachable('test');
+      world.goTo(DateTime.utc(2020, 6));
+      await tester.pumpAndSettle();
+      expect(find.text('Le serveur ne répond pas.'), findsOneWidget);
+      client
+        ..failure = null
+        ..overrides.clear();
+      await tap(tester, find.text('Réessayer'));
+      expect(find.text('Pour (1)'), findsOneWidget);
+    });
+  });
+
   testWidgets('the appearance changes from its dialog', (tester) async {
     await start(tester);
     await tester.tap(find.text('Apparence'));
@@ -1353,6 +1433,16 @@ void main() {
           await tester.pumpAndSettle();
           await check();
           world.network.lookAt(world.network.part!.shared.keys.first);
+          await tester.pumpAndSettle();
+          await check();
+          await tester.ensureVisible(find.text('Hémicycle'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Hémicycle'));
+          await tester.pumpAndSettle();
+          await check();
+          world.hemicycle
+            ..colour(byGroup: true)
+            ..followPerson(world.hemicycle.ballot.value!.votes.first);
           await tester.pumpAndSettle();
           await check();
           semantics.dispose();

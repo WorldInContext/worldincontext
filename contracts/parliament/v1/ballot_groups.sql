@@ -5,6 +5,7 @@ SELECT
     parliament_group.name,
     parliament_group.short_name,
     parliament_group.color,
+    parliament_group.place,
     result.position,
     result.members,
     result.votes_for,

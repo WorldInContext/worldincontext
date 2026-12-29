@@ -118,9 +118,15 @@ def facts():
         ),
         "text": TextFact(**IN_CHAMBER, code="t1", title="Budget 2020 (demo)", kind="Budget"),
         "red": GroupFact(
-            **IN_CHAMBER, legislature="1", code="red", name="Reds", short_name="R", color="#cc0000"
+            **IN_CHAMBER,
+            legislature="1",
+            code="red",
+            name="Reds",
+            short_name="R",
+            color="#cc0000",
+            place=2,
         ),
-        "blue": GroupFact(**IN_CHAMBER, legislature="1", code="blue", name="Blues"),
+        "blue": GroupFact(**IN_CHAMBER, legislature="1", code="blue", name="Blues", place=1),
         "legislature": LegislatureFact(
             **IN_CHAMBER, code="1", name="First council (demo)", starts_on=date(2020, 1, 1)
         ),

@@ -17,8 +17,22 @@ class PoliticsApi {
         decode: (json) => _list(json['chambers'], Chamber.fromJson),
       );
 
-  Future<Ballot> ballot(String id) =>
-      _client.get(['v1', 'ballots', id], decode: Ballot.fromJson);
+  /// The last ballots of every chamber until [day], with or without a known territory.
+  Future<List<ChamberBallots>> ballots({
+    required DateTime day,
+    Cancellation? cancellation,
+  }) => _client.get(
+    ['v1', 'chambers'],
+    query: {'at': isoDay(day)},
+    decode: (json) => _list(json['chambers'], ChamberBallots.fromJson),
+    cancellation: cancellation,
+  );
+
+  Future<Ballot> ballot(String id, {Cancellation? cancellation}) => _client.get(
+    ['v1', 'ballots', id],
+    decode: Ballot.fromJson,
+    cancellation: cancellation,
+  );
 
   /// The last declaration of interests that was public on [day].
   Future<Declaration> declaration(Person person, {required DateTime day}) =>
@@ -97,6 +111,26 @@ class Chamber {
   final List<Sitting> sittings;
 }
 
+class ChamberBallots {
+  ChamberBallots.fromJson(Json json)
+    : code = json['code']! as String,
+      name = json['name']! as String,
+      day = _day(json['ballots_on'])!,
+      previousDay = _day(json['previous_ballots_on']),
+      nextDay = _day(json['next_ballots_on']),
+      ballots = _list(json['ballots'], BallotSummary.fromJson);
+
+  final String code, name;
+
+  /// The day of [ballots]: it can be months before the day asked.
+  final DateTime day;
+
+  final DateTime? previousDay, nextDay;
+
+  /// The last one first.
+  final List<BallotSummary> ballots;
+}
+
 /// Null when the source does not publish a number.
 class Tally {
   Tally.fromJson(Json json)
@@ -170,9 +204,20 @@ class GroupResult {
     : code = json['code']! as String,
       name = json['name']! as String,
       position = json['position']! as String,
+      color = _color(json['color'] as String?),
+      place = json['place'] as int?,
+      members = json['members'] as int?,
       tally = Tally.fromJson(json);
 
   final String code, name, position;
+
+  /// Null if the source gives none.
+  final Color? color;
+
+  /// From left to right in the chamber, from 1. Null if it is not known.
+  final int? place;
+
+  final int? members;
   final Tally tally;
 }
 

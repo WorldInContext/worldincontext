@@ -425,6 +425,18 @@ url = "text"
 django_parliament_chamber = ["code", "name", "timezone", "url", "place_kind", "place_key"]
 
 [[query]]
+id = "parliament_all_chambers"
+version = 1
+sql = "../../parliament/v1/all_chambers.sql"
+parameters = []
+order_by = ["name", "code"]
+max_rows = 1000
+timeout_ms = 2000
+output = { code = "text", name = "text" }
+[query.reads]
+django_parliament_chamber = ["code", "name"]
+
+[[query]]
 id = "parliament_legislatures"
 version = 1
 sql = "../../parliament/v1/legislatures.sql"
@@ -545,6 +557,7 @@ code = "text"
 name = "text"
 short_name = "text"
 color = "text"
+place = "integer"
 position = "text"
 members = "integer"
 votes_for = "integer"
@@ -553,7 +566,7 @@ abstentions = "integer"
 [query.reads]
 django_parliament_groupresult = ["ballot_id", "group_id", "position", "members", "votes_for", "votes_against", "abstentions"]
 django_parliament_ballot = ["id", "record_id", "known_to"]
-django_parliament_group = ["id", "code", "name", "short_name", "color"]
+django_parliament_group = ["id", "code", "name", "short_name", "color", "place"]
 
 [[query]]
 id = "parliament_ballot_votes"

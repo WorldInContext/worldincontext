@@ -8,6 +8,7 @@ import 'companies_controller.dart';
 import 'companies_panel.dart';
 import 'events_controller.dart';
 import 'format.dart';
+import 'hemicycle_view.dart';
 import 'network_view.dart';
 import 'parts.dart';
 import 'side_panel.dart';
@@ -42,19 +43,32 @@ class WorldScreen extends StatelessWidget {
                 ShownButton(
                   label: 'Carte',
                   icon: Icons.public,
-                  shown: !world.network.shown,
-                  onPressed: world.network.hide,
+                  shown: !world.network.shown && !world.hemicycle.shown,
+                  onPressed: world.showMap,
                 ),
                 ShownButton(
                   label: 'Réseau',
                   icon: Icons.hub_outlined,
                   shown: world.network.shown,
-                  onPressed: world.network.show,
+                  onPressed: world.showNetwork,
+                ),
+                ShownButton(
+                  label: 'Hémicycle',
+                  icon: Icons.how_to_vote_outlined,
+                  shown: world.hemicycle.shown,
+                  onPressed: world.showHemicycle,
                 ),
               ],
             ),
             Expanded(
-              child: world.network.shown
+              child: world.hemicycle.shown
+                  ? HemicycleView(
+                      hemicycle: world.hemicycle,
+                      api: world.politics,
+                      cursor: DayCursor(world: world, days: world.days),
+                      onDay: world.goTo,
+                    )
+                  : world.network.shown
                   ? NetworkView(
                       network: world.network,
                       api: world.politics,

@@ -208,6 +208,109 @@ pub async fn parliament(
     }))
 }
 
+/// The last ballots of a chamber until a day.
+struct LastBallots {
+    on: Option<Date>,
+    previous: Option<Date>,
+    next: Option<Date>,
+    ballots: Vec<BallotSummary>,
+}
+
+async fn last_ballots(
+    snapshot: &mut Snapshot<'_>,
+    code: &str,
+    at: Date,
+) -> Result<LastBallots, ApiError> {
+    let day = at.to_string();
+    let days: Vec<Days> = snapshot
+        .fetch(
+            "parliament_ballot_days",
+            &[("chamber", code), ("day", &day)],
+        )
+        .await?;
+    let days = days.into_iter().next();
+    let (on, previous, next) = days.map_or((None, None, None), |d| (d.latest, d.previous, d.next));
+    let ballots = match on {
+        Some(day) => {
+            let day = day.to_string();
+            snapshot
+                .fetch("parliament_ballots", &[("chamber", code), ("day", &day)])
+                .await?
+        }
+        None => Vec::new(),
+    };
+    Ok(LastBallots {
+        on,
+        previous,
+        next,
+        ballots,
+    })
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct Chambers {
+    at: Date,
+    /// Those that have voted by then, by name.
+    chambers: Vec<ChamberBallots>,
+}
+
+#[derive(Serialize, ToSchema)]
+struct ChamberBallots {
+    #[schema(example = "assemblee-nationale")]
+    code: String,
+    name: String,
+    /// Day of `ballots`: the last one with ballots, until the day asked. It can be months
+    /// earlier: always show it.
+    ballots_on: Date,
+    /// The days with ballots before `ballots_on` and after the day asked.
+    previous_ballots_on: Option<Date>,
+    next_ballots_on: Option<Date>,
+    /// The last one first.
+    ballots: Vec<BallotSummary>,
+}
+
+#[derive(Deserialize)]
+struct AnyChamberRow {
+    code: String,
+    name: String,
+}
+
+/// The last ballots of every chamber, wherever it is.
+#[utoipa::path(
+    get,
+    path = "/v1/chambers",
+    params(ParliamentRequest),
+    responses(
+        (status = 200, body = Chambers),
+        (status = 400, body = crate::ErrorBody, description = "`invalid_parameter`"),
+        (status = 401, body = crate::ErrorBody, description = "`unauthenticated`"),
+    ),
+    security(("bearer" = []))
+)]
+pub async fn chambers(
+    State(bridge): State<Bridge>,
+    ApiQuery(request): ApiQuery<ParliamentRequest>,
+) -> Result<Json<Chambers>, ApiError> {
+    let at = parsed(&request.at)?;
+    let mut snapshot = bridge.engine().snapshot().await?;
+    let rows: Vec<AnyChamberRow> = snapshot.fetch("parliament_all_chambers", &[]).await?;
+    let mut chambers = Vec::new();
+    for row in rows {
+        let last = last_ballots(&mut snapshot, &row.code, at).await?;
+        if let Some(ballots_on) = last.on {
+            chambers.push(ChamberBallots {
+                code: row.code,
+                name: row.name,
+                ballots_on,
+                previous_ballots_on: last.previous,
+                next_ballots_on: last.next,
+                ballots: last.ballots,
+            });
+        }
+    }
+    Ok(Json(Chambers { at, chambers }))
+}
+
 async fn chamber(
     snapshot: &mut Snapshot<'_>,
     row: ChamberRow,
@@ -217,34 +320,16 @@ async fn chamber(
     let legislatures: Vec<Legislature> = snapshot
         .fetch("parliament_legislatures", &[("chamber", code)])
         .await?;
-    let day = at.to_string();
-    let days: Vec<Days> = snapshot
-        .fetch(
-            "parliament_ballot_days",
-            &[("chamber", code), ("day", &day)],
-        )
-        .await?;
-    let days = days.into_iter().next();
-    let (ballots_on, previous, next) =
-        days.map_or((None, None, None), |d| (d.latest, d.previous, d.next));
-    let ballots = match ballots_on {
-        Some(day) => {
-            let day = day.to_string();
-            snapshot
-                .fetch("parliament_ballots", &[("chamber", code), ("day", &day)])
-                .await?
-        }
-        None => Vec::new(),
-    };
+    let last = last_ballots(snapshot, code, at).await?;
     Ok(Chamber {
         legislature: legislatures
             .into_iter()
             .filter(|l| l.starts_on.is_some_and(|day| day <= at))
             .find(|l| l.ends_on.is_none_or(|day| day >= at)),
-        ballots_on,
-        previous_ballots_on: previous,
-        next_ballots_on: next,
-        ballots,
+        ballots_on: last.on,
+        previous_ballots_on: last.previous,
+        next_ballots_on: last.next,
+        ballots: last.ballots,
         sittings: next_sittings(snapshot, code, at).await?,
         code: row.code,
         name: row.name,
@@ -367,6 +452,9 @@ struct GroupResult {
     short_name: String,
     /// `#rrggbb`, or empty.
     color: String,
+    /// Where its members sit: 1 is the leftmost group. Null if it is not known, or if they do not
+    /// sit together.
+    place: Option<i64>,
     /// `for`, `against`, `abstention`, or empty if the source does not say.
     position: String,
     members: Option<i64>,
