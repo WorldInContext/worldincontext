@@ -1,3 +1,4 @@
+import 'package:flutter/painting.dart';
 import 'package:flutter_api_sdk/flutter_api_sdk.dart';
 
 import 'api.dart';
@@ -19,21 +20,32 @@ class PoliticsApi {
   Future<Ballot> ballot(String id) =>
       _client.get(['v1', 'ballots', id], decode: Ballot.fromJson);
 
-  /// The last ones until [until].
   /// The last declaration of interests that was public on [day].
-  Future<Declaration> declaration(Vote person, {required DateTime day}) =>
+  Future<Declaration> declaration(Person person, {required DateTime day}) =>
       _client.get(
         ['v1', 'people', person.scheme, person.code, 'declaration'],
         query: {'at': isoDay(day)},
         decode: Declaration.fromJson,
       );
 
-  Future<List<PersonVote>> votes(Vote person, {required DateTime until}) =>
+  /// The last ones until [until].
+  Future<List<PersonVote>> votes(Person person, {required DateTime until}) =>
       _client.get(
         ['v1', 'people', person.scheme, person.code, 'votes'],
         query: {'until': isoDay(until)},
         decode: (json) => _list(json['votes'], PersonVote.fromJson),
       );
+
+  /// The organizations that several people declare, with what was public on [day].
+  Future<Network> network({
+    required DateTime day,
+    Cancellation? cancellation,
+  }) => _client.get(
+    ['v1', 'network'],
+    query: {'at': isoDay(day)},
+    decode: Network.fromJson,
+    cancellation: cancellation,
+  );
 
   /// A part of the report of a sitting, after the passage [after].
   Future<Report> report(String chamber, String sitting, {int after = 0}) =>
@@ -52,6 +64,13 @@ DateTime? _day(Object? json) => switch (json) {
   null => null,
   final Object day => DateTime.parse('${day}T00:00:00Z'),
 };
+
+/// Someone whose votes and declaration can be asked.
+abstract interface class Person {
+  String get scheme;
+  String get code;
+  String get name;
+}
 
 class Chamber {
   Chamber.fromJson(Json json)
@@ -157,7 +176,7 @@ class GroupResult {
   final Tally tally;
 }
 
-class Vote {
+class Vote implements Person {
   Vote.fromJson(Json json)
     : scheme = json['scheme']! as String,
       code = json['code']! as String,
@@ -167,7 +186,10 @@ class Vote {
       byProxy = json['by_proxy']! as bool,
       intended = json['intended']! as String;
 
-  final String scheme, code, name, position;
+  @override
+  final String scheme, code, name;
+
+  final String position;
   final String? group;
   final bool byProxy;
 
@@ -235,4 +257,130 @@ class Report {
 
   /// Where the next part starts. Null at the end.
   final int? next;
+}
+
+/// Who declares what. Facts only: a link never says that an interest weighed on a vote.
+class Network {
+  const Network({
+    required this.since,
+    required this.declared,
+    required this.people,
+    required this.organizations,
+    required this.sources,
+  });
+
+  factory Network.fromJson(Json json) {
+    final people = _list(json['people'], NetworkPerson.fromJson);
+    return Network(
+      since: _day(json['since'])!,
+      declared: json['declared']! as int,
+      people: people,
+      organizations: _list(
+        json['organizations'],
+        (item) => NetworkOrganization(
+          item['name']! as String,
+          _list(
+            item['links'],
+            (link) => (
+              person: people[link['person']! as int],
+              kind: link['kind']! as String,
+            ),
+          ),
+        ),
+      ),
+      sources: _list(
+        json['sources'],
+        (item) => (
+          publisher: item['publisher']! as String,
+          license: item['license']! as String,
+          url: item['url']! as String,
+        ),
+      ),
+    );
+  }
+
+  /// Someone who has not voted since then is not in it.
+  final DateTime since;
+
+  /// How many declarations were read, with or without a link.
+  final int declared;
+
+  final List<NetworkPerson> people;
+  final List<NetworkOrganization> organizations;
+  final List<({String publisher, String license, String url})> sources;
+}
+
+/// Something that the network can be looked at from.
+sealed class NetworkNode {
+  String get name;
+}
+
+class NetworkPerson implements NetworkNode, Person {
+  NetworkPerson({
+    required this.scheme,
+    required this.code,
+    required this.name,
+    required this.chamber,
+    required this.chamberName,
+    this.group,
+  });
+
+  factory NetworkPerson.fromJson(Json json) => NetworkPerson(
+    scheme: json['scheme']! as String,
+    code: json['code']! as String,
+    name: json['name']! as String,
+    chamber: json['chamber']! as String,
+    chamberName: json['chamber_name']! as String,
+    group: switch (json['group_name']) {
+      null => null,
+      final name => NetworkGroup(
+        name as String,
+        _color(json['group_color'] as String?),
+      ),
+    },
+  );
+
+  @override
+  final String scheme, code, name;
+
+  final String chamber, chamberName;
+
+  /// The one of their last vote.
+  final NetworkGroup? group;
+}
+
+/// `#rrggbb`, or null for anything else.
+Color? _color(String? text) =>
+    text != null && RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(text)
+    ? Color(0xFF000000 | int.parse(text.substring(1), radix: 16))
+    : null;
+
+class NetworkGroup implements NetworkNode {
+  const NetworkGroup(this.name, this.color);
+
+  @override
+  final String name;
+
+  /// Null if the source gives none.
+  final Color? color;
+
+  @override
+  bool operator ==(Object other) => other is NetworkGroup && other.name == name;
+
+  @override
+  int get hashCode => name.hashCode;
+}
+
+class NetworkOrganization implements NetworkNode {
+  NetworkOrganization(this.name, this.links);
+
+  @override
+  final String name;
+
+  /// Someone is there once for each kind of interest.
+  final List<({NetworkPerson person, String kind})> links;
+
+  late final Set<NetworkPerson> people = {
+    for (final link in links) link.person,
+  };
 }

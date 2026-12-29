@@ -736,6 +736,53 @@ ends = "text"
 django_parliament_interest = ["declaration_id", "position", "kind", "organization", "activity", "starts", "ends"]
 
 [[query]]
+id = "parliament_network_people"
+version = 1
+sql = "../../parliament/v1/network_people.sql"
+parameters = [
+    { name = "day", type = "date" },
+    { name = "since", type = "date" },
+]
+order_by = ["name", "version"]
+max_rows = 10000
+timeout_ms = 10000
+[query.output]
+version = "integer"
+scheme = "text"
+code = "text"
+name = "text"
+chamber = "text"
+chamber_name = "text"
+group_name = "text"
+group_color = "text"
+source_name = "text"
+source_publisher = "text"
+source_url = "text"
+source_license = "text"
+[query.reads]
+django_parliament_ballot = ["id", "legislature_id", "known_to", "valid_from_earliest"]
+django_parliament_legislature = ["id", "chamber_id"]
+django_parliament_vote = ["ballot_id", "participant_id", "group_id"]
+django_parliament_declaration = ["id", "participant_id", "source_id", "filed_on", "published_on"]
+django_parliament_participant = ["id", "scheme", "code", "name"]
+django_parliament_chamber = ["id", "code", "name"]
+django_parliament_source = ["id", "name", "publisher", "url", "license"]
+django_parliament_group = ["id", "name", "color"]
+
+[[query]]
+id = "parliament_network_interests"
+version = 1
+sql = "../../parliament/v1/network_interests.sql"
+parameters = [{ name = "day", type = "date" }]
+order_by = ["id"]
+max_rows = 100000
+timeout_ms = 5000
+output = { id = "integer", version = "integer", kind = "text", organization = "text" }
+[query.reads]
+django_parliament_interest = ["id", "declaration_id", "kind", "organization"]
+django_parliament_declaration = ["id", "participant_id", "filed_on", "published_on"]
+
+[[query]]
 id = "work_places"
 version = 1
 sql = "../../public-works/v1/places.sql"

@@ -291,33 +291,46 @@ class _BallotView extends StatelessWidget {
     context,
     title: person.name,
     maxWidth: 720,
-    builder: (_) => Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 8,
-      children: [
-        _Loader(
-          load: () => api.declaration(person, day: day),
-          absent: 'declaration_not_found',
-          builder: (context, declaration) => ListRow(
-            label: 'Intérêts déclarés',
-            detail:
-                '${declaration.interests.length} · déclaration du '
-                '${formatDay(declaration.filedOn)}',
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => showModal<void>(
-              context,
-              title: 'Intérêts déclarés, ${person.name}',
-              maxWidth: 720,
-              builder: (_) => _DeclarationView(declaration),
-            ),
+    builder: (_) => PersonPolitics(api: api, person: person, day: day),
+  );
+}
+
+/// What someone declared of their interests, and their last votes.
+class PersonPolitics extends StatelessWidget {
+  PersonPolitics({required this.api, required this.person, required this.day})
+    : super(key: ValueKey((person.scheme, person.code, day)));
+
+  final PoliticsApi api;
+  final Person person;
+  final DateTime day;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: 8,
+    children: [
+      _Loader(
+        load: () => api.declaration(person, day: day),
+        absent: 'declaration_not_found',
+        builder: (context, declaration) => ListRow(
+          label: 'Intérêts déclarés',
+          detail:
+              '${declaration.interests.length} · déclaration du '
+              '${formatDay(declaration.filedOn)}',
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => showModal<void>(
+            context,
+            title: 'Intérêts déclarés, ${person.name}',
+            maxWidth: 720,
+            builder: (_) => _DeclarationView(declaration),
           ),
         ),
-        _votes(person),
-      ],
-    ),
+      ),
+      _votes(),
+    ],
   );
 
-  Widget _votes(Vote person) => _Loader(
+  Widget _votes() => _Loader(
     load: () => api.votes(person, until: day),
     builder: (_, votes) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -345,19 +358,19 @@ class _BallotView extends StatelessWidget {
   );
 }
 
+const interestKinds = {
+  'employment': 'Activités professionnelles des cinq années précédentes',
+  'consulting': 'Activités de conseil',
+  'leadership': 'Participation à des organes dirigeants',
+  'shareholding': 'Participations financières',
+  'volunteering': 'Fonctions bénévoles',
+  'office': 'Mandats électifs',
+};
+
 class _DeclarationView extends StatelessWidget {
   const _DeclarationView(this.declaration);
 
   final Declaration declaration;
-
-  static const _kinds = {
-    'employment': 'Activités professionnelles des cinq années précédentes',
-    'consulting': 'Activités de conseil',
-    'leadership': 'Participation à des organes dirigeants',
-    'shareholding': 'Participations financières',
-    'volunteering': 'Fonctions bénévoles',
-    'office': 'Mandats électifs',
-  };
 
   @override
   Widget build(BuildContext context) {
@@ -382,12 +395,12 @@ class _DeclarationView extends StatelessWidget {
         if (interests.isEmpty) const Text('Aucun intérêt déclaré.'),
         // A kind that this version does not know comes last, and is not hidden.
         for (final kind in {
-          ..._kinds.keys,
+          ...interestKinds.keys,
           for (final one in interests) one.kind,
         })
           if (interests.where((one) => one.kind == kind).toList()
               case final some when some.isNotEmpty) ...[
-            Text(_kinds[kind] ?? 'Autres intérêts', style: _bold),
+            Text(interestKinds[kind] ?? 'Autres intérêts', style: _bold),
             for (final interest in some) _interest(interest),
           ],
         const Divider(),

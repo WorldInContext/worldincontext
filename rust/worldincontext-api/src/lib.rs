@@ -7,6 +7,7 @@ mod government;
 mod indicators;
 mod map;
 mod names;
+mod network;
 mod parliament;
 mod profile;
 mod sources;
@@ -33,6 +34,7 @@ use utoipa::{Modify, OpenApi, ToSchema};
     paths(
         login, refresh, logout, indicators::indicators, map::map, profile::profile, government::government, timeline::timeline,
         parliament::parliament, parliament::ballot, parliament::votes, parliament::declaration, parliament::report,
+        network::network,
         works::places, works::of_place, companies::companies, companies::company, companies::institutions, companies::institution,
         events::of_day, events::of_territory, run_query
     ),
@@ -191,6 +193,7 @@ pub fn app(bridge: Bridge, access: Access, allowed_origins: Vec<HeaderValue>) ->
             "/v1/chambers/{chamber}/sittings/{sitting}/report",
             get(parliament::report),
         )
+        .route("/v1/network", get(network::network))
         .route("/v1/companies", get(companies::companies))
         .route("/v1/companies/{id}", get(companies::company))
         .route("/v1/institutions", get(companies::institutions))

@@ -5,10 +5,11 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 
 import pytest
-from council.data import load
+from council.data import ADA, changes, load
 from django.db import connection
 
 from django_parliament import SCHEMA_CONTRACT_VERSION
+from django_parliament.loading import DeclarationFact, ParliamentLoader
 from django_parliament.models import Ballot
 
 CONTRACT = Path(__file__).parents[3] / "contracts" / "parliament" / f"v{SCHEMA_CONTRACT_VERSION}"
@@ -89,3 +90,37 @@ def test_the_declaration_known_on_a_day():
     interests = {row["kind"]: row for row in query("interests", declaration["version"])}
     assert interests["leadership"]["organization"] == "Demo Water Ltd"
     assert (interests["leadership"]["starts"], interests["leadership"]["ends"]) == ("2018-05", "")
+
+
+def test_those_who_voted_lately_and_what_they_declare():
+    ada, ben = sorted(query("network_people", DAY, DAY), key=lambda row: row["name"])
+    assert (ada["scheme"], ada["code"], ada["chamber"]) == ("demo", "0", "demo-council")
+    assert (ada["group_name"], ada["group_color"]) == ("Reds", "#cc0000")
+    # Cleo voted too, but declared nothing.
+    assert ben["name"] == "Ben"
+    interests = {
+        (row["version"], row["kind"], row["organization"])
+        for row in query("network_interests", DAY)
+    }
+    assert interests == {
+        (ada["version"], "leadership", "Demo Water Ltd"),
+        (ada["version"], "shareholding", "Demo Bank"),
+        (ben["version"], "shareholding", "DEMO BANK"),
+    }
+
+
+def test_nobody_is_linked_before_their_declaration_or_after_their_last_votes():
+    before = date(2020, 2, 19)  # That of Ada is filed, not published.
+    assert query("network_people", before, before) == []  # No ballot yet.
+    assert len({row["version"] for row in query("network_interests", before)}) == 1
+    after = date(2020, 3, 11)
+    assert query("network_people", after, after) == []
+
+
+def test_only_the_last_declaration_counts():
+    replaced = DeclarationFact(
+        person=ADA, code="d3", filed_on=date(2020, 3, 1), interests=()
+    )  # fmt: skip
+    ParliamentLoader("demo-minutes").apply(changes({"later": replaced}), {})
+    kept = {row["organization"] for row in query("network_interests", DAY)}
+    assert kept == {"DEMO BANK"}

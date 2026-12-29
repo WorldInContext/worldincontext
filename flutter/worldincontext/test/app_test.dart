@@ -1105,6 +1105,132 @@ void main() {
     });
   });
 
+  group('the network', () {
+    Finder button(String label) => find.byWidgetPredicate(
+      (widget) => widget is ActionButton && widget.label == label,
+    );
+
+    Future<void> tap(WidgetTester tester, Finder finder) async {
+      await tester.ensureVisible(finder);
+      await tester.pumpAndSettle();
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('takes the place of the map, only when asked', (tester) async {
+      await start(tester);
+      expect(client.requests, isNot(contains(startsWith('network'))));
+      await tap(tester, find.text('Réseau'));
+      expect(client.requests, contains('network 2020-01-01'));
+      expect(find.byType(GeoMap), findsNothing);
+      expect(find.textContaining('2 déclarations lues'), findsOneWidget);
+      expect(find.textContaining('ne prouve pas'), findsOneWidget);
+
+      await tap(tester, find.text('Carte'));
+      expect(find.byType(GeoMap), findsOneWidget);
+    });
+
+    testWidgets('leads from an organization to a person and their votes', (
+      tester,
+    ) async {
+      await start(tester);
+      await tap(tester, find.text('Réseau'));
+      await tap(tester, find.widgetWithText(ListRow, 'Demo Bank'));
+      expect(
+        find.text('2 personnes déclarent cette organisation.'),
+        findsOneWidget,
+      );
+      expect(find.widgetWithText(ListRow, 'Reds'), findsNWidgets(2));
+      await tap(tester, find.widgetWithText(ListRow, 'Ada'));
+      expect(client.requests, contains('declaration 2020-01-01'));
+      expect(client.requests, contains('votes'));
+      expect(
+        find.widgetWithText(ListRow, 'Budget 2020 (demo)'),
+        findsOneWidget,
+      );
+      await tap(tester, find.widgetWithText(ListRow, 'Reds'));
+      expect(find.text('2 membres dans ce réseau.'), findsOneWidget);
+
+      await tap(tester, button('Retour'));
+      expect(find.widgetWithText(ListRow, 'Demo Bank'), findsOneWidget);
+      await tap(tester, button('Tout le réseau'));
+      expect(find.text('Réseau au 1er janvier 2020'), findsOneWidget);
+    });
+
+    testWidgets('keeps one chamber and one kind of interest', (tester) async {
+      final network = fixture('network');
+      (network['organizations']! as List<Object?>).add({
+        'name': 'Demo Club',
+        'links': [
+          {'person': 0, 'kind': 'volunteering'},
+          {'person': 1, 'kind': 'leadership'},
+        ],
+      });
+      client.overrides['network'] = network;
+      await start(tester);
+      await tap(tester, find.text('Réseau'));
+      final club = find.widgetWithText(ListRow, 'Demo Club');
+      expect(club, findsNothing);
+      await tap(tester, find.text('Tous les intérêts'));
+      await tap(tester, club);
+      expect(find.text('Reds · Fonctions bénévoles'), findsOneWidget);
+      // Only one person is left with this kind.
+      await tap(tester, find.text('Bénévolat'));
+      expect(club, findsNothing);
+      expect(find.textContaining('Aucune organisation'), findsOneWidget);
+    });
+
+    testWidgets('follows the day, and never keeps the links of another', (
+      tester,
+    ) async {
+      await start(tester);
+      await tap(tester, find.text('Réseau'));
+      await tap(tester, find.widgetWithText(ListRow, 'Demo Bank'));
+      final late = client.hold['1980-06-01'] = Completer();
+      world.goTo(DateTime.utc(1980, 6));
+      await tester.pump();
+      expect(find.text('Réseau au 1er juin 1980'), findsOneWidget);
+      expect(find.text('Demo Bank'), findsNothing);
+      late.complete();
+      await tester.pumpAndSettle();
+      expect(client.requests, contains('network 1980-06-01'));
+    });
+
+    testWidgets('has its days before a perspective is chosen', (tester) async {
+      final perspectives = fixture('perspectives');
+      final rows = perspectives['rows']! as List<Object?>;
+      rows.add({...rows.first! as Json, 'key': 'other', 'name': 'Autre'});
+      client.overrides['perspectives'] = perspectives;
+      await start(tester);
+      expect(find.byType(TimeCursor), findsNothing);
+      await tap(tester, find.text('Réseau'));
+      expect(find.byType(TimeCursor), findsOneWidget);
+      world.goTo(DateTime.utc(2019, 3, 2));
+      await tester.pumpAndSettle();
+      expect(client.requests.last, 'network 2019-03-02');
+    });
+
+    testWidgets('a person is found by their name', (tester) async {
+      await start(tester);
+      await tap(tester, find.text('Réseau'));
+      expect(find.widgetWithText(ListRow, 'Ben'), findsNothing);
+      await tester.enterText(find.byType(InputField), 'bén');
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(ListRow, 'Ben'), findsOneWidget);
+      expect(find.widgetWithText(ListRow, 'Demo Bank'), findsNothing);
+    });
+
+    testWidgets('a failure can be retried', (tester) async {
+      await start(tester);
+      client.failure = const ApiUnreachable('test');
+      await tap(tester, find.text('Réseau'));
+      expect(find.text('Le serveur ne répond pas.'), findsOneWidget);
+      client.failure = null;
+      await tap(tester, find.text('Réessayer'));
+      expect(find.widgetWithText(ListRow, 'Demo Bank'), findsOneWidget);
+    });
+  });
+
   testWidgets('the appearance changes from its dialog', (tester) async {
     await start(tester);
     await tester.tap(find.text('Apparence'));
@@ -1168,6 +1294,18 @@ void main() {
           await tester.ensureVisible(find.text('Lieux de pouvoir'));
           await tester.pumpAndSettle();
           await tester.tap(find.text('Lieux de pouvoir'));
+          await tester.pumpAndSettle();
+          await check();
+          await tester.tap(find.text('Réseau'));
+          await tester.pumpAndSettle();
+          await check();
+          final bank = find.widgetWithText(ListRow, 'Demo Bank');
+          await tester.ensureVisible(bank);
+          await tester.pumpAndSettle();
+          await tester.tap(bank);
+          await tester.pumpAndSettle();
+          await check();
+          world.network.lookAt(world.network.part!.shared.keys.first);
           await tester.pumpAndSettle();
           await check();
           semantics.dispose();

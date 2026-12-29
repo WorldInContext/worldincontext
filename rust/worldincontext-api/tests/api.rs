@@ -725,6 +725,36 @@ async fn an_account_limited_to_the_manifest_is_enough() {
 }
 
 #[tokio::test]
+async fn people_are_linked_by_what_they_declare() {
+    let (app, _) = start("network").await;
+    let (status, body) = get(&app, "/v1/network?at=2020-06-01").await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(
+        (&body["declared"], &body["since"]),
+        (&json!(2), &json!("2020-02-02"))
+    );
+    let organizations = body["organizations"].as_array().unwrap();
+    // One spelling for both, and nothing about what Ada is the only one to declare.
+    assert_eq!(organizations.len(), 1, "{body}");
+    assert_eq!(organizations[0]["name"], "Demo Bank");
+    assert_eq!(
+        organizations[0]["links"],
+        json!([{"person": 0, "kind": "shareholding"}, {"person": 1, "kind": "shareholding"}])
+    );
+    assert_eq!(body["people"][0]["name"], "Ada");
+    assert_eq!(body["people"][0]["group_color"], "#cc0000");
+    assert_eq!(body["sources"][0]["publisher"], "Demonstration");
+
+    // The declaration of Ada was not public yet, and long after nobody votes any more.
+    for day in ["2020-02-19", "2021-06-01"] {
+        let (_, body) = get(&app, &format!("/v1/network?at={day}")).await;
+        assert_eq!(body["organizations"], json!([]), "{day}");
+    }
+    let (status, _) = get(&app, "/v1/network?at=yesterday").await;
+    assert_eq!(status, 400);
+}
+
+#[tokio::test]
 async fn a_territory_leads_to_ballots_votes_and_debates() {
     let (app, _) = start("parliament").await;
     let id = territory(&app, "2020-06-01", "France").await;

@@ -119,11 +119,13 @@ def test_a_source_can_name_people_apart_from_their_votes(written):
 
 def test_a_corrected_declaration_replaces_its_interests(written):
     former = facts()["declaration"]
-    assert [str(one) for one in Interest.objects.all()] == ["Demo Water Ltd", "Demo Bank"]
+    of_ada = Interest.objects.filter(declaration__participant__name="Ada")
+    assert [str(one) for one in of_ada] == ["Demo Water Ltd", "Demo Bank"]
     apply(written, updated={"declaration": replace(former, interests=former.interests[1:])})
-    assert Interest.objects.get().kind == "shareholding"
+    assert of_ada.get().kind == "shareholding"
     apply(written, withdrawn=["declaration"])
-    assert not Declaration.objects.exists() and not Interest.objects.exists()
+    assert not Declaration.objects.filter(participant__name="Ada").exists()
+    assert not of_ada.all().exists()
 
 
 def test_history_cannot_lose_what_it_refers_to(written):

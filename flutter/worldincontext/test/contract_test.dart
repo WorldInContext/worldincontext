@@ -96,6 +96,7 @@ void main() {
     ('ballots', 'Ballot'),
     ('votes', 'PersonVotes'),
     ('declaration', 'Declaration'),
+    ('network', 'Network'),
     ('report', 'Report'),
     ('government-1980', 'Government'),
     ('government-2020', 'Government'),
@@ -149,6 +150,7 @@ void main() {
       'chamber',
       'sitting',
     });
+    expect(required('/v1/network'), {'at'});
     expect(required('/v1/events'), {'at'});
     expect(required('/v1/territories/{id}/events'), {
       'id',

@@ -82,6 +82,14 @@ Un territoire sans nom en français garde son nom dans une autre langue, l'angla
 
 La fiche d'un pays dont une chambre est importée montre ses derniers scrutins et ses séances à la date choisie. Un scrutin ouvre le vote de chaque groupe et de chaque membre ; un nom ouvre ses autres votes et ses intérêts déclarés ; une séance ouvre son compte rendu, quand il est publié. L'application ne connaît aucun parlement en particulier : tout vient de l'API.
 
+## Réseau
+
+**Carte** et **Réseau**, en haut, sont deux façons de regarder les mêmes données à la même date. Le réseau relie les personnes qui déclarent la même organisation : une société dont elles ont des parts, un ancien employeur, un organisme qu'elles dirigent. On choisit la chambre et la sorte d'intérêt.
+
+Le dessin montre les organisations les plus déclarées, et les personnes qui en relient au moins deux ; le nombre à côté d'un nom compte toutes ses personnes. Toucher une organisation, une personne ou un groupe la met au centre, avec ce qui l'entoure. Une personne montre aussi ses intérêts déclarés et ses derniers votes. Sur un téléphone, une liste puis un arbre remplacent le dessin.
+
+Ce sont des faits déclarés : l'application rappelle toujours qu'un intérêt ne prouve pas qu'il a pesé sur un vote. Une organisation n'est reconnue que par son nom, voir [`network.rs`](../../rust/worldincontext-api/src/network.rs).
+
 ## Apparence
 
 Le bouton **Apparence** choisit clair, sombre ou système, un thème, les deux couleurs, l'arrondi et les bordures. Le choix est gardé sur l'appareil.
