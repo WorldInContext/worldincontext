@@ -372,10 +372,10 @@ Pour ajouter une source ou un pays, écrivez un fournisseur qui produit des `Off
 
 ## Ajouter une source sans code
 
-Dans l'administration, **Configured APIs › APIs** décrit une API web et ce que sont ses chiffres : indicateur, unité, période, code des pays, autorité, rôle et rythme. La source suit ensuite le même chemin qu'une source écrite en code : même historique, mêmes problèmes, mêmes règles de sources, même publication.
+Dans l'administration, **Django ProviderKit › Providers** réunit les sources. **Add** y décrit une API web et ce que sont ses chiffres : indicateur, unité, période, code des pays, autorité, rôle et rythme. La source suit ensuite le même chemin qu'une source écrite en code : même historique, mêmes problèmes, mêmes règles de sources, même publication.
 
 1. **Add from a description** accepte une description en JSON, ou remplissez la page à la main.
-2. **Try** interroge l'API et montre, pour quelques lignes, le territoire et la période trouvés, ou ce qui manque. Rien n'est enregistré. La page liste aussi tous les chemins de la réponse, à copier dans les champs.
+2. **Try** interroge l'API et montre, pour quelques lignes, le territoire et la période trouvés, ou ce qui manque. Rien n'est enregistré. **Paths** liste tous les chemins de la réponse, à copier dans les champs.
 3. Cochez **active**, puis **Import** mène à la page de l'import.
 
 Trois exemples sont dans [`configured/examples`](src/worldincontext/configured/examples/). La population de la Banque mondiale et de l'Insee existe aussi en code, et les deux façons donnent exactement les mêmes chiffres. L'espérance de vie n'existe que sans code. En ligne de commande :
@@ -395,11 +395,11 @@ python manage.py configure_source src/worldincontext/configured/examples/*.json 
 À savoir :
 
 - **Ce qui demande encore du code.** Un classeur Excel, une archive, plusieurs fichiers à assembler ou un lien à trouver dans une page (Destatis, Census Bureau), des contours (IGN, BKG, Natural Earth, Cliopatria), et une requête qui dépend de la base (Wikidata).
-- **Clé.** Elle est chiffrée avec `SECRET_KEY`, qui est publique dans ces réglages de développement : n'y mettez pas une clé précieuse.
+- **Clé.** Elle se tape dans un compte (**Accounts**) ; l'import utilise le compte par défaut. Elle est chiffrée avec `SECRET_KEY`, qui est publique dans ces réglages de développement : n'y mettez pas une clé précieuse.
 - **Changer une description** corrige les chiffres au prochain import. L'autorité et le rôle ne servent qu'à créer la règle de source : ensuite, changez-les dans « Source rules ».
 - **Désactiver** arrête les imports et garde les chiffres déjà enregistrés.
 
-Le fonctionnement et la sécurité sont décrits dans [`django-providerkit-api`](../django-providerkit-api/).
+Le fonctionnement et la sécurité sont décrits dans [ProviderKit](https://github.com/octolo/python-providerkit/tree/main/django-providerkit#configuring-an-api), version 1.1.8 ou plus récente. Une base créée avant garde ses sources et leurs clés : `migrate` les reprend.
 
 ## Afficher un indicateur sans code
 

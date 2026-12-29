@@ -3,8 +3,8 @@ from django.contrib import admin
 from django.urls import reverse
 from django_boosted import admin_boost_link
 from django_data_bridge.models import PipelineState
-from django_providerkit_api.admin import ApiSourceAdmin
-from django_providerkit_api.models import ApiSource
+from django_providerkit.admin import ApiSourceAdmin
+from django_providerkit.sources import ApiSource
 
 from .figures import ConfiguredFigures
 from .models import FigureSource
@@ -25,11 +25,8 @@ admin.site.unregister(ApiSource)
 class ConfiguredSourceAdmin(ApiSourceAdmin):
     """One page for the whole source: the API, and what its figures are."""
 
-    list_display = [*ApiSourceAdmin.list_display, "is_active"]
-    list_select_related = ["figures"]
     inlines = [*ApiSourceAdmin.inlines, FigureSourceInline]
 
-    @admin.display(description="active", boolean=True)
     def is_active(self, obj):
         return hasattr(obj, "figures") and obj.figures.is_active
 
