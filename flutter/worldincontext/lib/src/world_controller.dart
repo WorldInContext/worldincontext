@@ -253,6 +253,10 @@ class WorldController extends LoadingController {
   Cancellation? _profileRequest;
 
   /// Who governs [openId] that day. Loaded apart: one can be known without the other.
+  Loaded<List<Emblem>> _emblems = const Loaded.nothing();
+  Loaded<List<Emblem>> get emblems => _emblems;
+  Cancellation? _emblemsRequest;
+
   Loaded<Government> _government = const Loaded.nothing();
   Loaded<Government> get government => _government;
   Cancellation? _governmentRequest;
@@ -375,6 +379,7 @@ class WorldController extends LoadingController {
   void close() {
     _profileRequest?.cancel();
     _governmentRequest?.cancel();
+    _emblemsRequest?.cancel();
     _historyRequest?.cancel();
     _openId = null;
     notify();
@@ -386,6 +391,7 @@ class WorldController extends LoadingController {
     _timelineLoading = false;
     _profileRequest?.cancel();
     _governmentRequest?.cancel();
+    _emblemsRequest?.cancel();
     _historyRequest?.cancel();
     _perspectives = const Loaded.nothing();
     _perspective = null;
@@ -398,6 +404,7 @@ class WorldController extends LoadingController {
     _openNames = const Names([]);
     _profile = const Loaded.nothing();
     _government = const Loaded.nothing();
+    _emblems = const Loaded.nothing();
     _history = const Loaded.nothing();
     works.clear();
     companies.clear();
@@ -421,6 +428,7 @@ class WorldController extends LoadingController {
     if (_map.error != null) _loadTimeline();
     if (_openId != null && _profile.error != null) _loadProfile();
     if (_openId != null && _government.error != null) _loadGovernment();
+    if (_openId != null && _emblems.error != null) _loadEmblems();
     if (_openId != null && _history.error != null) _loadHistory();
     notify();
   }
@@ -491,6 +499,7 @@ class WorldController extends LoadingController {
   void _loadOpened() {
     _loadProfile();
     _loadGovernment();
+    _loadEmblems();
     _loadHistory();
   }
 
@@ -507,6 +516,22 @@ class WorldController extends LoadingController {
         cancellation: request,
       ),
       (result) => _history = result,
+    );
+  }
+
+  void _loadEmblems() {
+    _emblemsRequest?.cancel();
+    if (isFuture) {
+      _emblems = const Loaded.nothing();
+      return;
+    }
+    final request = _emblemsRequest = Cancellation();
+    // The flag of another day must not stay under the new one.
+    _emblems = const Loaded.loading();
+    follow(
+      request,
+      _api.emblems(_openId!, day: day, cancellation: request),
+      (result) => _emblems = result,
     );
   }
 
@@ -548,6 +573,7 @@ class WorldController extends LoadingController {
     _mapRequest?.cancel();
     _profileRequest?.cancel();
     _governmentRequest?.cancel();
+    _emblemsRequest?.cancel();
     _historyRequest?.cancel();
     works.dispose();
     companies.dispose();

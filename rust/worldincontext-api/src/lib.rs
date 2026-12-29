@@ -2,6 +2,7 @@
 
 mod companies;
 mod coverage;
+mod emblems;
 mod events;
 mod government;
 mod indicators;
@@ -33,7 +34,7 @@ use utoipa::{Modify, OpenApi, ToSchema};
                        has no `/v1/auth` routes."
     ),
     paths(
-        login, refresh, logout, indicators::indicators, map::map, race::race, profile::profile, government::government, timeline::timeline,
+        login, refresh, logout, indicators::indicators, map::map, race::race, profile::profile, government::government, emblems::emblems, timeline::timeline,
         parliament::parliament, parliament::ballot, parliament::votes, parliament::chambers, parliament::declaration, parliament::report,
         network::network,
         works::places, works::of_place, companies::companies, companies::company, companies::institutions, companies::institution,
@@ -184,6 +185,7 @@ pub fn app(bridge: Bridge, access: Access, allowed_origins: Vec<HeaderValue>) ->
             "/v1/territories/{id}/parliament",
             get(parliament::parliament),
         )
+        .route("/v1/territories/{id}/emblems", get(emblems::emblems))
         .route("/v1/ballots/{id}", get(parliament::ballot))
         .route("/v1/people/{scheme}/{code}/votes", get(parliament::votes))
         .route(

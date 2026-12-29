@@ -13,6 +13,9 @@ class TerritoryAdmin(AuditedAdmin):
     codes = related_list_link("Codes", "geography.territorycode", "territory", dropdown="Facts")
     types = related_list_link("Types", "geography.typeassignment", "territory", dropdown="Facts")
     shapes = related_list_link("Shapes", "geography.geometryversion", "territory", dropdown="Facts")
+    emblems = related_list_link(
+        "Emblems", "geography.territoryemblem", "territory", dropdown="Facts"
+    )
     relations = related_list_link(
         "Relations to others", "geography.territoryrelation", "subject", dropdown="Facts"
     )
@@ -59,6 +62,27 @@ class GeometryVersionAdmin(VersionAdmin, GISModelAdmin):
     def get_exclude(self, request, obj=None):
         # A read-only geometry would be printed as raw coordinates.
         return ["geometry"] if obj else None
+
+
+@admin.register(models.TerritoryEmblem)
+class TerritoryEmblemAdmin(VersionAdmin):
+    list_display = ["__str__", "kind", "is_unofficial", *VersionAdmin.list_display[1:]]
+    list_filter = ["kind", "is_unofficial"]
+    list_select_related = ["territory"]
+    search_fields = ["territory__label", "image"]
+
+
+@admin.register(models.EmblemImage)
+class EmblemImageAdmin(AuditedAdmin):
+    list_display = ["key", "license", "author"]
+    list_filter = ["license"]
+    search_fields = ["key", "author"]
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).defer("content")
+
+    def has_add_permission(self, request):
+        return False  # A binary field has no form: images come from an import.
 
 
 @admin.register(models.TerritoryRelation)

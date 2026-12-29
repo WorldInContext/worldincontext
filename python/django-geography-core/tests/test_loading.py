@@ -11,6 +11,9 @@ from django_temporal_core import PartialDate, TemporalRange
 
 from django_geography_core.loading import (
     CodeFact,
+    EmblemFact,
+    EmblemImageFact,
+    EmblemImageLoader,
     NameFact,
     RelationFact,
     ShapeFact,
@@ -20,11 +23,13 @@ from django_geography_core.loading import (
 )
 from django_geography_core.models import (
     CodeScheme,
+    EmblemImage,
     GeometryVersion,
     Perspective,
     RelationType,
     Territory,
     TerritoryCode,
+    TerritoryEmblem,
     TerritoryName,
     TerritoryRelation,
     TerritoryType,
@@ -338,3 +343,37 @@ def test_an_ambiguous_code_reunites_nothing():
     load(updated=revised, targets=targets, source="one")
     owners = TerritoryCode.objects.current().values_list("territory__label", flat=True)
     assert sorted(owners) == ["A", "B", "C"]
+
+
+def test_emblems_wait_for_their_image():
+    loader = TerritoryLoader("emblems")
+    territory = Territory.objects.create(label="Zone")
+    fact = EmblemFact(territory=territory.pk, kind="flag", image="zone.svg", valid=NOW, source="v1")
+    changes = SimpleNamespace(created={"flag": fact}, updated={}, kept={}, withdrawn=[])
+    written, failures = loader.apply(changes, {})
+    emblem = TerritoryEmblem.objects.get()
+    assert (written, failures) == ({"flag": f"territoryemblem:{emblem.pk}"}, {})
+    assert (emblem.territory, emblem.image, emblem.valid) == (territory, "zone.svg", NOW)
+
+
+def test_an_image_is_replaced_then_deleted_with_its_source():
+    def image(content, licence="CC0"):
+        return EmblemImageFact(
+            key="zone.svg",
+            content=content,
+            media_type="image/png",
+            license=licence,
+            page_url="https://example.org/zone",
+        )
+
+    def apply(targets, **changes):
+        empty = {"created": {}, "updated": {}, "kept": {}, "withdrawn": []}
+        return EmblemImageLoader().apply(SimpleNamespace(**empty | changes), targets)
+
+    targets, _ = apply({}, created={"a": image(b"old")})
+    apply(targets, updated={"a": image(b"new")})
+    assert bytes(EmblemImage.objects.get().content) == b"new"
+    _, failures = apply(targets, updated={"a": image(b"newer", licence="")})
+    assert "licensed" in failures["a"]
+    apply(targets, withdrawn=["a"])
+    assert not EmblemImage.objects.exists()

@@ -20,6 +20,7 @@ from samples.data import load_population
 from townhall.data import load_works
 
 from worldincontext.companies.demo import load_companies
+from worldincontext.emblems.demo import load_emblems
 from worldincontext.government.sample import load_government
 from worldincontext.politics.publication import publish_parliament
 from worldincontext.publication import publish
@@ -28,7 +29,7 @@ from worldincontext.publication import publish
 class Command(BaseCommand):
     help = (
         "Load hand-drawn outlines, the population and leaders of France in 1980 and 2020, "
-        "made-up works and events, and an invented council."
+        "its flag, made-up works and events, and an invented council."
     )
 
     @transaction.atomic
@@ -76,6 +77,7 @@ class Command(BaseCommand):
                 )
             ]
         )
+        load_emblems(france)
         load_government(str(france.pk))
         load_companies()
         load_works()

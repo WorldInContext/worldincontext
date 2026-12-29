@@ -298,6 +298,58 @@ void main() {
     );
   });
 
+  testWidgets('France has its flag, with its dates and its credit', (
+    tester,
+  ) async {
+    await start(tester);
+    await openFrance(tester);
+    expect(client.requests, contains('emblems 2020-01-01'));
+    expect(find.text('Drapeau'), findsOneWidget);
+    expect(find.text('Du 27 mai 1974 au 13 juillet 2020'), findsOneWidget);
+    // A coat of arms is never called a flag, and its doubts are said.
+    expect(find.text('Blason non officiel'), findsOneWidget);
+    expect(find.textContaining('Dates inconnues'), findsOneWidget);
+    expect(find.text('Image : WorldInContext, CC0'), findsNWidgets(2));
+    expect(find.textContaining('nazi'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a restricted symbol is put in its context', (tester) async {
+    final json = fixture('emblems');
+    final flag = (json['emblems']! as List<Object?>).first! as Json;
+    (flag['image']! as Json)
+      ..['restrictions'] = ['insignia', 'nazi']
+      ..['author'] = '';
+    client.overrides['emblems'] = json;
+    await start(tester);
+    await openFrance(tester);
+    expect(find.textContaining('document historique'), findsOneWidget);
+    expect(find.text('Image : auteur non indiqué, CC0'), findsOneWidget);
+  });
+
+  testWidgets('a flag is enough to open a territory', (tester) async {
+    final map = fixture('map-2020');
+    final germany = (map['features']! as List<Object?>).last! as Json;
+    (germany['properties']! as Json)['open_domains'] = ['emblems'];
+    client.overrides['map-2020'] = map;
+    await start(tester);
+    expect(find.text('Drapeau connu'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ListRow, 'Allemagne'));
+    await tester.pumpAndSettle();
+    expect(find.text('Drapeau'), findsOneWidget);
+  });
+
+  testWidgets('nothing is said when no flag is known', (tester) async {
+    client.overrides['emblems'] = {
+      ...fixture('emblems'),
+      'emblems': <Object?>[],
+    };
+    await start(tester);
+    await openFrance(tester);
+    expect(find.textContaining('Drapeau'), findsNothing);
+    expect(find.byType(Image), findsNothing);
+  });
+
   testWidgets('two possible leaders are explained', (tester) async {
     await start(tester);
     await openFrance(tester);

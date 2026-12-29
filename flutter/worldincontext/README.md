@@ -78,6 +78,10 @@ La fiche d'un territoire donne les événements de toute son histoire ; un clic 
 
 Un territoire sans nom en français garde son nom dans une autre langue, l'anglais de préférence, avec la mention « Nom en anglais ». La carte cite toujours les sources de ses frontières, car certaines licences l'exigent, comme CC BY 4.0 pour Cliopatria. Le bouton d'information donne la citation entière et son lien.
 
+## Drapeaux et blasons
+
+La fiche d'un territoire commence par le drapeau et le blason de la date choisie, avec l'auteur et la licence de l'image. Un blason n'est jamais appelé drapeau. L'application dit quand un drapeau n'est pas officiel, et quand ses dates sont inconnues : il peut alors être d'une autre époque.
+
 ## Vie politique
 
 La fiche d'un pays dont une chambre est importée montre ses derniers scrutins et ses séances à la date choisie. Un scrutin ouvre le vote de chaque groupe et de chaque membre ; un nom ouvre ses autres votes et ses intérêts déclarés ; une séance ouvre son compte rendu, quand il est publié. L'application ne connaît aucun parlement en particulier : tout vient de l'API.

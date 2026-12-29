@@ -116,6 +116,21 @@ Pour ajouter un pays, écrivez un fournisseur qui produit ses `BorderRecord` ave
 
 [CShapes 2.0](https://icr.ethz.ch/data/cshapes/), plus précis depuis 1886, interdit l'usage commercial : il n'est pas utilisé.
 
+## Les drapeaux et les blasons
+
+| Import | Source | Licence | Contenu |
+|---|---|---|---|
+| `wikidata-emblems` | [Wikidata](https://www.wikidata.org/) | CC0 | Quel drapeau et quel blason, et quand |
+| `commons-emblem-images` | [Wikimedia Commons](https://commons.wikimedia.org/) | Une par image | Une petite image, son auteur et sa licence |
+
+Les drapeaux couvrent les pays et États disparus, les régions, les départements, les villes et leurs équivalents. Les blasons s'arrêtent aux départements : plus de 30 000 communes en ont un.
+
+- **Licences.** Commons n'accepte que des images dont l'usage commercial est permis, mais la plupart demandent de citer l'auteur, et CC BY-SA de partager une image modifiée sous la même licence. L'API donne ce crédit avec chaque image. Une image sans licence libre connue n'est pas importée, et une image retirée de Commons est supprimée. Un symbole officiel peut aussi être protégé par d'autres lois (`restrictions`), surtout pour en faire une marque.
+- **Officiel ou non.** Wikidata le dit rarement. Un drapeau est marqué non officiel quand le nom de son fichier le dit : « proposition », « non-officiel », « culturel »… C'est le cas de nombreux départements français. L'absence de cette marque ne prouve rien.
+- **Dates.** Un drapeau sans dates reste possible toute la vie du territoire, et l'application le dit. Quand le régime d'un pays a sa propre fiche, comme le Zaïre, son drapeau s'arrête avec lui. Une date au siècle près n'est pas utilisée. Un drapeau daté suffit à ouvrir la fiche d'un territoire sans chiffre, comme la France de 1900 ; un drapeau sans dates, non.
+- **Erreurs.** Wikidata est écrite par des bénévoles : un drapeau faux se retire dans l'administration, et l'import ne le remet pas.
+- **Durée.** Wikimedia limite le débit. `commons-emblem-images` télécharge pendant 30 minutes au plus, les drapeaux d'abord, puis continue le lendemain. Pour tout avoir plus vite, présentez-vous avec `DATA_BRIDGE_WIKIDATA_USER_AGENT` et relancez l'import. Les images déjà là ne sont pas redemandées.
+
 ## La population
 
 | Import | Source | Conditions | Contenu | Rôle |

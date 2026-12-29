@@ -1353,6 +1353,74 @@
         ]
       }
     },
+    "/v1/territories/{id}/emblems": {
+      "get": {
+        "tags": [
+          "emblems"
+        ],
+        "summary": "The flags and coats of arms of a territory on a day.",
+        "operationId": "emblems",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "`territory_id` on the map",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "description": "Day to show.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "1980-06-01"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Emblems"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_parameter`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/v1/territories/{id}/events": {
       "get": {
         "tags": [
@@ -2787,6 +2855,63 @@
           }
         }
       },
+      "Emblem": {
+        "type": "object",
+        "required": [
+          "kind",
+          "is_unofficial",
+          "period",
+          "evidence",
+          "image"
+        ],
+        "properties": {
+          "evidence": {
+            "type": "string",
+            "description": "Web page that says so."
+          },
+          "image": {
+            "$ref": "#/components/schemas/Image"
+          },
+          "is_unofficial": {
+            "type": "boolean",
+            "description": "True if it is known to be a proposal or a custom: say so. False does not mean that it is\nofficial."
+          },
+          "kind": {
+            "type": "string",
+            "description": "`flag` or `coat-of-arms`. Never present a coat of arms as a flag.",
+            "example": "flag"
+          },
+          "period": {
+            "$ref": "#/components/schemas/Period",
+            "description": "When it was in use. If a bound is `unknown`, it can be of another time: say so."
+          }
+        }
+      },
+      "Emblems": {
+        "type": "object",
+        "required": [
+          "territory_id",
+          "at",
+          "emblems"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date"
+          },
+          "emblems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Emblem"
+            },
+            "description": "Flags first, then coats of arms. Empty if none is known: it does not mean that there was\nnone. Several of a kind can be in use together, or be possible that day."
+          },
+          "territory_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "ErrorBody": {
         "type": "object",
         "description": "Every error has this form. `code` is stable; `message` is for developers.",
@@ -3308,6 +3433,52 @@
               "$ref": "#/components/schemas/Term"
             },
             "description": "What each source says of this person in this office, the one trusted first at the top.\nSeveral sources for one person confirm each other."
+          }
+        }
+      },
+      "Image": {
+        "type": "object",
+        "description": "Its author and its licence must be shown with it.",
+        "required": [
+          "media_type",
+          "content",
+          "author",
+          "license",
+          "license_url",
+          "page_url",
+          "restrictions"
+        ],
+        "properties": {
+          "author": {
+            "type": "string",
+            "description": "Empty if it is not known."
+          },
+          "content": {
+            "type": "string",
+            "description": "The file itself, in base64."
+          },
+          "license": {
+            "type": "string",
+            "example": "CC BY-SA 3.0"
+          },
+          "license_url": {
+            "type": "string",
+            "description": "Empty if there is none."
+          },
+          "media_type": {
+            "type": "string",
+            "example": "image/png"
+          },
+          "page_url": {
+            "type": "string",
+            "description": "Where the original is."
+          },
+          "restrictions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Limits other than copyright, such as `insignia` or `nazi`: some countries restrict the\nuse of these symbols."
           }
         }
       },

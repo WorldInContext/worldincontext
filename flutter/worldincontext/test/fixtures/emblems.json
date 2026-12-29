@@ -1,0 +1,62 @@
+{
+  "territory_id": "24fbcde6-3dee-4ce9-b470-69098bfdc0e3",
+  "at": "2020-01-01",
+  "emblems": [
+    {
+      "kind": "flag",
+      "is_unofficial": false,
+      "period": {
+        "from": {
+          "earliest": "1974-05-27",
+          "latest": "1974-05-27",
+          "precision": "day"
+        },
+        "to": {
+          "earliest": "2020-07-13",
+          "latest": "2020-07-13",
+          "precision": "day"
+        },
+        "certainly_valid": true
+      },
+      "evidence": "https://example.org/demonstration",
+      "image": {
+        "media_type": "image/png",
+        "content": "iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAIAAAASFvFNAAAAFUlEQVR42mNgCF3y////946mDHAWAGjUCrd39uTbAAAAAElFTkSuQmCC",
+        "author": "WorldInContext",
+        "license": "CC0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "page_url": "https://example.org/demonstration/demo-flag-1976",
+        "restrictions": [
+          "insignia"
+        ]
+      }
+    },
+    {
+      "kind": "coat-of-arms",
+      "is_unofficial": true,
+      "period": {
+        "from": {
+          "earliest": null,
+          "latest": null,
+          "precision": "unknown"
+        },
+        "to": {
+          "earliest": null,
+          "latest": null,
+          "precision": "open"
+        },
+        "certainly_valid": false
+      },
+      "evidence": "https://example.org/demonstration",
+      "image": {
+        "media_type": "image/png",
+        "content": "iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAIAAAASFvFNAAAAE0lEQVR42mNgYJj4/ywDkGSAswA6ZgXdkwB/cgAAAABJRU5ErkJggg==",
+        "author": "WorldInContext",
+        "license": "CC0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "page_url": "https://example.org/demonstration/demo-arms",
+        "restrictions": []
+      }
+    }
+  ]
+}

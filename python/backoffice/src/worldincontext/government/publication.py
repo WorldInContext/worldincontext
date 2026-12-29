@@ -43,7 +43,7 @@ def publish(source, *, authority, support):
             stage=Stage.PUBLISHED,
         )
         for key, known in periods.items()
-        for start, end in _merged(known)
+        for start, end in merged_days(known)
     )
     # Never overwritten: an administrator can change these.
     CoveragePolicy.objects.get_or_create(domain=DOMAIN, capability="open_profile", granularity="")
@@ -57,7 +57,7 @@ def publish(source, *, authority, support):
     return dataset
 
 
-def _merged(periods):
+def merged_days(periods):
     merged = []
     for start, end in sorted(periods):
         if merged and start <= merged[-1][1]:

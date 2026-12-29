@@ -1,7 +1,7 @@
 """Record facts from an external source, and revise them when the source changes.
 
-``TerritoryLoader`` is a sink for django-data-bridge, but it only relies on the shape of what it
-receives, so this package does not depend on it.
+``TerritoryLoader`` and ``EmblemImageLoader`` are sinks for django-data-bridge, but they only rely
+on the shape of what they receive, so this package does not depend on it.
 """
 
 import uuid
@@ -86,12 +86,39 @@ class RelationFact:
     source: str = _source()
 
 
+@dataclass(frozen=True, kw_only=True)
+class EmblemFact:
+    """``territory`` is a key, or the UUID of a territory already recorded."""
+
+    territory: str | uuid.UUID
+    kind: str
+    #: Key of an ``EmblemImage``, which can be recorded later.
+    image: str
+    is_unofficial: bool = False
+    valid: TemporalRange
+    source: str = _source()
+
+
+@dataclass(frozen=True, kw_only=True)
+class EmblemImageFact:
+    key: str
+    content: bytes
+    media_type: str
+    license: str
+    page_url: str
+    checksum: str = ""
+    author: str = ""
+    license_url: str = ""
+    restrictions: str = ""
+
+
 _MODELS = {
     NameFact: models.TerritoryName,
     CodeFact: models.TerritoryCode,
     TypeFact: models.TypeAssignment,
     ShapeFact: models.GeometryVersion,
     RelationFact: models.TerritoryRelation,
+    EmblemFact: models.TerritoryEmblem,
 }
 _VERSIONED = {model._meta.model_name: model for model in _MODELS.values()}
 _TERRITORY = models.Territory._meta.model_name
@@ -293,3 +320,25 @@ class TerritoryLoader:
             restored = replaced._derive(replaced.valid, {})
             restored.save()
             self.written[key] = f"{restored._meta.model_name}:{restored.pk}"
+
+
+class EmblemImageLoader:
+    """Writes images. One that the library withdraws is deleted: it may not be shown any more."""
+
+    def apply(self, changes, targets):
+        """See ``Sink`` in django-data-bridge."""
+        written, failures = {}, {}
+        for key, fact in {**changes.created, **changes.updated}.items():
+            values = dict(vars(fact))
+            try:
+                with transaction.atomic():
+                    models.EmblemImage.objects.update_or_create(
+                        key=values.pop("key"), defaults=values
+                    )
+            except (DatabaseError, ValueError) as error:
+                failures[key] = str(error).strip()
+            else:
+                written[key] = fact.key
+        withdrawn = [targets[key] for key in changes.withdrawn]
+        models.EmblemImage.objects.filter(key__in=withdrawn).delete()
+        return written, failures
