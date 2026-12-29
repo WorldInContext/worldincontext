@@ -38,40 +38,79 @@ WITH ranked AS (
     )
 ),
 body AS (
-    -- An organization recorded twice is read as one.
-    SELECT id, coalesce(same_as_id, id) AS root_id FROM organizations_organization
+    -- An organization recorded by several sources is read as one: its first record gives its id.
+    SELECT id, coalesce(same_as_id, id) AS root_id
+    FROM django_organizationatlas_organizationatlasorganization
+),
+said AS (
+    -- The library gives the last day of a period, and the queries read the first one after it.
+    SELECT
+        body.root_id, ranked.place, type.data_type AS kind,
+        nullif(item.metadata ->> 'number', '')::numeric AS number,
+        (item.metadata ->> 'read_on')::date AS read_on,
+        item.valid_from AS from_earliest,
+        coalesce(item.valid_from_latest, item.valid_from) AS from_latest,
+        CASE WHEN item.valid_from IS NULL AND item.valid_from_precision = '' THEN 'unknown'
+            ELSE item.valid_from_precision END AS from_precision,
+        CASE WHEN item.valid_to_precision IN ('', 'day') THEN item.valid_to + 1
+            ELSE item.valid_to_earliest END AS to_earliest,
+        CASE WHEN item.valid_to_precision IN ('', 'day') THEN item.valid_to + 1
+            ELSE item.valid_to END AS to_latest,
+        item.valid_to_precision AS to_precision
+    FROM django_organizationatlas_organizationatlasdata AS item
+    JOIN django_organizationatlas_organizationatlasdatatype AS type ON type.id = item.data_type_id
+    JOIN django_content_type AS owner
+      ON owner.id = item.content_type_id
+     AND owner.app_label = 'django_organizationatlas'
+     AND owner.model = 'organizationatlasorganization'
+    JOIN body ON body.id = item.object_id
+    JOIN ranked ON ranked.code = item.source
+    WHERE type.data_type IN ('life', 'workforce')
 ),
 life AS (
-    SELECT DISTINCT ON (body.root_id)
-        body.root_id AS organization_id,
-        span.valid_from_earliest, span.valid_from_latest, span.valid_from_precision,
-        span.valid_to_earliest, span.valid_to_latest, span.valid_to_precision,
-        (span.valid_from_precision = 'unknown' AND span.known_from::date <= $1) AS read_before
-    FROM organizations_lifespan AS span
-    JOIN body ON body.id = span.organization_id
-    JOIN ranked ON ranked.code = span.origin
-    WHERE span.known_to IS NULL
-    ORDER BY body.root_id, span.valid_from_precision = 'unknown', ranked.place
+    SELECT DISTINCT ON (root_id)
+        root_id AS organization_id, from_earliest, from_latest, from_precision,
+        to_earliest, to_latest, to_precision,
+        (from_precision = 'unknown' AND read_on <= $1) AS read_before
+    FROM said
+    WHERE kind = 'life'
+    ORDER BY root_id, from_precision = 'unknown', place
+),
+site AS (
+    SELECT
+        body.root_id, ranked.place AS rank,
+        coalesce(item.address ->> 'country_code', '') AS country,
+        coalesce(item.address ->> 'city', '') AS place,
+        (item.address ->> 'latitude')::numeric(8, 5) AS latitude,
+        (item.address ->> 'longitude')::numeric(8, 5) AS longitude,
+        coalesce((item.metadata ->> 'is_approximate')::boolean, false) AS is_approximate,
+        (item.metadata ->> 'read_on')::date AS read_on,
+        item.valid_from AS from_earliest,
+        coalesce(item.valid_from_latest, item.valid_from) AS from_latest,
+        CASE WHEN item.valid_to_precision IN ('', 'day') THEN item.valid_to + 1
+            ELSE item.valid_to_earliest END AS to_earliest,
+        CASE WHEN item.valid_to_precision IN ('', 'day') THEN item.valid_to + 1
+            ELSE item.valid_to END AS to_latest,
+        item.valid_to_precision AS to_precision
+    FROM django_organizationatlas_organizationatlasaddress AS item
+    JOIN body ON body.id = item.organization_id
+    JOIN ranked ON ranked.code = item.source
+    WHERE (item.is_headquarters OR (item.metadata ->> 'provider_headquarters')::boolean)
+      AND item.address ->> 'latitude' IS NOT NULL
 ),
 seat AS (
-    SELECT DISTINCT ON (body.root_id)
-        body.root_id AS organization_id, site.country, site.place, site.latitude, site.longitude,
-        site.is_approximate,
+    SELECT DISTINCT ON (root_id)
+        root_id AS organization_id, country, place, latitude, longitude, is_approximate,
         (
-            (site.valid_from_precision <> 'unknown' OR site.known_from::date <= $1)
-            AND site.valid_to_precision <> 'unknown'
-            AND (site.valid_from_latest IS NULL OR site.valid_from_latest <= $1)
-            AND (site.valid_to_earliest IS NULL OR site.valid_to_earliest > $1)
+            (from_earliest IS NOT NULL OR read_on <= $1)
+            AND to_precision <> 'unknown'
+            AND (from_latest IS NULL OR from_latest <= $1)
+            AND (to_earliest IS NULL OR to_earliest > $1)
         ) AS certain
-    FROM organizations_site AS site
-    JOIN body ON body.id = site.organization_id
-    JOIN organizations_sitekind AS kind ON kind.id = site.kind_id AND kind.key = 'headquarters'
-    JOIN ranked ON ranked.code = site.origin
-    WHERE site.known_to IS NULL
-      AND site.latitude IS NOT NULL
-      AND (site.valid_from_earliest IS NULL OR site.valid_from_earliest <= $1)
-      AND (site.valid_to_latest IS NULL OR site.valid_to_latest > $1)
-    ORDER BY body.root_id, certain DESC, ranked.place
+    FROM site
+    WHERE (from_earliest IS NULL OR from_earliest <= $1)
+      AND (to_latest IS NULL OR to_latest > $1)
+    ORDER BY root_id, certain DESC, rank
 ),
 outline AS (
     SELECT shape.geometry
@@ -85,14 +124,10 @@ outline AS (
 ),
 size AS (
     -- The largest number ever known: it only decides which companies come first.
-    SELECT body.root_id AS organization_id, max(statement.number) AS number
-    FROM organizations_statement AS statement
-    JOIN body ON body.id = statement.organization_id
-    JOIN organizations_property AS property
-      ON property.id = statement.property_id AND property.key = 'workforce'
-    JOIN ranked ON ranked.code = statement.origin
-    WHERE statement.known_to IS NULL
-    GROUP BY body.root_id
+    SELECT root_id AS organization_id, max(number) AS number
+    FROM said
+    WHERE kind = 'workforce'
+    GROUP BY root_id
 ),
 company AS (
     SELECT
@@ -100,19 +135,19 @@ company AS (
         seat.country, seat.place, seat.latitude, seat.longitude, seat.is_approximate,
         (
             seat.certain
-            AND (life.valid_from_precision <> 'unknown' OR life.read_before)
-            AND life.valid_to_precision <> 'unknown'
-            AND (life.valid_from_latest IS NULL OR life.valid_from_latest <= $1)
-            AND (life.valid_to_earliest IS NULL OR life.valid_to_earliest > $1)
+            AND (life.from_precision <> 'unknown' OR life.read_before)
+            AND life.to_precision <> 'unknown'
+            AND (life.from_latest IS NULL OR life.from_latest <= $1)
+            AND (life.to_earliest IS NULL OR life.to_earliest > $1)
         ) AS certainly_valid,
         count(*) OVER () AS total,
         row_number() OVER (ORDER BY size.number DESC NULLS LAST, life.organization_id) AS place_in_list
     FROM life
     JOIN seat USING (organization_id)
     LEFT JOIN size USING (organization_id)
-    WHERE (life.valid_from_precision <> 'unknown' OR seat.certain)
-      AND (life.valid_from_earliest IS NULL OR life.valid_from_earliest <= $1)
-      AND (life.valid_to_latest IS NULL OR life.valid_to_latest > $1)
+    WHERE (life.from_precision <> 'unknown' OR seat.certain)
+      AND (life.from_earliest IS NULL OR life.from_earliest <= $1)
+      AND (life.to_latest IS NULL OR life.to_latest > $1)
       AND (
         $3 IS NULL
         OR EXISTS (
@@ -126,7 +161,7 @@ company AS (
       )
 )
 SELECT
-    company.organization_id AS company_id,
+    organization.uuid AS company_id,
     company.place_in_list,
     company.total,
     company.country,
@@ -138,45 +173,67 @@ SELECT
     coalesce(name.value, '') AS name,
     coalesce(nullif(activity.label, ''), activity.value, '') AS activity
 FROM company
+JOIN django_organizationatlas_organizationatlasorganization AS organization
+  ON organization.id = company.organization_id
 LEFT JOIN LATERAL (
-    SELECT statement.value
-    FROM organizations_statement AS statement
-    JOIN organizations_property AS property
-      ON property.id = statement.property_id AND property.key = 'name'
-    JOIN ranked ON ranked.code = statement.origin
-    WHERE statement.organization_id IN (
+    SELECT item.value
+    FROM django_organizationatlas_organizationatlasdata AS item
+    JOIN django_organizationatlas_organizationatlasdatatype AS type
+      ON type.id = item.data_type_id AND type.data_type = 'name'
+    JOIN django_content_type AS owner
+      ON owner.id = item.content_type_id
+     AND owner.app_label = 'django_organizationatlas'
+     AND owner.model = 'organizationatlasorganization'
+    JOIN ranked ON ranked.code = item.source
+    WHERE item.object_id IN (
         SELECT company.organization_id
         UNION ALL
         SELECT alias.id
-        FROM organizations_organization AS alias
+        FROM django_organizationatlas_organizationatlasorganization AS alias
         WHERE alias.same_as_id = company.organization_id
       )
-      AND statement.known_to IS NULL
-      AND (statement.valid_from_earliest IS NULL OR statement.valid_from_earliest <= $1)
-      AND (statement.valid_to_latest IS NULL OR statement.valid_to_latest > $1)
+      AND (item.valid_from IS NULL OR item.valid_from <= $1)
+      -- The library gives the last day included, but the end of an uncertain one is not.
+      AND (
+        item.valid_to IS NULL
+        OR item.valid_to > $1
+        OR (item.valid_to = $1 AND item.valid_to_precision IN ('', 'day'))
+      )
     ORDER BY
-        statement.valid_from_precision = 'unknown' OR statement.valid_to_precision = 'unknown',
+        item.valid_from IS NULL AND item.valid_from_precision <> 'open'
+            OR item.valid_to_precision = 'unknown',
         ranked.place,
-        statement.id
+        item.id
     LIMIT 1
 ) AS name ON true
 LEFT JOIN LATERAL (
-    SELECT statement.value, statement.label
-    FROM organizations_statement AS statement
-    JOIN organizations_property AS property
-      ON property.id = statement.property_id AND property.key = 'activity'
-    JOIN ranked ON ranked.code = statement.origin
-    WHERE statement.organization_id IN (
+    SELECT item.value, item.metadata ->> 'label' AS label
+    FROM django_organizationatlas_organizationatlasdata AS item
+    JOIN django_organizationatlas_organizationatlasdatatype AS type
+      ON type.id = item.data_type_id AND type.data_type = 'activity'
+    JOIN django_content_type AS owner
+      ON owner.id = item.content_type_id
+     AND owner.app_label = 'django_organizationatlas'
+     AND owner.model = 'organizationatlasorganization'
+    JOIN ranked ON ranked.code = item.source
+    WHERE item.object_id IN (
         SELECT company.organization_id
         UNION ALL
         SELECT alias.id
-        FROM organizations_organization AS alias
+        FROM django_organizationatlas_organizationatlasorganization AS alias
         WHERE alias.same_as_id = company.organization_id
       )
-      AND statement.known_to IS NULL
-      AND (statement.valid_from_earliest IS NULL OR statement.valid_from_earliest <= $1)
-      AND (statement.valid_to_latest IS NULL OR statement.valid_to_latest > $1)
-    ORDER BY statement.label = '', ranked.place, statement.id
+      AND (item.valid_from IS NULL OR item.valid_from <= $1)
+      -- The library gives the last day included, but the end of an uncertain one is not.
+      AND (
+        item.valid_to IS NULL
+        OR item.valid_to > $1
+        OR (item.valid_to = $1 AND item.valid_to_precision IN ('', 'day'))
+      )
+    ORDER BY
+        coalesce(item.metadata ->> 'label', '') = '',
+        ranked.place,
+        item.id
     LIMIT 1
 ) AS activity ON true
 WHERE company.place_in_list <= $5

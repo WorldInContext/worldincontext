@@ -6,12 +6,12 @@
 -e ../django-parliament
 -e ../django-public-works
 -e ../django-data-coverage
--e ../django-organizations
 -e ../django-rust-bridge
 -e ../python-data-bridge
 -e ../django-data-bridge
 -e ../python-providerkit-api
 -e ../django-providerkit-api
+django-organizationatlas>=0.3.1
 defusedxml>=0.7.1
 openpyxl>=3.1
 pypdf>=6

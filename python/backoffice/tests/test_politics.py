@@ -10,7 +10,7 @@ from django.core.management import CommandError, call_command
 from django_data_bridge.models import Issue, Run
 from django_data_coverage.models import CoverageRecord
 from django_geography_core.models import CodeScheme, Territory, TerritoryCode
-from django_organizations.models import Site
+from django_organizationatlas.models import OrganizationAtlasAddress
 from django_parliament.models import (
     Ballot,
     Chamber,
@@ -453,5 +453,5 @@ def test_institutions_move_from_one_seat_to_the_next(tmp_path, settings, monkeyp
     assert [seat.place for seat in presidency.headquarters] == ["Palace"]
 
     call_command("run_pipeline", "wikidata-institutions")
-    assert Site.objects.current().count() == 3
+    assert OrganizationAtlasAddress.objects.headquarters().count() == 3
     assert set(CoverageRecord.objects.values_list("domain", flat=True)) == {"institutions"}

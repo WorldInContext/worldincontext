@@ -35,7 +35,7 @@ services:
   # Creates the database and the account admin / admin, then stops.
   migrate:
     <<: *backoffice
-    command: python manage.py migrate
+    command: sh -c "python manage.py migrate && python manage.py move_organizations"
     depends_on:
       db: {condition: service_healthy}
 

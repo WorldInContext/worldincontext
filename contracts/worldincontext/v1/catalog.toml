@@ -1077,24 +1077,18 @@ geography_geometryversion = [
     "territory_id", "perspective_id", "geometry",
     "valid_from_earliest", "valid_to_latest", "known_to",
 ]
-organizations_organization = ["id", "same_as_id"]
-organizations_sitekind = ["id", "key"]
-organizations_property = ["id", "key"]
-organizations_lifespan = [
-    "organization_id", "origin",
-    "valid_from_earliest", "valid_from_latest", "valid_from_precision",
-    "valid_to_earliest", "valid_to_latest", "valid_to_precision", "known_from", "known_to",
+django_content_type = ["id", "app_label", "model"]
+django_organizationatlas_organizationatlasorganization = ["id", "uuid", "same_as_id"]
+django_organizationatlas_organizationatlasdatatype = ["id", "data_type"]
+django_organizationatlas_organizationatlasdata = [
+    "id", "content_type_id", "object_id", "data_type_id", "source", "value", "metadata",
+    "valid_from", "valid_from_latest", "valid_from_precision",
+    "valid_to", "valid_to_earliest", "valid_to_precision",
 ]
-organizations_site = [
-    "organization_id", "origin", "kind_id", "country", "place", "latitude", "longitude",
-    "is_approximate",
-    "valid_from_earliest", "valid_from_latest", "valid_from_precision",
-    "valid_to_earliest", "valid_to_latest", "valid_to_precision", "known_from", "known_to",
-]
-organizations_statement = [
-    "id", "organization_id", "origin", "property_id", "value", "label", "number",
-    "valid_from_earliest", "valid_from_precision",
-    "valid_to_latest", "valid_to_precision", "known_to",
+django_organizationatlas_organizationatlasaddress = [
+    "organization_id", "source", "address", "is_headquarters", "metadata",
+    "valid_from", "valid_from_latest", "valid_from_precision",
+    "valid_to", "valid_to_earliest", "valid_to_precision",
 ]
 
 [[query]]
@@ -1136,29 +1130,19 @@ django_data_coverage_dataset = ["id", "code", "name", "source", "url", "license"
 django_data_coverage_sourcerule = [
     "dataset_id", "domain", "subject_kind", "subject_key", "authority", "position",
 ]
-organizations_codescheme = ["id", "key", "name"]
-organizations_property = ["id", "key"]
-organizations_organization = ["id", "same_as_id"]
-organizations_sitekind = ["id", "key"]
-organizations_code = [
-    "id", "organization_id", "origin", "scheme_id", "code",
-    "valid_from_earliest", "valid_from_latest", "valid_from_precision",
-    "valid_to_earliest", "valid_to_latest", "valid_to_precision", "known_to",
+django_content_type = ["id", "app_label", "model"]
+django_organizationatlas_organizationatlasorganization = ["id", "uuid", "same_as_id"]
+django_organizationatlas_organizationatlasdatatype = ["id", "data_type", "category_id"]
+django_organizationatlas_organizationatlasreferencecategory = ["id", "name"]
+django_organizationatlas_organizationatlasdata = [
+    "id", "content_type_id", "object_id", "data_type_id", "source", "value", "metadata",
+    "valid_from", "valid_from_latest", "valid_from_precision",
+    "valid_to", "valid_to_earliest", "valid_to_precision",
 ]
-organizations_lifespan = [
-    "id", "organization_id", "origin",
-    "valid_from_earliest", "valid_from_latest", "valid_from_precision",
-    "valid_to_earliest", "valid_to_latest", "valid_to_precision", "known_to",
-]
-organizations_site = [
-    "id", "organization_id", "origin", "kind_id", "country", "place", "is_approximate",
-    "valid_from_earliest", "valid_from_latest", "valid_from_precision",
-    "valid_to_earliest", "valid_to_latest", "valid_to_precision", "known_to",
-]
-organizations_statement = [
-    "id", "organization_id", "origin", "property_id", "value", "label",
-    "valid_from_earliest", "valid_from_latest", "valid_from_precision",
-    "valid_to_earliest", "valid_to_latest", "valid_to_precision", "known_to",
+django_organizationatlas_organizationatlasaddress = [
+    "id", "organization_id", "source", "address", "is_headquarters", "metadata",
+    "valid_from", "valid_from_latest", "valid_from_precision",
+    "valid_to", "valid_to_earliest", "valid_to_precision",
 ]
 
 [[query]]

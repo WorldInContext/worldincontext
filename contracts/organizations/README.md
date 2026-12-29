@@ -1,30 +1,33 @@
-# Contrat SQL de `organizations`
+# Contrat SQL des organisations
 
-Ce contrat décrit les tables de `django-organizations` que Rust lit directement dans la base. Tout changement de sens ou de nom change la version (`SCHEMA_CONTRACT_VERSION`). Les requêtes qui les lisent sont celles du produit : [`companies_map.sql`](../worldincontext/v1/companies_map.sql) et [`company_facts.sql`](../worldincontext/v1/company_facts.sql).
+Les sociétés et les institutions sont enregistrées par la bibliothèque [`django-organizationatlas`](https://github.com/octolo/python-organizationatlas). Rust lit ses tables directement, avec les requêtes du produit : [`companies_map.sql`](../worldincontext/v1/companies_map.sql) et [`company_facts.sql`](../worldincontext/v1/company_facts.sql). Les colonnes lues sont déclarées dans [`catalog.toml`](../worldincontext/v1/catalog.toml) : relancez les tests avant de changer de version de la bibliothèque.
 
-## Tables (version 1)
+## Tables
 
-Toutes portent le préfixe `organizations_`.
+Toutes portent le préfixe `django_organizationatlas_`.
 
 | Table | Colonnes utiles |
 |---|---|
-| `organization` | `id` (UUID), `same_as_id` (la même organisation, enregistrée avant qu'on le sache). `label` est réservé à l'administration |
-| `code` | `scheme_id`, `code` |
-| `lifespan` | Sa validité va de la création à la fermeture |
-| `statement` | `property_id`, `value`, `label` (sens d'un code), `number` (pour trier) |
-| `site` | `kind_id`, `country` (ISO 3166-1 alpha-2), `place`, `place_code`, `latitude`, `longitude`, `is_approximate` |
-| `codescheme`, `property`, `sitekind` | `key`, `name` |
-| `wantedorganization` | Demandes d'import : hors contrat, ne pas publier |
+| `organizationatlasorganization` | `id`, `uuid` (identifiant public), `same_as_id` (première fiche de la même organisation) |
+| `organizationatlasdata` | `object_id` et `content_type_id` (à qui est la donnée), `data_type_id`, `source`, `value` |
+| `organizationatlasdatatype` | `data_type` : `name`, `activity`, `legal-form`, `workforce`, `life`, ou un registre comme `siren` |
+| `organizationatlasreferencecategory` | `name` vaut `Identifier` pour les registres |
+| `organizationatlasaddress` | `organization_id`, `source`, `address` (`city`, `country_code`, `latitude`, `longitude`) |
 
-Les quatre tables de faits ont aussi `organization_id`, `origin`, `source` et les colonnes du [contrat temporel](../temporal-core/README.md) version 1.
+La colonne `metadata` complète une donnée ou une adresse :
+
+| Clé | Sens |
+|---|---|
+| `label` | Ce que veut dire un code, ou le nom du registre |
+| `number` | Pour trier : la quantité, ou la borne basse d'une tranche comme « 250 à 499 » |
+| `is_approximate` | La position est celle de la ville, ou a été arrondie. Ne dites pas que c'est l'adresse |
+| `provider_headquarters` | L'adresse est un siège. `is_headquarters` ne désigne que le préféré |
+| `read_on` | Le jour où le fait a été lu : sans date de début, il est certain à partir de ce jour |
 
 ## Règles
 
-- **Désigner une organisation** hors de ces tables : le couple (`codescheme.key`, `code.code`), sans espaces ni ponctuation. Exemple : `siren` et `552032534`. Jamais le nom.
-- **Lire ensemble** les faits d'une organisation et de celles dont `same_as_id` la désigne : `coalesce(same_as_id, id)` donne l'identité à montrer.
-- `origin` dit quelle source parle. Des sources différentes peuvent se contredire le même jour ; une même source, jamais avec certitude. Le lecteur choisit laquelle croire et doit la nommer.
-- Une organisation sans `lifespan` n'a pas de dates connues. Ne la montrez pas comme existante.
-- `is_approximate` : la position est celle de la ville, ou a été arrondie. Ne dites pas que c'est l'adresse.
-- `number` est la borne basse quand `value` est une tranche, comme « 250 à 499 » : montrez `value`.
-
-Les colonnes d'audit (`created_by`, `created_at`, `updated_by`, `updated_at`) ne font pas partie du contrat.
+- **Désigner une organisation** hors de ces tables : le couple (registre, code), sans espaces ni ponctuation. Exemple : `siren` et `552032534`. Jamais le nom.
+- **Lire ensemble** les fiches d'une même organisation : `coalesce(same_as_id, id)`. L'`uuid` à montrer est celui de la première.
+- `source` dit qui parle. Des sources différentes peuvent se contredire le même jour : le lecteur choisit laquelle croire et doit la nommer.
+- `valid_to` est le **dernier jour inclus**, alors que l'API donne le premier jour qui ne l'est plus : les requêtes ajoutent un jour.
+- Une organisation sans `life` n'a pas de dates connues. Ne la montrez pas comme existante.
