@@ -296,10 +296,11 @@ low_color = "text"
 unit = "text"
 unit_name = "text"
 unit_symbol = "text"
+keeps_last = "boolean"
 [query.reads]
 django_indicators_indicatordisplay = [
     "indicator_id", "is_published", "position", "label", "unit_id", "decimals", "limits",
-    "color", "low_color",
+    "color", "low_color", "keeps_last",
 ]
 django_indicators_indicatordefinition = ["id", "code", "name", "definition"]
 django_indicators_unit = ["id", "code", "name", "symbol"]
@@ -404,6 +405,89 @@ django_data_coverage_dataset = ["id", "code"]
 django_data_coverage_sourcerule = [
     "dataset_id", "domain", "subject_kind", "subject_key", "authority", "position", "support",
 ]
+
+[[query]]
+id = "race"
+version = 1
+sql = "race.sql"
+parameters = [
+    { name = "indicator", type = "text" },
+    { name = "subject_kind", type = "text" },
+    { name = "at", type = "timestamp" },
+    { name = "capability", type = "text" },
+]
+order_by = ["subject_key", "year"]
+max_rows = 100000
+timeout_ms = 10000
+[query.output]
+subject_key = "text"
+year = "integer"
+value = "decimal"
+value_decimals = "integer"
+status = "text"
+source = "text"
+[query.reads]
+django_indicators_observation = [
+    "id", "series_id", "value", "value_decimals", "status", "valid_from_earliest",
+    "valid_from_precision", "valid_to_latest", "valid_to_precision", "known_to",
+]
+django_indicators_series = [
+    "id", "indicator_id", "subject_id", "source_id", "unit_id", "dimensions",
+]
+django_indicators_indicatordefinition = ["id", "code"]
+django_indicators_indicatordisplay = ["indicator_id", "is_published", "unit_id", "keeps_last"]
+django_indicators_subject = ["id", "kind", "key"]
+django_indicators_source = ["id", "code"]
+django_data_coverage_coveragerecord = [
+    "dataset_id", "domain", "subject_kind", "subject_key", "granularity",
+    "valid_from", "valid_to", "stage", "is_complete", "expires_at", "audience",
+]
+django_data_coverage_coveragepolicy = [
+    "domain", "capability", "granularity", "accepts_partial", "accepts_stale",
+]
+django_data_coverage_dataset = ["id", "code"]
+django_data_coverage_sourcerule = [
+    "dataset_id", "domain", "subject_kind", "subject_key", "authority", "position",
+]
+
+[[query]]
+id = "race_countries"
+version = 1
+sql = "race_countries.sql"
+parameters = [
+    { name = "valid_at", type = "date" },
+    { name = "perspective", type = "text" },
+    { name = "language", type = "text" },
+]
+order_by = ["territory_id"]
+max_rows = 5000
+timeout_ms = 5000
+output = { territory_id = "uuid", names = "text[]" }
+[query.reads]
+geography_territory = ["id"]
+geography_perspective = ["id", "key"]
+geography_geometryversion = [
+    "territory_id", "perspective_id", "valid_from_earliest", "valid_to_latest", "known_to",
+]
+geography_territoryname = [
+    "id", "territory_id", "language", "name",
+    "valid_from_earliest", "valid_from_latest", "valid_from_precision",
+    "valid_to_earliest", "valid_to_latest", "valid_to_precision", "known_to",
+]
+
+[[query]]
+id = "indicator_sources"
+version = 1
+sql = "indicator_sources.sql"
+parameters = [{ name = "indicator", type = "text" }]
+order_by = ["code"]
+max_rows = 1000
+timeout_ms = 5000
+output = { code = "text", name = "text", publisher = "text", url = "text", license = "text" }
+[query.reads]
+django_indicators_indicatordefinition = ["id", "code"]
+django_indicators_series = ["indicator_id", "source_id"]
+django_indicators_source = ["id", "code", "name", "publisher", "url", "license"]
 
 [[query]]
 id = "parliament_chambers"

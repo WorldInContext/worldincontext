@@ -1517,6 +1517,15 @@
         }
       }
     },
+    "geography_territory": {
+      "model": "geography.Territory",
+      "columns": {
+        "id": {
+          "type": "uuid",
+          "null": false
+        }
+      }
+    },
     "geography_territoryemblem": {
       "model": "geography.TerritoryEmblem",
       "columns": {

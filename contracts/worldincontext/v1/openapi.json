@@ -1166,6 +1166,104 @@
         ]
       }
     },
+    "/v1/race": {
+      "get": {
+        "tags": [
+          "race"
+        ],
+        "summary": "The figures of all the countries of a map, year after year.",
+        "operationId": "race",
+        "parameters": [
+          {
+            "name": "indicator",
+            "in": "query",
+            "description": "Code of an indicator that `is_yearly`, from `/v1/indicators`. Another one has no race.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "population"
+          },
+          {
+            "name": "perspective",
+            "in": "query",
+            "description": "Key of the viewpoint on borders, that says which countries exist.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "demo"
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "description": "Day of the map whose countries are ranked, on every year. Normally today: those of today\nare then followed through time.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "1980-06-01"
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "description": "Language of the names, as a BCP 47 tag.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "fr"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Race"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_parameter`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`unknown_perspective` or `unknown_indicator`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/v1/territories/{id}": {
       "get": {
         "tags": [
@@ -3392,7 +3490,8 @@
           "name",
           "definition",
           "unit",
-          "scale"
+          "scale",
+          "is_yearly"
         ],
         "properties": {
           "code": {
@@ -3410,6 +3509,10 @@
           "definition": {
             "type": "string",
             "description": "Empty if it is not given."
+          },
+          "is_yearly": {
+            "type": "boolean",
+            "description": "Whether one figure sums up a year, so that the countries can be ranked year after year with\n`/v1/race`. False for what comes in waves, such as an epidemic."
           },
           "name": {
             "type": "string",
@@ -4151,6 +4254,57 @@
           }
         }
       },
+      "Race": {
+        "type": "object",
+        "description": "One figure for each country and year: the one that the map shows on 1 July. Rank them to draw\nthe race.",
+        "required": [
+          "at",
+          "indicator",
+          "countries",
+          "sources"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date"
+          },
+          "countries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Runner"
+            },
+            "description": "Those with at least one figure in these years, by identifier."
+          },
+          "from": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "First year of the race. It starts and ends when at least a quarter as many countries have a\nfigure as in the best year: a country alone would always win. Null without any figure.",
+            "example": 1960
+          },
+          "indicator": {
+            "type": "string"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FigureSource"
+            },
+            "description": "The sources of these figures. Always show them."
+          },
+          "to": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Last year, included.",
+            "example": 2025
+          }
+        }
+      },
       "RefreshToken": {
         "type": "object",
         "required": [
@@ -4181,6 +4335,58 @@
             "items": {
               "$ref": "#/components/schemas/Passage"
             }
+          }
+        }
+      },
+      "Runner": {
+        "type": "object",
+        "required": [
+          "territory_id",
+          "names",
+          "other_names",
+          "values",
+          "projected"
+        ],
+        "properties": {
+          "names": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "As on the map: usually one name."
+          },
+          "other_names": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OtherName"
+            },
+            "description": "Only when `names` is empty: the names known in other languages."
+          },
+          "projected": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "The years whose value is a projection, not a measure."
+          },
+          "territory_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "description": "One for each year from `from` to `to`: exact numbers, in strings, in the unit of the\nindicator. Null when there is none: the country does not run that year, and is never last.",
+            "example": [
+              null,
+              "53731387"
+            ]
           }
         }
       },

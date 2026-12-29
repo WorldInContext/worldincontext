@@ -245,7 +245,8 @@ async fn an_indicator_added_by_an_administrator_is_shown_without_code() {
         json!({
             "code": "life", "name": "Life", "definition": "What it means",
             "unit": {"code": "life", "name": "years", "symbol": "y"}, "decimals": 1,
-            "scale": {"limits": ["60", "70.5"], "high": "#2E9E5B", "low": null}
+            "scale": {"limits": ["60", "70.5"], "high": "#2E9E5B", "low": null},
+            "is_yearly": true
         })
     );
     let (_, body) = get(&app, map).await;
@@ -1459,4 +1460,63 @@ async fn institutions_are_shown_where_they_sat() {
     // The companies are another subject.
     let (status, _) = get(&app, &format!("/v1/companies/{id}")).await;
     assert_eq!(status, 404);
+}
+
+#[tokio::test]
+async fn the_countries_of_a_day_race_through_the_years() {
+    let (app, mut database) = start("race").await;
+    let race = "/v1/race?indicator=population&perspective=demo&at=1980-06-01&language=fr";
+    let (status, body) = get(&app, race).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!((&body["from"], &body["to"]), (&json!(1980), &json!(2020)));
+    // Announced figures do not make West Germany run.
+    let countries = body["countries"].as_array().unwrap();
+    assert_eq!(countries.len(), 1);
+    assert_eq!(countries[0]["names"], json!(["France"]));
+    assert_eq!(countries[0]["projected"], json!([]));
+    // The reference of the map, and null for the years without a figure.
+    let values = countries[0]["values"].as_array().unwrap();
+    assert_eq!(values.len(), 41);
+    let id = territory(&app, "1980-07-01", "France").await;
+    for (place, day) in [(0, "1980-07-01"), (40, "2020-07-01")] {
+        let (_, profile) = profile(&app, &id, day).await;
+        assert_eq!(json!(figures(&profile)[0].1), values[place], "{day}");
+    }
+    assert!(values[1..40].iter().all(Value::is_null));
+    let sources = body["sources"].as_array().unwrap();
+    assert_eq!(sources.len(), 1);
+    assert_eq!(sources[0]["publisher"], "Insee");
+
+    // Another source takes over when the first one is no longer published.
+    let withdraw = "DELETE FROM django_data_coverage_coveragerecord WHERE dataset_id =
+        (SELECT id FROM django_data_coverage_dataset WHERE code LIKE 'insee%')";
+    database.execute(withdraw).await.unwrap();
+    let project = "UPDATE django_indicators_observation SET status = 'forecast'
+        WHERE valid_from_earliest >= '2020-01-01'";
+    database.execute(project).await.unwrap();
+    let (_, body) = get(&app, race).await;
+    assert_eq!(body["sources"][0]["publisher"], "World Bank");
+    assert_eq!(body["countries"][0]["projected"], json!([2020]));
+
+    // What comes in waves has no race.
+    let forget = "UPDATE django_indicators_indicatordisplay SET keeps_last = false";
+    database.execute(forget).await.unwrap();
+    let (status, body) = get(&app, race).await;
+    assert_eq!((status, &body["from"]), (200, &Value::Null));
+    assert_eq!(body["countries"], json!([]));
+    let (_, body) = get(&app, "/v1/indicators").await;
+    assert_eq!(body["indicators"][0]["is_yearly"], false);
+
+    for (address, status, code) in [
+        (race.replace("demo", "x"), 404, "unknown_perspective"),
+        (race.replace("population", "x"), 404, "unknown_indicator"),
+        (race.replace("1980-06-01", "june"), 400, "invalid_parameter"),
+    ] {
+        let (found, body) = get(&app, &address).await;
+        assert_eq!(
+            (found, &body["error"]["code"]),
+            (status, &json!(code)),
+            "{body}"
+        );
+    }
 }

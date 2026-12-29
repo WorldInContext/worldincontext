@@ -21,6 +21,16 @@ Period period((String?, String?, String) from, (String?, String?, String) to) {
 void main() {
   setUpAll(() => initializeDateFormatting('fr'));
 
+  test('large figures keep three digits, and small ones their decimals', () {
+    expect(formatLarge(30769700000000), '30\u00A0770\u00A0Md');
+    expect(formatLarge(1463865525), '1,46\u00A0Md');
+    expect(formatLarge(53731387), '53,7\u00A0M');
+    expect(formatLarge(-2585956), '\u22122,59\u00A0M');
+    expect(formatLarge(999999), '999\u00A0999');
+    expect(formatLarge(5.432, decimals: 1), '5,4');
+    expect(formatLarge(0), '0');
+  });
+
   test('numbers stay exact', () {
     expect(formatNumber('53731387'), '53\u00A0731\u00A0387');
     expect(formatNumber('100'), '100');

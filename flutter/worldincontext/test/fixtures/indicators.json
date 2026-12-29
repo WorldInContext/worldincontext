@@ -21,7 +21,8 @@
         ],
         "high": null,
         "low": null
-      }
+      },
+      "is_yearly": true
     }
   ]
 }

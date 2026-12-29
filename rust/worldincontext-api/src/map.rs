@@ -64,9 +64,9 @@ struct MapContext {
     figure_sources: Vec<FigureSource>,
 }
 
-#[derive(Serialize, ToSchema)]
-struct FigureSource {
-    code: String,
+#[derive(Clone, Deserialize, Serialize, ToSchema)]
+pub struct FigureSource {
+    pub code: String,
     name: String,
     publisher: String,
     /// Empty if there is none.
