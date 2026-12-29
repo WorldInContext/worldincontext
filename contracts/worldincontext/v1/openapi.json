@@ -408,12 +408,71 @@
         ]
       }
     },
+    "/v1/conflict-zones": {
+      "get": {
+        "tags": [
+          "events"
+        ],
+        "summary": "Where the fighting was around a day, war by war.",
+        "description": "It is drawn from the fights that are known. An empty area does not mean that\nthere was peace.",
+        "operationId": "conflict_zones",
+        "parameters": [
+          {
+            "name": "at",
+            "in": "query",
+            "description": "Day to show.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "1918-06-01"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConflictZones"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_parameter`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/v1/events": {
       "get": {
         "tags": [
           "events"
         ],
-        "summary": "What was happening in the world on a day: epidemics for now.",
+        "summary": "What was happening in the world on a day: epidemics, wars, battles, revolutions, treaties.",
         "description": "An empty area does not mean that nothing happened there.",
         "operationId": "of_day",
         "parameters": [
@@ -2258,6 +2317,91 @@
           }
         }
       },
+      "ConflictZone": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "fights",
+          "ongoing_fights",
+          "shape",
+          "source"
+        ],
+        "properties": {
+          "deaths": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "About how many died in the fights of these 367 days, when the source gives them by month or\nby longer periods. Null if the source does not say: never show 0."
+          },
+          "fights": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Battles and sieges known in the 183 days before and after. 0 when the source gives the\nfighting month by month: see `deaths`."
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The event of the war, or of the fight."
+          },
+          "ongoing_fights": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Those that were surely going on that very day."
+          },
+          "ongoing_shape": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "The same for the battles of that very day, or the fights of that very month. Null if there is none."
+          },
+          "shape": {
+            "type": "object",
+            "description": "The land and the sea less than 150 km from these battles, or 75 km from the fights that a\nsource gives month by month, in GeoJSON. It is computed: not a front line, nor the land\nthat an army held."
+          },
+          "source": {
+            "type": "string",
+            "description": "`code` of the source of the fights."
+          },
+          "title": {
+            "type": "string",
+            "description": "In French.",
+            "example": "Première Guerre mondiale"
+          }
+        }
+      },
+      "ConflictZones": {
+        "type": "object",
+        "description": "Where the fighting was around a day.",
+        "required": [
+          "at",
+          "zones",
+          "sources"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EventSource"
+            },
+            "description": "Every published source of events. Always show those of the zones: some licences require it."
+          },
+          "zones": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConflictZone"
+            },
+            "description": "One per war, or per fight whose war is not known. They can overlap."
+          }
+        }
+      },
       "Contractor": {
         "type": "object",
         "required": [
@@ -2467,7 +2611,7 @@
         "properties": {
           "category": {
             "type": "string",
-            "description": "What kind of event it is. Only `epidemic` for now. New ones can appear: show\n`category_name` for those that you do not know.",
+            "description": "What kind of event it is: `epidemic`, `war`, `revolution`, `treaty`, `conflict` for an\narmed conflict since 1989, or `fight` for a battle or a siege. New ones can appear: show `category_name` for those that you do not\nknow.",
             "example": "epidemic"
           },
           "category_name": {

@@ -1194,7 +1194,8 @@ geography_geometryversion = [
     "valid_from_earliest", "valid_to_latest", "known_to",
 ]
 django_events_event = [
-    "id", "category_id", "source_id", "title", "location", "places", "deaths", "deaths_below",
+    "id", "category_id", "source_id", "code", "part_of", "title", "location", "places", "deaths",
+    "deaths_below",
     "citation", "note",
     "valid_from_earliest", "valid_from_latest", "valid_from_precision",
     "valid_to_earliest", "valid_to_latest", "valid_to_precision", "known_to",
@@ -1204,6 +1205,32 @@ django_events_source = ["id", "code", "is_published"]
 django_events_place = [
     "id", "scheme", "code", "name", "latitude", "longitude", "area_km2", "citation",
 ]
+
+[[query]]
+id = "conflict_zones"
+version = 1
+sql = "conflict_zones.sql"
+parameters = [{ name = "valid_at", type = "date" }]
+order_by = ["title", "id"]
+max_rows = 1000
+timeout_ms = 10000
+[query.output]
+id = "integer"
+title = "text"
+fights = "integer"
+ongoing_fights = "integer"
+deaths = "integer"
+shape = "json"
+ongoing_shape = "json"
+source = "text"
+[query.reads]
+django_events_event = [
+    "id", "category_id", "source_id", "code", "part_of", "title", "places", "deaths",
+    "valid_from_earliest", "valid_from_latest", "valid_to_earliest", "valid_to_latest", "known_to",
+]
+django_events_category = ["id", "code"]
+django_events_source = ["id", "code", "is_published"]
+django_events_place = ["scheme", "code", "latitude", "longitude", "area_km2"]
 
 [[query]]
 id = "event_sources"

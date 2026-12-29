@@ -166,6 +166,10 @@
           "type": "text",
           "null": false
         },
+        "code": {
+          "type": "varchar(100)",
+          "null": false
+        },
         "deaths": {
           "type": "bigint",
           "null": true
@@ -188,6 +192,10 @@
         },
         "note": {
           "type": "text",
+          "null": false
+        },
+        "part_of": {
+          "type": "jsonb",
           "null": false
         },
         "places": {

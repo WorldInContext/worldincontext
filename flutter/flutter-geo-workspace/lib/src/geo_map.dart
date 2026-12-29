@@ -3,6 +3,7 @@ import 'package:flutter_workspace_kit/flutter_workspace_kit.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'area.dart';
 import 'feature.dart';
 import 'map_style.dart';
 import 'mark.dart';
@@ -30,6 +31,7 @@ class GeoMap extends StatefulWidget {
     required this.onSelected,
     this.selectedId,
     this.place,
+    this.areas = const [],
     this.marks = const [],
     this.onMarkSelected,
     this.selectedMarkId,
@@ -43,7 +45,10 @@ class GeoMap extends StatefulWidget {
   /// What the features are about. When it changes, the view moves to show the new ones.
   final Object? place;
 
-  /// Drawn above the features. Those too close to each other are drawn as one, that zooms in.
+  /// Drawn above the features, in this order.
+  final List<MapArea> areas;
+
+  /// Drawn above the features and the areas. Those too close to each other are drawn as one, that zooms in.
   final List<MapMark> marks;
 
   final ValueChanged<String>? onMarkSelected;
@@ -197,6 +202,24 @@ class _GeoMapState extends State<GeoMap> {
                           _circle(style, feature, point),
                     ],
                   ),
+                  if (widget.areas.isNotEmpty)
+                    IgnorePointer(
+                      child: PolygonLayer<MapArea>(
+                        // A small round area would become a square.
+                        simplificationTolerance: 0,
+                        polygons: [
+                          for (final area in widget.areas)
+                            for (final rings in area.shape.polygons)
+                              Polygon(
+                                points: rings.outline,
+                                holePointsList: rings.holes,
+                                color: area.color,
+                                borderColor: area.color.withValues(alpha: 1),
+                                borderStrokeWidth: style.borderWidth,
+                              ),
+                        ],
+                      ),
+                    ),
                   if (widget.marks.isNotEmpty)
                     MarkLayer(
                       marks: widget.marks,

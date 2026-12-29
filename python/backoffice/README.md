@@ -214,14 +214,19 @@ Pour ajouter une source, écrivez un fournisseur qui produit des `PopulationReco
 
 ## Les événements
 
-Ce qui s'est passé, avec ses dates et ses lieux. Seules les épidémies sont importées pour le moment ; le modèle convient aussi à des guerres, des traités ou des catastrophes.
+Ce qui s'est passé, avec ses dates et ses lieux : épidémies, guerres, révolutions, traités et batailles. Le modèle convient aussi à des catastrophes.
 
 | Import | Source | Conditions | Contenu |
 |---|---|---|---|
 | `marani-epidemics` | [Marani, Katul, Pan et Parolari, 2021](https://zenodo.org/records/4626111) | Sans compte ni clé ; CC BY 4.0 | 538 épidémies de 1500 à 2018 : maladie, années, lieu, nombre de morts quand il est connu, ouvrage cité |
+| `wikidata-events` | [Wikidata](https://www.wikidata.org/) | Sans compte ni clé ; CC0 | Fin 2026 : 903 guerres, 71 révolutions, 460 traités, et 10 700 batailles et sièges situés sur la carte |
+| `ucdp-conflicts` | [UCDP, université d'Uppsala](https://ucdp.uu.se/downloads/) | Sans compte ni clé ; CC BY 4.0 | Combats de 1989 à la fin du mois dernier : conflits armés, puis morts et lieux mois par mois |
+| `ucdp-cells` | Calculé | | Milieu des cases où ces combats sont comptés |
 | `event-places` | [Wikidata](https://www.wikidata.org/) | Sans compte ni clé ; CC0 | Nom, point et surface des lieux des événements |
 
-L'API les donne avec `/v1/events` et `/v1/territories/{id}/events`.
+L'API les donne avec `/v1/events` et `/v1/territories/{id}/events`, et les zones de conflit avec `/v1/conflict-zones`.
+
+### Les épidémies
 
 - **Lieux.** La source les écrit en texte libre : « China, Hupeh, Shansi », « Siege of Metz ». [`epidemic_places.csv`](src/worldincontext/providers/epidemic_places.csv) dit à quelle fiche de Wikidata chaque texte correspond, et ce qui est laissé de côté. Un continent, une armée ou un nom ambigu comme « Congo » n'a pas de repère : l'épidémie reste dans la liste, avec les mots de la source.
 - **Ce qui manque est listé** dans les problèmes de l'import : 44 textes sans lieu, ou dont un lieu manque, et une ligne écartée parce que sa date est fausse.
@@ -230,7 +235,28 @@ L'API les donne avec `/v1/events` et `/v1/territories/{id}/events`.
 - **Fiche d'un territoire.** Elle liste les événements dont un lieu est dans ses frontières du jour. Le territoire doit faire au moins un tiers de la surface du lieu : « Italie » n'est donc pas dans la fiche des États pontificaux. Un lieu dont la surface est inconnue n'a qu'un repère sur la carte.
 - **Pas exhaustif.** Le sida, le paludisme et la Covid-19 ne sont pas dans cette source.
 
-Pour ajouter une source ou un type d'événement, écrivez un fournisseur qui produit des `EventFact`, puis un `EventPipeline` avec sa catégorie dans `events/pipelines.py`. Le modèle, l'API et l'application ne changent pas. Voir [`django-events`](../django-events/README.md).
+### Les guerres, révolutions, traités et batailles
+
+- **Choix.** Une guerre ou un traité est gardé s'il a une page dans au moins 20 Wikipédias, une révolution dans 15. Toutes les batailles et tous les sièges situés et datés sont gardés, ainsi que leurs guerres, même peu connues.
+- **Guerre d'une bataille.** `part_of` donne les guerres les plus proches dont elle fait partie, en remontant ses campagnes. La plus connue vient en premier.
+- **Zones de conflit.** Elles sont calculées par [`conflict_zones.sql`](../../contracts/worldincontext/v1/conflict_zones.sql) à partir des combats connus dans les 183 jours avant ou après : ce qui est à moins de 150 km d'une bataille, ou de 75 km d'une case de l'UCDP. Sur la période de l'UCDP, les batailles de Wikidata n'y servent pas. Ce ne sont pas des lignes de front : aucune source libre ne les donne pour toutes les guerres. Une guerre sans bataille connue autour de cette date n'a pas de zone.
+- **Dates.** Elles sont dans le calendrier grégorien, comme partout. Quand la date d'usage est julienne, la remarque la donne : Azincourt, le 25 octobre 1415. Un traité a la date de sa signature. Une guerre commencée depuis 1945 et sans fin connue est montrée comme en cours.
+- **Mis de côté**, avec la raison dans les problèmes de l'import : 584 événements avant l'an 1, et un millier sans date, sans fin ou sans nom.
+- **Morts.** Quand Wikidata a plusieurs estimations, aucune n'est choisie : la remarque donne la plus basse et la plus haute.
+- **Pas exhaustif.** L'Europe et l'Amérique du Nord sont mieux décrites que le reste du monde.
+
+### Les conflits depuis 1989
+
+- **Ce qui compte.** Les combats d'un État contre un groupe armé ou un autre État, et ceux entre groupes armés. Les violences contre des civils hors des combats, que l'UCDP compte à part, ne sont pas importées.
+- **Mois.** Un `EventFact` par conflit et par mois, de catégorie `fighting`, avec ses morts et ses cases d'un demi-degré. Un combat dont on ne connaît qu'une période plus longue, comme ceux du Tigré en 2021, a la sienne : un quart des morts sont dans ce cas. Il est `part_of` son conflit. L'API ne le donne que dans les zones de conflit, avec environ les morts d'un an : ceux d'une période coupée comptent à proportion de ses jours.
+- **Conflits.** Plus d'un an sans combat commence un autre épisode. Un conflit entre groupes n'a sa fiche qu'à partir de 1 000 morts ; en dessous, il n'est que dans les zones. Un conflit qui a eu un combat dans la dernière année connue est montré comme en cours.
+- **Lieux.** Un combat dont seule la région ou le pays est connu n'est pas dans les zones, mais ses morts comptent. En Ukraine, c'est la plupart des morts de 2024 et 2025.
+- **Provisoire.** L'année en cours vient des événements « candidats », et seulement de ceux que l'UCDP a validés.
+- **Noms.** [`ucdp_names.csv`](src/worldincontext/providers/ucdp_names.csv) traduit les pays et les enjeux. Les groupes gardent leur nom.
+- **Doublons.** Une même guerre peut venir de Wikidata et de l'UCDP, comme celle de Syrie : rien ne les rapproche.
+
+
+Pour ajouter une source ou un type d'événement, écrivez un fournisseur qui produit des `EventFact`, puis un `EventPipeline` avec ses catégories dans `events/pipelines.py`. Le modèle, l'API et l'application ne changent pas. Voir [`django-events`](../django-events/README.md).
 
 ## Les travaux publics
 

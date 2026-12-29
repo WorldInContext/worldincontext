@@ -8,7 +8,7 @@ Toutes portent le préfixe `django_events_`.
 
 | Table | Colonnes utiles |
 |---|---|
-| `event` | `source_id`, `category_id`, `title`, `location`, `places`, `deaths`, `deaths_below`, `citation`, `note`, et les colonnes du [contrat temporel](../temporal-core/README.md) version 1 |
+| `event` | `source_id`, `category_id`, `code`, `part_of`, `title`, `location`, `places`, `deaths`, `deaths_below`, `citation`, `note`, et les colonnes du [contrat temporel](../temporal-core/README.md) version 1 |
 | `place` | `scheme`, `code`, `name`, `latitude`, `longitude`, `area_km2`, `citation` |
 | `category` | `code`, `name`, `description`, `position` |
 | `source` | `code`, `name`, `publisher`, `url`, `license`, `note`, `is_published` |
@@ -20,6 +20,7 @@ Toutes portent le préfixe `django_events_`.
 - `deaths` compte les morts de tout l'événement. Ne pas l'attribuer à un de ses lieux, ni le répartir.
 - Deux événements peuvent se recouvrir, comme une pandémie et une de ses vagues dans un pays : ne pas additionner leurs morts.
 - `location` dit où, dans les mots de la source. `places` est la liste des `{"scheme", "code"}` des lieux reconnus dans ce texte. Elle peut être incomplète ou vide : montrer aussi `location`.
+- `code` est l'identifiant de l'événement dans sa source, vide si elle n'en a pas. `part_of` est la liste des codes des événements plus larges de la même source, le plus parlant en premier. Ils peuvent manquer dans la table.
 - Le point d'un lieu sert à placer un repère. Pour un pays ou une région, il est quelque part au milieu. `area_km2` distingue une ville d'un pays ; il est nul si la surface n'est pas connue.
 - Ne jamais montrer les événements d'une source dont `is_published` est faux.
 - L'absence de ligne signifie que ce système n'a rien enregistré, pas qu'il ne s'est rien passé.

@@ -87,6 +87,30 @@ String formatDeaths(WorldEvent event) => switch (event) {
   _ => 'nombre de morts inconnu',
 };
 
+/// `12 batailles connues, dont 2 ce jour-là`, or `environ 3 400 morts en un an`.
+String formatFights(ConflictZone zone) {
+  if (zone.fights == 0) {
+    return switch (zone.deaths) {
+      final deaths? =>
+        'environ ${formatCount(_rounded(deaths), 'mort', 'morts')} en un an',
+      null => 'nombre de morts inconnu',
+    };
+  }
+  final all = formatCount(zone.fights, 'bataille connue', 'batailles connues');
+  return zone.ongoingFights == 0
+      ? all
+      : '$all, dont ${zone.ongoingFights} ce jour-là';
+}
+
+/// An estimate, down to its two leading digits: 46 348 reads as 46 000.
+int _rounded(int count) {
+  var step = 1;
+  while (count ~/ step >= 100) {
+    step *= 10;
+  }
+  return (count / step).round() * step;
+}
+
 String _bound(Bound bound) {
   if (bound.precision == 'open') return 'aucune';
   final Bound(:earliest, :latest) = bound;

@@ -1,8 +1,9 @@
--- What happened: epidemics, and maybe wars or treaties later.
+-- What happened: epidemics, wars, battles, revolutions, treaties.
 -- $1 date: day.
 -- $2 uuid: NULL for the events of that day in the whole world. Otherwise, the whole history of
 --          this territory, inside its outline on that day.
 -- $3 text: key of the perspective that draws the outline. Not used without a territory.
+-- The fights of a month are not given, but the conflict that they are part of.
 -- One row per event. "places" are those recognized in the words of the source: it can be empty.
 WITH drawn AS (
     SELECT shape.territory_id, shape.geometry
@@ -14,35 +15,70 @@ WITH drawn AS (
       AND (shape.valid_from_earliest IS NULL OR shape.valid_from_earliest <= $1)
       AND (shape.valid_to_latest IS NULL OR shape.valid_to_latest > $1)
 ),
-outline AS (
-    SELECT geometry, ST_Area(geometry::geography) / 1000000 AS area_km2
+outline AS MATERIALIZED (
+    SELECT
+        ST_Expand(ST_Envelope(geometry), 0.1) AS box,
+        ST_Area(geometry::geography) / 1000000 AS area_km2
     FROM drawn
     WHERE territory_id = $2
 ),
 located AS (
     SELECT
         scheme, code, area_km2,
+        -- A point of its own, such as a battlefield: its size does not matter.
+        EXISTS (
+            SELECT 1 FROM django_events_event AS event WHERE event.code = django_events_place.code
+        ) AS is_event,
         ST_SetSRID(ST_MakePoint(longitude::float8, latitude::float8), 4326) AS point
     FROM django_events_place
 ),
-inside AS (
+pieces AS MATERIALIZED (
+    -- Small pieces: a point is compared with a few of them, not with a whole coast.
+    SELECT drawn.territory_id = $2 AS is_inside, ST_Subdivide(drawn.geometry, 64) AS geometry
+    FROM drawn
+    JOIN outline ON drawn.geometry && outline.box
+),
+own AS MATERIALIZED (
+    SELECT geometry FROM pieces WHERE is_inside
+),
+near AS MATERIALIZED (
     -- The middle of a country is also inside one of its towns, and of the smaller states that
     -- were there before it: the territory must be at least a third of the size of the place.
-    -- The outlines are simplified: a port can be drawn in the sea, 0.1 degree away at most.
-    SELECT located.scheme, located.code
+    SELECT located.*
     FROM located
+    JOIN outline ON located.point && outline.box
+    WHERE outline.area_km2 >= coalesce(located.area_km2, 0) / 3
+      AND (located.area_km2 IS NOT NULL OR located.is_event)
+),
+inside AS MATERIALIZED (
+    -- The outlines are simplified: a port can be drawn in the sea, 0.1 degree away at most.
+    SELECT near.scheme, near.code
+    FROM near
     WHERE EXISTS (
         SELECT 1
-        FROM outline
-        WHERE outline.area_km2 >= located.area_km2 / 3
-          AND ST_DWithin(outline.geometry, located.point, 0.1)
-          AND (
-            ST_Intersects(outline.geometry, located.point)
-            OR NOT EXISTS (
-                SELECT 1 FROM drawn WHERE ST_Intersects(drawn.geometry, located.point)
-            )
-          )
+        FROM own
+        WHERE own.geometry && near.point AND ST_Intersects(own.geometry, near.point)
+    ) OR (
+        EXISTS (
+            SELECT 1
+            FROM own
+            WHERE own.geometry && ST_Expand(near.point, 0.1)
+              AND ST_DWithin(own.geometry, near.point, 0.1)
+        )
+        AND NOT EXISTS (
+            SELECT 1
+            FROM pieces
+            WHERE pieces.geometry && near.point AND ST_Intersects(pieces.geometry, near.point)
+        )
     )
+),
+touched AS MATERIALIZED (
+    SELECT DISTINCT event.id, event.source_id, event.part_of
+    FROM django_events_event AS event
+    CROSS JOIN LATERAL jsonb_array_elements(event.places) AS wanted (item)
+    JOIN inside
+      ON inside.scheme = wanted.item ->> 'scheme' AND inside.code = wanted.item ->> 'code'
+    WHERE event.known_to IS NULL
 )
 SELECT
     event.id,
@@ -84,19 +120,28 @@ LEFT JOIN LATERAL (
             ORDER BY wanted.position
         ) AS list
     FROM jsonb_array_elements(event.places) WITH ORDINALITY AS wanted (item, position)
-    JOIN django_events_place AS place
-      ON place.scheme = wanted.item ->> 'scheme' AND place.code = wanted.item ->> 'code'
+    CROSS JOIN LATERAL (
+        -- One at a time, with the index: reading every place for each event would be slow.
+        SELECT *
+        FROM django_events_place
+        WHERE scheme = wanted.item ->> 'scheme' AND code = wanted.item ->> 'code'
+        LIMIT 1
+    ) AS place
 ) AS place ON true
 WHERE source.is_published
+  AND category.code <> 'fighting'
   AND event.known_to IS NULL
   AND CASE
     WHEN $2 IS NULL THEN
         (event.valid_from_earliest IS NULL OR event.valid_from_earliest <= $1)
         AND (event.valid_to_latest IS NULL OR event.valid_to_latest > $1)
-    ELSE EXISTS (
-        SELECT 1
-        FROM jsonb_array_elements(event.places) AS wanted (item)
-        JOIN inside
-          ON inside.scheme = wanted.item ->> 'scheme' AND inside.code = wanted.item ->> 'code'
+    ELSE event.id IN (SELECT touched.id FROM touched)
+      OR (event.source_id, event.code) IN (
+        SELECT touched.source_id, wide.code
+        FROM touched
+        JOIN django_events_event AS month ON month.id = touched.id
+        JOIN django_events_category AS kind ON kind.id = month.category_id
+        CROSS JOIN LATERAL jsonb_array_elements_text(touched.part_of) AS wide (code)
+        WHERE kind.code = 'fighting'
     )
   END

@@ -107,6 +107,7 @@ void main() {
     ('institutions', 'Companies'),
     ('events', 'Events'),
     ('history', 'Events'),
+    ('conflict-zones', 'ConflictZones'),
     ('unavailable', 'ErrorBody'),
     ('tokens', 'Tokens'),
   ]) {

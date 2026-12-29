@@ -3,24 +3,18 @@
 import hashlib
 import json
 import re
-import time
 from datetime import date
 from itertools import batched
 
-import requests
-from data_bridge import DataProvider, DownloadError, Rejection
+from data_bridge import Rejection
 from django_temporal_core import PartialDate
-from providerkit.kit.retry import RateLimitError, call_with_rate_limit
 
 from worldincontext.government.records import EXECUTIVE, OfficeRecord
 
-from .wikidata import WikidataProvider
+from .wikidata_query import WikidataQueryProvider, values_of
 
-_SERVICE = "https://query.wikidata.org/sparql"
-_ENTITY = "http://www.wikidata.org/entity/"
 _ITEM = re.compile(r"Q[1-9][0-9]*")
 _LANGUAGES = ("fr", "mul", "en", "de")
-_ATTEMPTS = 4
 #: The Wikidata property of the codes of each scheme, and how to write them as we do. A code of
 #: another length belongs to another level. To add a country, add its schemes.
 PLACE_PROPERTIES = {
@@ -46,53 +40,10 @@ _DATES = """
 _LABELS = f'SERVICE wikibase:label {{ bd:serviceParam wikibase:language "{",".join(_LANGUAGES)}" }}'
 
 
-class WikidataGovernmentProvider(DataProvider):
-    """Asks one question after the other, in batches, as Wikimedia wants.
-
-    It identifies itself like ``WikidataProvider``, with ``DATA_BRIDGE_WIKIDATA_USER_AGENT``.
-    """
+class WikidataGovernmentProvider(WikidataQueryProvider):
+    """Who holds an office, and when."""
 
     abstract = True
-    site_url = "https://www.wikidata.org/"
-    documentation_url = "https://www.wikidata.org/wiki/Wikidata:SPARQL_query_service"
-    publisher = "Wikidata"
-    license = "CC0 1.0"
-    license_url = "https://creativecommons.org/publicdomain/zero/1.0/"
-    dataset_version = "live"
-    dataset_url = _SERVICE
-    citation = "Wikidata, CC0 1.0"
-
-    def _open(self):
-        session = requests.Session()
-        agent = WikidataProvider()._get_config_or_env("user_agent")
-        session.headers["User-Agent"] = agent or "python-data-bridge"
-        session.headers["Accept"] = "application/sparql-results+json"
-        return session
-
-    def _ask(self, session, query):
-        """The rows of the answer, with the bare identifiers of the items."""
-        for attempt in range(1, _ATTEMPTS + 1):
-            try:
-                response = call_with_rate_limit(
-                    lambda: session.post(_SERVICE, data={"query": query}, timeout=90),
-                    attempts=5,
-                    max_wait=300,
-                    default_wait=60,
-                )
-                response.raise_for_status()
-                rows = response.json()["results"]["bindings"]  # Cut short when it took too long.
-                break
-            except (requests.RequestException, ValueError, KeyError) as error:
-                refused = getattr(getattr(error, "response", None), "status_code", 500) < 500
-                if refused or attempt == _ATTEMPTS:
-                    raise DownloadError(f"{_SERVICE}: {error}") from error
-                time.sleep(5 * 2**attempt)
-            except RateLimitError as error:
-                raise DownloadError(f"{_SERVICE}: {error}") from error
-        return [
-            {name: cell["value"].removeprefix(_ENTITY) for name, cell in row.items()}
-            for row in rows
-        ]
 
     def _write(self, path, rows):
         """Keep what is needed, sorted, so that the same answers make the same file."""
@@ -177,7 +128,7 @@ class WikidataHeadsProvider(WikidataGovernmentProvider):
                 )
                 known = sorted(item for item in set(items) if _ITEM.fullmatch(item))
                 for batch in batched(known, 200):
-                    values = f" VALUES ?place {{ {_values(batch)} }}"
+                    values = f" VALUES ?place {{ {values_of(batch)} }}"
                     for row in self._ask(session, select + dates + values + says):
                         if _ITEM.fullmatch(row["person"]):
                             rows.append(self._row(row, "wikidata", row["place"], role))
@@ -222,7 +173,7 @@ class WikidataMinistersProvider(WikidataGovernmentProvider):
                     session,
                     "SELECT ?position ?s ?person ?personLabel "
                     "?start ?startPrecision ?end ?endPrecision "
-                    f"?anyEnd ?died WHERE {{ VALUES ?position {{ {_values(batch)} }} "
+                    f"?anyEnd ?died WHERE {{ VALUES ?position {{ {values_of(batch)} }} "
                     f"?s ps:P39 ?position . ?person p:P39 ?s . {_DATES} {_LABELS} }}",
                 )
                 rows += [
@@ -240,10 +191,6 @@ def _named(row, name):
     """An item and its label, which is empty rather than the number of the item."""
     item, label = row.get(name, ""), row.get(f"{name}Label", "")
     return {name: item, f"{name}_label": "" if label == item else label}
-
-
-def _values(items):
-    return " ".join(f"wd:{item}" for item in items)
 
 
 def _sentence(text):

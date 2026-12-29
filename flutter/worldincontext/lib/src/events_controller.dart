@@ -17,6 +17,10 @@ class EventsController extends LoadingController {
 
   Loaded<Events> _events = const Loaded.nothing();
   Loaded<Events> get events => _events;
+
+  /// Where the fighting was around the day.
+  Loaded<ConflictZones> _zones = const Loaded.nothing();
+  Loaded<ConflictZones> get zones => _zones;
   Cancellation? _request;
 
   /// The place whose events are listed. Null for all of them.
@@ -56,6 +60,7 @@ class EventsController extends LoadingController {
     _shown = false;
     _place = null;
     _events = const Loaded.nothing();
+    _zones = const Loaded.nothing();
     notify();
   }
 
@@ -70,10 +75,16 @@ class EventsController extends LoadingController {
     final request = _request = Cancellation();
     // The marks of another day must not stay under the new one.
     _events = const Loaded.loading();
+    _zones = const Loaded.loading();
     follow(
       request,
       _api.events(day: _day, cancellation: request),
       (result) => _events = result,
+    );
+    follow(
+      request,
+      _api.conflictZones(day: _day, cancellation: request),
+      (result) => _zones = result,
     );
   }
 

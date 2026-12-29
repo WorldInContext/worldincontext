@@ -106,6 +106,15 @@ class Event(VersionedRecord):
 
     source = models.ForeignKey(Source, on_delete=models.PROTECT, related_name="events")
     category = models.ForeignKey(Category, on_delete=models.PROTECT, related_name="events")
+    code = models.CharField(
+        max_length=100, blank=True, db_index=True, db_comment="In the source, if it has one."
+    )
+    part_of = models.JSONField(
+        default=list,
+        blank=True,
+        db_comment="Codes, in the same source, of the wider events that it belongs to, such as "
+        "the war of a battle. The most telling first. They can be missing from the events.",
+    )
     title = models.CharField(max_length=300)
     location = models.TextField(
         blank=True, db_comment="Where it happened, in the words of the source."
@@ -146,6 +155,10 @@ class Event(VersionedRecord):
         super().clean()
         if reason := places_problem(self.places):
             raise ValidationError({"places": reason})
+        if not isinstance(self.part_of, list) or not all(
+            isinstance(code, str) and code for code in self.part_of
+        ):
+            raise ValidationError({"part_of": "This must be a list of codes."})
 
 
 def places_problem(places):

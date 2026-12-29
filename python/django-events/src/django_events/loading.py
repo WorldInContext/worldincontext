@@ -23,6 +23,9 @@ class EventFact:
     category: str
     title: str
     valid: TemporalRange
+    #: Of the event in the source, and of the wider events that it belongs to.
+    code: str = ""
+    part_of: tuple[str, ...] = ()
     location: str = ""
     #: Scheme and code of each place. One that is not known yet is created, without a point.
     places: tuple[tuple[str, str], ...] = ()
@@ -117,6 +120,7 @@ class EventLoader:
 def _event(fact, source_id, category_id):
     values = {name: value for name, value in vars(fact).items() if name != "category"}
     values["places"] = [{"scheme": scheme, "code": code} for scheme, code in fact.places]
+    values["part_of"] = list(fact.part_of)
     return Event(source_id=source_id, category_id=category_id, **values)
 
 

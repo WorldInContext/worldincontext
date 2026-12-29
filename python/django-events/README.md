@@ -77,6 +77,8 @@ python manage.py runserver              # http://localhost:8000
 
 `Event.location` garde les mots de la source, et `Event.places` les lieux que vous y avez reconnus. Si vous n'en reconnaissez qu'une partie, le lecteur a toujours le texte entier.
 
+`Event.part_of` liste les codes des événements plus larges de la même source, comme la guerre d'une bataille.
+
 `Event.deaths` compte tout l'événement, jamais chaque lieu. `Event.deaths_below` sert quand la source dit seulement « moins de 10 000 ».
 
 ## Importer des événements
