@@ -297,7 +297,7 @@ class BallotView extends StatelessWidget {
   );
 }
 
-/// What someone declared of their interests, and their last votes.
+/// The roles of someone, what they declared of their interests, and their last votes.
 class PersonPolitics extends StatelessWidget {
   PersonPolitics({required this.api, required this.person, required this.day})
     : super(key: ValueKey((person.scheme, person.code, day)));
@@ -311,6 +311,12 @@ class PersonPolitics extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     spacing: 8,
     children: [
+      _Loader(
+        load: () => api.career(person, day: day),
+        builder: (context, roles) => roles.isEmpty
+            ? const SizedBox.shrink()
+            : _CareerSummary(person: person, roles: roles, day: day),
+      ),
       _Loader(
         load: () => api.declaration(person, day: day),
         absent: 'declaration_not_found',
@@ -358,6 +364,118 @@ class PersonPolitics extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// The main roles of the day, and a way to all the others.
+class _CareerSummary extends StatelessWidget {
+  const _CareerSummary({
+    required this.person,
+    required this.roles,
+    required this.day,
+  });
+
+  final Person person;
+  final List<CareerRole> roles;
+  final DateTime day;
+
+  @override
+  Widget build(BuildContext context) {
+    // An office says more than the party or the group of its holder.
+    final held = [
+      for (final isMember in const [false, true])
+        for (final role in roles)
+          if (role.isMain &&
+              role.heldOn(day) &&
+              (role.role == 'member') == isMember)
+            role,
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 8,
+      children: [
+        if (held.isNotEmpty) ...[
+          Text('Fonctions au ${formatDay(day)}', style: _bold),
+          for (final role in held) _RoleRow(role),
+        ],
+        ListRow(
+          label: 'Toute la carrière',
+          detail: formatCount(roles.length, 'fonction', 'fonctions'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => showModal<void>(
+            context,
+            title: 'Carrière, ${person.name}',
+            maxWidth: 720,
+            builder: (_) => _CareerView(roles),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _CareerView extends StatelessWidget {
+  const _CareerView(this.roles);
+
+  final List<CareerRole> roles;
+
+  @override
+  Widget build(BuildContext context) {
+    // Several roles come from the same source.
+    final sources = {for (final role in roles) role.source.name: role.source};
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 8,
+      children: [
+        for (final (title, isMain) in const [
+          ('Fonctions principales', true),
+          ('Commissions, groupes et autres fonctions', false),
+        ])
+          if (roles.where((role) => role.isMain == isMain).toList()
+              case final some when some.isNotEmpty) ...[
+            Text('$title (${some.length})', style: _bold),
+            for (final role in some) _RoleRow(role),
+          ],
+        const Divider(),
+        for (final source in sources.values) ...[
+          Text('Source : ${source.name}', style: _bold),
+          if (source.license.isNotEmpty) Text('Licence : ${source.license}'),
+          SourceLink(source.url),
+        ],
+      ],
+    );
+  }
+}
+
+class _RoleRow extends StatelessWidget {
+  const _RoleRow(this.role);
+
+  final CareerRole role;
+
+  @override
+  Widget build(BuildContext context) {
+    final CareerRole(
+      :title,
+      :organization,
+      :body,
+      :constituency,
+      :constituencyNumber,
+    ) = role;
+    return ListRow(
+      label: title.isEmpty ? 'Fonction non précisée' : title,
+      detail: [
+        // The part says the name of the whole.
+        if (body.isNotEmpty)
+          body
+        else if (organization.isNotEmpty)
+          organization,
+        if (constituency.isNotEmpty)
+          constituencyNumber.isEmpty
+              ? constituency
+              : '$constituency, ${constituencyNumber == '1' ? '1re' : '${constituencyNumber}e'} circonscription',
+        formatSpan(role.from, role.to),
+      ].join(' · '),
+    );
+  }
 }
 
 const interestKinds = {

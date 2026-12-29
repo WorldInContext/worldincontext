@@ -22,6 +22,7 @@ from townhall.data import load_works
 from worldincontext.companies.demo import load_companies
 from worldincontext.emblems.demo import load_emblems
 from worldincontext.government.sample import load_government
+from worldincontext.people.demo import load_people
 from worldincontext.politics.publication import publish_parliament
 from worldincontext.publication import publish
 
@@ -80,6 +81,7 @@ class Command(BaseCommand):
         load_emblems(france)
         load_government(str(france.pk))
         load_companies()
+        load_people()
         load_works()
         load_events()
         self.stdout.write(f"France: {france.pk}")

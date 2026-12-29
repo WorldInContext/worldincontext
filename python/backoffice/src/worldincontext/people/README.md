@@ -33,9 +33,17 @@ Wikidata connaît des personnes de tous les pays, avec leurs mandats locaux et l
 
 ## Données personnelles
 
-Ces fiches contiennent la date et le lieu de naissance, le genre, la profession et les coordonnées que publie l'Assemblée. **Elles restent dans l'administration** : aucune requête de l'API ne les lit. Ne les publiez pas sans y avoir réfléchi.
+Ces fiches contiennent la date et le lieu de naissance, le genre, la profession et les coordonnées que publie l'Assemblée. **Elles restent dans l'administration** : l'API n'en lit que les fonctions et leurs dates, avec [`person_career.sql`](../../../../../contracts/worldincontext/v1/person_career.sql).
 
-Les autres imports ne lisent toujours pas ces informations. Les personnes de [`django-mandates`](../../../../django-mandates/README.md) et de [`django-parliament`](../../../../django-parliament/), que montre l'application, sont pour l'instant des fiches séparées.
+Les autres imports ne lisent toujours pas ces informations.
+
+## Dans l'application
+
+La fiche d'une personne qui vote montre ses fonctions du jour, puis **Toute la carrière** : les fonctions principales d'abord, les commissions et les groupes ensuite.
+
+- **Comment la fiche est retrouvée.** Chaque import donne à la personne le code qu'elle a dans les votes, comme `assemblee-nationale` et `PA123`. Vous pouvez l'ajouter à la main : c'est une donnée de la catégorie Identifier.
+- **Les sénateurs** n'ont pas encore ce lien : le Sénat et l'Assemblée leur donnent des codes différents, et un nom ne suffit pas à reconnaître quelqu'un.
+- **Plusieurs sources.** Si deux fiches de la même personne sont reliées, une fonction donnée deux fois n'apparaît qu'une fois.
 
 ## Ajouter une source
 

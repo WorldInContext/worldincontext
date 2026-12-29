@@ -1,5 +1,6 @@
 //! The read API of WorldInContext: a map on a date, and what can be opened on it.
 
+mod career;
 mod companies;
 mod coverage;
 mod emblems;
@@ -36,7 +37,7 @@ use utoipa::{Modify, OpenApi, ToSchema};
     ),
     paths(
         login, refresh, logout, indicators::indicators, map::map, race::race, profile::profile, government::government, emblems::emblems, timeline::timeline,
-        parliament::parliament, parliament::ballot, parliament::votes, parliament::chambers, parliament::declaration, parliament::report,
+        parliament::parliament, parliament::ballot, parliament::votes, parliament::chambers, parliament::declaration, career::career, parliament::report,
         network::network, front::front,
         works::places, works::of_place, companies::companies, companies::company, companies::institutions, companies::institution,
         events::of_day, events::of_territory, events::conflict_zones, run_query
@@ -193,6 +194,7 @@ pub fn app(bridge: Bridge, access: Access, allowed_origins: Vec<HeaderValue>) ->
             "/v1/people/{scheme}/{code}/declaration",
             get(parliament::declaration),
         )
+        .route("/v1/people/{scheme}/{code}/career", get(career::career))
         .route(
             "/v1/chambers/{chamber}/sittings/{sitting}/report",
             get(parliament::report),

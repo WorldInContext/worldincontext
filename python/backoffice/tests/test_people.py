@@ -7,10 +7,12 @@ from datetime import date
 import pytest
 from django.core.management import call_command
 from django_data_bridge.models import Issue, Run
+from django_data_coverage.models import Dataset
 from django_organizationatlas.models import OrganizationAtlasPartyRole as Role
 from django_organizationatlas.models import OrganizationAtlasPerson as Person
 from django_organizationatlas.models import OrganizationAtlasReference as Reference
 from django_organizationatlas.partial_dates import PartialDate
+from django_organizationatlas.services.person_matches import person_codes
 from organizationatlas.providers.europe.france.assemblee_nationale import (
     AssembleeNationaleProvider,
 )
@@ -89,6 +91,9 @@ def test_those_in_office_then_the_others(source):
     assert (deputy.title, deputy.role.code) == ("Députée", "MEMBER_OF_PARLIAMENT")
     assert (deputy.valid_from, deputy.valid_to) == (date(2024, 7, 7), None)
     assert deputy.subject.denomination == "Assemblée nationale"
+    # The votes know her by this code.
+    assert ("assemblee-nationale", "PA1") in person_codes(anne)
+    assert Dataset.objects.get(code="assemblee_nationale").license == "Licence Ouverte"
 
     call_command("run_pipeline", "france-people-past")
     zoe = Person.objects.exclude(pk=anne.pk).get()

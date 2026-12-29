@@ -874,6 +874,10 @@
     "django_organizationatlas_organizationatlasorganization": {
       "model": "django_organizationatlas.OrganizationAtlasOrganization",
       "columns": {
+        "denomination": {
+          "type": "varchar(255)",
+          "null": false
+        },
         "id": {
           "type": "bigint",
           "null": false
@@ -884,6 +888,109 @@
         },
         "uuid": {
           "type": "uuid",
+          "null": false
+        }
+      }
+    },
+    "django_organizationatlas_organizationatlaspartyrole": {
+      "model": "django_organizationatlas.OrganizationAtlasPartyRole",
+      "columns": {
+        "id": {
+          "type": "bigint",
+          "null": false
+        },
+        "is_main": {
+          "type": "boolean",
+          "null": false
+        },
+        "metadata": {
+          "type": "jsonb",
+          "null": false
+        },
+        "party_content_type_id": {
+          "type": "integer",
+          "null": false
+        },
+        "party_object_id": {
+          "type": "bigint",
+          "null": false
+        },
+        "role_id": {
+          "type": "bigint",
+          "null": false
+        },
+        "source": {
+          "type": "varchar(100)",
+          "null": false
+        },
+        "subject_content_type_id": {
+          "type": "integer",
+          "null": true
+        },
+        "subject_object_id": {
+          "type": "bigint",
+          "null": true
+        },
+        "title": {
+          "type": "varchar(255)",
+          "null": false
+        },
+        "valid_from": {
+          "type": "date",
+          "null": true
+        },
+        "valid_from_latest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_from_precision": {
+          "type": "varchar(20)",
+          "null": false
+        },
+        "valid_to": {
+          "type": "date",
+          "null": true
+        },
+        "valid_to_earliest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_to_precision": {
+          "type": "varchar(20)",
+          "null": false
+        }
+      }
+    },
+    "django_organizationatlas_organizationatlasperson": {
+      "model": "django_organizationatlas.OrganizationAtlasPerson",
+      "columns": {
+        "code": {
+          "type": "varchar(255)",
+          "null": false
+        },
+        "id": {
+          "type": "bigint",
+          "null": false
+        },
+        "same_as_id": {
+          "type": "bigint",
+          "null": true
+        },
+        "source": {
+          "type": "varchar(100)",
+          "null": false
+        }
+      }
+    },
+    "django_organizationatlas_organizationatlasreference": {
+      "model": "django_organizationatlas.OrganizationAtlasReference",
+      "columns": {
+        "code": {
+          "type": "varchar(255)",
+          "null": false
+        },
+        "id": {
+          "type": "bigint",
           "null": false
         }
       }
