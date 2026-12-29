@@ -1147,7 +1147,8 @@ geography_geometryversion = [
     "valid_from_earliest", "valid_to_latest", "known_to",
 ]
 django_events_event = [
-    "id", "category_id", "source_id", "code", "title", "location", "places", "deaths", "deaths_below",
+    "id", "category_id", "source_id", "code", "part_of", "title", "location", "places", "deaths",
+    "deaths_below",
     "citation", "note",
     "valid_from_earliest", "valid_from_latest", "valid_from_precision",
     "valid_to_earliest", "valid_to_latest", "valid_to_precision", "known_to",
@@ -1171,12 +1172,13 @@ id = "integer"
 title = "text"
 fights = "integer"
 ongoing_fights = "integer"
+deaths = "integer"
 shape = "json"
 ongoing_shape = "json"
 source = "text"
 [query.reads]
 django_events_event = [
-    "id", "category_id", "source_id", "code", "part_of", "title", "places",
+    "id", "category_id", "source_id", "code", "part_of", "title", "places", "deaths",
     "valid_from_earliest", "valid_from_latest", "valid_to_earliest", "valid_to_latest", "known_to",
 ]
 django_events_category = ["id", "code"]

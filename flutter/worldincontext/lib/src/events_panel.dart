@@ -78,6 +78,9 @@ class _Zones extends StatelessWidget {
   /// Wars listed. All of them are on the map.
   static const _most = 8;
 
+  /// A day has the battles of one source or the deaths of another, rarely both.
+  static int _weight(ConflictZone zone) => zone.deaths ?? zone.fights;
+
   final EventsController events;
 
   @override
@@ -97,9 +100,9 @@ class _Zones extends StatelessWidget {
         ),
       );
     }
-    // The wars with the most fights first: many others only have one.
+    // The largest wars first: many others only have one fight.
     final zones = [...?events.zones.value?.zones]
-      ..sort((a, b) => b.fights.compareTo(a.fights));
+      ..sort((a, b) => _weight(b).compareTo(_weight(a)));
     if (zones.isEmpty) return const SizedBox.shrink();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -112,11 +115,12 @@ class _Zones extends StatelessWidget {
           ListRow(label: zone.title, detail: formatFights(zone)),
         if (zones.length > _most)
           Text(
-            'Et ${formatCount(zones.length - _most, 'autre zone', 'autres zones')}, avec moins de combats connus.',
+            'Et ${formatCount(zones.length - _most, 'autre zone', 'autres zones')}, moins importantes.',
           ),
         Text(
-          'Une zone couvre ce qui est à moins de 150 km d’un combat connu, '
-          'dans les six mois avant ou après. Ce n’est pas une ligne de front. '
+          'Une zone couvre les alentours des combats connus dans les six mois avant ou après : '
+          '150 km autour d’une bataille, ou 75 km depuis 1989, où chaque mois est connu. '
+          'Ce n’est pas une ligne de front. '
           'Source : ${[for (final source in events.zones.value!.used) '${source.publisher} (${source.license})'].join(' ; ')}',
           style: TextStyle(
             fontSize: 12,
@@ -167,7 +171,7 @@ class _EventCard extends StatelessWidget {
             Text(
               '${places.length > 1 ? 'Lieux' : 'Lieu'} : ${places.join(', ')}',
             )
-          else if (!located)
+          else if (!located && event.kind != 'conflict')
             const Text('Sans lieu précis : pas de repère sur la carte.'),
           if (!event.period.certain)
             const Tag('Jours exacts inconnus', tone: Tone.warning),

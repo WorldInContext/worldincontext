@@ -50,8 +50,8 @@ pub struct Events {
 #[derive(Serialize, ToSchema)]
 struct Event {
     id: i64,
-    /// What kind of event it is: `epidemic`, `war`, `revolution`, `treaty`, or `fight` for a
-    /// battle or a siege. New ones can appear: show `category_name` for those that you do not
+    /// What kind of event it is: `epidemic`, `war`, `revolution`, `treaty`, `conflict` for an
+    /// armed conflict since 1989, or `fight` for a battle or a siege. New ones can appear: show `category_name` for those that you do not
     /// know.
     #[schema(example = "epidemic")]
     category: String,
@@ -210,15 +210,20 @@ struct ConflictZone {
     /// In French.
     #[schema(example = "Première Guerre mondiale")]
     title: String,
-    /// Fights known in the 183 days before and after.
+    /// Battles and sieges known in the 183 days before and after. 0 when the source gives the
+    /// fighting month by month: see `deaths`.
     fights: i64,
     /// Those that were surely going on that very day.
     ongoing_fights: i64,
-    /// The land and the sea less than 150 km from these fights, in GeoJSON. It is computed: not
-    /// a front line, nor the land that an army held.
+    /// About how many died in the fights of these 367 days, when the source gives them by month or
+    /// by longer periods. Null if the source does not say: never show 0.
+    deaths: Option<i64>,
+    /// The land and the sea less than 150 km from these battles, or 75 km from the fights that a
+    /// source gives month by month, in GeoJSON. It is computed: not a front line, nor the land
+    /// that an army held.
     #[schema(value_type = Object)]
     shape: Box<RawValue>,
-    /// The same for the fights of that very day. Null if there is none.
+    /// The same for the battles of that very day, or the fights of that very month. Null if there is none.
     #[schema(value_type = Option<Object>)]
     ongoing_shape: Option<Box<RawValue>>,
     /// `code` of the source of the fights.
@@ -227,7 +232,7 @@ struct ConflictZone {
 
 /// Where the fighting was around a day, war by war.
 ///
-/// It is drawn from the battles and the sieges that are known. An empty area does not mean that
+/// It is drawn from the fights that are known. An empty area does not mean that
 /// there was peace.
 #[utoipa::path(
     get,

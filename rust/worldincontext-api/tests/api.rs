@@ -1124,6 +1124,50 @@ async fn conflict_zones_are_around_the_fights_of_the_time() {
     assert_eq!(hidden["zones"], json!([]));
 }
 
+#[tokio::test]
+async fn the_fights_of_a_month_draw_the_zones_and_stand_for_their_conflict() {
+    let (app, mut database) = start("months").await;
+    for sql in [
+        "INSERT INTO django_events_category (code, name, description, position, created_at, updated_at)
+         VALUES ('fighting', 'Combats du mois', '', 9, now(), now())",
+        "UPDATE django_events_event SET deaths = 40, category_id =
+             (SELECT id FROM django_events_category WHERE code = 'fighting') WHERE code = 'B2'",
+    ] {
+        database.execute(sql).await.unwrap();
+    }
+    let (_, body) = get(&app, "/v1/conflict-zones?at=1960-05-20").await;
+    let zone = &body["zones"][0];
+    // The whole siege is in the time looked at. The battle of March is before the first month that is counted.
+    assert_eq!(
+        (&zone["fights"], &zone["ongoing_fights"], &zone["deaths"]),
+        (&json!(1), &json!(0), &json!(40))
+    );
+    assert_eq!(zone["ongoing_shape"]["type"], "Polygon");
+
+    // Then, battles are left out: the months already count their deaths.
+    database
+        .execute(
+            "UPDATE django_events_event SET valid_from_earliest = '1960-05-10',
+                 valid_from_latest = '1960-05-10', valid_to_earliest = '1960-05-11',
+                 valid_to_latest = '1960-05-11' WHERE code = 'B1'",
+        )
+        .await
+        .unwrap();
+    let (_, body) = get(&app, "/v1/conflict-zones?at=1960-05-20").await;
+    assert_eq!(body["zones"][0]["fights"], 0);
+
+    let (_, day) = get(&app, "/v1/events?at=1960-05-20").await;
+    assert_eq!(events(&day), [json!(["Guerre d'Exemple", [], true])]);
+    let france = territory(&app, "2020-06-01", "France").await;
+    let uri = format!("/v1/territories/{france}/events?at=2020-06-01&perspective=demo");
+    let (_, history) = get(&app, &uri).await;
+    let titles: Vec<_> = events(&history)
+        .iter()
+        .map(|event| event[0].clone())
+        .collect();
+    assert_eq!(titles, ["Guerre d'Exemple", "Bataille du Gué", "Peste"]);
+}
+
 /// Name, town and certainty of each company of the map.
 fn companies(body: &Value) -> Vec<Value> {
     let companies = body["companies"].as_array().unwrap().iter();

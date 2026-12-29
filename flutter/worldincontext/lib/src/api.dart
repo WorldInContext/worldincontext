@@ -410,6 +410,7 @@ class ConflictZone {
       title = json['title']! as String,
       fights = json['fights']! as int,
       ongoingFights = json['ongoing_fights']! as int,
+      deaths = json['deaths'] as int?,
       shape = GeoShape.fromGeoJson(json['shape']! as Json),
       ongoingShape = switch (json['ongoing_shape']) {
         final Json shape => GeoShape.fromGeoJson(shape),
@@ -422,13 +423,17 @@ class ConflictZone {
   /// The war, or the fight when its war is not known.
   final String title;
 
-  /// Known in the six months before and after, and those of that very day.
+  /// Battles known in the six months before and after, and those of that very day. None when the
+  /// source counts the fights of each month.
   final int fights, ongoingFights;
 
-  /// Less than 150 km from [fights]: not a front line.
+  /// In the fights of these months. Null if the source does not say.
+  final int? deaths;
+
+  /// The land near the fights: not a front line.
   final GeoShape shape;
 
-  /// The same for [ongoingFights]. Null if there is none.
+  /// The same for the fights of that day, or of that month. Null if there is none.
   final GeoShape? ongoingShape;
 
   /// The code of its [EventSource].

@@ -5,12 +5,16 @@ then an ``EventPipeline`` with its categories. The model, the API and the applic
 """
 
 from datetime import timedelta
+from decimal import Decimal
+from math import cos, radians
 
+from data_bridge import Fact
 from django_data_bridge import Pipeline
-from django_events.loading import EventLoader, PlaceLoader
+from django_events.loading import EventLoader, PlaceFact, PlaceLoader
 from django_events.models import Category, Place, Source
 
 from worldincontext.providers.epidemics import EPIDEMIC, WIKIDATA, EpidemicsProvider
+from worldincontext.providers.ucdp import CELLS, CONFLICT, FIGHTING, UcdpProvider, middle_of
 from worldincontext.providers.wikidata_events import (
     FIGHT,
     REVOLUTION,
@@ -88,6 +92,62 @@ class GreatEvents(EventPipeline):
         "révolutions et les traités sont ceux dont parlent le plus de Wikipédias. Les nombres de "
         "morts sont des estimations."
     )
+
+
+class Conflicts(EventPipeline):
+    code = "ucdp-conflicts"
+    name = "Combats depuis 1989, mois par mois (UCDP)"
+    provider = UcdpProvider()
+    refresh_every = timedelta(days=30)
+    keep_files = 1
+    followed_by = ("ucdp-cells",)
+    categories = (
+        (
+            CONFLICT,
+            "Conflit armé",
+            "Un conflit entre un État et un groupe armé, entre États, ou entre groupes armés.",
+        ),
+        (
+            FIGHTING,
+            "Combats d'un mois",
+            "Les combats d'un conflit pendant un mois. Ils servent aux zones de conflit.",
+        ),
+    )
+    note = (
+        "Des combats relevés dans la presse et les rapports, avec au moins un mort. Les violences "
+        "contre des civils hors des combats n'y sont pas. Les morts sont la meilleure estimation "
+        "de la source, souvent trop basse. L'année en cours est provisoire."
+    )
+
+
+class ConflictCells(Pipeline):
+    """The points of the squares where the fights are counted."""
+
+    code = "ucdp-cells"
+    name = "Cases des combats (calculées)"
+    needs = ("ucdp-conflicts",)
+
+    def facts(self, records, dataset):
+        cells = Place.objects.filter(scheme=CELLS).order_by("code")
+        for cell in cells.values_list("code", flat=True):
+            latitude, longitude = middle_of(cell)
+            # Half a degree is 55.66 km on a meridian, and less and less on a parallel.
+            area = 55.66**2 * cos(radians(latitude))
+            yield Fact(
+                cell,
+                PlaceFact(
+                    scheme=CELLS,
+                    code=cell,
+                    name=f"Case {cell}",
+                    latitude=Decimal(str(latitude)),
+                    longitude=Decimal(str(longitude)),
+                    area_km2=Decimal(f"{area:.2f}"),
+                    citation="PRIO-GRID, https://grid.prio.org/",
+                ),
+            )
+
+    def get_sink(self):
+        return PlaceLoader()
 
 
 class EventPlaces(Pipeline):

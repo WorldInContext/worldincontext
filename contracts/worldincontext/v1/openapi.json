@@ -414,7 +414,7 @@
           "events"
         ],
         "summary": "Where the fighting was around a day, war by war.",
-        "description": "It is drawn from the battles and the sieges that are known. An empty area does not mean that\nthere was peace.",
+        "description": "It is drawn from the fights that are known. An empty area does not mean that\nthere was peace.",
         "operationId": "conflict_zones",
         "parameters": [
           {
@@ -2269,10 +2269,18 @@
           "source"
         ],
         "properties": {
+          "deaths": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "About how many died in the fights of these 367 days, when the source gives them by month or\nby longer periods. Null if the source does not say: never show 0."
+          },
           "fights": {
             "type": "integer",
             "format": "int64",
-            "description": "Fights known in the 183 days before and after."
+            "description": "Battles and sieges known in the 183 days before and after. 0 when the source gives the\nfighting month by month: see `deaths`."
           },
           "id": {
             "type": "integer",
@@ -2289,11 +2297,11 @@
               "object",
               "null"
             ],
-            "description": "The same for the fights of that very day. Null if there is none."
+            "description": "The same for the battles of that very day, or the fights of that very month. Null if there is none."
           },
           "shape": {
             "type": "object",
-            "description": "The land and the sea less than 150 km from these fights, in GeoJSON. It is computed: not\na front line, nor the land that an army held."
+            "description": "The land and the sea less than 150 km from these battles, or 75 km from the fights that a\nsource gives month by month, in GeoJSON. It is computed: not a front line, nor the land\nthat an army held."
           },
           "source": {
             "type": "string",
@@ -2544,7 +2552,7 @@
         "properties": {
           "category": {
             "type": "string",
-            "description": "What kind of event it is: `epidemic`, `war`, `revolution`, `treaty`, or `fight` for a\nbattle or a siege. New ones can appear: show `category_name` for those that you do not\nknow.",
+            "description": "What kind of event it is: `epidemic`, `war`, `revolution`, `treaty`, `conflict` for an\narmed conflict since 1989, or `fight` for a battle or a siege. New ones can appear: show `category_name` for those that you do not\nknow.",
             "example": "epidemic"
           },
           "category_name": {

@@ -1,6 +1,9 @@
 """Epidemics and their places, from small files with the form of the real ones."""
 
+import csv
+import io
 import json
+import zipfile
 from datetime import date
 
 import pytest
@@ -11,7 +14,9 @@ from django_events.models import Category, Event, Place, Source
 from django_temporal_core import PartialDate, TemporalRange
 from openpyxl import Workbook
 
+from worldincontext.events.pipelines import ConflictCells
 from worldincontext.providers import epidemics
+from worldincontext.providers.ucdp import UcdpProvider, middle_of
 from worldincontext.providers.wikidata_events import WikidataEventsProvider
 from worldincontext.providers.wikidata_places import WikidataPlacesProvider
 
@@ -243,3 +248,86 @@ def test_a_battle_is_part_of_its_nearest_war(monkeypatch):
     # Q2 is a campaign. Among two wars as near, the best known comes first.
     parents = WikidataEventsProvider()._parents(None, ["Q1", "Q5", "Q6"], {"Q3": 5, "Q4": 90})
     assert parents == {"Q1": ["Q4", "Q3"], "Q5": ["Q3"]}
+
+
+def fight(number, conflict, day, **changes):
+    values = {
+        "id": number, "year": day[:4], "code_status": "Clear", "type_of_violence": "1",
+        "conflict_new_id": conflict, "conflict_name": "Syria: Government", "where_prec": "1",
+        "priogrid_gid": "181806", "country": "Syria", "date_prec": "1",
+        "date_start": f"{day} 00:00:00.000", "date_end": f"{day} 00:00:00.000", "best": "10",
+    }  # fmt: skip
+    return values | changes
+
+
+def write_fights(path, final, **candidates):
+    def table(rows):
+        text = io.StringIO()
+        writer = csv.DictWriter(text, rows[0])
+        writer.writeheader()
+        writer.writerows(rows)
+        return text.getvalue()
+
+    inner = io.BytesIO()
+    with zipfile.ZipFile(inner, "w") as archive:
+        archive.writestr("GEDEvent.csv", table(final))
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr("final.zip", inner.getvalue())
+        for name, rows in candidates.items():
+            archive.writestr(f"{name}.csv", table(rows))
+
+
+def test_fights_are_counted_by_conflict_and_month(tmp_path):
+    path = tmp_path / "ucdp.zip"
+    groups = {"type_of_violence": "2", "conflict_name": "Fur - Zaghawa", "best": "3"}
+    write_fights(
+        path,
+        [
+            fight("1", "299", "2012-03-05"),
+            fight("2", "299", "2012-03-09", priogrid_gid="181807", best="0"),
+            # Not placed, but its deaths count.
+            fight("3", "299", "2012-03-10", where_prec="6", priogrid_gid="1"),
+            fight("4", "299", "2012-03-20", date_prec="5", date_end="2012-06-02 00:00:00.000"),
+            fight("5", "299", "2012-04-02", type_of_violence="3"),
+            fight("6", "299", "2020-01-01", best="0"),
+            fight("7", "800", "2020-02-01", **groups),
+        ],
+        a=[fight("8", "299", "2021-01-07"), fight("9", "299", "2021-01-08", code_status="Check")],
+        b=[fight("8", "299", "2021-01-07"), fight("10", "299", "2020-05-07")],
+    )
+    records = list(UcdpProvider().read(path))
+    facts = {record.key: record.payload for record in records if isinstance(record, Fact)}
+    assert set(facts) == {
+        "299/2012-03", "299/month/2012-03", "299/month/2012-03/2012-06",
+        "299/2020-01", "299/month/2020-01", "299/month/2021-01",
+        # Few died in this conflict between groups: only its months are kept.
+        "800/month/2020-02",
+    }  # fmt: skip
+    first, march = facts["299/2012-03"], facts["299/month/2012-03"]
+    assert (first.title, first.location) == ("Syrie, pour le gouvernement", "Syrie")
+    assert first.valid == TemporalRange(date(2012, 3, 1), date(2012, 7, 1))
+    assert (first.deaths, march.deaths) == (30, 20)
+    assert march.places == (("prio-grid", "181806"), ("prio-grid", "181807"))
+    assert march.part_of == (first.code,)
+    # Somewhere in four months.
+    assert facts["299/month/2012-03/2012-06"].valid == first.valid
+    # Fights in the last year known: nothing says that it is over.
+    assert facts["299/2020-01"].valid.end == PartialDate.unknown()
+    # Nobody counted zero deaths: the source only has no number.
+    assert facts["299/month/2020-01"].deaths is None
+    reasons = [record.reason for record in records if isinstance(record, Rejection)]
+    assert len(reasons) == 2 and all(reason.startswith("1 fights") for reason in reasons)
+
+
+def test_a_cell_has_its_middle():
+    # Medea, Algeria: 36.26 N, 2.75 E.
+    assert middle_of("181806") == (36.25, 2.75)
+
+
+@pytest.mark.django_db
+def test_the_cells_of_the_fights_can_be_drawn():
+    Place.objects.create(scheme="prio-grid", code="181806")
+    pipeline = ConflictCells()
+    [fact] = pipeline.facts(None, None)
+    assert 2400 < fact.payload.area_km2 < 2600
+    assert (float(fact.payload.latitude), float(fact.payload.longitude)) == (36.25, 2.75)

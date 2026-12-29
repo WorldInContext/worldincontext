@@ -3,6 +3,7 @@
 -- $2 uuid: NULL for the events of that day in the whole world. Otherwise, the whole history of
 --          this territory, inside its outline on that day.
 -- $3 text: key of the perspective that draws the outline. Not used without a territory.
+-- The fights of a month are not given, but the conflict that they are part of.
 -- One row per event. "places" are those recognized in the words of the source: it can be empty.
 WITH drawn AS (
     SELECT shape.territory_id, shape.geometry
@@ -72,7 +73,7 @@ inside AS MATERIALIZED (
     )
 ),
 touched AS MATERIALIZED (
-    SELECT DISTINCT event.id
+    SELECT DISTINCT event.id, event.source_id, event.part_of
     FROM django_events_event AS event
     CROSS JOIN LATERAL jsonb_array_elements(event.places) AS wanted (item)
     JOIN inside
@@ -128,10 +129,19 @@ LEFT JOIN LATERAL (
     ) AS place
 ) AS place ON true
 WHERE source.is_published
+  AND category.code <> 'fighting'
   AND event.known_to IS NULL
   AND CASE
     WHEN $2 IS NULL THEN
         (event.valid_from_earliest IS NULL OR event.valid_from_earliest <= $1)
         AND (event.valid_to_latest IS NULL OR event.valid_to_latest > $1)
     ELSE event.id IN (SELECT touched.id FROM touched)
+      OR (event.source_id, event.code) IN (
+        SELECT touched.source_id, wide.code
+        FROM touched
+        JOIN django_events_event AS month ON month.id = touched.id
+        JOIN django_events_category AS kind ON kind.id = month.category_id
+        CROSS JOIN LATERAL jsonb_array_elements_text(touched.part_of) AS wide (code)
+        WHERE kind.code = 'fighting'
+    )
   END

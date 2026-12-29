@@ -524,7 +524,10 @@ class _Legend extends StatelessWidget {
                 children: [
                   if (zones)
                     for (final (color, text) in [
-                      (_zoneColors(context).$2, 'Combats ce jour-là'),
+                      (
+                        _zoneColors(context).$2,
+                        'Combats à cette date, au mois près depuis 1989',
+                      ),
                       (
                         _zoneColors(context).$1,
                         'Combats à moins de six mois de cette date',

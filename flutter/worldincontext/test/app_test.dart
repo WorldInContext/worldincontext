@@ -1034,13 +1034,32 @@ void main() {
       expect(client.requests, contains('conflict-zones 2020-01-01'));
       expect(find.text('1 zone de conflit'), findsOneWidget);
       expect(find.text('Guerre d\'Exemple'), findsOneWidget);
-      expect(find.text('2 combats connus, dont 1 ce jour-là'), findsOneWidget);
+      expect(
+        find.text('2 batailles connues, dont 1 ce jour-là'),
+        findsOneWidget,
+      );
       expect(find.textContaining('pas une ligne de front'), findsOneWidget);
-      expect(find.text('Combats ce jour-là'), findsOneWidget);
+      expect(
+        find.text('Combats à cette date, au mois près depuis 1989'),
+        findsOneWidget,
+      );
       final areas = tester.widget<GeoMap>(find.byType(GeoMap)).areas;
       // The fights of the day are drawn over those of the months around.
       expect(areas, hasLength(2));
       expect(areas.last.color.a, greaterThan(areas.first.color.a));
+
+      // Since 1989, the source counts the deaths of each month instead of naming battles.
+      final json = fixture('conflict-zones');
+      final zone = (json['zones']! as List<Object?>).single! as Json;
+      client.overrides['conflict-zones'] = {
+        ...json,
+        'zones': [
+          {...zone, 'fights': 0, 'ongoing_fights': 0, 'deaths': 3418},
+        ],
+      };
+      world.goTo(DateTime.utc(1995, 6));
+      await tester.pumpAndSettle();
+      expect(find.text('environ 3\u00A0400 morts en un an'), findsOneWidget);
 
       // A date without any fight has neither areas nor a legend about them.
       client.overrides['conflict-zones'] = {
@@ -1050,7 +1069,10 @@ void main() {
       world.goTo(DateTime.utc(1980, 6));
       await tester.pumpAndSettle();
       expect(tester.widget<GeoMap>(find.byType(GeoMap)).areas, isEmpty);
-      expect(find.text('Combats ce jour-là'), findsNothing);
+      expect(
+        find.text('Combats à cette date, au mois près depuis 1989'),
+        findsNothing,
+      );
     });
 
     testWidgets('a mark keeps those of its place, until the day changes', (
