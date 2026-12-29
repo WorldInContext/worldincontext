@@ -370,6 +370,10 @@ Les sources se complètent. Si deux d'entre elles donnent la même personne pour
 
 Pour ajouter une source ou un pays, écrivez un fournisseur qui produit des `OfficeRecord`, puis un import de quelques lignes dans `government/pipelines.py`. Une nouvelle fonction s'ajoute dans `government/setup.py`. Le modèle, l'API et l'application ne changent pas. Voir [`django-mandates`](../django-mandates/README.md).
 
+## Les personnes
+
+`france-people` et `france-people-past` enregistrent les députés, sénateurs et ministres depuis 1997, avec toutes leurs fonctions et leurs dates. Ces fiches restent dans l'administration : voir [`people`](src/worldincontext/people/README.md).
+
 ## Ajouter une source sans code
 
 Dans l'administration, **Django ProviderKit › Providers** réunit les sources. **Add** y décrit une API web et ce que sont ses chiffres : indicateur, unité, période, code des pays, autorité, rôle et rythme. La source suit ensuite le même chemin qu'une source écrite en code : même historique, mêmes problèmes, mêmes règles de sources, même publication.

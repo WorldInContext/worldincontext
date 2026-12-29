@@ -1,0 +1,53 @@
+"""Record persons with OrganizationAtlas, each as its source describes it."""
+
+from dataclasses import dataclass
+
+from django.core.exceptions import ValidationError
+from django.db import DatabaseError
+from django_organizationatlas.managers.party_role import PARTY_ROLE_CATEGORY
+from django_organizationatlas.models import OrganizationAtlasReference
+from django_organizationatlas.services.person_sources import UnknownPerson, import_person
+from django_organizationatlas.services.reference import import_library_fixture, resolve_fixture
+
+_ROLES, _SUFFIX = "autres/party_role_ref.csv", "_ref.csv"
+
+
+@dataclass(frozen=True)
+class PersonFact:
+    source: str
+    code: str
+    #: Says when to read the person again.
+    digest: str
+
+
+class PersonLoader:
+    """A sink that asks OrganizationAtlas to read again the persons that changed.
+
+    The library compares each value with the last import, so a correction made by hand stays
+    until the source says something new.
+    """
+
+    def apply(self, changes, targets):
+        """See ``Sink`` in django-data-bridge. Someone who leaves the source is kept."""
+        written, failures = {}, {}
+        for facts in (changes.updated, changes.created):
+            for key, fact in facts.items():
+                try:
+                    result = import_person(fact.source, fact.code, follow=False)
+                except ValidationError as error:
+                    failures[key] = " ".join(error.messages)
+                except (DatabaseError, UnknownPerson) as error:
+                    failures[key] = str(error).strip()
+                else:
+                    if result.errors:
+                        # The rest is recorded: with a key of its own, this does not undo it.
+                        failures[f"{key}/incomplete"] = "; ".join(result.errors)
+                    written[key] = f"atlas-person:{result.person.pk}"
+        return written, failures
+
+
+def ensure_roles():
+    """Load the list of roles that gives each title its meaning, once: it can then be changed."""
+    roles = OrganizationAtlasReference.objects.filter(category__name=PARTY_ROLE_CATEGORY)
+    if not roles.exclude(variants="").exists():
+        import_library_fixture(resolve_fixture(_ROLES, _SUFFIX), _SUFFIX)
