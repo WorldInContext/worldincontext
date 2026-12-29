@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'api.dart';
 import 'companies_panel.dart';
+import 'emblems_section.dart';
 import 'events_panel.dart';
 import 'format.dart';
 import 'government_section.dart';
@@ -222,6 +223,7 @@ class _ProfilePanel extends StatelessWidget {
           Text('Au ${formatDay(world.day)}'),
           if (world.isFuture) const _Future(),
           if (nameLanguageNote(world.openNames) case final note?) Text(note),
+          ...emblemsSection(world.emblems, onRetry: world.retry),
           for (final division in world.openDivisions)
             ListRow(
               label: division.name,

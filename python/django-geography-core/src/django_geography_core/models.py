@@ -171,6 +171,72 @@ class GeometryVersion(SourcedVersion):
         return f"{self.territory} ({self.perspective})"
 
 
+class EmblemKind(models.TextChoices):
+    FLAG = "flag"
+    COAT_OF_ARMS = "coat-of-arms"
+
+
+class EmblemImage(AuditedModel):
+    """The drawing of one or several emblems, with the credit that its licence asks for."""
+
+    key = models.CharField(
+        max_length=300, unique=True, db_comment="Name of the file in the library it comes from."
+    )
+    content = models.BinaryField(db_comment="A small image, ready to show.")
+    media_type = models.CharField(max_length=100, db_comment="Of the content, such as image/png.")
+    checksum = models.CharField(
+        max_length=100, blank=True, db_comment="Of the original file, to know when it changes."
+    )
+    author = models.CharField(max_length=500, blank=True, db_comment="Empty if not given.")
+    license = models.CharField(max_length=200)
+    license_url = models.URLField(max_length=500, blank=True)
+    page_url = models.URLField(max_length=1000, db_comment="Where a reader finds the original.")
+    restrictions = models.CharField(
+        max_length=200,
+        blank=True,
+        db_comment="Limits other than copyright, in the words of the library, separated by |.",
+    )
+
+    class Meta:
+        ordering = ["key"]
+        constraints = [
+            models.CheckConstraint(
+                condition=~Q(license=""), name="%(app_label)s_%(class)s_licensed"
+            ),
+        ]
+
+    def __str__(self):
+        return self.key
+
+
+class TerritoryEmblem(SourcedVersion):
+    """A flag or a coat of arms of a territory. Several of a kind can be in use together."""
+
+    territory = models.ForeignKey(Territory, on_delete=models.PROTECT, related_name="emblems")
+    kind = models.CharField(max_length=20, choices=EmblemKind)
+    image = models.CharField(
+        max_length=300,
+        db_index=True,
+        db_comment="Key of the image. Without this image, the emblem is not shown.",
+    )
+    is_unofficial = models.BooleanField(
+        default=False,
+        db_comment="Known to be a proposal or a custom. False does not mean that it is official.",
+    )
+
+    class Meta(SourcedVersion.Meta):
+        constraints = [
+            *SourcedVersion.Meta.constraints,
+            models.CheckConstraint(
+                condition=Q(kind__in=EmblemKind.values), name="%(app_label)s_%(class)s_kind"
+            ),
+            _one_at_a_time("no_duplicate", "territory", "kind", "image"),
+        ]
+
+    def __str__(self):
+        return f"{self.territory}: {self.image}"
+
+
 class TerritoryRelation(SourcedVersion):
     """A directed relation between territories, from one perspective.
 

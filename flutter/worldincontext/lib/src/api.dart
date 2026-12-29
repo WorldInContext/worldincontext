@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter/painting.dart';
 import 'package:flutter_api_sdk/flutter_api_sdk.dart';
 import 'package:flutter_geo_workspace/flutter_geo_workspace.dart';
@@ -80,6 +83,18 @@ class WorldApi {
     ['v1', 'territories', territoryId, 'government'],
     query: {'at': isoDay(day)},
     decode: Government.fromJson,
+    cancellation: cancellation,
+  );
+
+  /// Its flags and coats of arms that day. Empty if none is known.
+  Future<List<Emblem>> emblems(
+    String territoryId, {
+    required DateTime day,
+    Cancellation? cancellation,
+  }) => _client.get(
+    ['v1', 'territories', territoryId, 'emblems'],
+    query: {'at': isoDay(day)},
+    decode: (json) => _list(json['emblems'], Emblem.fromJson),
     cancellation: cancellation,
   );
 
@@ -718,6 +733,40 @@ class Figure {
   /// `reference`, `enrichment` or `validation`, among the figures of the same indicator.
   final String role;
   final Source source;
+}
+
+class Emblem {
+  Emblem.fromJson(Json json) : this._(json, json['image']! as Json);
+
+  Emblem._(Json json, Json image)
+    : isFlag = json['kind'] == 'flag',
+      isUnofficial = json['is_unofficial']! as bool,
+      period = Period.fromJson(json['period']! as Json),
+      image = base64Decode(image['content']! as String),
+      author = image['author']! as String,
+      license = image['license']! as String,
+      pageUrl = image['page_url']! as String,
+      restrictions = _strings(image['restrictions']);
+
+  /// Otherwise a coat of arms: never call it a flag.
+  final bool isFlag;
+
+  /// Known to be a proposal or a custom. False does not mean that it is official.
+  final bool isUnofficial;
+
+  /// When it was in use. An `unknown` bound means that it can be of another time.
+  final Period period;
+
+  final Uint8List image;
+
+  /// To show with the image. The author is empty if it is not known.
+  final String author, license;
+
+  /// Where the original is.
+  final String pageUrl;
+
+  /// Limits other than copyright, such as `nazi`.
+  final List<String> restrictions;
 }
 
 class Government {

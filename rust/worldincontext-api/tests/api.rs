@@ -854,6 +854,87 @@ fn the_committed_openapi_is_up_to_date() {
     );
 }
 
+async fn emblems(app: &Router, id: &str, day: &str) -> Vec<Value> {
+    let (status, body) = get(app, &format!("/v1/territories/{id}/emblems?at={day}")).await;
+    assert_eq!(status, 200, "{body}");
+    body["emblems"].as_array().unwrap().clone()
+}
+
+/// Kind and original image of each emblem, and whether it was certainly in use.
+fn drawn(emblems: &[Value]) -> Vec<Value> {
+    let emblems = emblems.iter();
+    emblems
+        .map(|emblem| {
+            let page = emblem["image"]["page_url"].as_str().unwrap();
+            json!([
+                emblem["kind"],
+                page.rsplit('/').next().unwrap(),
+                emblem["period"]["certainly_valid"]
+            ])
+        })
+        .collect()
+}
+
+#[tokio::test]
+async fn the_flag_is_the_one_of_the_day() {
+    let (app, mut database) = start("emblems").await;
+    let id = territory(&app, "2020-06-01", "France").await;
+    // The arms have no dates: they are shown every day, as uncertain.
+    let arms = json!(["coat-of-arms", "demo-arms", false]);
+    assert_eq!(
+        drawn(&emblems(&app, &id, "2020-07-12").await),
+        [json!(["flag", "demo-flag-1976", true]), arms.clone()]
+    );
+    let recent = emblems(&app, &id, "2020-07-13").await;
+    assert_eq!(
+        drawn(&recent),
+        [json!(["flag", "demo-flag-2020", true]), arms.clone()]
+    );
+    let image = &recent[0]["image"];
+    assert_eq!(image["license"], "CC0");
+    assert_eq!(image["author"], "WorldInContext");
+    assert_eq!(image["restrictions"], json!(["insignia"]));
+    assert!(
+        image["content"]
+            .as_str()
+            .unwrap()
+            .starts_with("iVBORw0KGgo")
+    );
+    assert_eq!(recent[1]["is_unofficial"], true);
+    assert_eq!(recent[1]["period"]["from"]["precision"], "unknown");
+    assert_eq!(recent[1]["image"]["restrictions"], json!([]));
+
+    // Before the first flag that is known.
+    assert_eq!(drawn(&emblems(&app, &id, "1970-01-01").await), [arms]);
+    let unknown = "00000000-0000-4000-8000-000000000000";
+    assert!(emblems(&app, unknown, "2020-07-13").await.is_empty());
+
+    // When the only day known is a year, both are possible until its end.
+    let sql = "UPDATE geography_territoryemblem
+               SET valid_to_earliest = '2020-01-01', valid_to_latest = '2020-12-31',
+                   valid_to_precision = 'year'
+               WHERE image = 'demo-flag-1976';
+               UPDATE geography_territoryemblem
+               SET valid_from_earliest = '2020-01-01', valid_from_latest = '2020-12-31',
+                   valid_from_precision = 'year'
+               WHERE image = 'demo-flag-2020'";
+    database.execute(sql).await.unwrap();
+    assert_eq!(
+        drawn(&emblems(&app, &id, "2020-06-01").await)[..2],
+        [
+            json!(["flag", "demo-flag-1976", false]),
+            json!(["flag", "demo-flag-2020", false])
+        ]
+    );
+
+    // An image withdrawn by its library is no longer shown.
+    let sql = "DELETE FROM geography_emblemimage WHERE key LIKE 'demo-flag-%'";
+    database.execute(sql).await.unwrap();
+    assert_eq!(emblems(&app, &id, "2022-01-01").await.len(), 1);
+    let (status, _) = get(&app, &format!("/v1/territories/{id}/emblems?at=x")).await;
+    assert_eq!(status, 400);
+}
+
 async fn government(app: &Router, id: &str, day: &str) -> Value {
     let (status, body) = get(app, &format!("/v1/territories/{id}/government?at={day}")).await;
     assert_eq!(status, 200, "{body}");

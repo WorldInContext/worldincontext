@@ -85,10 +85,12 @@ L'installation de GDAL et les autres détails sont dans [`python/dev`](https://g
 | `TerritoryCode` | Code externe dans un `CodeScheme`. Un code peut être réattribué plus tard à un autre territoire |
 | `TypeAssignment` | Type (`TerritoryType`) d'un territoire selon une perspective |
 | `GeometryVersion` | Contour, ou point, selon une perspective |
+| `TerritoryEmblem` | Drapeau ou blason (`EmblemKind`). `image` est la clé d'une `EmblemImage` ; `is_unofficial` signale une proposition ou un usage |
+| `EmblemImage` | Petite image prête à afficher, avec son auteur, sa licence et la page de l'original |
 | `TerritoryRelation` | Relation orientée `subject` → `object`, de type `RelationType`, selon une perspective |
 | `Perspective`, `CodeScheme`, `TerritoryType`, `RelationType` | Vocabulaires fournis par votre projet ; la bibliothèque n'en impose aucun |
 
-Les cinq modèles de faits héritent de `VersionedRecord` : `correct`, `change`, `retract`, `objects.as_of`, `objects.with_certainty`. Ils exigent une `source`.
+Les six modèles de faits héritent de `VersionedRecord` : `correct`, `change`, `retract`, `objects.as_of`, `objects.with_certainty`. Ils exigent une `source`.
 
 - **Hiérarchies multiples :** chaque type de relation forme son propre graphe. Un territoire peut avoir un parent administratif et un autre, économique.
 - **Fusion, scission, succession :** ce sont des relations, une par paire de territoires, valides à partir de l'événement. Un successeur est un autre territoire, pas une nouvelle version du précédent.
@@ -101,6 +103,7 @@ Les cinq modèles de faits héritent de `VersionedRecord` : `correct`, `change`,
 - Un territoire garde le même UUID dans toutes les bases où la même source est importée.
 - Deux sources qui donnent le même code externe à la même époque, ou juste avant ou après, décrivent le même territoire. Si plusieurs territoires conviennent, rien n'est fusionné. Si deux sources ne se rejoignent que plus tard, parce que l'une a corrigé ses codes, leurs territoires sont réunis au chargement suivant et l'historique est gardé.
 - Un fait corrigé à la main n'est jamais écrasé.
+- `EmblemImageLoader` enregistre les images des emblèmes. Une image retirée par la source est supprimée ; l'emblème reste, mais n'est plus montré.
 
 `find_takeovers` (`django_geography_core.succession`) déduit des contours quel territoire a repris les terres d'un autre : fusion, scission, absorption. C'est un constat géographique, pas une succession juridique.
 
@@ -108,7 +111,7 @@ Le schéma lu par Rust est décrit dans le [contrat SQL](https://github.com/worl
 
 ## Administration et suivi
 
-Tous les modèles enregistrent qui les a créés et modifiés, avec la clé primaire de l'utilisateur seulement ; voir [« Qui a écrit quoi »](../django-temporal-core/README.md#qui-a-écrit-quoi). Dans l'administration, un fait peut être corrigé, changé ou retiré, et son historique consulté. Le bouton **Facts** d'un territoire mène à ses noms, codes, types, contours et relations.
+Tous les modèles enregistrent qui les a créés et modifiés, avec la clé primaire de l'utilisateur seulement ; voir [« Qui a écrit quoi »](../django-temporal-core/README.md#qui-a-écrit-quoi). Dans l'administration, un fait peut être corrigé, changé ou retiré, et son historique consulté. Le bouton **Facts** d'un territoire mène à ses noms, codes, types, contours, emblèmes et relations.
 
 ## Erreurs
 
@@ -121,7 +124,8 @@ Les règles entre versions (les quatre premières lignes) sont vérifiées par D
 | `one_per_view` | Deux contours certains le même jour pour un territoire et une perspective |
 | `one_per_language` | Deux noms certains le même jour dans la même langue |
 | `one_territory` | Un code désigne deux territoires le même jour |
-| `no_duplicate` | Le même type ou la même relation est enregistré deux fois |
+| `no_duplicate` | Le même type, la même relation ou le même emblème est enregistré deux fois |
+| `licensed` | Image d'emblème sans licence |
 | `valid_shape` | Géométrie vide ou invalide, par exemple un polygone qui se croise. `MakeValid` peut aider, mais vérifiez le résultat |
 | `in_wgs84` | Coordonnées hors longitude/latitude (souvent une projection oubliée) |
 | `sourced`, `language`, `not_itself` | Source vide, langue qui n'est pas une étiquette BCP 47 comme `fr`, relation d'un territoire avec lui-même |

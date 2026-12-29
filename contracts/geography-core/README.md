@@ -14,10 +14,12 @@ Ce contrat décrit les tables que Django écrit et que Rust lit directement dans
 | `geography_territorycode` | `territory_id`, `scheme_id`, `code` |
 | `geography_typeassignment` | `territory_id`, `type_id`, `perspective_id` |
 | `geography_geometryversion` | `territory_id`, `perspective_id`, `geometry` (`geometry(Geometry, 4326)`, longitude puis latitude) |
+| `geography_territoryemblem` | `territory_id`, `kind` (`flag` ou `coat-of-arms`), `image` (clé d'une image, qui peut manquer), `is_unofficial` |
+| `geography_emblemimage` | `key`, `content` (`bytea`), `media_type`, `author`, `license`, `license_url`, `page_url`, `restrictions` ; `checksum` pour l'import |
 | `geography_territoryrelation` | `subject_id`, `type_id`, `object_id`, `perspective_id` |
 | `geography_perspective`, `geography_codescheme`, `geography_territorytype`, `geography_relationtype` | `id`, `key` (clé stable), `name`, `description` ; `by_parent` pour les perspectives |
 
-Les cinq tables de faits (noms, codes, types, contours, relations) ont aussi une colonne `source` et toutes les colonnes du [contrat temporel](../temporal-core/README.md), dont elles suivent les règles.
+Les six tables de faits (noms, codes, types, contours, emblèmes, relations) ont aussi une colonne `source` et toutes les colonnes du [contrat temporel](../temporal-core/README.md), dont elles suivent les règles.
 
 ## Règles
 
@@ -26,6 +28,7 @@ Les cinq tables de faits (noms, codes, types, contours, relations) ont aussi une
 - Un territoire peut apparaître plusieurs fois dans `map.sql` si ses contours sont incertains ce jour-là (`certainly_valid` faux). `names` peut de même contenir plusieurs noms, les certains d'abord, ou être vide.
 - Les géométries sont valides, non vides et en deux dimensions. Ce ne sont pas toujours des polygones : un territoire peut être un point.
 - Le cinquième paramètre de `map.sql` ne garde que les territoires reliés à un autre par une relation dont le type a la clé `part-of`, dans la même perspective et ce jour-là. Une perspective dont `by_parent` est vrai a trop de contours : ne la demandez jamais en entier.
+- Un emblème sans image ne se montre pas. Montrez toujours l'auteur et la licence de l'image. `is_unofficial` faux ne prouve pas que l'emblème est officiel.
 - Une relation se lit `subject` `type` `object`, par exemple « Allemagne `successor-of` Allemagne de l'Est ».
 
 ## Colonnes d'audit

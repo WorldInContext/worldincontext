@@ -1385,6 +1385,43 @@
         }
       }
     },
+    "geography_emblemimage": {
+      "model": "geography.EmblemImage",
+      "columns": {
+        "author": {
+          "type": "varchar(500)",
+          "null": false
+        },
+        "content": {
+          "type": "bytea",
+          "null": false
+        },
+        "key": {
+          "type": "varchar(300)",
+          "null": false
+        },
+        "license": {
+          "type": "varchar(200)",
+          "null": false
+        },
+        "license_url": {
+          "type": "varchar(500)",
+          "null": false
+        },
+        "media_type": {
+          "type": "varchar(100)",
+          "null": false
+        },
+        "page_url": {
+          "type": "varchar(1000)",
+          "null": false
+        },
+        "restrictions": {
+          "type": "varchar(200)",
+          "null": false
+        }
+      }
+    },
     "geography_geometryversion": {
       "model": "geography.GeometryVersion",
       "columns": {
@@ -1476,6 +1513,63 @@
         },
         "key": {
           "type": "varchar(100)",
+          "null": false
+        }
+      }
+    },
+    "geography_territoryemblem": {
+      "model": "geography.TerritoryEmblem",
+      "columns": {
+        "id": {
+          "type": "bigint",
+          "null": false
+        },
+        "image": {
+          "type": "varchar(300)",
+          "null": false
+        },
+        "is_unofficial": {
+          "type": "boolean",
+          "null": false
+        },
+        "kind": {
+          "type": "varchar(20)",
+          "null": false
+        },
+        "known_to": {
+          "type": "timestamp with time zone",
+          "null": true
+        },
+        "source": {
+          "type": "text",
+          "null": false
+        },
+        "territory_id": {
+          "type": "uuid",
+          "null": false
+        },
+        "valid_from_earliest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_from_latest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_from_precision": {
+          "type": "varchar(16)",
+          "null": false
+        },
+        "valid_to_earliest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_to_latest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_to_precision": {
+          "type": "varchar(16)",
           "null": false
         }
       }
