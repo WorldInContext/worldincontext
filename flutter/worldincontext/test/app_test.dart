@@ -299,6 +299,18 @@ void main() {
     expect(find.text('Image : auteur non indiqué, CC0'), findsOneWidget);
   });
 
+  testWidgets('a flag is enough to open a territory', (tester) async {
+    final map = fixture('map-2020');
+    final germany = (map['features']! as List<Object?>).last! as Json;
+    (germany['properties']! as Json)['open_domains'] = ['emblems'];
+    client.overrides['map-2020'] = map;
+    await start(tester);
+    expect(find.text('Drapeau connu'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ListRow, 'Allemagne'));
+    await tester.pumpAndSettle();
+    expect(find.text('Drapeau'), findsOneWidget);
+  });
+
   testWidgets('nothing is said when no flag is known', (tester) async {
     client.overrides['emblems'] = {
       ...fixture('emblems'),

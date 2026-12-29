@@ -180,7 +180,10 @@ class _Territories extends StatelessWidget {
       ?nameLanguageNote(territory.names),
       if (territory.coverage.lastDay != null) 'Chiffre plus ancien',
       if (!territory.hasFigures && territory.openDomains.contains('government'))
-        'Dirigeants connus',
+        'Dirigeants connus'
+      else if (!territory.hasFigures &&
+          territory.openDomains.contains('emblems'))
+        'Drapeau connu',
     ];
     return details.isEmpty ? null : details.join(' · ');
   }

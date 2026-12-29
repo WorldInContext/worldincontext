@@ -15,11 +15,13 @@ from django_geography_core.loading import (
 from django_geography_core.models import EmblemImage, TerritoryEmblem
 from django_temporal_core import PartialDate, TemporalRange
 
-from worldincontext.borders.facts import merge
 from worldincontext.government.places import Places
 from worldincontext.providers.commons_images import CommonsImagesProvider
-from worldincontext.providers.wikidata_emblems import WikidataEmblemsProvider
-from worldincontext.providers.wikidata_government import PLACE_PROPERTIES
+from worldincontext.providers.wikidata_emblems import EMBLEM_PROPERTIES, WikidataEmblemsProvider
+
+from .publication import publish
+
+_ISO = "iso-3166-1-alpha-3"
 
 
 class Emblems(Pipeline):
@@ -51,7 +53,7 @@ class Emblems(Pipeline):
             dataset,
             path,
             items=places.codes("wikidata"),
-            schemes=[scheme for scheme in PLACE_PROPERTIES if scheme in places.schemes()],
+            schemes=[scheme for scheme in EMBLEM_PROPERTIES if scheme in places.schemes()],
         )
 
     def facts(self, records, dataset):
@@ -63,11 +65,11 @@ class Emblems(Pipeline):
                 usable.append(record)
         # Without dates, the emblem to use today says that the others are former ones.
         preferred = {(r.scheme, r.code, r.kind) for r in usable if r.is_preferred}
-        states = _states(places)
-        said = defaultdict(list)
+        said, known = defaultdict(list), set()
         # The countries first: their images are then the first to be downloaded.
         # Of two statements about the same emblem, the one with dates wins.
-        usable.sort(key=lambda record: (record.scheme != "wikidata", record.start is None))
+        ranks = {"wikidata": 0, _ISO: 1}
+        usable.sort(key=lambda record: (ranks.get(record.scheme, 2), record.start is None))
         for record in usable:
             has_dates = record.start or record.end
             if (
@@ -81,7 +83,11 @@ class Emblems(Pipeline):
             except ValueError:
                 yield Rejection(record.key, f"{record.file}: it ends before it starts.")
                 continue
-            for territory, days in _bearers(places, states, record, valid):
+            for territory, days in _bearers(places, record, valid):
+                if record.scheme == "wikidata":
+                    known.add((territory, record.kind))
+                elif record.scheme == _ISO and (territory, record.kind) in known:
+                    continue  # Only for a country whose item is of something else, as a region.
                 # Two codes can lead to one place, and two items give it the same emblem.
                 twins = said[territory, record.kind, record.file]
                 if any(_overlap(days, other) for other in twins):
@@ -136,55 +142,50 @@ class EmblemImages(Pipeline):
     def get_sink(self):
         return EmblemImageLoader()
 
+    def finish(self, dataset):
+        publish("wikidata-emblems", Emblems.provider)
+
 
 def _period(record):
     end = PartialDate.unknown() if record.has_ended else PartialDate.open()
     return TemporalRange(record.start or PartialDate.unknown(), record.end or end)
 
 
-def _states(places):
-    """When each territory was the state of each item, for those that had several.
-
-    A country keeps one territory when its regime changes: the flag of Zaire must stop with it.
-    """
-    items, periods = defaultdict(set), defaultdict(list)
-    for item in places.codes("wikidata"):
-        for territory, valid in places.found["wikidata", item]:
-            items[territory].add(item)
-            periods[territory, item].append((valid, None))
-    return {
-        key: [valid for valid, _ in merge(found)]
-        for key, found in periods.items()
-        if len(items[key[0]]) > 1
-    }
-
-
-def _bearers(places, states, record, valid):
+def _bearers(places, record, valid):
     """The territories that bore this emblem, and when."""
+    today = timezone.localdate()
     if record.scheme == "wikidata":
-        for territory in sorted(places.having(record.scheme, record.code)):
-            for state in states.get((territory, record.code), [None]):
-                if days := _during(valid, state):
-                    yield territory, days
+        holders = places.found["wikidata", record.code]
+        present = {
+            territory
+            for territory, held in holders
+            if held.end.latest is None or held.end.latest > today
+        }
+        if present:
+            # A state of today, which knows its own past. Sources sometimes give its item to
+            # another one before it, such as that of China to the Republic of China.
+            yield from ((territory, valid) for territory in sorted(present))
+            return
+        # A former state or regime: what has no date stops with it, like the flag of Zaire.
+        for territory, held in holders:
+            if days := _during(valid, held):
+                yield territory, days
         return
     wanted = valid
     if valid.end == PartialDate.open():
         # A code can have had another holder: this is about the one of today.
-        wanted = TemporalRange(timezone.localdate(), PartialDate.open())
+        wanted = TemporalRange(today, PartialDate.open())
     found = places.at(record.scheme, record.code, wanted)
     if len(found) == 1:
         yield found.pop(), valid
 
 
-def _during(valid, state):
-    """``valid`` limited to a regime, or None if they have no day in common."""
-    if state is None:
-        return valid
-    start, end = valid.start, valid.end
-    if state.start.earliest and (start.earliest is None or start.earliest < state.start.earliest):
-        start = state.start
-    if state.end.latest and (end.latest is None or end.latest > state.end.latest):
-        end = state.end
+def _during(valid, held):
+    """``valid``, with the bounds of ``held`` instead of those not known. None if they are apart."""
+    if not _overlap(valid, held):
+        return None
+    start = held.start if valid.start.earliest is None else valid.start
+    end = held.end if valid.end.latest is None else valid.end
     if start.earliest and end.latest and start.earliest >= end.latest:
         return None
     return TemporalRange(start, end)

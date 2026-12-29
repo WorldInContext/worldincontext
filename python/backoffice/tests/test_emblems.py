@@ -7,6 +7,7 @@ import pytest
 from data_bridge import DownloadError
 from django.core.management import call_command
 from django_data_bridge.models import Issue
+from django_data_coverage.models import CoverageRecord
 from django_geography_core.models import (
     CodeScheme,
     EmblemImage,
@@ -55,6 +56,10 @@ DEPARTMENTS = [
     said("Q99", "Nowhere.svg", code="99"),
 ]
 ARMS = [said("Q12820", "Blason 78.svg", code="78")]
+COUNTRIES = [
+    said("Q219060", "Flag of Palestine.svg", code="PSE"),
+    said("Q142", "Another flag of France.svg", code="FRA"),
+]
 TOWNS = [said("Q90", "Flag of a town.svg", code="35001")]
 
 
@@ -62,7 +67,7 @@ TOWNS = [said("Q90", "Flag of a town.svg", code="35001")]
 def places(world_loaded):
     schemes = {
         key: CodeScheme.objects.create(key=key, name=key)
-        for key in ("wikidata", "insee-departement", "insee-commune")
+        for key in ("wikidata", "insee-departement", "insee-commune", "iso-3166-1-alpha-3")
     }
 
     def add(label, *codes):
@@ -79,7 +84,16 @@ def places(world_loaded):
 
     change, back = date(1971, 10, 27), date(1997, 5, 17)
     return SimpleNamespace(
-        france=add("France", ("wikidata", "Q142", date(1000, 1, 1), OPEN)),
+        france=add(
+            "France",
+            ("wikidata", "Q142", date(1000, 1, 1), OPEN),
+            ("iso-3166-1-alpha-3", "FRA", date(1974, 1, 1), OPEN),
+        ),
+        palestine=add(
+            "Palestine",
+            ("wikidata", "Q23792", date(2025, 1, 1), OPEN),
+            ("iso-3166-1-alpha-3", "PSE", date(2025, 1, 1), OPEN),
+        ),
         congo=add(
             "Congo",
             ("wikidata", "Q974", date(1960, 6, 30), change),
@@ -135,6 +149,8 @@ def commons(monkeypatch, tmp_path, settings):
         if "wdt:P374 " in query:
             assert "p:P41 " in query  # Never the arms of the towns.
             return TOWNS
+        if "wdt:P298 " in query:
+            return COUNTRIES if "p:P41 " in query else []
         is_flag = "p:P41 " in query
         if "wdt:P2586 " in query:
             return DEPARTMENTS if is_flag else ARMS
@@ -163,11 +179,29 @@ def test_emblems_have_the_dates_of_their_source(places, commons):
     assert "too imprecise" in issues.get().reason
 
 
+def test_the_code_of_a_country_replaces_an_item_without_a_flag(places, commons):
+    call_command("run_pipeline", "wikidata-emblems")
+    assert emblems_of(places.palestine) == [("Flag of Palestine.svg", "[?, ..)")]
+    assert "Another flag of France.svg" not in dict(emblems_of(places.france))
+
+
+def test_a_state_does_not_lend_its_flag_to_the_former_holder_of_its_item(places, commons):
+    former = Territory.objects.create(label="Former state")
+    TerritoryCode.objects.create(
+        territory=former,
+        scheme=CodeScheme.objects.get(key="wikidata"),
+        code="Q142",
+        valid=TemporalRange(date(900, 1, 1), date(1000, 1, 1)),
+        source="test",
+    )
+    call_command("run_pipeline", "wikidata-emblems")
+    assert emblems_of(former) == []
+
+
 def test_the_flag_of_a_regime_stops_with_it(places, commons):
     call_command("run_pipeline", "wikidata-emblems")
     assert emblems_of(places.congo) == [
-        ("Flag of Congo.svg", "[1960-06-30, 1971-10-27)"),
-        ("Flag of Congo.svg", "[1997-05-17, ..)"),
+        ("Flag of Congo.svg", "[?, ..)"),
         ("Flag of Zaire.svg", "[1971-10-27, 1997-05-17)"),
     ]
 
@@ -195,6 +229,20 @@ def test_images_come_with_their_credit(places, commons):
     assert not EmblemImage.objects.filter(key__in=["Flag of Zaire.svg", "Flag of Congo.svg"])
     # Flags first, and the coat of arms last.
     assert commons.downloads[-1] == "https://thumb/Blason 78.svg"
+
+
+def test_a_flag_with_dates_opens_the_profile(places, commons):
+    commons.gone.add("Flag of Zaire.svg")
+    call_command("run_pipeline", "wikidata-emblems")
+    records = CoverageRecord.objects.filter(domain="emblems")
+    days = sorted(
+        (record.valid_from, record.valid_to)
+        for record in records.filter(subject_key=str(places.france.pk))
+    )
+    assert days == [(date(1830, 7, 27), date(1958, 10, 4)), (date(1974, 5, 27), None)]
+    # Not when it has no image, nor when it has no dates.
+    others = [str(places.congo.pk), str(places.yvelines.pk)]
+    assert not records.filter(subject_key__in=others).exists()
 
 
 def test_only_new_images_are_downloaded(places, commons):
@@ -232,5 +280,5 @@ def test_an_interrupted_run_keeps_what_is_there(places, commons, monkeypatch, re
 
 
 def test_the_text_of_a_credit_is_what_a_reader_sees():
-    markup = '<b>Jo</b><div style="display: none;">label QS:x</div>&nbsp;<i>Doe</i>\n'
-    assert _text(markup) == "Jo Doe"
+    markup = '<b>Jo</b><div style="display: none;">label QS:x</div>&nbsp;<i>Doe</i>, painter\n'
+    assert _text(markup) == "Jo Doe, painter"

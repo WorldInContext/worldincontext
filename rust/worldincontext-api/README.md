@@ -89,7 +89,7 @@ Pour le client :
 
 - N'écrivez aucun code d'indicateur dans le client : un administrateur en ajoute, en retire et change leur affichage. Un indicateur retiré répond 404 `unknown_indicator`.
 - `divisions` dit en quoi un territoire est découpé ce jour-là : ses régions, ses communes… Redemandez la carte avec la perspective donnée et `within` égal à son `territory_id`. Une perspective `by_parent` a trop de contours pour une seule carte : sans `within`, elle répond 400 `within_required`, donc ne la proposez pas au départ.
-- Un territoire est cliquable si `opens_profile` est vrai : au moins un indicateur a un chiffre, même plus ancien. Il l'est aussi si `open_domains` contient `government` : ses dirigeants sont connus, avec ou sans chiffre. `coverage` ne concerne que l'indicateur de la carte et sert à l'affichage.
+- Un territoire est cliquable si `opens_profile` est vrai : au moins un indicateur a un chiffre, même plus ancien. Il l'est aussi si `open_domains` contient `government` : ses dirigeants sont connus, avec ou sans chiffre, ou `emblems` : son drapeau de ce jour est connu. `coverage` ne concerne que l'indicateur de la carte et sert à l'affichage.
 - `figure` est le premier chiffre de la fiche, s'il est un total dans l'unité de l'indicateur. S'il est nul, dites qu'il n'y a pas de chiffre.
 - `last_day` est rempli quand tous les chiffres d'un indicateur s'arrêtent avant la date demandée. Ceux donnés sont alors de ce jour-là : dites qu'ils sont plus anciens. Un trou entre deux périodes reste vide.
 - `start_day` est le jour le plus récent où plus de la moitié du meilleur nombre de territoires a un chiffre. Il se calcule à partir des données.

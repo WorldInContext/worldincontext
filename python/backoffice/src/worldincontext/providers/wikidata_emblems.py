@@ -16,6 +16,8 @@ from .wikidata_query import WikidataQueryProvider, values_of
 _ITEM = re.compile(r"Q[1-9][0-9]*")
 _FILE = "http://commons.wikimedia.org/wiki/Special:FilePath/"
 _KINDS = {"P41": "flag", "P94": "coat-of-arms"}
+#: The property of the codes of each scheme, and how to write them as we do.
+EMBLEM_PROPERTIES = {"iso-3166-1-alpha-3": [("P298", r"([A-Z]{3})")], **PLACE_PROPERTIES}
 #: The codes of towns. Tens of thousands have a coat of arms: only their flags are asked for.
 _TOWNS = {"P374", "P439", "P774"}
 #: Words in the name of a file that say that a flag was never adopted.
@@ -68,7 +70,7 @@ class WikidataEmblemsProvider(WikidataQueryProvider):
                     for row in self._ask(session, query):
                         self._keep(rows, row, property_, "wikidata", row["place"])
                 for scheme in schemes:
-                    for code, form in PLACE_PROPERTIES[scheme]:
+                    for code, form in EMBLEM_PROPERTIES[scheme]:
                         if code in _TOWNS and property_ != "P41":
                             continue
                         query = f"SELECT * WHERE {{ ?place wdt:{code} ?code . {says} }}"

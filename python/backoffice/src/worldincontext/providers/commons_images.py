@@ -202,4 +202,5 @@ def _is_usable(about):
 
 def _text(markup):
     """What a reader sees of a piece of HTML, on one line."""
-    return " ".join(html.unescape(_TAG.sub(" ", _HIDDEN.sub("", markup))).split())
+    text = " ".join(html.unescape(_TAG.sub(" ", _HIDDEN.sub("", markup))).split())
+    return re.sub(r" (?=[,.;)])", "", text)  # Left by a tag before a comma.
