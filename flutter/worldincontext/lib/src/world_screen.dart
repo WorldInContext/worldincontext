@@ -8,6 +8,7 @@ import 'companies_controller.dart';
 import 'companies_panel.dart';
 import 'events_controller.dart';
 import 'format.dart';
+import 'front_view.dart';
 import 'hemicycle_view.dart';
 import 'network_view.dart';
 import 'parts.dart';
@@ -47,7 +48,8 @@ class WorldScreen extends StatelessWidget {
                   shown:
                       !world.network.shown &&
                       !world.hemicycle.shown &&
-                      !world.race.shown,
+                      !world.race.shown &&
+                      !world.front.shown,
                   onPressed: world.showMap,
                 ),
                 ShownButton(
@@ -68,10 +70,30 @@ class WorldScreen extends StatelessWidget {
                   shown: world.race.shown,
                   onPressed: world.showRace,
                 ),
+                ShownButton(
+                  label: 'Une',
+                  icon: Icons.newspaper,
+                  shown: world.front.shown,
+                  onPressed: world.showFront,
+                ),
               ],
             ),
             Expanded(
-              child: world.race.shown
+              child: world.front.shown
+                  ? FrontView(
+                      front: world.front,
+                      indicators: world.indicators.value ?? const [],
+                      cursor: DayCursor(world: world, days: world.days),
+                      onBallot: world.openBallot,
+                      onEvent: (event) {
+                        world
+                          ..showMap()
+                          ..openEvent(event);
+                      },
+                      onRace: (territoryId) =>
+                          world.showRace(follow: territoryId),
+                    )
+                  : world.race.shown
                   ? _Race(world: world)
                   : world.hemicycle.shown
                   ? HemicycleView(

@@ -490,6 +490,62 @@ django_indicators_series = ["indicator_id", "source_id"]
 django_indicators_source = ["id", "code", "name", "publisher", "url", "license"]
 
 [[query]]
+id = "front_ballots"
+version = 1
+sql = "front_ballots.sql"
+parameters = [
+    { name = "until", type = "date" },
+    { name = "since", type = "date" },
+]
+order_by = ["held_on", "chamber", "number", "id"]
+max_rows = 5000
+timeout_ms = 5000
+[query.output]
+id = "uuid"
+number = "integer"
+held_on = "date"
+title = "text"
+is_censure = "boolean"
+is_solemn = "boolean"
+outcome = "text"
+votes_for = "integer"
+votes_against = "integer"
+abstentions = "integer"
+required = "integer"
+names_everyone = "boolean"
+chamber = "text"
+chamber_name = "text"
+territory = "text"
+source = "text"
+publisher = "text"
+license = "text"
+[query.reads]
+django_parliament_ballot = [
+    "record_id", "number", "valid_from_earliest", "title", "kind", "outcome", "detail",
+    "votes_for", "votes_against", "abstentions", "required", "known_to", "legislature_id",
+    "source_id",
+]
+django_parliament_legislature = ["id", "chamber_id"]
+django_parliament_chamber = ["id", "code", "name", "place_kind", "place_key"]
+django_parliament_source = ["id", "code", "publisher", "license"]
+
+[[query]]
+id = "front_moves"
+version = 1
+sql = "front_moves.sql"
+parameters = [
+    { name = "first", type = "uuid" },
+    { name = "second", type = "uuid" },
+]
+order_by = ["people desc", "was", "became"]
+max_rows = 100
+timeout_ms = 5000
+output = { was = "text", became = "text", people = "integer" }
+[query.reads]
+django_parliament_vote = ["ballot_id", "participant_id", "position"]
+django_parliament_ballot = ["id", "record_id", "known_to"]
+
+[[query]]
 id = "parliament_chambers"
 version = 1
 sql = "../../parliament/v1/chambers.sql"

@@ -14,13 +14,6 @@ import 'politics_view.dart';
 /// The width under which the ballots come below the seats.
 const _wide = 840.0;
 
-/// Neither good nor bad: no vote is better than another.
-const _voteColours = {
-  'for': Color(0xFF1F6FB2),
-  'against': Color(0xFFD9722B),
-  'abstention': Color(0xFF8A979E),
-};
-
 /// A ballot seat by seat, and the others of the same day.
 class HemicycleView extends StatelessWidget {
   const HemicycleView({
@@ -525,11 +518,11 @@ class _SeatsPainter extends CustomPainter {
 
 /// Null for a seat without a vote, that is only outlined.
 Color? seatColour(Seat seat, {required bool byGroup}) =>
-    !_voteColours.containsKey(seat.position)
+    !voteColours.containsKey(seat.position)
     ? null
     : byGroup
     ? seat.group?.color ?? _noColour
-    : _voteColours[seat.position];
+    : voteColours[seat.position];
 
 /// Of a group whose source gives none: its members must not look like empty seats.
 const _noColour = Color(0xFF8A979E);
@@ -637,14 +630,14 @@ class _Legend extends StatelessWidget {
           ]
         : [
             for (final MapEntry(key: position, value: colour)
-                in _voteColours.entries)
+                in voteColours.entries)
               (
                 colour,
                 positionLabel(position),
                 count((seat) => seat.position == position),
               ),
           ];
-    final without = count((seat) => !_voteColours.containsKey(seat.position));
+    final without = count((seat) => !voteColours.containsKey(seat.position));
     return Wrap(
       spacing: 16,
       runSpacing: 6,

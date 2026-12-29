@@ -6,6 +6,7 @@ import 'api.dart';
 import 'companies_controller.dart';
 import 'config.dart';
 import 'events_controller.dart';
+import 'front_controller.dart';
 import 'hemicycle_controller.dart';
 import 'loaded.dart';
 import 'network_controller.dart';
@@ -22,6 +23,7 @@ class WorldController extends LoadingController {
     network.addListener(notify);
     hemicycle.addListener(notify);
     race.addListener(notify);
+    front.addListener(notify);
   }
 
   final WorldApi _api;
@@ -59,29 +61,50 @@ class WorldController extends LoadingController {
   /// The countries ranked year after year. It has its own year, and takes the place of the map too.
   late final race = RaceController(_api);
 
+  /// The front page of the same day. It takes the place of the map too.
+  late final front = FrontController(_api, day);
+
   void showMap() {
     network.hide();
     hemicycle.hide();
     race.hide();
+    front.hide();
   }
 
   void showNetwork() {
-    hemicycle.hide();
-    race.hide();
+    if (network.shown) return;
+    showMap();
     network.show();
   }
 
   void showHemicycle() {
-    network.hide();
-    race.hide();
+    if (hemicycle.shown) return;
+    showMap();
     hemicycle.show();
   }
 
-  void showRace() {
-    network.hide();
-    hemicycle.hide();
-    if (race.followed == null) race.followCountry(_openId);
+  /// Follows the country [follow], or the open one if none is followed yet.
+  void showRace({String? follow}) {
+    if (race.shown) return;
+    showMap();
+    if (follow != null || race.followed == null) {
+      race.followCountry(follow ?? _openId);
+    }
     race.show(_yearly);
+  }
+
+  void showFront() {
+    if (front.shown) return;
+    showMap();
+    front.show();
+  }
+
+  /// Shows this ballot seat by seat, on its day.
+  void openBallot(FrontBallot ballot) {
+    showMap();
+    goTo(ballot.day);
+    hemicycle.want(ballot.chamber, ballot.id);
+    showHemicycle();
   }
 
   /// The indicators whose countries can be ranked.
@@ -343,6 +366,7 @@ class WorldController extends LoadingController {
     events.goTo(known);
     network.goTo(known);
     hemicycle.goTo(known);
+    front.goTo(known);
   }
 
   void open(Territory territory) {
@@ -405,6 +429,7 @@ class WorldController extends LoadingController {
     network.clear();
     hemicycle.clear();
     race.clear();
+    front.clear();
     notify();
   }
 
@@ -555,6 +580,7 @@ class WorldController extends LoadingController {
     network.dispose();
     hemicycle.dispose();
     race.dispose();
+    front.dispose();
     super.dispose();
   }
 }

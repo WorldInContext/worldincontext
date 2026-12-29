@@ -1439,3 +1439,82 @@ async fn the_countries_of_a_day_race_through_the_years() {
         );
     }
 }
+
+#[tokio::test]
+async fn the_front_page_tells_the_story_of_a_text() {
+    let (app, mut database) = start("front").await;
+    let page = "/v1/front?at=2020-03-12";
+    // A budget and an amendment of the demonstration: nothing says that they decide on a text.
+    let (status, body) = get(&app, page).await;
+    assert_eq!((status, &body["lead"]), (200, &Value::Null), "{body}");
+
+    // The same text, two months before: Ada was against it, and Ben did not vote.
+    for sql in [
+        "UPDATE django_parliament_ballot SET title = 'L''ensemble du projet de loi sur l''eau \
+             (lecture définitive).' WHERE title LIKE 'Budget%'",
+        "INSERT INTO django_parliament_ballot (record_id, known_from, valid_from_earliest,
+             valid_from_latest, valid_from_precision, valid_to_earliest, valid_to_latest,
+             valid_to_precision, code, number, title, kind, outcome, detail, votes_for,
+             votes_against, abstentions, url, legislature_id, source_id)
+         SELECT gen_random_uuid(), now(), '2020-01-10', '2020-01-10', 'day', '2020-01-11',
+             '2020-01-11', 'day', 'earlier', 1, 'Sur l’ensemble du projet de loi, adopté par \
+             l''Assemblée nationale en première lecture, sur l''eau', '', 'rejected', detail, 0, 1,
+             0, '', legislature_id, source_id
+         FROM django_parliament_ballot WHERE title LIKE 'L''ensemble%' AND known_to IS NULL",
+        "INSERT INTO django_parliament_vote (ballot_id, participant_id, position, by_proxy,
+             intended, reason)
+         SELECT earlier.id, vote.participant_id,
+             CASE vote.position WHEN 'for' THEN 'against' ELSE 'not_voting' END, false, '', ''
+         FROM django_parliament_vote AS vote
+         JOIN django_parliament_ballot AS ballot ON ballot.id = vote.ballot_id
+         CROSS JOIN django_parliament_ballot AS earlier
+         WHERE ballot.title LIKE 'L''ensemble%' AND ballot.known_to IS NULL
+             AND earlier.code = 'earlier'",
+    ] {
+        database.execute(sql).await.unwrap();
+    }
+    let (_, body) = get(&app, page).await;
+    let lead = &body["lead"];
+    assert_eq!(lead["ballot"]["held_on"], "2020-03-10", "{body}");
+    assert_eq!(lead["ballot"]["subject"], "projet de loi sur l'eau");
+    assert_eq!(lead["ballot"]["stage"], "lecture définitive");
+    let france = territory(&app, "2020-06-01", "France").await;
+    assert_eq!(lead["territory_id"], json!(france));
+    let before = lead["before"].as_array().unwrap();
+    assert_eq!(before.len(), 1);
+    assert_eq!(
+        (&before[0]["held_on"], &before[0]["stage"]),
+        (&json!("2020-01-10"), &json!("première lecture"))
+    );
+    assert_eq!(
+        lead["changes"],
+        json!({
+            "since": before[0]["id"], "people": 1, "same": 0,
+            "moves": [{"was": "against", "became": "for", "people": 1}]
+        })
+    );
+    assert_eq!(body["others"], json!([]));
+    assert_eq!(body["sources"].as_array().unwrap().len(), 1);
+
+    // A motion of censure comes first, whatever the number of votes, and has its own story.
+    let censure = "INSERT INTO django_parliament_ballot (record_id, known_from,
+             valid_from_earliest, valid_from_latest, valid_from_precision, valid_to_earliest,
+             valid_to_latest, valid_to_precision, code, number, title, kind, outcome, detail,
+             votes_for, required, url, legislature_id, source_id)
+         SELECT gen_random_uuid(), now(), '2020-03-10', '2020-03-10', 'day', '2020-03-11',
+             '2020-03-11', 'day', 'censure', 9, 'La motion de censure', 'motion de censure',
+             'rejected', 'none', 1, 2, '', legislature_id, source_id
+         FROM django_parliament_ballot WHERE code = 'earlier'";
+    database.execute(censure).await.unwrap();
+    let (_, body) = get(&app, page).await;
+    assert_eq!(body["lead"]["ballot"]["is_censure"], true);
+    assert_eq!(body["lead"]["ballot"]["required"], 2);
+    assert_eq!(body["lead"]["before"], json!([]));
+    assert_eq!(body["lead"]["changes"], Value::Null);
+    assert_eq!(body["others"].as_array().unwrap().len(), 1);
+
+    // After a week, it is no longer news.
+    let (_, body) = get(&app, "/v1/front?at=2020-03-17").await;
+    assert_eq!(body["lead"], Value::Null);
+    assert_eq!(get(&app, "/v1/front?at=now").await.0, 400);
+}

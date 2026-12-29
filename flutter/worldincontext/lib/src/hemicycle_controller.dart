@@ -45,6 +45,15 @@ class HemicycleController extends LoadingController {
   /// Someone to find in each ballot.
   Person? get followed => _followed;
 
+  /// The ballot to open once its day is loaded.
+  String? _wanted;
+
+  /// Opens this ballot the next time that its day is loaded.
+  void want(String chamber, String id) {
+    _chamberCode = chamber;
+    _wanted = id;
+  }
+
   void show() {
     if (_shown) return;
     _shown = true;
@@ -103,6 +112,7 @@ class HemicycleController extends LoadingController {
     _shown = false;
     _chambers = const Loaded.nothing();
     _openId = null;
+    _wanted = null;
     _ballot = const Loaded.nothing();
     _followed = null;
     notify();
@@ -134,7 +144,10 @@ class HemicycleController extends LoadingController {
     _openId = null;
     _ballot = const Loaded.nothing();
     final ballots = chamber?.ballots ?? const <BallotSummary>[];
+    final wanted = _wanted;
+    _wanted = null;
     final first =
+        ballots.where((one) => one.id == wanted).firstOrNull ??
         ballots.where((one) => one.tally.votesFor != null).firstOrNull ??
         ballots.firstOrNull;
     if (first != null) open(first.id);

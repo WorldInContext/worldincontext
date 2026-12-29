@@ -1,0 +1,74 @@
+{
+  "at": "2020-03-12",
+  "lead": {
+    "ballot": {
+      "id": "8b321dc6-6e8f-436e-88e1-93973cf4fc43",
+      "number": 1,
+      "held_on": "2020-03-10",
+      "chamber": "demo-council",
+      "chamber_name": "Demonstration council",
+      "subject": "projet de loi sur l'eau",
+      "stage": "lecture définitive",
+      "is_censure": false,
+      "outcome": "adopted",
+      "votes_for": 1,
+      "votes_against": 1,
+      "abstentions": 1,
+      "required": null
+    },
+    "territory_id": "851a7847-a947-4788-828a-e200b9cc543e",
+    "before": [
+      {
+        "id": "22608354-cf14-4ff2-bb55-5644a9c51b76",
+        "number": 1,
+        "held_on": "2020-01-10",
+        "chamber": "demo-council",
+        "chamber_name": "Demonstration council",
+        "subject": "projet de loi sur l'eau",
+        "stage": "première lecture",
+        "is_censure": false,
+        "outcome": "rejected",
+        "votes_for": 0,
+        "votes_against": 1,
+        "abstentions": 0,
+        "required": null
+      }
+    ],
+    "changes": {
+      "since": "22608354-cf14-4ff2-bb55-5644a9c51b76",
+      "people": 1,
+      "same": 0,
+      "moves": [
+        {
+          "was": "against",
+          "became": "for",
+          "people": 1
+        }
+      ]
+    }
+  },
+  "others": [
+    {
+      "id": "9a5daef0-2576-4e31-9b1c-a6f0cee4260d",
+      "number": 2,
+      "held_on": "2020-03-09",
+      "chamber": "demo-council",
+      "chamber_name": "Demonstration council",
+      "subject": "proposition de loi sur les forêts",
+      "stage": "première lecture",
+      "is_censure": false,
+      "outcome": "adopted",
+      "votes_for": 1,
+      "votes_against": 0,
+      "abstentions": 0,
+      "required": null
+    }
+  ],
+  "sources": [
+    {
+      "code": "demo-minutes",
+      "publisher": "Demonstration",
+      "license": ""
+    }
+  ]
+}
