@@ -9,9 +9,9 @@
 -e ../django-rust-bridge
 -e ../python-data-bridge
 -e ../django-data-bridge
--e ../python-providerkit-api
--e ../django-providerkit-api
 django-organizationatlas>=0.3.1
+providerkit>=1.1.8,<2
+django-providerkit>=1.1.8,<2
 defusedxml>=0.7.1
 openpyxl>=3.1
 pypdf>=6

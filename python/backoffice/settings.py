@@ -36,7 +36,6 @@ INSTALLED_APPS = [
     "django_rust_bridge",
     "django_providerkit",
     "django_data_bridge",
-    "django_providerkit_api",
     "worldincontext.configured",
     "django_tasks_db",
     "worldincontext",
