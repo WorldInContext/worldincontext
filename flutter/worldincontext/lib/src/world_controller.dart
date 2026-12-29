@@ -10,6 +10,7 @@ import 'hemicycle_controller.dart';
 import 'loaded.dart';
 import 'network_controller.dart';
 import 'politics_api.dart';
+import 'race_controller.dart';
 import 'works_controller.dart';
 
 /// What the screen shows: a day, the map of that day, and the territory that is open.
@@ -20,6 +21,7 @@ class WorldController extends LoadingController {
     events.addListener(notify);
     network.addListener(notify);
     hemicycle.addListener(notify);
+    race.addListener(notify);
   }
 
   final WorldApi _api;
@@ -54,19 +56,61 @@ class WorldController extends LoadingController {
   /// The votes of a chamber, on the same day. It takes the place of the map too.
   late final hemicycle = HemicycleController(politics, day);
 
+  /// The countries ranked year after year. It has its own year, and takes the place of the map too.
+  late final race = RaceController(_api);
+
   void showMap() {
     network.hide();
     hemicycle.hide();
+    race.hide();
   }
 
   void showNetwork() {
     hemicycle.hide();
+    race.hide();
     network.show();
   }
 
   void showHemicycle() {
     network.hide();
+    race.hide();
     hemicycle.show();
+  }
+
+  void showRace() {
+    network.hide();
+    hemicycle.hide();
+    if (race.followed == null) race.followCountry(_openId);
+    race.show(_yearly);
+  }
+
+  /// The indicators whose countries can be ranked.
+  List<Indicator> get racing => [
+    for (final indicator in _indicators.value ?? const <Indicator>[])
+      if (indicator.isYearly) indicator,
+  ];
+
+  /// The one of the map if it can be ranked.
+  Indicator? get _yearly {
+    final all = racing;
+    return all.where((one) => one.code == _indicator?.code).firstOrNull ??
+        all.firstOrNull;
+  }
+
+  /// The map in the middle of [year], with the figures of the race. Null without borders then.
+  void Function()? mapOf(int year) {
+    final day = DateTime.utc(year, 7);
+    final period = this.period;
+    if (period == null ||
+        day.isBefore(period.first) ||
+        day.isAfter(period.last)) {
+      return null;
+    }
+    return () {
+      goTo(day);
+      if (race.indicator case final indicator?) chooseIndicator(indicator);
+      showMap();
+    };
   }
 
   /// One subject is shown at a time: the panel is about it.
@@ -360,6 +404,7 @@ class WorldController extends LoadingController {
     events.clear();
     network.clear();
     hemicycle.clear();
+    race.clear();
     notify();
   }
 
@@ -417,6 +462,8 @@ class WorldController extends LoadingController {
               ? last
               : day;
           _followDay();
+          // The countries of today, or the last ones of borders that stop before.
+          race.setMap(_perspective!.key, last.isAfter(today) ? today : last);
         }
         _loadMap();
       },
@@ -507,6 +554,7 @@ class WorldController extends LoadingController {
     events.dispose();
     network.dispose();
     hemicycle.dispose();
+    race.dispose();
     super.dispose();
   }
 }

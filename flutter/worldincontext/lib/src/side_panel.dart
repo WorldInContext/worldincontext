@@ -30,7 +30,7 @@ class SidePanel extends StatelessWidget {
     if (world.openId != null) return _ProfilePanel(world: world);
     final perspectives = world.perspectives;
     if (world.perspective == null && perspectives.value != null) {
-      return _PerspectivePanel(world: world);
+      return PerspectivePanel(world: world);
     }
     final error = perspectives.error ?? world.map.error;
     final inside = world.inside;
@@ -88,8 +88,8 @@ class _Future extends StatelessWidget {
   );
 }
 
-class _PerspectivePanel extends StatelessWidget {
-  const _PerspectivePanel({required this.world});
+class PerspectivePanel extends StatelessWidget {
+  const PerspectivePanel({super.key, required this.world});
 
   final WorldController world;
 

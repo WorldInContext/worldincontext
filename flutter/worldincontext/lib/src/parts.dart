@@ -170,3 +170,57 @@ class ShownButton extends StatelessWidget {
     ),
   );
 }
+
+/// Every indicator, with a search when there are many.
+class IndicatorChoice extends StatefulWidget {
+  const IndicatorChoice({
+    super.key,
+    required this.indicators,
+    required this.chosen,
+    required this.onChosen,
+  });
+
+  final List<Indicator> indicators;
+  final Indicator? chosen;
+  final ValueChanged<Indicator> onChosen;
+
+  @override
+  State<IndicatorChoice> createState() => _IndicatorChoiceState();
+}
+
+class _IndicatorChoiceState extends State<IndicatorChoice> {
+  String _search = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final indicators = widget.indicators;
+    final found = indicators.where(
+      (one) => foldText(one.name).contains(foldText(_search.trim())),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (indicators.length > 8)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: InputField(
+              label: 'Rechercher',
+              value: _search,
+              onChanged: (text) => setState(() => _search = text ?? ''),
+            ),
+          ),
+        if (found.isEmpty) const Text('Aucun indicateur de ce nom.'),
+        for (final indicator in found)
+          ListRow(
+            label: '${indicator.name} (${indicator.unit.label})',
+            detail: indicator.definition.isEmpty ? null : indicator.definition,
+            selected: indicator.code == widget.chosen?.code,
+            onTap: () {
+              Navigator.pop(context);
+              widget.onChosen(indicator);
+            },
+          ),
+      ],
+    );
+  }
+}

@@ -84,7 +84,7 @@ La fiche d'un pays dont une chambre est importée montre ses derniers scrutins e
 
 ## Réseau
 
-**Carte**, **Réseau** et **Hémicycle**, en haut, sont trois façons de regarder les mêmes données à la même date. Le réseau relie les personnes qui déclarent la même organisation : une société dont elles ont des parts, un ancien employeur, un organisme qu'elles dirigent. On choisit la chambre et la sorte d'intérêt.
+**Carte**, **Réseau**, **Hémicycle** et **Course**, en haut, sont quatre façons de regarder les mêmes données. Les trois premières montrent la même date ; la course a sa propre année. Le réseau relie les personnes qui déclarent la même organisation : une société dont elles ont des parts, un ancien employeur, un organisme qu'elles dirigent. On choisit la chambre et la sorte d'intérêt.
 
 Le dessin montre les organisations les plus déclarées, et les personnes qui en relient au moins deux ; le nombre à côté d'un nom compte toutes ses personnes. Toucher une organisation, une personne ou un groupe la met au centre, avec ce qui l'entoure. Une personne montre aussi ses intérêts déclarés et ses derniers votes. Sur un téléphone, une liste puis un arbre remplacent le dessin.
 
@@ -95,6 +95,14 @@ Ce sont des faits déclarés : l'application rappelle toujours qu'un intérêt n
 Un scrutin, siège par siège : les couleurs sont celles des votes ou des groupes. Toucher un siège donne le nom et le vote de la personne, et la suit d'un scrutin à l'autre. La liste donne les autres scrutins du jour, et mène aux jours d'avant et d'après.
 
 Les groupes sont rangés de gauche à droite quand la source publie les places, comme l'Assemblée nationale, sinon du plus grand au plus petit. Ce n'est pas la place exacte de chacun. Un siège vide est un membre sans vote enregistré : ce n'est ni une abstention, ni un vote contre.
+
+## Course
+
+Les dix premiers pays selon un indicateur, année après année : **Lire** fait défiler les années, le curseur en choisit une. Toucher un pays, ou le chercher dans le classement, suit son rang, même loin derrière les dix premiers. Sa courbe mène à une année, et un bouton ouvre la carte de cette année-là quand elle existe.
+
+- Les pays sont ceux de la carte d'aujourd'hui, pour toutes les années. Chaque chiffre est celui que la carte montre au 1er juillet.
+- Un pays sans chiffre une année ne court pas cette année-là : il n'est jamais montré dernier.
+- Les épidémies n'ont pas de course, car un jour ne résume pas leur année : c'est le réglage `keeps_last` de l'indicateur. Tout autre indicateur publié peut être choisi, sans rien changer ici.
 
 ## Apparence
 

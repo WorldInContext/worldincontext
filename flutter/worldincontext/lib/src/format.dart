@@ -42,6 +42,25 @@ String formatShort(num number) => number.abs() < 10000
     ? formatNumber(_plain(number))
     : NumberFormat.compact(locale: 'fr').format(number);
 
+/// `30 770 Md`, `1,46 Md`, `285,7 M`: three digits or more, to compare large figures. Small ones
+/// have at most [decimals].
+String formatLarge(num number, {int? decimals}) {
+  for (final (unit, symbol) in [(1e9, 'Md'), (1e6, 'M')]) {
+    final scaled = number / unit;
+    if (scaled.abs() < 1) continue;
+    final kept = scaled.abs() >= 100
+        ? 0
+        : scaled.abs() >= 10
+        ? 1
+        : 2;
+    return '${formatNumber(scaled.toStringAsFixed(kept))}\u00A0$symbol';
+  }
+  return formatNumber(roundNumber(_plain(number), decimals));
+}
+
+/// `1er`, `2e`.
+String formatRank(int rank) => rank == 1 ? '1er' : '${rank}e';
+
 String _plain(num number) => '$number'.replaceFirst(RegExp(r'\.0$'), '');
 
 /// `1er janvier 1980`, `année 1980`, or both ends when they are not that simple.

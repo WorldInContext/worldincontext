@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:worldincontext/src/api.dart';
 import 'package:worldincontext/src/app.dart';
 import 'package:worldincontext/src/config.dart';
+import 'package:worldincontext/src/race_controller.dart';
 import 'package:worldincontext/src/world_controller.dart';
 
 typedef Json = Map<String, Object?>;
@@ -35,6 +36,7 @@ void addLifeExpectancy(FakeClient client) {
       'high': '#2E9E5B',
       'low': null,
     },
+    'is_yearly': true,
   });
   client.overrides['indicators'] = indicators;
 
@@ -58,6 +60,32 @@ void addLifeExpectancy(FakeClient client) {
   ((france['properties']! as Json)['figure']! as Json)['value'] = '82.26';
   client.overrides['map-2020 life'] = map;
 }
+
+/// Twelve countries from 2018 to 2020. France is 12th, then 1st, then without a figure.
+Json longRace() => {
+  ...fixture('race'),
+  'from': 2018,
+  'to': 2020,
+  'countries': [
+    for (var index = 0; index < 11; index++)
+      {
+        'territory_id': 'country-$index',
+        'names': ['Pays ${index + 1}'],
+        'other_names': <Object?>[],
+        'values': [
+          for (var year = 0; year < 3; year++) '${1200 - index * 100}000000',
+        ],
+        'projected': [2020],
+      },
+    {
+      'territory_id': '851a7847-a947-4788-828a-e200b9cc543e',
+      'names': ['France'],
+      'other_names': <Object?>[],
+      'values': ['5000000', '1500000000', null],
+      'projected': <Object?>[],
+    },
+  ],
+};
 
 /// Answers with the fixtures. [hold] keeps the answers for a day until it completes.
 class FakeClient implements ApiClient {
@@ -1152,6 +1180,187 @@ void main() {
     });
   });
 
+  group('the race', () {
+    Finder button(String label) => find.byWidgetPredicate(
+      (widget) => widget is ActionButton && widget.label == label,
+    );
+
+    Finder lane(String label) => find.bySemanticsLabel(
+      RegExp('^${label.replaceAll(' ', '[ \u00A0]')}\$'),
+    );
+
+    Future<void> tap(WidgetTester tester, Finder finder) async {
+      await tester.ensureVisible(finder);
+      await tester.pumpAndSettle();
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('ranks the countries of today, only when asked', (
+      tester,
+    ) async {
+      await start(tester);
+      expect(client.requests, isNot(contains(startsWith('race'))));
+      await tap(tester, find.text('Course'));
+      expect(client.requests.last, 'race 2026-12-27 population');
+      expect(find.byType(GeoMap), findsNothing);
+      expect(lane('France, 1er, 65,3 M de personnes'), findsOneWidget);
+      expect(
+        find.textContaining('ceux de la carte au 27 décembre 2026'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Source : Insee'), findsOneWidget);
+
+      // It is not asked again on the way back.
+      await tap(tester, find.text('Carte'));
+      expect(find.byType(GeoMap), findsOneWidget);
+      final before = client.requests.length;
+      await tap(tester, find.text('Course'));
+      expect(client.requests.length, before);
+    });
+
+    testWidgets('plays year after year, then stops at the last one', (
+      tester,
+    ) async {
+      client.overrides['race'] = longRace();
+      await start(tester);
+      await tap(tester, find.text('Course'));
+      expect(world.race.year, 2020);
+      expect(lane('Pays 1, 1er, 1,20 Md de personnes'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('^Pays 11, 11e')), findsNothing);
+
+      await tester.tap(button('Rejouer'));
+      await tester.pump();
+      expect(world.race.year, 2018);
+      expect(button('Pause'), findsOneWidget);
+      await tester.pump(RaceController.step);
+      expect(world.race.year, 2019);
+      await tester.tap(button('Pause'));
+      await tester.pumpAndSettle();
+      expect(world.race.year, 2019);
+      expect(lane('France, 1er, 1,50 Md de personnes'), findsOneWidget);
+      expect(lane('Pays 1, 2e, 1,20 Md de personnes'), findsOneWidget);
+
+      await tester.tap(button('Lire'));
+      await tester.pump(RaceController.step);
+      expect((world.race.year, world.race.playing), (2020, false));
+      // Leaving stops it.
+      world.race.play();
+      await tap(tester, find.text('Carte'));
+      expect(world.race.playing, isFalse);
+    });
+
+    testWidgets('follows a country, even far behind or without a figure', (
+      tester,
+    ) async {
+      client.overrides['race'] = longRace();
+      await start(tester);
+      await tap(tester, find.text('Course'));
+      expect(find.text('Classement de 2020'), findsOneWidget);
+      expect(find.widgetWithText(ListRow, 'France'), findsNothing);
+      world.race.goTo(2018);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'franc');
+      await tester.pumpAndSettle();
+      expect(find.byType(ListRow), findsOneWidget);
+      await tap(tester, find.widgetWithText(ListRow, 'France'));
+      expect(lane('France, 12e, 5,00 M de personnes'), findsOneWidget);
+      expect(
+        find.text(
+          '12e en 2018, 1er en 2019. Meilleur rang : 1er, pour la première '
+          'fois en 2019.',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Sans chiffre pendant 1 année de cette période.'),
+        findsOneWidget,
+      );
+      world.race.goTo(2020);
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Pas de chiffre en 2020 : ce pays ne court pas.'),
+        findsOneWidget,
+      );
+      final place = find.byKey(ValueKey(world.race.followed!.id));
+      final fade = find.descendant(
+        of: place,
+        matching: find.byType(AnimatedOpacity),
+      );
+      expect(tester.widget<AnimatedOpacity>(fade).opacity, 0);
+
+      // The map of a year of the race.
+      world.race.goTo(2019);
+      await tester.pumpAndSettle();
+      await tap(tester, button('Voir la carte de 2019'));
+      expect(find.byType(GeoMap), findsOneWidget);
+      expect(world.day, DateTime.utc(2019, 7));
+    });
+
+    testWidgets('a projection is not shown as a measure', (tester) async {
+      client.overrides['race'] = longRace();
+      await start(tester);
+      await tap(tester, find.text('Course'));
+      await tap(tester, lane('Pays 2, 2e, 1,10 Md de personnes'));
+      expect(find.text('Projection'), findsOneWidget);
+      world.race.goTo(2019);
+      await tester.pumpAndSettle();
+      expect(find.text('Projection'), findsNothing);
+      await tap(tester, button('Ne plus suivre'));
+      expect(find.text('Classement de 2019'), findsOneWidget);
+    });
+
+    testWidgets('only offers the indicators that can be ranked', (
+      tester,
+    ) async {
+      addLifeExpectancy(client);
+      await start(tester);
+      await tap(tester, find.text('Course'));
+      await tap(tester, button('Population'));
+      await tap(tester, find.widgetWithText(ListRow, 'Espérance de vie (ans)'));
+      expect(client.requests.last, 'race 2026-12-27 life');
+
+      // An epidemic is not.
+      final indicators = client.overrides['indicators']!;
+      for (final one in indicators['indicators']! as List<Object?>) {
+        (one! as Json)['is_yearly'] = false;
+      }
+      world.clear();
+      await world.start();
+      await tester.pumpAndSettle();
+      await tap(tester, find.text('Course'));
+      expect(
+        find.text('Aucun indicateur ne permet de classer les pays.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('waits for a point of view on the borders', (tester) async {
+      final perspectives = fixture('perspectives');
+      final rows = perspectives['rows']! as List<Object?>;
+      rows.add({...rows.first! as Json, 'key': 'other', 'name': 'Other'});
+      client.overrides['perspectives'] = perspectives;
+      await start(tester);
+      await tap(tester, find.text('Course'));
+      expect(find.text('Choisir un point de vue'), findsOneWidget);
+      await tap(tester, find.widgetWithText(ListRow, 'Other'));
+      expect(client.requests, contains('race 2026-12-27 population'));
+      expect(lane('France, 1er, 65,3 M de personnes'), findsOneWidget);
+    });
+
+    testWidgets('says when it cannot be loaded, and tries again', (
+      tester,
+    ) async {
+      await start(tester);
+      client.failure = const ApiUnreachable('down');
+      await tap(tester, find.text('Course'));
+      expect(find.text('Chargement impossible'), findsOneWidget);
+      client.failure = null;
+      await tap(tester, button('Réessayer'));
+      expect(lane('France, 1er, 65,3 M de personnes'), findsOneWidget);
+    });
+  });
+
   group('the network', () {
     Finder button(String label) => find.byWidgetPredicate(
       (widget) => widget is ActionButton && widget.label == label,
@@ -1443,6 +1652,17 @@ void main() {
           world.hemicycle
             ..colour(byGroup: true)
             ..followPerson(world.hemicycle.ballot.value!.votes.first);
+          await tester.pumpAndSettle();
+          await check();
+          client.overrides['race'] = longRace();
+          await tester.ensureVisible(find.text('Course'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Course'));
+          await tester.pumpAndSettle();
+          await check();
+          world.race
+            ..goTo(2018)
+            ..followCountry(world.race.race.value!.runners.last.id);
           await tester.pumpAndSettle();
           await check();
           semantics.dispose();

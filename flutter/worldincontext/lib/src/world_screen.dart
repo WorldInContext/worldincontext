@@ -11,6 +11,7 @@ import 'format.dart';
 import 'hemicycle_view.dart';
 import 'network_view.dart';
 import 'parts.dart';
+import 'race_view.dart';
 import 'side_panel.dart';
 import 'works_controller.dart';
 import 'world_controller.dart';
@@ -43,7 +44,10 @@ class WorldScreen extends StatelessWidget {
                 ShownButton(
                   label: 'Carte',
                   icon: Icons.public,
-                  shown: !world.network.shown && !world.hemicycle.shown,
+                  shown:
+                      !world.network.shown &&
+                      !world.hemicycle.shown &&
+                      !world.race.shown,
                   onPressed: world.showMap,
                 ),
                 ShownButton(
@@ -58,10 +62,18 @@ class WorldScreen extends StatelessWidget {
                   shown: world.hemicycle.shown,
                   onPressed: world.showHemicycle,
                 ),
+                ShownButton(
+                  label: 'Course',
+                  icon: Icons.leaderboard_outlined,
+                  shown: world.race.shown,
+                  onPressed: world.showRace,
+                ),
               ],
             ),
             Expanded(
-              child: world.hemicycle.shown
+              child: world.race.shown
+                  ? _Race(world: world)
+                  : world.hemicycle.shown
                   ? HemicycleView(
                       hemicycle: world.hemicycle,
                       api: world.politics,
@@ -89,6 +101,35 @@ class WorldScreen extends StatelessWidget {
   );
 }
 
+class _Race extends StatelessWidget {
+  const _Race({required this.world});
+
+  final WorldController world;
+
+  @override
+  Widget build(BuildContext context) {
+    // The race needs a map, that says which countries exist.
+    if (world.race.at == null) {
+      final error = world.perspectives.error ?? world.map.error;
+      return error != null
+          ? Failure(error: error, onRetry: world.retry)
+          : world.perspective == null && world.perspectives.value != null
+          ? Padding(
+              padding: const EdgeInsets.all(12),
+              child: PerspectivePanel(world: world),
+            )
+          : world.map.value != null
+          ? const Empty('Aucune frontière n’est connue sur cette carte.')
+          : const Waiting();
+    }
+    return RaceView(
+      race: world.race,
+      indicators: world.racing,
+      mapOf: world.mapOf,
+    );
+  }
+}
+
 class AppHeader extends StatelessWidget {
   const AppHeader({
     super.key,
@@ -101,7 +142,7 @@ class AppHeader extends StatelessWidget {
   final VoidCallback? onSignOut;
 
   /// The ways to look at the data. On a phone, they take the place of the title.
-  final List<Widget> views;
+  final List<ShownButton> views;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -123,7 +164,22 @@ class AppHeader extends StatelessWidget {
           const Expanded(child: _title)
         else ...[
           if (!narrow) ...const [_title, SizedBox(width: 8)],
-          Expanded(child: ButtonStrip(children: views)),
+          Expanded(
+            child: ButtonStrip(
+              children: [
+                for (final view in views)
+                  // Without icons, a phone shows that there is one more on the right.
+                  if (narrow)
+                    ShownButton(
+                      label: view.label,
+                      shown: view.shown,
+                      onPressed: view.onPressed,
+                    )
+                  else
+                    view,
+              ],
+            ),
+          ),
         ],
         ActionButton(
           label: 'Apparence',
@@ -268,7 +324,11 @@ class _MapArea extends StatelessWidget {
                             context,
                             title: 'Choisir un indicateur',
                             maxWidth: 460,
-                            builder: (_) => _IndicatorChoice(world: world),
+                            builder: (_) => IndicatorChoice(
+                              indicators: world.indicators.value!,
+                              chosen: world.indicator,
+                              onChosen: world.chooseIndicator,
+                            ),
                           ),
                         ),
                       for (final (label, icon, shown, toggle) in [
@@ -390,53 +450,6 @@ ColorScale _scaleOf(BuildContext context, Indicator indicator) => ColorScale(
   high: indicator.high,
   low: indicator.low,
 );
-
-/// Every indicator, with a search when there are many.
-class _IndicatorChoice extends StatefulWidget {
-  const _IndicatorChoice({required this.world});
-
-  final WorldController world;
-
-  @override
-  State<_IndicatorChoice> createState() => _IndicatorChoiceState();
-}
-
-class _IndicatorChoiceState extends State<_IndicatorChoice> {
-  String _search = '';
-
-  @override
-  Widget build(BuildContext context) {
-    final indicators = widget.world.indicators.value ?? const [];
-    final found = indicators.where(
-      (one) => foldText(one.name).contains(foldText(_search.trim())),
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (indicators.length > 8)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: InputField(
-              label: 'Rechercher',
-              value: _search,
-              onChanged: (text) => setState(() => _search = text ?? ''),
-            ),
-          ),
-        if (found.isEmpty) const Text('Aucun indicateur de ce nom.'),
-        for (final indicator in found)
-          ListRow(
-            label: '${indicator.name} (${indicator.unit.label})',
-            detail: indicator.definition.isEmpty ? null : indicator.definition,
-            selected: indicator.code == widget.world.indicator?.code,
-            onTap: () {
-              Navigator.pop(context);
-              widget.world.chooseIndicator(indicator);
-            },
-          ),
-      ],
-    );
-  }
-}
 
 final _marksOf = Expando<List<MapMark>>();
 

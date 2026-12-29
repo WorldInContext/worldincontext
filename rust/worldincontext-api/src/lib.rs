@@ -10,6 +10,7 @@ mod names;
 mod network;
 mod parliament;
 mod profile;
+mod race;
 mod sources;
 mod timeline;
 mod works;
@@ -32,7 +33,7 @@ use utoipa::{Modify, OpenApi, ToSchema};
                        has no `/v1/auth` routes."
     ),
     paths(
-        login, refresh, logout, indicators::indicators, map::map, profile::profile, government::government, timeline::timeline,
+        login, refresh, logout, indicators::indicators, map::map, race::race, profile::profile, government::government, timeline::timeline,
         parliament::parliament, parliament::ballot, parliament::votes, parliament::chambers, parliament::declaration, parliament::report,
         network::network,
         works::places, works::of_place, companies::companies, companies::company, companies::institutions, companies::institution,
@@ -195,6 +196,7 @@ pub fn app(bridge: Bridge, access: Access, allowed_origins: Vec<HeaderValue>) ->
         )
         .route("/v1/chambers", get(parliament::chambers))
         .route("/v1/network", get(network::network))
+        .route("/v1/race", get(race::race))
         .route("/v1/companies", get(companies::companies))
         .route("/v1/companies/{id}", get(companies::company))
         .route("/v1/institutions", get(companies::institutions))

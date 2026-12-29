@@ -34,6 +34,9 @@ pub struct Indicator {
     /// Most decimals to show. Null to show the figures as they are.
     decimals: Option<i64>,
     scale: ColorScale,
+    /// Whether one figure sums up a year, so that the countries can be ranked year after year with
+    /// `/v1/race`. False for what comes in waves, such as an epidemic.
+    is_yearly: bool,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -73,6 +76,7 @@ struct IndicatorRow {
     unit: String,
     unit_name: String,
     unit_symbol: String,
+    keeps_last: bool,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -210,6 +214,7 @@ pub async fn published(snapshot: &mut Snapshot<'_>) -> Result<Vec<Indicator>, Er
             high: given(row.color),
             low: given(row.low_color),
         },
+        is_yearly: row.keeps_last,
     });
     Ok(indicators.collect())
 }
@@ -339,7 +344,7 @@ fn figure(row: FigureRow, is_reference: bool) -> Figure {
 }
 
 /// `0.100000000000` with 2 decimals is `0.10`. The column always has more decimals than used.
-fn as_published(value: &str, decimals: Option<usize>) -> String {
+pub fn as_published(value: &str, decimals: Option<usize>) -> String {
     match (value.split_once('.'), decimals) {
         (Some((whole, _)), Some(0)) => whole.into(),
         (Some((whole, fraction)), Some(decimals)) if decimals < fraction.len() => {
