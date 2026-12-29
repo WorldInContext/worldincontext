@@ -13,8 +13,8 @@ from django_data_bridge.models import Issue, PipelineState, Snapshot
 from django_data_coverage.models import CoverageRecord, SourceRule
 from django_data_coverage.ranking import SourceRanking
 from django_indicators.models import IndicatorDisplay, Observation
-from django_providerkit_api.models import ApiSource
-from providerkit_api.client import Answer, Client
+from django_providerkit.sources import ApiSource
+from providerkit.api.client import Answer, Client
 from test_population import countries, insee, world_bank  # noqa: F401 - a fixture
 
 from worldincontext import configured
@@ -22,7 +22,7 @@ from worldincontext.configured.models import FigureSource
 from worldincontext.gaps.pipelines import _expected
 
 EXAMPLES = Path(configured.__file__).parent / "examples"
-CHANGE = "admin:django_providerkit_api_apisource_change"
+CHANGE = "admin:django_providerkit_apisource_change"
 
 
 @pytest.fixture
@@ -163,19 +163,19 @@ def test_the_site_works_without_the_table(db, monkeypatch):
 def test_one_page_describes_tries_and_exports(client, answers, countries):  # noqa: F811
     client.force_login(get_user_model().objects.create_superuser("root"))
     data = description("world-bank-population")
-    load = reverse("admin:django_providerkit_api_apisource_load_view")
+    load = reverse("admin:django_providerkit_apisource_load_view")
     assert client.post(load, {"description": json.dumps(data)}).status_code == 302
     api = ApiSource.objects.get()
     page = client.get(reverse(CHANGE, args=[api.pk])).text
     assert "countryiso3code" in page and "Population résidente" in page
 
-    trial = client.get(reverse("admin:django_providerkit_api_apisource_try_view", args=[api.pk]))
+    trial = client.get(reverse("admin:django_providerkit_apisource_try_view", args=[api.pk]))
     assert "[2020-01-01, 2021-01-01)" in trial.text
     assert "0 territories have the code AFE" in trial.text
     assert not Observation.objects.exists()
 
     exported = client.get(
-        reverse("admin:django_providerkit_api_apisource_export_view", args=[api.pk])
+        reverse("admin:django_providerkit_apisource_export_view", args=[api.pk])
     ).json()
     assert exported["figures"] == data["figures"]
 

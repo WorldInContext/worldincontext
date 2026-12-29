@@ -8,7 +8,7 @@ from data_bridge import DataProvider, Dataset, Rejection, fingerprint
 from django.db import DatabaseError, transaction
 from django_indicators.models import IndicatorDisplay, Observation, ObservationStatus
 from django_temporal_core import TemporalRange
-from providerkit_api import Problem
+from providerkit.api import Problem
 
 from worldincontext.population.pipelines import PopulationPipeline
 from worldincontext.population.records import PopulationRecord, on_first_day
