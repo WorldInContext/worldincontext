@@ -312,6 +312,11 @@ class _BallotSeatsState extends State<_BallotSeats> {
                   : 'Un siège vide ne dit pas pourquoi : la personne pouvait '
                         'être excusée, en mission ou en commission.',
             ),
+          if (hemicycle.byGroup &&
+              ballot.groups.any((group) => group.color == null))
+            const Text(
+              'En gris, les groupes dont la source ne donne pas la couleur.',
+            ),
           Text(
             ordered
                 ? 'Les groupes sont rangés comme dans la salle, de gauche à '
@@ -487,7 +492,7 @@ class _SeatsPainter extends CustomPainter {
     final seatRadius = plan.radius * radius;
     for (final (index, seat) in seats.indexed) {
       final place = centre + plan.places[index] * radius;
-      final colour = _colourOf(seat, byGroup: byGroup);
+      final colour = seatColour(seat, byGroup: byGroup);
       if (colour != null) {
         canvas.drawCircle(place, seatRadius, Paint()..color = colour);
       }
@@ -519,12 +524,15 @@ class _SeatsPainter extends CustomPainter {
 }
 
 /// Null for a seat without a vote, that is only outlined.
-Color? _colourOf(Seat seat, {required bool byGroup}) =>
+Color? seatColour(Seat seat, {required bool byGroup}) =>
     !_voteColours.containsKey(seat.position)
     ? null
     : byGroup
-    ? seat.group?.color
+    ? seat.group?.color ?? _noColour
     : _voteColours[seat.position];
+
+/// Of a group whose source gives none: its members must not look like empty seats.
+const _noColour = Color(0xFF8A979E);
 
 String _voteOf(Seat seat) => seat.position.isEmpty
     ? 'Aucun vote enregistré'
@@ -622,7 +630,7 @@ class _Legend extends StatelessWidget {
         ? [
             for (final group in groupsInOrder(ballot))
               (
-                group.color,
+                group.color ?? _noColour,
                 group.name,
                 count((seat) => seat.group?.code == group.code),
               ),
