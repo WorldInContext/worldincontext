@@ -1,0 +1,68 @@
+{
+  "at": "2026-12-27",
+  "indicator": "population",
+  "from": 1980,
+  "to": 2020,
+  "countries": [
+    {
+      "territory_id": "851a7847-a947-4788-828a-e200b9cc543e",
+      "names": [
+        "France"
+      ],
+      "other_names": [],
+      "values": [
+        "53731387",
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        "65269154"
+      ],
+      "projected": []
+    }
+  ],
+  "sources": [
+    {
+      "code": "insee-bilan-demographique-2023",
+      "name": "Bilan démographique 2023 - Tableaux rétrospectifs",
+      "publisher": "Insee",
+      "url": "https://www.insee.fr/fr/statistiques/7746154",
+      "license": ""
+    }
+  ]
+}

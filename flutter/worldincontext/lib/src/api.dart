@@ -3,6 +3,7 @@ import 'package:flutter_api_sdk/flutter_api_sdk.dart';
 import 'package:flutter_geo_workspace/flutter_geo_workspace.dart';
 
 import 'politics_api.dart';
+import 'race.dart';
 
 /// The Rust API of the product: `contracts/worldincontext/v1/openapi.json`.
 class WorldApi {
@@ -55,6 +56,25 @@ class WorldApi {
       'within': ?within,
     },
     decode: WorldMap.fromJson,
+    cancellation: cancellation,
+  );
+
+  /// The countries of the map of [day], ranked on every year.
+  Future<Race> race({
+    required String indicator,
+    required String perspective,
+    required DateTime day,
+    required String language,
+    Cancellation? cancellation,
+  }) => _client.get(
+    ['v1', 'race'],
+    query: {
+      'indicator': indicator,
+      'perspective': perspective,
+      'at': isoDay(day),
+      'language': language,
+    },
+    decode: Race.fromJson,
     cancellation: cancellation,
   );
 
@@ -228,7 +248,8 @@ class Indicator {
         for (final limit in _strings(scale['limits'])) num.parse(limit),
       ],
       high = _color(scale['high']),
-      low = _color(scale['low']);
+      low = _color(scale['low']),
+      isYearly = json['is_yearly']! as bool;
 
   final String code, name;
 
@@ -246,6 +267,9 @@ class Indicator {
 
   /// The colours of the highest and lowest figures. See [ColorScale].
   final Color? high, low;
+
+  /// Whether the countries can be ranked year after year. Not for an epidemic.
+  final bool isYearly;
 }
 
 Color? _color(Object? json) => switch (json) {

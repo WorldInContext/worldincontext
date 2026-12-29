@@ -1,4 +1,5 @@
 import json
+from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 
@@ -49,3 +50,22 @@ class WorldBankPopulationProvider(DataProvider):
                 population=self.counted,
                 published_on=published_on,
             )
+
+
+class WorldBankGdpProvider(WorldBankPopulationProvider):
+    """What every country produces in a year since 1960, in dollars of that year."""
+
+    name = "world_bank_gdp"
+    display_name = "World Bank, gross domestic product"
+    site_url = "https://data.worldbank.org/indicator/NY.GDP.MKTP.CD"
+    dataset_url = (
+        "https://api.worldbank.org/v2/country/all/indicator/NY.GDP.MKTP.CD"
+        "?format=json&per_page=30000"
+    )
+    citation = "The World Bank: World Development Indicators: GDP, current US$ (NY.GDP.MKTP.CD)"
+    counted = "Production du pays, au taux de change de l'année"
+
+    def read(self, path):
+        for record in super().read(path):
+            # Converted from other currencies: what is under a dollar means nothing.
+            yield replace(record, value=record.value.quantize(Decimal(1)))

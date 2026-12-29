@@ -187,6 +187,18 @@ Température, pluie, humidité, vent, chaleur, gel et sécheresse depuis 1950, p
 
 Territoire que couvrirait une crue ou une submersion rare, et ses projections : voir [`floods`](src/worldincontext/floods/README.md).
 
+## L'économie
+
+| Import | Source | Conditions | Contenu |
+|---|---|---|---|
+| `world-bank-gdp` | [Banque mondiale](https://data.worldbank.org/indicator/NY.GDP.MKTP.CD), NY.GDP.MKTP.CD | Sans compte ni clé ; CC BY 4.0 | Produit intérieur brut de presque tous les pays depuis 1960, en dollars courants |
+
+- **Dollars courants.** Chaque année est convertie au taux de change de l'année, sans retirer la hausse des prix. Un pays peut donc reculer parce que sa monnaie baisse, sans produire moins.
+- **Un total, pas un niveau de vie.** Un pays très peuplé a un PIB élevé même si chacun y gagne peu.
+- **Pays d'aujourd'hui.** Comme pour la population, la Banque mondiale suit les pays actuels. La Russie n'a de chiffre qu'à partir de 1988, et l'URSS n'en a pas.
+
+Pour ajouter une série de la Banque mondiale, écrivez un fournisseur de quelques lignes dans `providers/world_bank.py` et un import dans `economy/pipelines.py`.
+
 ## Les maladies
 
 Des totaux par territoire, jamais des données sur des personnes. Chaque chiffre est rapporté à la population : un nombre de cas montrerait surtout où vivent les gens.

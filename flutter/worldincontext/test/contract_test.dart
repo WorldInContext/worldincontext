@@ -98,6 +98,7 @@ void main() {
     ('declaration', 'Declaration'),
     ('network', 'Network'),
     ('chambers', 'Chambers'),
+    ('race', 'Race'),
     ('report', 'Report'),
     ('government-1980', 'Government'),
     ('government-2020', 'Government'),
@@ -154,6 +155,12 @@ void main() {
     });
     expect(required('/v1/network'), {'at'});
     expect(required('/v1/chambers'), {'at'});
+    expect(required('/v1/race'), {
+      'indicator',
+      'perspective',
+      'at',
+      'language',
+    });
     expect(required('/v1/events'), {'at'});
     expect(required('/v1/territories/{id}/events'), {
       'id',
