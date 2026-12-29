@@ -573,6 +573,13 @@ class _SittingViewState extends State<_SittingView> {
   }
 }
 
+/// Neither good nor bad: no vote is better than another.
+const voteColours = {
+  'for': Color(0xFF1F6FB2),
+  'against': Color(0xFFD9722B),
+  'abstention': Color(0xFF8A979E),
+};
+
 class OutcomeTag extends StatelessWidget {
   const OutcomeTag(this.outcome, {super.key});
 

@@ -584,6 +584,64 @@
         ]
       }
     },
+    "/v1/front": {
+      "get": {
+        "tags": [
+          "front"
+        ],
+        "summary": "What mattered most in the chambers around a day, and how it came to it.",
+        "operationId": "front",
+        "parameters": [
+          {
+            "name": "at",
+            "in": "query",
+            "description": "Day of the page.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2026-12-18"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Front"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_parameter`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/v1/indicators": {
       "get": {
         "tags": [
@@ -2379,6 +2437,40 @@
           }
         }
       },
+      "Changes": {
+        "type": "object",
+        "description": "What the people who voted both times did. It never says why.",
+        "required": [
+          "since",
+          "people",
+          "same",
+          "moves"
+        ],
+        "properties": {
+          "moves": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Move"
+            },
+            "description": "The others, the most common change first."
+          },
+          "people": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many people voted both times."
+          },
+          "same": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many of them voted the same way."
+          },
+          "since": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The first of the two ballots, among `before`."
+          }
+        }
+      },
       "ColorScale": {
         "type": "object",
         "description": "The colours of the figures on the map. There is one more colour than limits.",
@@ -3320,6 +3412,150 @@
           }
         }
       },
+      "Front": {
+        "type": "object",
+        "required": [
+          "at",
+          "others",
+          "sources"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date"
+          },
+          "lead": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Story",
+                "description": "The main ballot of the last day that had one, less than a week before `at`: show its day. A\nmotion of censure comes before a solemn ballot, and a solemn ballot before the others. Then\nthe one with the most votes. Null if there is none."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "others": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FrontBallot"
+            },
+            "description": "The other ballots of these seven days on a whole text, the last ones first."
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FrontSource"
+            },
+            "description": "Where the ballots come from. Always show them."
+          }
+        }
+      },
+      "FrontBallot": {
+        "type": "object",
+        "required": [
+          "id",
+          "held_on",
+          "chamber",
+          "chamber_name",
+          "subject",
+          "stage",
+          "is_censure",
+          "outcome"
+        ],
+        "properties": {
+          "abstentions": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "chamber": {
+            "type": "string",
+            "example": "assemblee-nationale"
+          },
+          "chamber_name": {
+            "type": "string"
+          },
+          "held_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "See `/v1/ballots/{id}`."
+          },
+          "is_censure": {
+            "type": "boolean"
+          },
+          "number": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "outcome": {
+            "type": "string",
+            "description": "`adopted`, `rejected` or `unknown`.",
+            "example": "adopted"
+          },
+          "required": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Votes needed to adopt. Null if it is not published."
+          },
+          "stage": {
+            "type": "string",
+            "description": "Stage of the text. Empty if the title does not say.",
+            "example": "lecture définitive"
+          },
+          "subject": {
+            "type": "string",
+            "description": "What is decided, from the title.",
+            "example": "proposition de loi relative au droit à l'aide à mourir"
+          },
+          "votes_against": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "votes_for": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Null when the source does not publish it: never show 0 instead."
+          }
+        }
+      },
+      "FrontSource": {
+        "type": "object",
+        "required": [
+          "code",
+          "publisher",
+          "license"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "license": {
+            "type": "string"
+          },
+          "publisher": {
+            "type": "string"
+          }
+        }
+      },
       "Government": {
         "type": "object",
         "required": [
@@ -3759,6 +3995,29 @@
           },
           "version": {
             "type": "string"
+          }
+        }
+      },
+      "Move": {
+        "type": "object",
+        "required": [
+          "was",
+          "became",
+          "people"
+        ],
+        "properties": {
+          "became": {
+            "type": "string",
+            "example": "against"
+          },
+          "people": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "was": {
+            "type": "string",
+            "description": "`for`, `against` or `abstention`.",
+            "example": "abstention"
           }
         }
       },
@@ -4488,6 +4747,42 @@
           "url": {
             "type": "string",
             "description": "Empty if there is none."
+          }
+        }
+      },
+      "Story": {
+        "type": "object",
+        "required": [
+          "ballot",
+          "territory_id",
+          "before"
+        ],
+        "properties": {
+          "ballot": {
+            "$ref": "#/components/schemas/FrontBallot"
+          },
+          "before": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FrontBallot"
+            },
+            "description": "The ballots before it on the same text, in any chamber, the first one first; for a motion of\ncensure, the others of the last month. They are found by the title: some can be missing."
+          },
+          "changes": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Changes",
+                "description": "From the first ballot of the same chamber on this text. Null if there is none, or if one of\nthe two does not name everyone."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "territory_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The `territory_id` of the country of the chamber."
           }
         }
       },

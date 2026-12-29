@@ -28,6 +28,15 @@ class PoliticsApi {
     cancellation: cancellation,
   );
 
+  /// What mattered most in the chambers around [day].
+  Future<Front> front({required DateTime day, Cancellation? cancellation}) =>
+      _client.get(
+        ['v1', 'front'],
+        query: {'at': isoDay(day)},
+        decode: Front.fromJson,
+        cancellation: cancellation,
+      );
+
   Future<Ballot> ballot(String id, {Cancellation? cancellation}) => _client.get(
     ['v1', 'ballots', id],
     decode: Ballot.fromJson,
@@ -129,6 +138,102 @@ class ChamberBallots {
 
   /// The last one first.
   final List<BallotSummary> ballots;
+}
+
+/// The front page of a day.
+class Front {
+  Front.fromJson(Json json)
+    : lead = switch (json['lead']) {
+        final Json lead => Story.fromJson(lead),
+        _ => null,
+      },
+      others = _list(json['others'], FrontBallot.fromJson),
+      sources = _list(
+        json['sources'],
+        (source) => (
+          publisher: source['publisher']! as String,
+          license: source['license']! as String,
+        ),
+      );
+
+  /// Null if no chamber decided on a text in the last days.
+  final Story? lead;
+
+  /// The other ballots of the week, the last ones first.
+  final List<FrontBallot> others;
+
+  final List<({String publisher, String license})> sources;
+}
+
+/// The main ballot, and how it came to it.
+class Story {
+  Story.fromJson(Json json)
+    : ballot = FrontBallot.fromJson(json['ballot']! as Json),
+      territoryId = json['territory_id']! as String,
+      before = _list(json['before'], FrontBallot.fromJson),
+      changes = switch (json['changes']) {
+        final Json changes => VoteChanges.fromJson(changes),
+        _ => null,
+      };
+
+  final FrontBallot ballot;
+  final String territoryId;
+
+  /// Those on the same text, the first one first. Some can be missing.
+  final List<FrontBallot> before;
+
+  /// Null if they are not known.
+  final VoteChanges? changes;
+}
+
+/// A ballot on a whole text, or a motion of censure.
+class FrontBallot {
+  FrontBallot.fromJson(Json json)
+    : id = json['id']! as String,
+      day = _day(json['held_on'])!,
+      chamber = json['chamber']! as String,
+      chamberName = json['chamber_name']! as String,
+      subject = json['subject']! as String,
+      stage = json['stage']! as String,
+      isCensure = json['is_censure']! as bool,
+      outcome = json['outcome']! as String,
+      tally = Tally.fromJson(json),
+      required = json['required'] as int?;
+
+  final String id, chamber, chamberName, subject, outcome;
+
+  /// Such as `nouvelle lecture`. Empty if it is not known.
+  final String stage;
+  final DateTime day;
+  final bool isCensure;
+  final Tally tally;
+
+  /// Votes needed to adopt, if published.
+  final int? required;
+}
+
+/// What those who voted in two ballots did.
+class VoteChanges {
+  VoteChanges.fromJson(Json json)
+    : since = json['since']! as String,
+      people = json['people']! as int,
+      same = json['same']! as int,
+      moves = _list(
+        json['moves'],
+        (move) => (
+          was: move['was']! as String,
+          became: move['became']! as String,
+          people: move['people']! as int,
+        ),
+      );
+
+  /// The first of the two ballots, among [Story.before].
+  final String since;
+
+  /// Those who voted both times, and those of them who voted the same way.
+  final int people, same;
+
+  final List<({String was, String became, int people})> moves;
 }
 
 /// Null when the source does not publish a number.

@@ -88,7 +88,7 @@ La fiche d'un pays dont une chambre est importée montre ses derniers scrutins e
 
 ## Réseau
 
-**Carte**, **Réseau**, **Hémicycle** et **Course**, en haut, sont quatre façons de regarder les mêmes données. Les trois premières montrent la même date ; la course a sa propre année. Le réseau relie les personnes qui déclarent la même organisation : une société dont elles ont des parts, un ancien employeur, un organisme qu'elles dirigent. On choisit la chambre et la sorte d'intérêt.
+**Carte**, **Réseau**, **Hémicycle**, **Course** et **Une**, en haut, sont cinq façons de regarder les mêmes données. Elles montrent la même date, sauf la course, qui a sa propre année. Le réseau relie les personnes qui déclarent la même organisation : une société dont elles ont des parts, un ancien employeur, un organisme qu'elles dirigent. On choisit la chambre et la sorte d'intérêt.
 
 Le dessin montre les organisations les plus déclarées, et les personnes qui en relient au moins deux ; le nombre à côté d'un nom compte toutes ses personnes. Toucher une organisation, une personne ou un groupe la met au centre, avec ce qui l'entoure. Une personne montre aussi ses intérêts déclarés et ses derniers votes. Sur un téléphone, une liste puis un arbre remplacent le dessin.
 
@@ -107,6 +107,13 @@ Les dix premiers pays selon un indicateur, année après année : **Lire** fait 
 - Les pays sont ceux de la carte d'aujourd'hui, pour toutes les années. Chaque chiffre est celui que la carte montre au 1er juillet.
 - Un pays sans chiffre une année ne court pas cette année-là : il n'est jamais montré dernier.
 - Les épidémies n'ont pas de course, car un jour ne résume pas leur année : c'est le réglage `keeps_last` de l'indicateur. Tout autre indicateur publié peut être choisi, sans rien changer ici.
+
+## Une
+
+La première page d'un jour : le vote qui a compté, les votes précédents sur le même texte, qui a changé de vote, les autres votes de la semaine et ce qui se passait dans le monde. Sans vote dans les sept jours, un événement ouvre la page.
+
+- Personne n'écrit ni ne choisit ces nouvelles. Une règle prend une motion de censure, puis un scrutin solennel, puis le texte qui a réuni le plus de votants, voir [`front.rs`](../../rust/worldincontext-api/src/front.rs). Les phrases ne disent que ce que disent les chiffres.
+- Les votes sur un même texte sont retrouvés par son titre, il peut donc en manquer. Seuls les titres français sont reconnus : pour un autre pays, il faut ajouter les siens à [`front_ballots.sql`](../../contracts/worldincontext/v1/front_ballots.sql).
 
 ## Apparence
 

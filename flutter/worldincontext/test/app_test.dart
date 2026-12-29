@@ -10,6 +10,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:worldincontext/src/api.dart';
 import 'package:worldincontext/src/app.dart';
 import 'package:worldincontext/src/config.dart';
+import 'package:worldincontext/src/front_controller.dart';
+import 'package:worldincontext/src/front_view.dart';
+import 'package:worldincontext/src/politics_api.dart';
 import 'package:worldincontext/src/race_controller.dart';
 import 'package:worldincontext/src/world_controller.dart';
 
@@ -1413,6 +1416,162 @@ void main() {
     });
   });
 
+  group('the front page', () {
+    Finder button(String label) => find.byWidgetPredicate(
+      (widget) => widget is ActionButton && widget.label == label,
+    );
+
+    Future<void> tap(WidgetTester tester, Finder finder) async {
+      await tester.ensureVisible(finder);
+      await tester.pumpAndSettle();
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('tells the story of the main ballot, only when asked', (
+      tester,
+    ) async {
+      await start(tester);
+      expect(client.requests, isNot(contains(startsWith('front'))));
+      await tap(tester, find.text('Une'));
+      expect(
+        client.requests,
+        containsAll(['front 2020-01-01', 'events 2020-01-01']),
+      );
+      expect(find.byType(GeoMap), findsNothing);
+      for (final text in [
+        'Mercredi 1er janvier 2020',
+        "Adoption : projet de loi sur l'eau",
+        'Demonstration council, lecture définitive, 10 mars 2020',
+        '1 voix pour, 1 contre, 1 abstention.',
+        'Comment on en est arrivé là',
+        'Rejet, Demonstration council, première lecture, 10 janvier 2020',
+        'Qui a changé de vote ?',
+        'De contre à pour',
+        'Aussi cette semaine',
+        'Adoption : proposition de loi sur les forêts',
+        'Dans le monde',
+        'France en chiffres',
+      ]) {
+        expect(find.text(text), findsOneWidget, reason: text);
+      }
+      expect(find.textContaining('1 personne a voté le'), findsOneWidget);
+      expect(find.textContaining('Votes : Demonstration.'), findsOneWidget);
+
+      await tap(tester, button('Son rang dans le monde'));
+      expect(world.race.shown, isTrue);
+      expect(
+        world.race.followed?.id,
+        world.front.front.value!.lead!.territoryId,
+      );
+    });
+
+    testWidgets('opens its ballot seat by seat, on its day', (tester) async {
+      // Not the one that would open first.
+      const amendment = '7c5a63a7-54d2-4ae5-afce-7fc47bdef09b';
+      final front = fixture('front');
+      ((front['lead']! as Json)['ballot']! as Json)['id'] = amendment;
+      client.overrides['front'] = front;
+      await start(tester);
+      await tap(tester, find.text('Une'));
+      await tap(tester, button('Voir le vote siège par siège'));
+      expect((world.front.shown, world.hemicycle.shown), (false, true));
+      expect(world.day, DateTime.utc(2020, 3, 10));
+      expect(world.hemicycle.openId, amendment);
+    });
+
+    testWidgets('leads with the world when no chamber voted', (tester) async {
+      client.overrides['front'] = {
+        ...fixture('front'),
+        'lead': null,
+        'others': <Object?>[],
+        'sources': <Object?>[],
+      };
+      await start(tester);
+      await tap(tester, find.text('Une'));
+      expect(find.text('Dans le monde, en cours'), findsOneWidget);
+      expect(find.text('Peste'), findsOneWidget);
+      expect(find.text('Aussi à cette date'), findsOneWidget);
+      expect(find.textContaining('Le vote mis en avant'), findsNothing);
+      await tap(tester, button('Voir sur la carte'));
+      expect(find.byType(GeoMap), findsOneWidget);
+
+      client.overrides['events'] = {
+        ...fixture('events'),
+        'events': <Object?>[],
+      };
+      world
+        ..goTo(DateTime.utc(1980, 6))
+        ..showFront();
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Aucun vote ni événement connu autour du 1er juin 1980.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('says when it cannot be loaded, and tries again', (
+      tester,
+    ) async {
+      await start(tester);
+      client.failure = const ApiUnreachable('down');
+      await tap(tester, find.text('Une'));
+      expect(find.text('Chargement impossible'), findsOneWidget);
+      client.failure = null;
+      await tap(tester, button('Réessayer'));
+      expect(find.text("Adoption : projet de loi sur l'eau"), findsOneWidget);
+    });
+
+    test('puts first what starts that day, then the deadliest', () {
+      final events = Events.fromJson(fixture('events')).events;
+      List<String> titles(DateTime day, {int count = 5}) => [
+        for (final event in mainEvents(events, day, count: count)) event.title,
+      ];
+      expect(titles(DateTime.utc(1980, 6)), [
+        'Traité sans lieu',
+        'Peste',
+        'Grippe',
+      ]);
+      expect(titles(DateTime.utc(1980, 6, 2), count: 2), [
+        'Peste',
+        'Traité sans lieu',
+      ]);
+    });
+
+    test('only says what the numbers say', () {
+      Json ballot(int? votesFor, int? against, {bool censure = false}) => {
+        ...(fixture('front')['lead']! as Json)['ballot']! as Json,
+        'votes_for': votesFor,
+        'votes_against': against,
+        'abstentions': null,
+        'is_censure': censure,
+        'required': censure ? 288 : null,
+      };
+      String story(Json lead, [List<Json> before = const []]) => formatStory(
+        Story.fromJson({
+          'ballot': lead,
+          'territory_id': '',
+          'before': before,
+          'changes': null,
+        }),
+      ).replaceAll('\u00A0', ' ');
+      expect(
+        story(ballot(291, 241), [ballot(305, 199)]),
+        '291 voix pour, 241 contre. L’avance des pour est passée de 106 à 50 '
+        'voix depuis le 10 mars 2020.',
+      );
+      expect(
+        story(ballot(100, 241), [ballot(305, 199)]),
+        '100 voix pour, 241 contre.',
+      );
+      expect(
+        story(ballot(149, null, censure: true)),
+        '149 voix pour la censure, il en fallait 288.',
+      );
+      expect(story(ballot(null, null)), 'Le décompte n’est pas publié.');
+    });
+  });
+
   group('the network', () {
     Finder button(String label) => find.byWidgetPredicate(
       (widget) => widget is ActionButton && widget.label == label,
@@ -1715,6 +1874,11 @@ void main() {
           world.race
             ..goTo(2018)
             ..followCountry(world.race.race.value!.runners.last.id);
+          await tester.pumpAndSettle();
+          await check();
+          await tester.ensureVisible(find.text('Une'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Une'));
           await tester.pumpAndSettle();
           await check();
           semantics.dispose();

@@ -99,6 +99,7 @@ void main() {
     ('network', 'Network'),
     ('chambers', 'Chambers'),
     ('race', 'Race'),
+    ('front', 'Front'),
     ('report', 'Report'),
     ('government-1980', 'Government'),
     ('government-2020', 'Government'),
@@ -157,6 +158,7 @@ void main() {
     });
     expect(required('/v1/network'), {'at'});
     expect(required('/v1/chambers'), {'at'});
+    expect(required('/v1/front'), {'at'});
     expect(required('/v1/race'), {
       'indicator',
       'perspective',
