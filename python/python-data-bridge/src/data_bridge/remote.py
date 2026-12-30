@@ -12,8 +12,10 @@ from .download import _FAILURES, _LONGEST_WAIT, DownloadError, _get_validator, _
 class RemoteFile(io.RawIOBase):
     """A file on a server, read by blocks as they are needed: ``zipfile`` can open it.
 
-    Only the last block is kept, so read forwards whenever possible. The server must answer range
-    requests. If the file changes meanwhile, reading fails: parts of two versions never mix.
+    Only the last block is kept, so read forwards whenever possible. With ``block=None``, each read
+    is one request for exactly what is asked, for the readers that ask for large parts. The server
+    must answer range requests. If the file changes meanwhile, reading fails: parts of two versions
+    never mix.
     """
 
     def __init__(self, url, *, block=1 << 20, attempts=5, timeout=60):
@@ -25,7 +27,10 @@ class RemoteFile(io.RawIOBase):
         #: Number and content of the last block.
         self.number, self.content = None, b""
         self.size = self.validator = None
-        self._load(0)
+        if block:
+            self._load(0)
+        else:
+            self._fetch(0, 1)  # for the size
 
     def readable(self):
         return True
@@ -42,8 +47,13 @@ class RemoteFile(io.RawIOBase):
         return self.position
 
     def readinto(self, buffer):
-        if self.position >= self.size:
+        if self.position >= self.size or not len(buffer):
             return 0
+        if not self.block:
+            part = self._fetch(self.position, len(buffer))
+            buffer[: len(part)] = part
+            self.position += len(part)
+            return len(part)
         number, start = divmod(self.position, self.block)
         self._load(number)
         part = self.content[start : start + len(buffer)]
@@ -51,13 +61,19 @@ class RemoteFile(io.RawIOBase):
         self.position += len(part)
         return len(part)
 
+    def readall(self):
+        if self.block:
+            return super().readall()
+        return self.read(max(self.size - self.position, 0))
+
     def _load(self, number):
-        if number == self.number:
-            return
+        if number != self.number:
+            self.content, self.number = self._fetch(number * self.block, self.block), number
+
+    def _fetch(self, start, length):
         for attempt in range(1, self.attempts + 1):
             try:
-                self.content, self.number = self._request(number * self.block), number
-                return
+                return self._request(start, length)
             except (*_FAILURES, _ServerError) as error:
                 if attempt == self.attempts:
                     raise DownloadError(f"{self.url}: {error}") from error
@@ -65,9 +81,9 @@ class RemoteFile(io.RawIOBase):
             except (requests.RequestException, RateLimitError) as error:
                 raise DownloadError(f"{self.url}: {error}") from error
 
-    def _request(self, start):
+    def _request(self, start, length):
         headers = {
-            "Range": f"bytes={start}-{start + self.block - 1}",
+            "Range": f"bytes={start}-{start + length - 1}",
             "Accept-Encoding": "identity",
         }
         if self.validator:
@@ -87,6 +103,6 @@ class RemoteFile(io.RawIOBase):
             self.size = int(part.rpartition("/")[2])
             self.validator = _get_validator(response)
             content = response.content
-        if len(content) != min(self.block, self.size - start):
+        if len(content) != min(length, self.size - start):
             raise _ServerError("Incomplete answer.")
         return content

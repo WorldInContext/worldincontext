@@ -4,6 +4,7 @@ Ce projet suit le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ## 0.1.0 (non publiée)
 
+- `RemoteFile(block=None)` demande exactement ce qui est lu, par exemple pour un fichier Parquet.
 - Première version : fournisseurs fondés sur ProviderKit, téléchargement vérifié, lecture GeoJSON et comparaison avec la version précédente.
 - `download(accept=…)` demande un type de contenu, pour les services qui l'exigent.
 - `download(user_agent=…)` donne un nom au client, pour les sites qui refusent celui par défaut.

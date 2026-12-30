@@ -61,6 +61,16 @@ INSTALLED_APPS = [
     "worldincontext",
 ]
 MIDDLEWARE = [*MIDDLEWARE, "allauth.account.middleware.AccountMiddleware"]
+# The same rules as the API, which cannot run this code: see rust/django-rust-auth.
+AUTH_PASSWORD_VALIDATORS = [
+    {"NAME": f"django.contrib.auth.password_validation.{name}"}
+    for name in (
+        "UserAttributeSimilarityValidator",
+        "MinimumLengthValidator",
+        "CommonPasswordValidator",
+        "NumericPasswordValidator",
+    )
+]
 ROOT_URLCONF = "worldincontext.urls"
 DATABASES = postgres("worldincontext", engine="django.contrib.gis.db.backends.postgis")
 

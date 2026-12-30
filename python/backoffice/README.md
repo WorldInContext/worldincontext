@@ -13,7 +13,7 @@ Il faut Python 3.12, GDAL et PostGIS ; voir [`python/dev`](../dev/README.md#bibl
 ```sh
 cd python/backoffice
 python -m venv .venv && . .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements.txt -c constraints.txt
 (cd .. && docker compose up -d --wait postgres)
 python manage.py migrate      # crée la base worldincontext et le compte admin / admin
 python manage.py add_catalogue   # ajoute les sources livrées sans code

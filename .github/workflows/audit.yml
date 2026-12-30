@@ -5,10 +5,18 @@ on:
     paths: &paths
       - Makefile
       - python/**
+      - rust/**/Cargo.toml
+      - rust/Cargo.lock
+      - rust/deny.toml
+      - flutter/pubspec.lock
       - .github/workflows/audit.yml
   push:
     branches: [main]
     paths: *paths
+  # A vulnerability can be found in a dependency when nothing changes here.
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -22,10 +30,28 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - run: pip install -r requirements.txt -r ../dev/requirements.txt
+      - run: pip install -r requirements.txt -r ../dev/requirements.txt -c constraints.txt
         working-directory: python/backoffice
       - run: make audit-python
       - name: Report (never fails)
         if: always()
         run: |
           { echo '```'; make report 2>&1; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+
+  rust:
+    name: Licenses and vulnerabilities of the Rust dependencies
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          manifest-path: rust/Cargo.toml
+
+  flutter:
+    name: Vulnerabilities of the Flutter dependencies
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google/osv-scanner-action/osv-scanner-action@v2.8.1
+        with:
+          scan-args: --lockfile=flutter/pubspec.lock

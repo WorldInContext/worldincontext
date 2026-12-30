@@ -10,5 +10,5 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 COPY contracts /app/contracts
 COPY python /app/python
 WORKDIR /app/python/backoffice
-RUN --mount=type=cache,target=/root/.cache/pip pip install -r requirements.txt
+RUN --mount=type=cache,target=/root/.cache/pip pip install -r requirements.txt -c constraints.txt
 CMD ["python", "manage.py", "runserver", "0.0.0.0:8000"]

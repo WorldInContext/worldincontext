@@ -18,7 +18,7 @@ class Site:
             archive.writestr("large", b"0" * 50_000)
             archive.writestr("small", b"found")
         self.content, self.version, self.sent = file.getvalue(), '"1"', 0
-        self.answers, self.by_parts = [], True
+        self.answers, self.by_parts, self.asked = [], True, []
 
 
 @pytest.fixture
@@ -31,6 +31,7 @@ def site(monkeypatch):
         def do_GET(self):
             status, body = site.answers.pop(0) if site.answers else 206, site.content
             first, last = map(int, re.findall(r"\d+", self.headers["Range"]))
+            site.asked.append((first, last))
             same = self.headers.get("If-Range", site.version) == site.version
             if status == 206 and not (site.by_parts and same):
                 status = 200
@@ -87,3 +88,18 @@ def test_a_refusal_is_final(site):
     site.answers += [404]
     with pytest.raises(DownloadError, match="404"):
         RemoteFile(site.url)
+
+
+def test_a_read_can_be_one_request_for_exactly_what_is_asked(site):
+    file = RemoteFile(site.url, block=None)
+    file.seek(100)
+    assert file.read(200) == site.content[100:300]
+    assert site.asked[1:] == [(100, 299)]
+    assert file.read() == site.content[300:]
+    assert file.read(1) == file.read(0) == b""
+    file.seek(0)
+    assert file.read(0) == b""
+    site.version = '"2"'
+    file.seek(0)
+    with pytest.raises(DownloadError, match="changed"):
+        file.read(1)
