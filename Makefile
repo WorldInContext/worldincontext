@@ -1,8 +1,7 @@
 # Lance sur votre machine les contrôles de la CI. `make` affiche les commandes.
 #
 # Python : dans un environnement virtuel, avec GDAL et le PostgreSQL de python/dev/README.md,
-#   pip install -r python/dev/requirements.txt
-#   (cd python/backoffice && pip install -r requirements.txt)
+#   (cd python/backoffice && pip install -r requirements.txt -r ../dev/requirements.txt -c constraints.txt)
 # Rust : voir rust/README.md, puis `cargo install cargo-deny`. Flutter : voir flutter/README.md.
 #
 # `make -k` continue après un échec, et `make -j 4` lance plusieurs contrôles à la fois.
@@ -19,6 +18,7 @@ PIP_AUDIT = $(PYTHON) -m pip_audit --skip-editable --progress-spinner off --igno
 help:
 	@echo "make test     tests; or test-python, test-rust, test-flutter, test-python/<package>"
 	@echo "make audit    quality and security; or audit-python, audit-rust, audit-flutter"
+	@echo "make lock     newest versions of the Python dependencies, in constraints.txt (needs uv)"
 	@echo "make report   complexity, dead code and types of the Python code; never fails"
 
 .PHONY: test test-python test-rust test-flutter $(PYTHON_TESTS) $(FLUTTER_TESTS)
@@ -53,6 +53,14 @@ audit-rust:
 audit-flutter:
 	cd flutter && dart format --output=none --set-exit-if-changed .
 	cd flutter && flutter analyze
+
+# The packages of this repository are left out: pip refuses constraints on editable ones.
+LOCAL := $(patsubst python/%/pyproject.toml,--no-emit-package %,$(filter-out python/backoffice/%,$(wildcard python/*/pyproject.toml)))
+
+.PHONY: lock
+lock:
+	cd python/backoffice && uv pip compile --quiet --upgrade --universal --python-version 3.12 \
+		--no-header --no-annotate $(LOCAL) requirements.txt ../dev/requirements.txt -o constraints.txt
 
 # The dash ignores the failures: these are things to look at, not errors.
 .PHONY: report

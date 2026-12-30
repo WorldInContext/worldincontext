@@ -236,14 +236,15 @@ fn check_username(username: &str) -> Result<(), ApiError> {
 pub(crate) fn check_password(password: &str, username: &str) -> Result<(), ApiError> {
     let guessable = password.chars().count() < SHORTEST_PASSWORD
         || password.chars().all(|character| character.is_ascii_digit())
-        || password.to_lowercase() == username.to_lowercase();
+        || password.to_lowercase() == username.to_lowercase()
+        || password::is_common(password);
     if !guessable && password.len() <= 4096 {
         return Ok(());
     }
     Err(ApiError::new(
         StatusCode::UNPROCESSABLE_ENTITY,
         "weak_password",
-        "At least 8 characters, not only digits, and not the username.",
+        "At least 8 characters, not only digits, not the username, and not a common password.",
     ))
 }
 
@@ -267,7 +268,13 @@ mod tests {
             assert!(check_username(name).is_err(), "{name}");
         }
         assert!(check_password("élèves12", "ada").is_ok());
-        for password in ["short12", "1234567890", "Ada.Lovelace", &"a".repeat(5000)] {
+        for password in [
+            "short12",
+            "1234567890",
+            "Ada.Lovelace",
+            "Password1",
+            &"a".repeat(5000),
+        ] {
             assert!(check_password(password, "ada.lovelace").is_err());
         }
     }

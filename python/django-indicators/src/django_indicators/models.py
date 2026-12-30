@@ -285,8 +285,8 @@ class Observation(VersionedRecord):
         return f"{self.value if self.value is not None else self.get_status_display()}"
 
     @classmethod
-    def from_db(cls, db, field_names, values):
-        instance = super().from_db(db, field_names, values)
+    def from_db(cls, db, field_names, values, **options):  # fetch_mode, since Django 6.1
+        instance = super().from_db(db, field_names, values, **options)
         loaded = instance.__dict__
         if loaded.get("value") is not None and loaded.get("value_decimals") is not None:
             instance.value = ExactDecimalField.restore(instance.value, instance.value_decimals)

@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 import pyarrow as pa
 import pyarrow.compute as pc
-from data_bridge import DataProvider, Rejection
+from data_bridge import DataProvider, Rejection, RemoteFile
 from django_temporal_core import TemporalRange
 from pyarrow import csv as tables
 
@@ -17,7 +17,6 @@ from worldincontext.links.records import LinkRecord, Partner
 from worldincontext.society.population.records import WIKIDATA
 
 from .files import write_archive
-from .remote import RemoteFile
 
 EXPORTS, ARMS = "exports", "arms-exports"
 
@@ -61,7 +60,7 @@ class BaciProvider(DataProvider):
         """Only the sums are kept: the source has 250 million rows, one for each product."""
         members = {}
         with (
-            io.BufferedReader(RemoteFile(dataset.url), _PART) as file,
+            io.BufferedReader(RemoteFile(dataset.url, block=None), _PART) as file,
             zipfile.ZipFile(file) as source,
             tempfile.TemporaryDirectory() as folder,
         ):

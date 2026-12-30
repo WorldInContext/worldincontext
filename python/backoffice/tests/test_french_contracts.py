@@ -79,7 +79,7 @@ def read(tmp_path, monkeypatch, settings):
     monkeypatch.setattr(decp, "download_text", lambda url: json.dumps({"resources": resources}))
     monkeypatch.setattr(decp, "features_of", lambda *args, **options: towns)
     monkeypatch.setattr(sirene, "_file_urls", lambda url: {"StockUniteLegale": str(units)})
-    monkeypatch.setattr(remote, "RemoteFile", lambda path: open(path, "rb"))
+    monkeypatch.setattr(remote, "RemoteFile", lambda path, block: open(path, "rb"))
 
     def read(*rows, provider=DecpProvider):
         pq.write_table(pa.Table.from_pylist(list(rows), SCHEMA), source, row_group_size=2)

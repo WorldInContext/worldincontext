@@ -153,6 +153,7 @@ async fn anyone_can_create_an_account_without_rights() {
         ("a b", "correct horse", "invalid_username"),
         ("bob", "short", "weak_password"),
         ("bob", "12345678901", "weak_password"),
+        ("bob", "password", "weak_password"),
     ] {
         let refused = test.sign_up(username, password).await;
         assert_eq!(code(&refused), (422, expected));

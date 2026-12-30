@@ -61,7 +61,7 @@ Un modèle d'utilisateur personnalisé fonctionne si ses colonnes sont dans une 
 Fermée par défaut, elle s'ouvre avec `AuthOptions::sign_up`.
 
 - **Identifiant :** mêmes caractères que Django, 150 au plus. « Ada » est refusé si « ada » existe.
-- **Mot de passe :** 8 caractères au moins, pas seulement des chiffres, et différent de l'identifiant. `AUTH_PASSWORD_VALIDATORS` est du code Python : il n'est pas appliqué.
+- **Mot de passe :** 8 caractères au moins, pas seulement des chiffres, différent de l'identifiant, et absent de la liste des mots de passe courants de Django (`src/common-passwords.txt`). `AUTH_PASSWORD_VALIDATORS` est du code Python : il n'est pas appliqué.
 - **Droits :** un nouveau compte n'est jamais administrateur. L'API n'a pas le droit d'écrire les colonnes comme `is_staff` ou `is_superuser` : c'est PostgreSQL qui met leur valeur par défaut.
 - **Abus :** 5 comptes par adresse en 15 minutes.
 

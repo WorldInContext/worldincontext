@@ -95,7 +95,7 @@ def register(tmp_path, settings, monkeypatch):
     monkeypatch.setattr(sirene, "_file_urls", lambda url: {n: str(tmp_path / n) for n in tables})
     halls = [["75056", "Paris", ["2.352222", "48.856700"]], ["69123", "Lyon", ["4.8", "45.7"]]]
     monkeypatch.setattr(sirene, "features_of", lambda url, layer, with_point: halls)
-    monkeypatch.setattr(remote, "RemoteFile", lambda path: open(path, "rb"))
+    monkeypatch.setattr(remote, "RemoteFile", lambda path, block: open(path, "rb"))
     return tmp_path
 
 

@@ -1,5 +1,7 @@
 //! Passwords as Django stores them.
 
+use std::sync::LazyLock;
+
 use argon2::Argon2;
 use argon2::password_hash::phc::PasswordHash;
 use argon2::password_hash::{self, PasswordVerifier};
@@ -49,6 +51,16 @@ fn encode_with(password: &str, iterations: u32, salt: &str) -> String {
 /// from those of the next value.
 pub fn unusable() -> String {
     format!("!{}", random_text(40))
+}
+
+/// Whether an attacker would try this password first. The list is that of Django's
+/// `CommonPasswordValidator`, in the order of the bytes, without those that are too short or only
+/// digits, which are refused anyway.
+pub fn is_common(password: &str) -> bool {
+    static COMMON: LazyLock<Vec<&str>> =
+        LazyLock::new(|| include_str!("common-passwords.txt").lines().collect());
+    let password = password.trim().to_lowercase();
+    COMMON.binary_search(&password.as_str()).is_ok()
 }
 
 /// Letters and digits, as Django's `get_random_string`.
@@ -137,6 +149,22 @@ mod tests {
         let salt = first.split('$').nth(2).unwrap();
         assert!(salt.len() == 22 && salt.chars().all(|c| c.is_ascii_alphanumeric()));
         assert_eq!(verify("", &unusable()), Ok(false));
+    }
+
+    #[test]
+    fn the_common_passwords_are_sorted_and_found() {
+        let list: Vec<_> = include_str!("common-passwords.txt").lines().collect();
+        assert!(list.len() > 5000 && list.is_sorted());
+        for password in [
+            "password",
+            " Password1",
+            "QWERTYUIOP",
+            list[0],
+            list[list.len() - 1],
+        ] {
+            assert!(is_common(password), "{password}");
+        }
+        assert!(!is_common("correct horse"));
     }
 
     #[test]

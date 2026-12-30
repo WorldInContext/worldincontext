@@ -314,7 +314,7 @@ def test_trade_is_the_sum_of_its_products(places, monkeypatch, tmp_path):
             "2023,466,251,010111,9.5,1\n"
             "2023,58,251,010111,500,1\n",
         )
-    monkeypatch.setattr(cepii, "RemoteFile", lambda url: source.open("rb", buffering=0))
+    monkeypatch.setattr(cepii, "RemoteFile", lambda url, block: source.open("rb", buffering=0))
     call_command("run_pipeline", "cepii-trade")
     year = "[2023-01-01, 2024-01-01)"
     assert links() == [("France", "Mali", year, 30250), ("France", "Mali", year, 1130750)]
