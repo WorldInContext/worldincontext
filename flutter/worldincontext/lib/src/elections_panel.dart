@@ -25,6 +25,10 @@ class _ElectionsPanelState extends State<ElectionsPanel> {
   /// The others are shown little by little.
   int _rows = _step;
 
+  /// An election can have 38 lists. This one shows them all.
+  String? _whole;
+  static const _choices = 8;
+
   @override
   Widget build(BuildContext context) {
     final world = widget.world;
@@ -148,6 +152,11 @@ class _ElectionsPanelState extends State<ElectionsPanel> {
       return [if (elections.result.loading) const Waiting()];
     }
     final colours = elections.colours;
+    // A button for one line would take more room than the line.
+    final shown =
+        _whole == elections.election?.code || value.votes.length <= _choices + 1
+        ? value.votes.length
+        : _choices;
     final ElectionResult(:registered, :voters, :expressed) = value;
     // The source can count the blank votes with the spoiled ones.
     final unused = voters == null || expressed == null
@@ -158,8 +167,15 @@ class _ElectionsPanelState extends State<ElectionsPanel> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 10,
         children: [
-          for (final one in value.votes)
+          for (final one in value.votes.take(shown))
             _Choice(one, colour: colours[one.code], expressed: expressed),
+          if (value.votes.length > shown)
+            ActionButton(
+              label: 'Voir les ${value.votes.length - shown} autres',
+              variant: Variant.outlined,
+              onPressed: () =>
+                  setState(() => _whole = elections.election?.code),
+            ),
         ],
       ),
       Column(
@@ -236,7 +252,8 @@ class _Choice extends StatelessWidget {
           ),
         Text(
           [
-            ?votes.affiliation,
+            // The votes are sometimes given by party.
+            if (votes.affiliation != votes.name) ?votes.affiliation,
             '${formatNumber('${votes.votes}')} voix',
           ].join(' · '),
           style: TextStyle(fontSize: 12, color: palette.mutedText),

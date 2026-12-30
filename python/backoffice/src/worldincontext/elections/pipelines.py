@@ -5,6 +5,7 @@ and an ``ElectionPipeline`` of a few lines. The model, the API and the map do no
 """
 
 from collections import defaultdict
+from datetime import timedelta
 
 from data_bridge import Fact, Rejection
 from django.db.models import Q
@@ -18,6 +19,7 @@ from worldincontext.elections.records import ElectionRecord, add_up
 from worldincontext.population.divisions import CodesOfTheDay
 from worldincontext.population.pipelines import find_country
 from worldincontext.population.records import ISO
+from worldincontext.providers.french_elections import FrenchElectionsProvider
 from worldincontext.providers.french_referendums import FrenchReferendumsProvider
 
 KIND = "territory"
@@ -146,3 +148,45 @@ class FrenchReferendums(FrenchElectionPipeline):
         "Résultats transmis par les préfectures au ministère. Ils peuvent différer un peu de "
         "ceux que le Conseil constitutionnel a proclamés."
     )
+
+
+class _AggregatedElections(FrenchElectionPipeline):
+    page = FrenchElectionsProvider.site_url
+    refresh_every = timedelta(days=30)
+    keep_files = 2
+    note = (
+        "Résultats du ministère de l'Intérieur, bureau de vote par bureau de vote, additionnés "
+        "ici. Ils peuvent différer un peu des résultats proclamés."
+    )
+
+
+class FrenchPresidentialElections(_AggregatedElections):
+    code = "french-presidential-elections"
+    name = "Élections présidentielles en France depuis 2002 (ministère de l'Intérieur)"
+    provider = FrenchElectionsProvider("pres")
+
+
+class FrenchParliamentElections(_AggregatedElections):
+    code = "french-parliament-elections"
+    name = "Élections législatives en France depuis 2002 (ministère de l'Intérieur)"
+    provider = FrenchElectionsProvider("legi")
+
+
+class FrenchEuropeanElections(_AggregatedElections):
+    code = "french-european-elections"
+    name = "Élections européennes en France depuis 1999 (ministère de l'Intérieur)"
+    provider = FrenchElectionsProvider("euro")
+
+
+class FrenchRegionalElections(_AggregatedElections):
+    code = "french-regional-elections"
+    name = "Élections régionales en France depuis 2004 (ministère de l'Intérieur)"
+    provider = FrenchElectionsProvider("regi")
+
+
+class FrenchDepartmentElections(_AggregatedElections):
+    code = "french-department-elections"
+    name = (
+        "Élections cantonales et départementales en France depuis 2001 (ministère de l'Intérieur)"
+    )
+    provider = FrenchElectionsProvider("cant", "dpmt")
