@@ -8,7 +8,7 @@ from django_data_bridge.models import Issue, Run
 from django_geography_core.models import CodeScheme, Territory, TerritoryCode, TerritoryName
 from django_temporal_core import PartialDate, TemporalRange
 
-from worldincontext.borders.names import WikidataNames
+from worldincontext.geography.borders.names import WikidataNames
 from worldincontext.providers.wikidata import WikidataProvider
 
 

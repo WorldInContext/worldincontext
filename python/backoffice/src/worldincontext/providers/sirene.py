@@ -14,7 +14,7 @@ from django.contrib.gis.gdal import CoordTransform, SpatialReference
 from django.contrib.gis.geos import Point
 from django_temporal_core import PartialDate, TemporalRange
 
-from worldincontext.companies.records import CompanyRecord, Headquarters, Said
+from worldincontext.economy.companies.records import CompanyRecord, Headquarters, Said
 from worldincontext.providers.ign_places import IgnPlacesProvider, features_of
 from worldincontext.providers.remote import tables_of
 
@@ -327,7 +327,7 @@ def _life(created, periods, starts):
 @cache
 def _labels(name):
     """What the codes of a nomenclature mean."""
-    file = files("worldincontext.companies") / "labels" / f"{name}.csv"
+    file = files("worldincontext.economy.companies") / "labels" / f"{name}.csv"
     with file.open(encoding="utf-8", newline="") as lines:
         return {row["code"]: row["label"] for row in csv.DictReader(lines)}
 

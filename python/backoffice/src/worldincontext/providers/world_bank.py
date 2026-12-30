@@ -6,7 +6,7 @@ from decimal import Decimal
 from data_bridge import DataProvider
 from django_temporal_core import TemporalRange
 
-from worldincontext.population.records import PopulationRecord
+from worldincontext.society.population.records import PopulationRecord
 
 MID_YEAR_RESIDENTS = "Population résidente, estimée au milieu de l'année"
 

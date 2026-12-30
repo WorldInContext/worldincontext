@@ -7,8 +7,8 @@ from decimal import Decimal
 
 from data_bridge import DataProvider
 
-from worldincontext.health.months import ends_of_months, of_each_month, rates
-from worldincontext.population.records import ISO
+from worldincontext.society.health.months import ends_of_months, of_each_month, rates
+from worldincontext.society.population.records import ISO
 
 from .files import download_all
 

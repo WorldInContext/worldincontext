@@ -1,7 +1,7 @@
 import 'package:intl/intl.dart';
 
 import 'api.dart';
-import 'infrastructures_api.dart';
+import 'networks/infrastructures_api.dart';
 
 /// `1er janvier 1980`.
 String formatDay(DateTime day) =>

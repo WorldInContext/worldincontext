@@ -18,8 +18,8 @@ from django_organizationatlas.services.person_sources import PersonImport
 from organizationatlas.providers.europe.france import assemblee_nationale
 from providerkit.api import ApiError
 
-from worldincontext.people import loading, registers
-from worldincontext.people.loading import PersonFact, PersonLoader
+from worldincontext.politics.people import loading, registers
+from worldincontext.politics.people.loading import PersonFact, PersonLoader
 from worldincontext.providers.assemblee_persons import AssembleePersonsProvider
 from worldincontext.providers.senat_persons import SenatorRecord, SenatPersonsProvider
 from worldincontext.providers.wikidata_persons import WikidataPersonsProvider

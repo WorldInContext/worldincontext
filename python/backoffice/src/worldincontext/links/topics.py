@@ -6,7 +6,7 @@ from django.db.models import Count, Max, Min, Q
 from django.utils.text import slugify
 from django_links.models import Kind, Link, Source
 
-from worldincontext.press.records import OWNS, PUBLISHES
+from worldincontext.culture.press.records import OWNS, PUBLISHES
 from worldincontext.progress.collect import YEAR, TopicInfo, sources_of
 from worldincontext.themes import RELATIONS
 

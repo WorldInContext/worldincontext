@@ -16,9 +16,9 @@ from pathlib import Path
 from data_bridge import DataProvider
 from django.contrib.gis.geos import GEOSGeometry
 
-from worldincontext.borders.divisions import Statement, division_records
-from worldincontext.borders.records import KnownTerritory
-from worldincontext.borders.setup import AUTHORITIES
+from worldincontext.geography.borders.divisions import Statement, division_records
+from worldincontext.geography.borders.records import KnownTerritory
+from worldincontext.geography.borders.setup import AUTHORITIES
 
 from .ign import IgnProvider, features
 from .rewind import Rewind, take_away, unite

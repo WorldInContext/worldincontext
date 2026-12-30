@@ -15,8 +15,8 @@ from django_data_coverage.models import CoverageGap, CoverageRecord
 from django_geography_core.models import GeometryVersion, Territory
 from django_indicators.models import IndicatorDefinition
 
-from worldincontext.borders.setup import LEVELS, REFERENCE
-from worldincontext.population.pipelines import DIVISION, KIND, LEVEL
+from worldincontext.geography.borders.setup import LEVELS, REFERENCE
+from worldincontext.society.population.pipelines import DIVISION, KIND, LEVEL
 
 #: The maps where a figure of each level is expected, with the first day to look at: before it, no
 #: source is imported for most territories, and the list would only say so.

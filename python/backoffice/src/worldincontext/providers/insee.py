@@ -4,7 +4,7 @@ from decimal import Decimal, InvalidOperation
 from data_bridge import DataProvider, Rejection
 from defusedxml import ElementTree
 
-from worldincontext.population.records import PopulationRecord, on_first_day
+from worldincontext.society.population.records import PopulationRecord, on_first_day
 
 WHOLE_FRANCE = "Population au 1er janvier, France (avec Mayotte à partir de 2014)"
 #: What each series of the BDM counts, the widest area first.

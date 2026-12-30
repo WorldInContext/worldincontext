@@ -9,7 +9,7 @@ from itertools import batched
 from data_bridge import Rejection
 from django_temporal_core import PartialDate
 
-from worldincontext.government.records import EXECUTIVE, OfficeRecord
+from worldincontext.politics.government.records import EXECUTIVE, OfficeRecord
 
 from .assemblee import CHAMBER
 from .wikidata_query import WikidataQueryProvider, values_of

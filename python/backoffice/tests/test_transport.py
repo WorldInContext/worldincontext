@@ -9,10 +9,10 @@ from django.core.management import call_command
 from django_indicators.models import DimensionValue, IndicatorDisplay, Observation
 from django_infrastructures.models import Infrastructure
 
+from worldincontext.networks.transport import pipelines, topics
 from worldincontext.progress.collect import World
 from worldincontext.providers import eurostat_transport as eurostat
 from worldincontext.providers import sncf
-from worldincontext.transport import pipelines, topics
 
 
 def summary(records):

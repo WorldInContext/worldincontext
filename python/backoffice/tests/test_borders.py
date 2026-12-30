@@ -22,14 +22,14 @@ from django_indicators.models import IndicatorDefinition, Series, Source, Subjec
 from django_temporal_core import PartialDate, TemporalRange
 from providerkit.helpers import get_providers
 
-from worldincontext.borders.facts import (
+from worldincontext.geography.borders.facts import (
     UnusableShape,
     border_facts,
     clean_geometry,
     is_leftover,
     subtract,
 )
-from worldincontext.borders.records import BorderRecord, OfficialOutline
+from worldincontext.geography.borders.records import BorderRecord, OfficialOutline
 
 
 def box(west, east, south=0, north=10):
@@ -612,8 +612,8 @@ def test_an_existing_database_learns_that_a_regime_is_not_a_state(sources, monke
     sources["natural_earth"].append(country("COD", "Congo", box(-20, -10), WIKIDATAID="Q974"))
     with monkeypatch.context() as before:
         before.setattr("worldincontext.providers.cliopatria.EARLIER_NAMES", {})
-        before.setattr("worldincontext.borders.pipelines.EARLIER_NAMES", {})
-        before.setattr("worldincontext.borders.pipelines.HistoricalBorders.revision", 1)
+        before.setattr("worldincontext.geography.borders.pipelines.EARLIER_NAMES", {})
+        before.setattr("worldincontext.geography.borders.pipelines.HistoricalBorders.revision", 1)
         call_command("run_pipeline", "natural-earth", "cliopatria")
     zaire = Territory.objects.get(label="Zaire")
     congo = Territory.objects.get(codes__code="COD")
@@ -634,7 +634,9 @@ def test_an_existing_database_learns_that_a_regime_is_not_a_state(sources, monke
     SourceRule.objects.create(**rule, subject_key=str(zaire.pk), authority="official")
 
     # The real source loses 2% of its facts: here, the few of Zaire weigh more.
-    monkeypatch.setattr("worldincontext.borders.pipelines.HistoricalBorders.max_withdrawn_share", 1)
+    monkeypatch.setattr(
+        "worldincontext.geography.borders.pipelines.HistoricalBorders.max_withdrawn_share", 1
+    )
     assert "cliopatria" in due_pipelines()
     call_command("run_pipeline", "cliopatria")
     assert "cliopatria" not in due_pipelines()

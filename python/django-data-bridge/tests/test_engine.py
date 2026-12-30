@@ -291,6 +291,9 @@ def test_a_pattern_finds_the_pipelines_of_every_package(tmp_path, monkeypatch):
         "shop/sales/pipelines.py": "from django_data_bridge import Pipeline\n"
         "class Base(Pipeline): pass\n"
         "class Sales(Base): code = name = 'sales'\n",
+        "shop/sales/online/__init__.py": "",
+        "shop/sales/online/pipelines.py": "from django_data_bridge import Pipeline\n"
+        "class Online(Pipeline): code = name = 'online'\n",
     }
     for name, content in files.items():
         path = tmp_path / name
@@ -299,6 +302,12 @@ def test_a_pattern_finds_the_pipelines_of_every_package(tmp_path, monkeypatch):
     monkeypatch.syspath_prepend(tmp_path)
     with override_settings(DATA_BRIDGE_PIPELINES=["shop.*.pipelines"]):
         assert set(get_pipelines()) == {"parts", "price-list", "sales"}
+    with override_settings(DATA_BRIDGE_PIPELINES=["shop.**.pipelines"]):
+        assert set(get_pipelines()) == {"parts", "price-list", "sales", "online"}
+    # Those found twice keep their first place.
+    with override_settings(DATA_BRIDGE_PIPELINES=["shop.sales.*.pipelines", "shop.**.pipelines"]):
+        assert list(get_pipelines())[0] == "online"
+        assert len(get_pipelines()) == 4
     with override_settings(DATA_BRIDGE_PIPELINES=["shop.*"]):
         with pytest.raises(ValueError, match="must look like"):
             get_pipelines()

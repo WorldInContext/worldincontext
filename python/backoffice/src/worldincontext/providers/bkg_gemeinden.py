@@ -14,8 +14,8 @@ from datetime import date, datetime
 import openpyxl
 from data_bridge import DataProvider, Rejection
 
-from worldincontext.borders.divisions import Statement, division_records
-from worldincontext.borders.records import KnownTerritory
+from worldincontext.geography.borders.divisions import Statement, division_records
+from worldincontext.geography.borders.records import KnownTerritory
 
 from .bkg import BkgProvider
 from .files import download_all, download_text

@@ -10,8 +10,8 @@ from django_indicators.models import IndicatorDisplay, Observation, ObservationS
 from django_temporal_core import TemporalRange
 from providerkit.api import Problem
 
-from worldincontext.population.pipelines import PopulationPipeline
-from worldincontext.population.records import PopulationRecord, on_first_day
+from worldincontext.society.population.pipelines import PopulationPipeline
+from worldincontext.society.population.records import PopulationRecord, on_first_day
 
 #: What the figures can keep.
 _DECIMALS = Observation._meta.get_field("value").decimal_places

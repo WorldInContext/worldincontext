@@ -13,7 +13,7 @@ import pyarrow.parquet as pq
 from data_bridge import DataProvider, DownloadError, Rejection
 from django_elections.loading import ChoiceFact
 
-from worldincontext.elections.records import ElectionRecord, ResultRecord, add_up
+from worldincontext.politics.elections.records import ElectionRecord, ResultRecord, add_up
 
 from .files import download_text
 from .french_parties import CANDIDATES, LISTS, label, label_code, party

@@ -2,7 +2,7 @@ import 'dart:math';
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:worldincontext/src/network_layout.dart';
+import 'package:worldincontext/src/politics/network_layout.dart';
 
 void main() {
   const area = Size(900, 640);

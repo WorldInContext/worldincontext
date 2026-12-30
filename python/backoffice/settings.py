@@ -58,7 +58,8 @@ MEDIA_ROOT = Path(__file__).resolve().parent / "media"
 # Imports wait in the database for a worker: python manage.py db_worker
 TASKS = {"default": {"BACKEND": "django_tasks_db.DatabaseBackend"}}
 # Every import declared in the "pipelines" module of a package: nothing to add here.
-DATA_BRIDGE_PIPELINES = ["worldincontext.*.pipelines"]
+# The territories come first: the other imports look for them.
+DATA_BRIDGE_PIPELINES = ["worldincontext.geography.**.pipelines", "worldincontext.**.pipelines"]
 # And those configured in the admin, without code. See src/worldincontext/configured.
 DATA_BRIDGE_PIPELINE_SOURCES = ["worldincontext.configured.figures.get_configured"]
 PROVIDERKIT_API_FIELDS = {

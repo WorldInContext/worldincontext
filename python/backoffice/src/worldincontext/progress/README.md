@@ -42,6 +42,6 @@ Tout ce que le code sait importer y a un sujet, même avant son premier import :
 2. un `SourceInfo` par source, souvent avec `sources_of(Source.objects.filter(is_published=True))`. Son code est celui de son pipeline : c'est ainsi que sa date de lecture est connue ;
 3. un `EntryInfo` par sujet, source et pays. `world.entries` les additionne à partir de lignes `(sujet, source, territoire, premier jour, dernier jour, nombre)`, même pour une commune.
 
-[`heritage/topics.py`](../heritage/topics.py) est un exemple avec des points sur la carte, [`elections/topics.py`](../elections/topics.py) avec des territoires.
+[`culture/heritage/topics.py`](../culture/heritage/topics.py) est un exemple avec des points sur la carte, [`politics/elections/topics.py`](../politics/elections/topics.py) avec des territoires.
 
 Un test échoue si un paquet a une source mais pas de `topics.py`.

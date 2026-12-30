@@ -8,8 +8,8 @@ from datetime import date
 
 from data_bridge import DataProvider
 
-from worldincontext.borders.divisions import Statement, division_records
-from worldincontext.borders.records import KnownTerritory
+from worldincontext.geography.borders.divisions import Statement, division_records
+from worldincontext.geography.borders.records import KnownTerritory
 
 from .census_divisions import TERRITORIES, CensusDivisionsProvider
 from .files import download_all, download_text

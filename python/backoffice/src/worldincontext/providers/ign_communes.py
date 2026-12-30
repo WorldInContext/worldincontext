@@ -21,8 +21,8 @@ from urllib.parse import urlencode
 from data_bridge import DataProvider, Rejection, download
 from django.contrib.gis.geos import GEOSGeometry
 
-from worldincontext.borders.divisions import Statement, division_records
-from worldincontext.borders.records import KnownTerritory
+from worldincontext.geography.borders.divisions import Statement, division_records
+from worldincontext.geography.borders.records import KnownTerritory
 
 from .files import write_archive
 from .ign import IgnProvider, features

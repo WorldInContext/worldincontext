@@ -15,7 +15,7 @@ from django_elections.models import Election, Result
 from django_geography_core.models import CodeScheme, Territory, TerritoryCode
 from django_temporal_core import PartialDate, TemporalRange
 
-from worldincontext.elections.records import ElectionRecord, ResultRecord
+from worldincontext.politics.elections.records import ElectionRecord, ResultRecord
 from worldincontext.providers import german_elections, german_state_elections
 from worldincontext.providers.german_elections import GermanElectionsProvider, find_file
 from worldincontext.providers.german_parties import party

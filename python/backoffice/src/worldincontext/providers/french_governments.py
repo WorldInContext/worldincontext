@@ -10,7 +10,7 @@ from datetime import date
 from data_bridge import DataProvider, Rejection
 from django_temporal_core import PartialDate
 
-from worldincontext.government.records import OfficeRecord
+from worldincontext.politics.government.records import OfficeRecord
 
 from .files import download_all
 

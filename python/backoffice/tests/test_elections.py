@@ -19,7 +19,7 @@ from django_geography_core.models import (
 )
 from django_temporal_core import PartialDate, TemporalRange
 
-from worldincontext.elections.records import ResultRecord, add_up
+from worldincontext.politics.elections.records import ResultRecord, add_up
 from worldincontext.providers import french_referendums
 from worldincontext.providers.french_places import commune, department, place_of
 

@@ -11,7 +11,7 @@ from decimal import Decimal, InvalidOperation
 from data_bridge import DataProvider, Rejection
 from django_temporal_core import TemporalRange
 
-from worldincontext.population.records import PopulationRecord
+from worldincontext.society.population.records import PopulationRecord
 
 _API = "https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data"
 #: The codes of Eurostat are ISO 3166-1 alpha-2, except EL for Greece and UK.

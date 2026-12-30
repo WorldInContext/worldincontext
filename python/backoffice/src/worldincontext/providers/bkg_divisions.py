@@ -2,8 +2,8 @@
 
 from datetime import date
 
-from worldincontext.borders.divisions import Statement, division_records
-from worldincontext.borders.records import KnownTerritory
+from worldincontext.geography.borders.divisions import Statement, division_records
+from worldincontext.geography.borders.records import KnownTerritory
 
 from .bkg import STATES, BkgProvider, outlines, period
 from .layers import surface, zipped_layer

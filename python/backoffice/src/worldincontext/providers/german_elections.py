@@ -9,7 +9,7 @@ from datetime import date
 from data_bridge import DataProvider, DownloadError, Rejection
 from django_elections.loading import ChoiceFact
 
-from worldincontext.elections.records import ElectionRecord, ResultRecord
+from worldincontext.politics.elections.records import ElectionRecord, ResultRecord
 
 from .files import download_all, download_text
 from .german_parties import code_of, party

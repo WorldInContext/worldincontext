@@ -22,9 +22,9 @@ from django_parliament.models import Declaration, Vote
 from django_temporal_core import PartialDate, TemporalRange
 
 from worldincontext import themes
-from worldincontext.borders.setup import LEVELS, REFERENCE
 from worldincontext.configured.catalogue import get_descriptions
-from worldincontext.heritage.pipelines import WikidataHeritage
+from worldincontext.culture.heritage.pipelines import WikidataHeritage
+from worldincontext.geography.borders.setup import LEVELS, REFERENCE
 from worldincontext.progress.collect import World
 from worldincontext.progress.models import Entry, Topic, TopicSource
 from worldincontext.progress.pipelines import Progress
@@ -229,12 +229,12 @@ WITHOUT_TOPIC = {"leaders"}
 def test_every_package_with_sources_says_what_it_records(db):
     """If this fails, add a ``topics.py``: see the README of ``worldincontext.progress``."""
     for code, pipeline in get_pipelines().items():
-        package = ".".join(type(pipeline).__module__.split(".")[:2])
+        package = type(pipeline).__module__.rpartition(".")[0]
         if (
             pipeline.provider
             # Every indicator is a topic already.
             and not hasattr(pipeline, "indicator")
             and package.startswith("worldincontext.")
-            and package.removeprefix("worldincontext.") not in WITHOUT_TOPIC
+            and package.rpartition(".")[2] not in WITHOUT_TOPIC
         ):
             assert find_spec(f"{package}.topics"), f"{package} has no topics.py for {code}"

@@ -14,8 +14,8 @@ from django_indicators.models import IndicatorDisplay, Observation
 from django_temporal_core import PartialDate, TemporalRange
 
 from worldincontext.gaps.pipelines import _expected
-from worldincontext.health.months import ends_of_months, of_each_month
 from worldincontext.providers import johns_hopkins, robert_koch, sante_publique_france
+from worldincontext.society.health.months import ends_of_months, of_each_month
 
 
 def summary(records):

@@ -20,10 +20,10 @@ from django_indicators.models import IndicatorDefinition, IndicatorDisplay, Obse
 from django_temporal_core import PartialDate, TemporalRange
 from rasterio.transform import from_origin
 
-from worldincontext.climate import pipelines
-from worldincontext.climate.grid import QUARTER_DEGREE, TWENTIETH_DEGREE, Grid, mean
-from worldincontext.climate.sea import Ocean
-from worldincontext.floods import pipelines as floods
+from worldincontext.nature.climate import pipelines
+from worldincontext.nature.climate.grid import QUARTER_DEGREE, TWENTIETH_DEGREE, Grid, mean
+from worldincontext.nature.climate.sea import Ocean
+from worldincontext.nature.floods import pipelines as floods
 from worldincontext.providers import aqueduct
 from worldincontext.providers.climate_portal import (
     Layer,

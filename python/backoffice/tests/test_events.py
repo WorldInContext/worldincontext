@@ -14,7 +14,7 @@ from django_events.models import Category, Event, Place, Source
 from django_temporal_core import PartialDate, TemporalRange
 from openpyxl import Workbook
 
-from worldincontext.events.pipelines import ConflictCells
+from worldincontext.history.events.pipelines import ConflictCells
 from worldincontext.providers import epidemics
 from worldincontext.providers.ucdp import UcdpProvider, middle_of
 from worldincontext.providers.wikidata_events import WikidataEventsProvider

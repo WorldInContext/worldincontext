@@ -2,9 +2,9 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:worldincontext/src/hemicycle_seats.dart';
-import 'package:worldincontext/src/hemicycle_view.dart';
-import 'package:worldincontext/src/politics_api.dart';
+import 'package:worldincontext/src/politics/hemicycle_seats.dart';
+import 'package:worldincontext/src/politics/hemicycle_view.dart';
+import 'package:worldincontext/src/politics/politics_api.dart';
 
 typedef Json = Map<String, Object?>;
 

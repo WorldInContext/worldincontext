@@ -8,7 +8,7 @@ from data_bridge import DataProvider, Fact, Rejection
 from django_infrastructures.loading import InfrastructureFact
 from django_temporal_core import PartialDate, TemporalRange
 
-from worldincontext.infrastructures.kinds import POWER_PLANTS
+from worldincontext.networks.infrastructures.kinds import POWER_PLANTS
 
 _FUELS = {
     "Nuclear": "nuclear", "Coal": "coal", "Gas": "gas", "Oil": "oil", "Petcoke": "oil",

@@ -10,7 +10,7 @@ import requests
 from data_bridge import Rejection
 from django_temporal_core import PartialDate, TemporalRange, julian_to_gregorian
 
-from worldincontext.companies.records import CompanyRecord, Headquarters, Said
+from worldincontext.economy.companies.records import CompanyRecord, Headquarters, Said
 from worldincontext.providers.wikidata import WikidataProvider, ask
 
 #: Countries searched: ISO 3166-1 alpha-2 and Wikidata item. Add a line for another one.

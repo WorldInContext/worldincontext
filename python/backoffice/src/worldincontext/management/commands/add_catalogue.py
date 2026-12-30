@@ -3,9 +3,9 @@ from django.core.management.base import BaseCommand, CommandError
 from django_geography_core.models import CodeScheme
 from django_providerkit.sources import ApiSource
 
-from worldincontext.borders.setup import CODE_SCHEMES
 from worldincontext.configured.catalogue import get_descriptions
 from worldincontext.configured.models import FigureSource
+from worldincontext.geography.borders.setup import CODE_SCHEMES
 
 
 class Command(BaseCommand):

@@ -1,7 +1,7 @@
 from data_bridge import DataProvider, Rejection, read_geojson
 from django_temporal_core import PartialDate, TemporalRange
 
-from worldincontext.borders.records import BorderRecord
+from worldincontext.geography.borders.records import BorderRecord
 
 #: States that still exist, but to which Cliopatria gives another item or one shared with others,
 #: with their own Wikidata item. Checked by hand against the outlines and items of Natural Earth:

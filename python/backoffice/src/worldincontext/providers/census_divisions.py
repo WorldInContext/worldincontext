@@ -5,8 +5,8 @@ from datetime import date
 from data_bridge import DataProvider
 from django.contrib.gis.geos import GeometryCollection
 
-from worldincontext.borders.divisions import Statement, division_records
-from worldincontext.borders.records import KnownTerritory
+from worldincontext.geography.borders.divisions import Statement, division_records
+from worldincontext.geography.borders.records import KnownTerritory
 
 from .census_borders import SINCE
 from .files import download_all

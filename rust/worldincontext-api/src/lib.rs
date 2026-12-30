@@ -1,29 +1,22 @@
 //! The read API of WorldInContext: a map on a date, and what can be opened on it.
 
-mod career;
-mod companies;
 mod coverage;
-mod elections;
-mod emblems;
-mod events;
-mod front;
-mod government;
-mod heritage;
+mod culture;
+mod economy;
+mod geography;
+mod history;
 mod indicators;
-mod infrastructures;
-mod laws;
 mod links;
 mod map;
 mod names;
-mod network;
-mod parliament;
+mod networks;
+mod politics;
 mod profile;
 mod progress;
 mod race;
 mod ranks;
 mod sources;
 mod timeline;
-mod works;
 
 use axum::http::HeaderValue;
 use axum::routing::get;
@@ -32,6 +25,13 @@ use django_rust_bridge::{Access, Bridge};
 use serde::Serialize;
 use utoipa::openapi::security::{HttpAuthScheme, HttpBuilder, SecurityScheme};
 use utoipa::{Modify, OpenApi, ToSchema};
+
+use culture::{front, heritage};
+use economy::{companies, works};
+use geography::emblems;
+use history::events;
+use networks::infrastructures;
+use politics::{career, elections, government, laws, network, parliament};
 
 /// The contract of the clients, committed in `contracts/worldincontext/v1/openapi.json`.
 #[derive(OpenApi)]

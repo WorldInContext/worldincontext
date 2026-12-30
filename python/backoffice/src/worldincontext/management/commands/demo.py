@@ -23,11 +23,11 @@ from roadworks.data import load_infrastructures
 from samples.data import load_population
 from townhall.data import load_works
 
-from worldincontext.companies.demo import load_companies
-from worldincontext.emblems.demo import load_emblems
-from worldincontext.government.sample import load_government
-from worldincontext.people.demo import load_people
-from worldincontext.politics.publication import publish_parliament
+from worldincontext.economy.companies.demo import load_companies
+from worldincontext.geography.emblems.demo import load_emblems
+from worldincontext.politics.government.sample import load_government
+from worldincontext.politics.parliament.publication import publish_parliament
+from worldincontext.politics.people.demo import load_people
 from worldincontext.progress.pipelines import record_progress
 from worldincontext.publication import publish
 

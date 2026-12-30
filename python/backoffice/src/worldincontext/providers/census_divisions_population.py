@@ -10,7 +10,7 @@ import openpyxl
 from data_bridge import DownloadError, Rejection
 from django_temporal_core import TemporalRange
 
-from worldincontext.population.records import PopulationRecord
+from worldincontext.society.population.records import PopulationRecord
 
 from .census import VINTAGE, CensusPopulationProvider
 from .files import download_all, download_text

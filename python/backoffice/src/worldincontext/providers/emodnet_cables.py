@@ -6,7 +6,7 @@ from data_bridge import DataProvider, Fact, Rejection, read_geojson
 from django_infrastructures.loading import InfrastructureFact
 from django_temporal_core import PartialDate, TemporalRange
 
-from worldincontext.infrastructures.kinds import CABLES
+from worldincontext.networks.infrastructures.kinds import CABLES
 
 #: Cogea, that gathers them, changes them once a year.
 _EDITION = date(2026, 12, 21)
