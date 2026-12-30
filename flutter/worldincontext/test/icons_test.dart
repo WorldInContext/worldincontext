@@ -47,4 +47,17 @@ void main() {
         key: value.codePoint.toRadixString(16).toUpperCase(),
     }, codes);
   });
+
+  test('each sector of the progress has an icon', () {
+    final progress = jsonDecode(
+      File('test/fixtures/progress.json').readAsStringSync(),
+    ) as Map<String, Object?>;
+    final topics = (progress['topics']! as List<Object?>)
+        .cast<Map<String, Object?>>();
+    for (final sector in {
+      for (final topic in topics) topic['sector']! as String,
+    }) {
+      expect(AppIcons.ofSector(sector), isNotNull, reason: sector);
+    }
+  });
 }

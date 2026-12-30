@@ -263,8 +263,8 @@
         },
         "display": {
           "is_published": true,
-          "theme": "Économie et niveau de vie",
-          "position": 9,
+          "theme": "Transports et réseaux",
+          "position": 166,
           "decimals": 1,
           "limits": "5 20 40 60 80 95"
         }

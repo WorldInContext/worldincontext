@@ -24,13 +24,21 @@ Dans l'administration, sous « Progress by country » :
 
 Ces choix ne sont jamais écrasés par un import.
 
+Le secteur d'un indicateur est son thème, et se change avec lui. Le nom d'un nouveau thème suffit : il se range après les autres.
+
 Une nouvelle nature d'événement, d'infrastructure, de lien, de site ou un nouvel indicateur apparaît d'elle-même.
+
+## Les secteurs
+
+La liste, ses noms et son ordre sont à un seul endroit : [`themes.py`](../themes.py). Un nouveau secteur s'y ajoute, avec son icône dans `icons.dart` de l'application.
+
+Tout ce que le code sait importer y a un sujet, même avant son premier import : il est alors « à faire ». Pour le savoir, `progress` prépare chaque pipeline comme avant un import, puis annule tout. Les indicateurs du catalogue, eux, apparaissent quand un administrateur les ajoute.
 
 ## Ajouter un domaine
 
 Écrire un module `topics.py` dans son paquet, avec une fonction `collect(world)`. Il est trouvé tout seul. Elle donne :
 
-1. un `TopicInfo` par sujet, avec son secteur et sa place dans la liste ;
+1. un `TopicInfo` par sujet, avec son secteur, pris dans `themes.py`, et sa place parmi les sujets de ce secteur ;
 2. un `SourceInfo` par source, souvent avec `sources_of(Source.objects.filter(is_published=True))`. Son code est celui de son pipeline : c'est ainsi que sa date de lecture est connue ;
 3. un `EntryInfo` par sujet, source et pays. `world.entries` les additionne à partir de lignes `(sujet, source, territoire, premier jour, dernier jour, nombre)`, même pour une commune.
 

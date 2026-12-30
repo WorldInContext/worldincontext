@@ -1,12 +1,11 @@
 """The companies and the places of power, in the country of their headquarters."""
 
-from worldincontext.government.topics import SECTOR as POLITICS
 from worldincontext.progress.collect import TopicInfo
 from worldincontext.progress.topics import datasets_of
+from worldincontext.themes import COMPANIES, POLITICS
 
 from .pipelines import DOMAIN
 
-SECTOR = "Entreprises"
 INSTITUTIONS = "institutions"
 
 #: What is on the map: the headquarters with a position, from a source that is published.
@@ -43,7 +42,7 @@ _HEADQUARTERS = """
 
 
 def collect(world):
-    yield TopicInfo(code=DOMAIN, name="Grandes sociétés", sector=SECTOR, position=3000)
+    yield TopicInfo(code=DOMAIN, name="Grandes sociétés", sector=COMPANIES, position=0)
     yield TopicInfo(code=INSTITUTIONS, name="Lieux de pouvoir", sector=POLITICS, position=130)
     yield from datasets_of([DOMAIN, INSTITUTIONS])
     yield from world.entries(

@@ -8,8 +8,7 @@ from django_links.models import Kind, Link, Source
 
 from worldincontext.press.records import OWNS, PUBLISHES
 from worldincontext.progress.collect import YEAR, TopicInfo, sources_of
-
-SECTOR = "Relations entre pays"
+from worldincontext.themes import RELATIONS
 
 
 def collect(world):
@@ -24,8 +23,8 @@ def collect(world):
             topics[code] = TopicInfo(
                 code=code,
                 name=name,
-                sector=SECTOR,
-                position=5000 + kind.position,
+                sector=RELATIONS,
+                position=kind.position,
                 is_expected=has_figures,
                 recent_days=3 * YEAR if has_figures else None,
             )

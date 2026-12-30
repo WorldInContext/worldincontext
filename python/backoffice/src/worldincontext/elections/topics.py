@@ -1,17 +1,17 @@
 from django.db.models import Count, Max, Min
 from django_elections.models import Election, Kind, Source
 
-from worldincontext.government.topics import SECTOR
 from worldincontext.progress.collect import YEAR, TopicInfo, sources_of
+from worldincontext.themes import POLITICS
 
 
 def collect(world):
     # Most assemblies are elected for five years at most.
     yield TopicInfo(
-        code="elections", name="Élections", sector=SECTOR, position=120, recent_days=5 * YEAR
+        code="elections", name="Élections", sector=POLITICS, position=120, recent_days=5 * YEAR
     )
     yield TopicInfo(
-        code="referendums", name="Référendums", sector=SECTOR, position=121, is_expected=False
+        code="referendums", name="Référendums", sector=POLITICS, position=121, is_expected=False
     )
     yield from sources_of(Source.objects.filter(is_published=True))
     elections = Election.objects.filter(source__is_published=True, place_kind="territory")

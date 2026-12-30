@@ -3,8 +3,7 @@
 from django_heritage.models import Kind, Source
 
 from worldincontext.progress.collect import TopicInfo, sources_of
-
-SECTOR = "Culture et patrimoine"
+from worldincontext.themes import CULTURE
 
 #: The sites that are still there, in the country where they are today.
 _SITES = """
@@ -32,8 +31,8 @@ def collect(world):
         yield TopicInfo(
             code=f"heritage:{kind.code}",
             name=kind.name,
-            sector=SECTOR,
-            position=5500 + kind.position,
+            sector=CULTURE,
+            position=kind.position,
             # Some countries have no site on the list.
             is_expected=False,
         )
