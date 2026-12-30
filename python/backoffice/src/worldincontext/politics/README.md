@@ -4,6 +4,7 @@
 python manage.py run_pipeline assemblee-people assemblee-texts assemblee-sittings assemblee-ballots assemblee-reports   # législature actuelle, après les frontières
 python manage.py run_pipeline assemblee-14 assemblee-15 assemblee-16 assemblee-reports-15 assemblee-reports-16          # les précédentes, une seule fois
 python manage.py run_pipeline senat senat-reports     # Sénat, à charger avant l'Assemblée pour relier leurs textes
+python manage.py run_pipeline legi     # dates d'application des lois, après le Sénat
 python manage.py run_pipeline senat-reports-2023 senat-reports-2020 senat-reports-2017 senat-reports-2014 senat-reports-2011 senat-reports-2008 senat-reports-2004   # ses débats passés, une seule fois
 python manage.py run_pipeline bundestag bundestag-20 bundestag-19 bundestag-18 bundestag-17   # Bundestag, les anciennes périodes une seule fois
 python manage.py run_pipeline bundestag-reports bundestag-reports-20 bundestag-reports-19    # ses débats, après ses votes
@@ -25,6 +26,7 @@ Les sources sont [l'Assemblée nationale](https://data.assemblee-nationale.fr/) 
 | `assemblee-14`, `assemblee-15`, `assemblee-16` | Dossiers, agenda et scrutins depuis 2012 | Ne changent plus |
 | `assemblee-reports-15`, `assemblee-reports-16` | Comptes rendus depuis 2017 | Ne changent plus |
 | `senat` | Sénat : groupes, textes et lois depuis 1977 avec leur parcours, séances passées et à venir, scrutins depuis 2006 avec le vote de chaque sénateur | Fichiers refaits chaque nuit |
+| `legi` | Dates d'application des lois françaises depuis juin 2004 | Un fichier par jour |
 | `senat-reports` | Débats du Sénat depuis octobre 2026 | Un jour environ après la séance |
 | `senat-reports-2004` à `senat-reports-2023` | Débats du Sénat depuis mars 2004, par période de trois ans environ | Ne changent plus |
 | `bundestag` | Bundestag : députés, groupes et votes nominatifs depuis mars 2025 | Redemandé chaque jour ; délai réel pas encore mesuré |
@@ -52,7 +54,9 @@ Les sources sont [l'Assemblée nationale](https://data.assemblee-nationale.fr/) 
 
 Un texte porte son statut, son numéro de loi, le résumé de la source, un lien vers le texte complet et chaque étape de son parcours. Ses scrutins y sont reliés, dans les deux chambres.
 
-- **La date d'application manque.** Aucune de ces sources ne la publie. L'application le dit, et l'étape de publication ou de signature rappelle seulement la règle générale. Rien n'est calculé.
+- **Dates d'application, en France.** `legi` les lit dans LEGI, la base officielle de la DILA : le premier jour de la loi, puis les articles qui s'appliquent plus tard. Un article qui ne fait que modifier un autre texte n'y a pas de date : l'étape le dit. Seules les lois publiées depuis juin 2004 sont datées. Avant, la date dépendait du lieu, et la source répète celle de la publication.
+- **Dates d'application, aux États-Unis.** La source ne les publie pas. L'application le dit, et l'étape de signature rappelle la règle générale. Rien n'est calculé.
+- **Premier import de `legi`.** La base entière pèse plus de 1,2 Go et son serveur est lent : comptez environ une heure. Ensuite, seuls les changements de chaque jour sont lus. Seules les dates sont gardées.
 - **Un texte, deux fiches.** En France, le Sénat tient le parcours complet. Le dossier de l'Assemblée y est relié par l'adresse qu'il donne. Pour les 160 lois de la 17e législature, en décembre 2026, 159 sont reliées, et leur numéro est le même des deux côtés ; l'Assemblée ne donne pas de lien pour la loi 2025-273.
 - **Résumés.** Ce sont ceux du Sénat ou du Congrès, dans leur langue, sans réécriture. Le Sénat en publie peu depuis 2023 : sur 4 361 lois depuis 1977, 1 024 en ont un.
 - **Dates étonnantes.** Pour 14 lois, le Sénat donne une signature antérieure à la dernière adoption. Elles sont gardées comme la source les écrit.
