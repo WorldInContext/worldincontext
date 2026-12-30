@@ -8,6 +8,7 @@ from django.core.management import call_command
 from django_data_bridge.models import Run
 from django_infrastructures.models import Category, Infrastructure, Kind, Source
 
+from worldincontext.providers.emodnet_cables import EmodnetCablesProvider
 from worldincontext.providers.ourairports import OurAirportsProvider
 from worldincontext.providers.wri_power_plants import WriPowerPlantsProvider
 
@@ -39,6 +40,11 @@ def plant(key, **more):
         "longitude": "2.9", "primary_fuel": "Nuclear", "commissioning_year": "1987.6",
         "owner": "EDF", "url": "https://example.org/", "year_of_capacity_data": "2019",
     } | more  # fmt: skip
+
+
+def cable(layer, number, **row):
+    geometry = {"type": "MultiLineString", "coordinates": [[[5, 43], [8, 40]]]}
+    return {"type": "Feature", "id": f"{layer}.{number}", "properties": row, "geometry": geometry}
 
 
 def table(*rows):
@@ -159,3 +165,32 @@ def test_what_a_power_station_lacks_stays_missing(tmp_path):
     assert (undated.payload.seen_on, undated.payload.evidence) == (date(2019, 12, 31), "")
     assert unseen.payload.seen_on == date(2021, 12, 31)
     assert "Fusion" in unknown.reason and "Unreadable" in broken.reason
+
+
+def test_each_country_says_in_its_own_words_if_a_cable_is_used(tmp_path):
+    rows = [
+        cable("sigcables", 1, name="CC5", status="1", inst_year="01/05/1995", dism_year=None),
+        cable("sigcables", 2, name="T", status="2", inst_year="1/8/1993", dism_year="15/10/2004"),
+        cable("shomcables", 1, status="4"),
+        cable("shomcables", 2, status=None),
+        cable("bshcontiscables", 1, name_="C-Lion", status="inUse"),
+        cable("bshcontiscables", 2, name_="Not laid yet", status="Approved"),
+        cable("cicacables", 1, name="CABLES DE TELEFONO OPERATIVOS"),
+        cable("maltacables", 1, name="Go-2"),
+        cable("sigcables", 3, name="New word", status="9", inst_year=None, dism_year=None),
+    ]
+    path = tmp_path / "cables.json"
+    path.write_text(json.dumps({"type": "FeatureCollection", "features": rows}))
+    *cables, refused = EmodnetCablesProvider().read(path)
+    assert [(one.payload.name, one.payload.category) for one in cables] == [
+        ("CC5", "active"),
+        ("T", "disused"),
+        ("", "disused"),
+        ("", "unknown"),
+        ("C-Lion", "active"),
+        ("", "active"),
+        ("Go-2", "unknown"),
+    ]
+    removed = cables[1].payload.valid
+    assert (removed.start.earliest.year, removed.end.earliest.year) == (1993, 2004)
+    assert isinstance(refused, Rejection)

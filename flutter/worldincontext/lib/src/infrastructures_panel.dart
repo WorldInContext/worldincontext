@@ -109,8 +109,8 @@ class _ListPanelState extends State<_ListPanel> {
             else
               Text(
                 kind.isLine
-                    ? 'Le monde entier n’a que les plus grands axes. Choisissez un territoire '
-                          'sur la carte pour voir tous les siens.'
+                    ? 'Le monde entier ne montre que les principaux tracés. Choisissez un territoire '
+                          'sur la carte pour voir tous ceux qui le touchent.'
                     : 'Choisissez un territoire sur la carte pour ne voir que les siens.',
               ),
             if (found.value case final value?)

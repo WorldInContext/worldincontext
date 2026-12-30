@@ -51,6 +51,7 @@ abstract final class AppIcons {
     'ports' => Icons.anchor,
     'airports' => Icons.flight,
     'power-plants' => Icons.bolt,
+    'submarine-cables' => Icons.cable,
     _ => Icons.place_outlined,
   };
 }

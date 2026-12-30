@@ -13,12 +13,14 @@ from django_infrastructures.models import Category, Kind, Source
 
 from worldincontext.infrastructures.kinds import (
     AIRPORTS,
+    CABLES,
     KINDS,
     PORTS,
     POWER_PLANTS,
     RAILWAYS,
     ROADS,
 )
+from worldincontext.providers.emodnet_cables import EmodnetCablesProvider
 from worldincontext.providers.natural_earth_transport import (
     NaturalEarthPortsProvider,
     NaturalEarthRailwaysProvider,
@@ -127,4 +129,18 @@ class PowerPlants(InfrastructurePipeline):
         "à jour. La moitié n'a pas d'année de mise en service : elles ne sont montrées qu'à partir "
         "du jour où la source les connaît. Pour une centrale agrandie, l'année est une moyenne. "
         "Les petites installations manquent dans beaucoup de pays."
+    )
+
+
+class Cables(InfrastructurePipeline):
+    code = "emodnet-cables"
+    name = "Câbles sous-marins des mers d'Europe (EMODnet)"
+    kind = CABLES
+    provider = EmodnetCablesProvider()
+    note = (
+        "Les tracés publiés par la France, l'Allemagne, l'Espagne et Malte, y compris autour de "
+        "l'outre-mer français. Le reste du monde manque : une mer vide ne veut pas dire qu'elle "
+        "n'a pas de câble. L'état est celui de décembre 2026, quelle que soit la date choisie, et "
+        "deux pays se contredisent parfois sur un même câble. Seuls les câbles d'Orange ont une "
+        "année de pose ; les autres ne sont montrés que depuis 2025."
     )

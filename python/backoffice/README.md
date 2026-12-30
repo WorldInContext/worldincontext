@@ -221,7 +221,7 @@ Alliances, sanctions, aide, commerce, armes, migrants et réfugiés : voir [`lin
 
 ## Les infrastructures
 
-Routes, voies ferrées, ports, aéroports et centrales électriques : voir [`infrastructures`](src/worldincontext/infrastructures/README.md).
+Routes, voies ferrées, ports, aéroports, centrales électriques et câbles sous-marins : voir [`infrastructures`](src/worldincontext/infrastructures/README.md).
 
 ## La société, les ressources et l'environnement
 

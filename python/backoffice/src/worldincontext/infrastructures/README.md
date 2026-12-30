@@ -1,10 +1,10 @@
 # Les infrastructures
 
-Les routes, les voies ferrées, les ports, les aéroports et les centrales électriques du monde. Le modèle est dans [`django-infrastructures`](../../../../django-infrastructures/README.md).
+Les routes, les voies ferrées, les ports, les aéroports et les centrales électriques du monde, et les câbles sous-marins des mers d'Europe. Le modèle est dans [`django-infrastructures`](../../../../django-infrastructures/README.md).
 
 ```sh
 python manage.py run_pipeline natural-earth-roads natural-earth-railways natural-earth-ports
-python manage.py run_pipeline ourairports wri-power-plants
+python manage.py run_pipeline ourairports wri-power-plants emodnet-cables
 ```
 
 | Import | Source | Licence | Contenu |
@@ -14,6 +14,7 @@ python manage.py run_pipeline ourairports wri-power-plants
 | `natural-earth-ports` | [Natural Earth](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/ports/) 5.1.2, 1:10m | Domaine public | 1 081 ports de mer |
 | `ourairports` | [OurAirports](https://ourairports.com/data/) | Domaine public | 6 350 aéroports, relus tous les 30 jours |
 | `wri-power-plants` | [World Resources Institute](https://github.com/wri/global-power-plant-database) 1.3.0 | CC BY 4.0 | 34 936 centrales : énergie, puissance, propriétaire, année de mise en service |
+| `emodnet-cables` | [EMODnet](https://emodnet.ec.europa.eu/en/human-activities), édition du 21 décembre 2026 | CC BY 4.0 | 724 tracés de câbles de télécommunication, publiés par la France, l'Allemagne, l'Espagne et Malte |
 
 Aucun compte, aucune clé, aucun coût. Ces imports ne dépendent pas des frontières et prennent moins d'une minute chacun.
 
@@ -29,6 +30,9 @@ L'API les donne avec `/v1/infrastructures`. Des chiffres par pays, comme la long
 - **Puissance, pas production.** Un mégawatt solaire produit bien moins dans l'année qu'un mégawatt nucléaire.
 - **Aéroports choisis.** Les grands, les moyens, et les petits qui ont des vols réguliers. Les 80 000 autres sont surtout des pistes privées et des héliports.
 - **Lieux déjà publics.** Toutes ces positions sont publiées par leurs sources, et bien moins précises qu'une carte routière.
+
+- **Câbles, presque seulement en Europe.** Aucune source libre ne donne les tracés du monde entier : ceux de TeleGeography, les plus connus, se paient, et Wikidata ne connaît que les villes aux deux bouts. Les Pays-Bas ont retiré les leurs pour raison de sécurité, et la couche britannique n'a que des câbles de plateformes pétrolières. Deux pays peuvent tracer le même câble : ne comptez pas les lignes.
+- **Un câble hors service** reste souvent au fond de la mer. Son état est celui de 2026, même si l'on regarde 1995. L'édition est annuelle : changez `_EDITION` dans le fournisseur avec elle.
 
 ## Ajouter une source
 
