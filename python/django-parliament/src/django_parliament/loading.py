@@ -12,11 +12,11 @@ from django.core.exceptions import ValidationError
 from django.db import DatabaseError, transaction
 from django.db.models import ProtectedError
 from django_temporal_core import TemporalError, TemporalRange
+from django_temporal_core.loading import REVISED, explain
 
 from . import models
 
 _BATCH = 1000
-_REVISED = "Revised by hand since the last import: left as it is."
 
 
 class Person(NamedTuple):
@@ -252,7 +252,7 @@ class ParliamentLoader:
         except (_Unknown, DatabaseError, TemporalError, ValidationError, ValueError) as error:
             for codes, code in self.added:  # Rolled back too.
                 del codes[code]
-            self.failures[key] = "; ".join(getattr(error, "messages", None) or [str(error)])
+            self.failures[key] = explain(error)
         else:
             if target:
                 self.written[key] = target
@@ -480,7 +480,7 @@ class ParliamentLoader:
     def _current_ballot(self, target):
         ballot = models.Ballot.objects.get(pk=target.partition(":")[2])
         if ballot.known_to is not None:
-            raise ValueError(_REVISED)
+            raise ValueError(REVISED)
         return ballot
 
     def _write_ballot(self, fact, target):

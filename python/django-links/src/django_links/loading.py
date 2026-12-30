@@ -7,15 +7,10 @@ receives, so this package does not depend on it.
 from dataclasses import dataclass, field
 from datetime import date
 
-from django.core.exceptions import ValidationError
-from django.db import DatabaseError, transaction
-from django_temporal_core import TemporalError, TemporalRange
+from django_temporal_core import TemporalRange
+from django_temporal_core.loading import VersionLoader
 
 from .models import Kind, Link, Party, Source, value_problem
-
-_BATCH = 500
-_REVISED = "Revised by hand since the last import: left as it is."
-_ERRORS = (DatabaseError, TemporalError, ValidationError, TypeError, ValueError)
 
 
 @dataclass(frozen=True)
@@ -45,38 +40,15 @@ class LinkFact:
     published_on: date | None = field(default=None, metadata={"fingerprint": False})
 
 
-class LinkLoader:
+class LinkLoader(VersionLoader):
     """Writes the links of the source whose code is ``source``, creating parties as needed."""
 
-    def __init__(self, source: str):
-        self.source = source
+    model = Link
 
-    def apply(self, changes, targets):
-        """See ``Sink`` in django-data-bridge."""
-        self.written, self.failures = {}, {}
+    def prepare(self, facts):
         self.source_id = Source.objects.values_list("pk", flat=True).get(code=self.source)
         self.kinds = {kind.code: kind for kind in Kind.objects.all()}
-        facts = {**changes.created, **changes.updated}
-        self._find_parties(facts.values())
-        former = self._close(changes, targets)
-        rows = []
-        for key, fact in facts.items():
-            if key in self.failures:
-                continue
-            try:
-                values = self._values(fact)
-            except _ERRORS as error:
-                self._fail(key, error, former)
-                continue
-            if key in former:
-                values["record_id"] = former[key].record_id
-            rows.append((key, values))
-        for start in range(0, len(rows), _BATCH):
-            self._insert(rows[start : start + _BATCH], former)
-        return self.written, self.failures
-
-    def _find_parties(self, facts):
-        ends = {end: end for fact in facts for end in (fact.origin, fact.destination)}
+        ends = {end: end for fact in facts.values() for end in (fact.origin, fact.destination)}
         known = {
             (kind, key): pk for kind, key, pk in Party.objects.values_list("kind", "key", "pk")
         }
@@ -88,24 +60,7 @@ class LinkLoader:
                 known[end.kind, end.key] = party.pk
         self.parties = known
 
-    def _close(self, changes, targets):
-        """Close the versions that are replaced or withdrawn, and return the replaced ones."""
-        former = {}
-        keys = {int(targets[key]): key for key in [*changes.updated, *changes.withdrawn]}
-        pks = list(keys)
-        for start in range(0, len(pks), _BATCH):
-            batch = pks[start : start + _BATCH]
-            found = Link.objects.in_bulk(batch)
-            for pk in batch:
-                version = found.get(pk)
-                if version is None or version.known_to is not None:
-                    self.failures[keys[pk]] = _REVISED
-                    continue
-                version.retract()
-                former[keys[pk]] = version
-        return former
-
-    def _values(self, fact):
+    def version(self, fact):
         kind = self.kinds.get(fact.kind)
         if kind is None:
             raise ValueError(f"Unknown kind: {fact.kind}.")
@@ -113,48 +68,15 @@ class LinkLoader:
             raise ValueError(value_problem(kind.unit))
         if fact.value is not None and type(fact.value) is not int:
             raise TypeError(f"The value must be a whole number, not {fact.value!r}.")
-        return {
-            "source_id": self.source_id,
-            "kind_id": kind.pk,
-            "origin_id": self.parties[fact.origin.kind, fact.origin.key],
-            "destination_id": self.parties[fact.destination.kind, fact.destination.key],
-            "valid": fact.valid,
-            "value": fact.value,
-            "code": fact.code,
-            "title": fact.title,
-            "evidence": fact.evidence,
-            "published_on": fact.published_on,
-        }
-
-    def _insert(self, rows, former):
-        try:
-            with transaction.atomic():
-                versions = [Link(**values) for _, values in rows]
-                Link.objects.bulk_create(versions)
-        except _ERRORS as error:
-            if len(rows) == 1:
-                self._fail(rows[0][0], error, former)
-                return
-            middle = len(rows) // 2  # Halve the batch until the culprits are alone.
-            self._insert(rows[:middle], former)
-            self._insert(rows[middle:], former)
-            return
-        for (key, _), version in zip(rows, versions, strict=True):
-            self.written[key] = str(version.pk)
-
-    def _fail(self, key, reason, former):
-        self.failures[key] = "; ".join(getattr(reason, "messages", None) or [str(reason).strip()])
-        if key in former:
-            # What was recorded stays true until something can replace it.
-            closed = former[key]
-            names = ("source_id", "kind_id", "origin_id", "destination_id", "value", "code")
-            restored = Link(
-                record_id=closed.record_id,
-                valid=closed.valid,
-                published_on=closed.published_on,
-                title=closed.title,
-                evidence=closed.evidence,
-                **{name: getattr(closed, name) for name in names},
-            )
-            restored.save()
-            self.written[key] = str(restored.pk)
+        return Link(
+            source_id=self.source_id,
+            kind_id=kind.pk,
+            origin_id=self.parties[fact.origin.kind, fact.origin.key],
+            destination_id=self.parties[fact.destination.kind, fact.destination.key],
+            valid=fact.valid,
+            value=fact.value,
+            code=fact.code,
+            title=fact.title,
+            evidence=fact.evidence,
+            published_on=fact.published_on,
+        )

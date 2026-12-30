@@ -4,6 +4,7 @@ on:
   pull_request:
     paths: &paths
       - python/django-data-coverage/**
+      - python/django-temporal-core/**
       - python/dev/**
       - contracts/data-coverage/**
       - .github/workflows/django-data-coverage.yml
@@ -20,3 +21,4 @@ jobs:
     uses: ./.github/workflows/django-package.yml
     with:
       package: django-data-coverage
+      local-dependencies: django-temporal-core

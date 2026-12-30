@@ -1,6 +1,7 @@
 from django.contrib import admin
 from django_temporal_core.admin import (
     AuditedAdmin,
+    ReferenceAdmin,
     StateFilter,
     VersionedAdmin,
     related_list_link,
@@ -25,16 +26,6 @@ from .models import (
 )
 
 
-class IdentityAdmin(AuditedAdmin):
-    """Labels can be edited; the identifiers that sources rely on cannot."""
-
-    identity = ["code"]
-
-    def get_readonly_fields(self, request, obj=None):
-        fields = super().get_readonly_fields(request, obj)
-        return [*self.identity, *fields] if obj else fields
-
-
 class ReadOnlyAdmin(AuditedAdmin):
     """Rows that belong to another one, and are replaced with it."""
 
@@ -49,14 +40,14 @@ class ReadOnlyAdmin(AuditedAdmin):
 
 
 @admin.register(Source)
-class SourceAdmin(IdentityAdmin):
+class SourceAdmin(ReferenceAdmin):
     list_display = ["code", "name", "publisher", "license"]
     search_fields = ["code", "name"]
     ballots = related_list_link("Ballots", "django_parliament.ballot", "source")
 
 
 @admin.register(Chamber)
-class ChamberAdmin(IdentityAdmin):
+class ChamberAdmin(ReferenceAdmin):
     list_display = ["code", "name", "place_kind", "place_key"]
     search_fields = ["code", "name"]
     legislatures = related_list_link("Legislatures", "django_parliament.legislature", "chamber")
@@ -64,7 +55,7 @@ class ChamberAdmin(IdentityAdmin):
 
 
 @admin.register(Legislature)
-class LegislatureAdmin(IdentityAdmin):
+class LegislatureAdmin(ReferenceAdmin):
     identity = ["chamber", "code"]
     list_display = ["name", "chamber", "starts_on", "ends_on"]
     list_filter = ["chamber"]
@@ -75,7 +66,7 @@ class LegislatureAdmin(IdentityAdmin):
 
 
 @admin.register(Group)
-class GroupAdmin(IdentityAdmin):
+class GroupAdmin(ReferenceAdmin):
     identity = ["legislature", "code"]
     list_display = ["name", "short_name", "legislature", "starts_on", "ends_on"]
     list_filter = ["legislature"]
@@ -84,7 +75,7 @@ class GroupAdmin(IdentityAdmin):
 
 
 @admin.register(Participant)
-class ParticipantAdmin(IdentityAdmin):
+class ParticipantAdmin(ReferenceAdmin):
     identity = ["scheme", "code"]
     list_display = ["name", "scheme", "code"]
     list_filter = ["scheme"]
@@ -94,7 +85,7 @@ class ParticipantAdmin(IdentityAdmin):
 
 
 @admin.register(Text)
-class TextAdmin(IdentityAdmin):
+class TextAdmin(ReferenceAdmin):
     identity = ["chamber", "code"]
     list_display = ["title", "kind", "status", "law_number", "opened_on", "chamber"]
     list_filter = ["chamber", "status"]
@@ -113,7 +104,7 @@ class TextStepAdmin(ReadOnlyAdmin):
 
 
 @admin.register(Sitting)
-class SittingAdmin(IdentityAdmin):
+class SittingAdmin(ReferenceAdmin):
     identity = ["chamber", "code"]
     list_display = ["title", "kind", "status", "starts_at", "chamber"]
     list_filter = ["chamber", "kind", "status"]

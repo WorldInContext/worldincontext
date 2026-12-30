@@ -10,3 +10,4 @@ Ce projet suit le [versionnage sémantique](https://semver.org/lang/fr/).
 - Chargement complet en une demande, dans l’ordre des dépendances, et actualisation automatique de chaque source à son rythme.
 - `keep_files` : ne garde que les derniers fichiers d'une source volumineuse qui change souvent.
 - `follows_everything` : un import qui passe à la fin de chaque lot, pour faire le bilan de tous les autres.
+- Les champs d'audit viennent de `django-temporal-core`. Une écriture sans utilisateur connu, comme celle d'un import, n'est plus attribuée au dernier utilisateur.

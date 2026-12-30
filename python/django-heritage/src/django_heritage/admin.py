@@ -1,20 +1,12 @@
 from django.contrib import admin
 from django_temporal_core.admin import (
-    AuditedAdmin,
+    ReferenceAdmin,
     StateFilter,
     VersionedAdmin,
     related_list_link,
 )
 
 from .models import Kind, Site, Source
-
-
-class ReferenceAdmin(AuditedAdmin):
-    """Labels can be edited; the code that other rows and programs rely on cannot."""
-
-    def get_readonly_fields(self, request, obj=None):
-        fields = super().get_readonly_fields(request, obj)
-        return ["code", *fields] if obj else fields
 
 
 @admin.register(Source)

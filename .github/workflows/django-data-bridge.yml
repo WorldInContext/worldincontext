@@ -5,6 +5,7 @@ on:
     paths: &paths
       - python/django-data-bridge/**
       - python/dev/**
+      - python/django-temporal-core/**
       - python/python-data-bridge/**
       - .github/workflows/django-data-bridge.yml
       - .github/workflows/django-package.yml
@@ -20,4 +21,4 @@ jobs:
     uses: ./.github/workflows/django-package.yml
     with:
       package: django-data-bridge
-      local-dependencies: python-data-bridge
+      local-dependencies: python-data-bridge django-temporal-core

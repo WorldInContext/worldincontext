@@ -7,16 +7,12 @@ receives, so this package does not depend on it.
 from collections import defaultdict
 from dataclasses import dataclass, field, replace
 
-from django.core.exceptions import ValidationError
-from django.db import DatabaseError, transaction
 from django.db.models import Q
-from django_temporal_core import TemporalError, TemporalRange
+from django_temporal_core import TemporalRange
+from django_temporal_core.loading import BATCH, VersionLoader
 
 from .models import IdentifierScheme, Office, Person, PersonCode, Role, Source, Term
 from .names import name_words, same_name
-
-_BATCH = 500
-_REVISED = "Revised by hand since the last import: left as it is."
 
 
 def _said_once():
@@ -96,7 +92,7 @@ def _overlap(one: TemporalRange, other: TemporalRange):
     return not before(one.end, other.start) and not before(other.end, one.start)
 
 
-class TermLoader:
+class TermLoader(VersionLoader):
     """Writes the terms of the source whose code is ``source``.
 
     A person is recognised by a code first. Otherwise, it is the one with the same name who
@@ -104,40 +100,19 @@ class TermLoader:
     Two people of the same name are never merged on their name alone.
     """
 
-    def __init__(self, source: str):
-        self.source = source
+    model = Term
 
-    def apply(self, changes, targets):
-        """See ``Sink`` in django-data-bridge."""
-        self.written, self.failures = {}, {}
+    def prepare(self, facts):
         self.source_id = Source.objects.values_list("pk", flat=True).get(code=self.source)
         self.roles = dict(Role.objects.values_list("key", "pk"))
         self.schemes = dict(IdentifierScheme.objects.values_list("key", "pk"))
-        former = self._close(changes, targets)
-        facts = [*changes.created.items(), *changes.updated.items()]
-        facts = [(key, fact) for key, fact in facts if key not in self.failures]
-        for start in range(0, len(facts), _BATCH):
-            self._load(facts[start : start + _BATCH], former)
-        return self.written, self.failures
 
-    def _close(self, changes, targets):
-        """Close the versions that are replaced or withdrawn, and return the replaced ones."""
-        former = {}
-        keys = {int(targets[key]): key for key in [*changes.updated, *changes.withdrawn]}
-        pks = list(keys)
-        for start in range(0, len(pks), _BATCH):
-            batch = pks[start : start + _BATCH]
-            found = Term.objects.in_bulk(batch)
-            for pk in batch:
-                version = found.get(pk)
-                if version is None or version.known_to is not None:
-                    self.failures[keys[pk]] = _REVISED
-                    continue
-                version.retract()
-                former[keys[pk]] = version
-        return former
+    def add(self, facts):
+        facts = list(facts.items())
+        for start in range(0, len(facts), BATCH):
+            self._load(facts[start : start + BATCH])
 
-    def _load(self, facts, former):
+    def _load(self, facts):
         offices = self._offices(fact for _, fact in facts if fact.role in self.roles)
         people = _People(facts, self.schemes)
         rows = []
@@ -145,26 +120,23 @@ class TermLoader:
             try:
                 if fact.role not in self.roles:
                     raise _Unusable(f"Unknown role: {fact.role}")
-                known = former[key].person_id if key in former else None
-                values = {
-                    "person_id": people.find(fact, known),
-                    "office_id": offices[_office(fact)].pk,
-                    "source_id": self.source_id,
-                    "valid": fact.valid,
-                    "title": fact.title,
-                    "constituency": fact.constituency,
-                    "end_reason": fact.end_reason,
-                    "evidence": fact.evidence or "",
-                    "published_on": fact.published_on,
-                }
+                known = self.former[key].person_id if key in self.former else None
+                version = Term(
+                    person_id=people.find(fact, known),
+                    office_id=offices[_office(fact)].pk,
+                    source_id=self.source_id,
+                    valid=fact.valid,
+                    title=fact.title,
+                    constituency=fact.constituency,
+                    end_reason=fact.end_reason,
+                    evidence=fact.evidence or "",
+                    published_on=fact.published_on,
+                )
+                rows.append((key, version))
             except _Unusable as error:
-                self._fail(key, error, former)
-                continue
-            if key in former:
-                values["record_id"] = former[key].record_id
-            rows.append((key, values))
+                self.fail(key, error)
         people.save()
-        self._insert(rows, former)
+        self.insert(rows)
 
     def _offices(self, facts):
         """The offices of the facts by identity, created if needed."""
@@ -193,33 +165,6 @@ class TermLoader:
             if (identity := (office.role.key, office.subject_kind, office.subject_key, office.code))
             in wanted
         }
-
-    def _insert(self, rows, former):
-        if not rows:
-            return
-        try:
-            with transaction.atomic():
-                versions = [Term(**values) for _, values in rows]
-                Term.objects.bulk_create(versions)
-        except (DatabaseError, TemporalError, ValidationError, TypeError) as error:
-            if len(rows) == 1:
-                self._fail(rows[0][0], error, former)
-                return
-            middle = len(rows) // 2  # Halve the batch until the culprits are alone.
-            self._insert(rows[:middle], former)
-            self._insert(rows[middle:], former)
-            return
-        for (key, _), version in zip(rows, versions, strict=True):
-            self.written[key] = str(version.pk)
-
-    def _fail(self, key, reason, former):
-        self.failures[key] = "; ".join(getattr(reason, "messages", None) or [str(reason).strip()])
-        if key in former:
-            # What was recorded stays true until something can replace it.
-            closed = former[key]
-            restored = closed._derive(closed.valid, {"published_on": closed.published_on})
-            restored.save()
-            self.written[key] = str(restored.pk)
 
 
 def _office(fact):

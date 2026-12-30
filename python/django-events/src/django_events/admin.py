@@ -1,22 +1,12 @@
 from django.contrib import admin
 from django_temporal_core.admin import (
-    AuditedAdmin,
+    ReferenceAdmin,
     StateFilter,
     VersionedAdmin,
     related_list_link,
 )
 
 from .models import Category, Event, Place, Source
-
-
-class ReferenceAdmin(AuditedAdmin):
-    """Labels can be edited; the identifiers other rows and programs rely on cannot."""
-
-    identity = ["code"]
-
-    def get_readonly_fields(self, request, obj=None):
-        fields = super().get_readonly_fields(request, obj)
-        return [*self.identity, *fields] if obj else fields
 
 
 @admin.register(Source)

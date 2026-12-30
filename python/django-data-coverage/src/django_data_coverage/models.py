@@ -4,8 +4,8 @@ from functools import partial
 from django.db import models, router, transaction
 from django.db.models import F, Q
 from django.utils import timezone
+from django_temporal_core.audit import AuditedModel
 
-from .audit import AuditedModel
 from .signals import coverage_replaced
 
 

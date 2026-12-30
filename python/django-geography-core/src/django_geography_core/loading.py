@@ -10,10 +10,9 @@ from dataclasses import dataclass, field
 from django.contrib.gis.geos import GEOSGeometry
 from django.db import DatabaseError, transaction
 from django_temporal_core import TemporalError, TemporalRange
+from django_temporal_core.loading import VersionLoader
 
 from . import models
-
-_BATCH = 500
 
 
 def _source():
@@ -125,7 +124,6 @@ _TERRITORY = models.Territory._meta.model_name
 #: Fields given by the key of a vocabulary entry, except the type, which depends on the fact.
 _VOCABULARY = {"scheme": models.CodeScheme, "perspective": models.Perspective}
 _TYPES = {TypeFact: models.TerritoryType, RelationFact: models.RelationType}
-_REVISED = "Revised by hand since the last import: left as it is."
 
 
 class _Unknown(Exception):
@@ -136,15 +134,17 @@ def _refers_to(fact, keys):
     return any(getattr(fact, name, None) in keys for name in ("territory", "subject", "object"))
 
 
-class TerritoryLoader:
+class TerritoryLoader(VersionLoader):
     """Writes the facts of one source. ``namespace`` identifies the source for good."""
+
+    errors = (TemporalError, _Unknown)
 
     def __init__(self, namespace: str):
         self.namespace = uuid.uuid5(uuid.NAMESPACE_URL, f"django-geography-core:{namespace}")
 
     def apply(self, changes, targets):
         """See ``Sink`` in django-data-bridge."""
-        self.written, self.failures = {}, {}
+        self.written, self.failures, self.former = {}, {}, {}
         self.vocabulary = {}
         self.territories = {
             key: uuid.UUID(target.partition(":")[2])
@@ -157,8 +157,14 @@ class TerritoryLoader:
         updated = changes.updated | {
             key: fact for key, fact in changes.kept.items() if _refers_to(fact, moved)
         }
-        former = self._close([*updated, *changes.withdrawn], targets)
-        self._add_versions(changes.created | updated, former)
+        self.close_targets({key: targets[key] for key in [*updated, *changes.withdrawn]})
+        self.add(
+            {
+                key: fact
+                for key, fact in (changes.created | updated).items()
+                if key not in self.failures and not isinstance(fact, TerritoryFact)
+            }
+        )
         return self.written, self.failures
 
     def _codes_of_others(self, changes, targets):
@@ -229,43 +235,30 @@ class TerritoryLoader:
             and (end is None or valid.start.earliest is None or end >= valid.start.earliest)
         }
 
-    def _close(self, keys, targets):
-        """Close the versions that are replaced or withdrawn, and return them."""
-        former, by_model = {}, {}
-        for key in keys:
-            name, _, pk = targets[key].partition(":")
+    def target(self, version):
+        return f"{version._meta.model_name}:{version.pk}"
+
+    def close_targets(self, targets):
+        by_model = {}
+        for key, target in targets.items():
+            name, _, pk = target.partition(":")
             if name != _TERRITORY:  # The identity of a territory outlives its facts.
                 by_model.setdefault(name, {})[int(pk)] = key
         for name, keys in by_model.items():
-            versions = _VERSIONED[name].objects.filter(pk__in=keys)
+            versions = _VERSIONED[name].objects.all()
             if name == models.GeometryVersion._meta.model_name:
                 versions = versions.defer("geometry")
-            found = {version.pk: version for version in versions}
-            for pk, key in keys.items():
-                version = found.get(pk)
-                if version is None or version.known_to is not None:
-                    self.failures[key] = _REVISED
-                    continue
-                version.retract()
-                former[key] = version
-        return former
+            self.close(versions, keys)
 
-    def _add_versions(self, facts, former):
+    def insert(self, rows):
         by_model = {}
-        for key, fact in facts.items():
-            if key in self.failures or isinstance(fact, TerritoryFact):
-                continue
-            try:
-                values = self._values(fact)
-            except _Unknown as error:
-                self._fail(key, error, former)
-                continue
-            if key in former:
-                values["record_id"] = former[key].record_id
-            by_model.setdefault(_MODELS[type(fact)], []).append((key, values))
-        for model, rows in by_model.items():
-            for start in range(0, len(rows), _BATCH):
-                self._insert(model, rows[start : start + _BATCH], former)
+        for key, version in rows:
+            by_model.setdefault(type(version), []).append((key, version))
+        for versions in by_model.values():
+            super().insert(versions)
+
+    def version(self, fact):
+        return _MODELS[type(fact)](**self._values(fact))
 
     def _values(self, fact):
         values = {}
@@ -295,31 +288,6 @@ class TerritoryLoader:
         if key not in self.vocabulary[model]:
             raise _Unknown(f"Unknown {model._meta.verbose_name}: {key}")
         return self.vocabulary[model][key]
-
-    def _insert(self, model, rows, former):
-        try:
-            with transaction.atomic():
-                versions = [model(**values) for _, values in rows]
-                model.objects.bulk_create(versions)
-        except (DatabaseError, TemporalError) as error:
-            if len(rows) == 1:
-                self._fail(rows[0][0], error, former)
-                return
-            middle = len(rows) // 2  # Halve the batch until the culprits are alone.
-            self._insert(model, rows[:middle], former)
-            self._insert(model, rows[middle:], former)
-            return
-        for (key, _), version in zip(rows, versions, strict=True):
-            self.written[key] = f"{model._meta.model_name}:{version.pk}"
-
-    def _fail(self, key, reason, former):
-        self.failures[key] = str(reason).strip()
-        if key in former:
-            # What was recorded stays true until something can replace it.
-            replaced = type(former[key]).objects.get(pk=former[key].pk)
-            restored = replaced._derive(replaced.valid, {})
-            restored.save()
-            self.written[key] = f"{restored._meta.model_name}:{restored.pk}"
 
 
 class EmblemImageLoader:

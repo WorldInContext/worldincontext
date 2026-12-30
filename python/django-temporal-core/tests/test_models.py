@@ -146,6 +146,7 @@ def test_bulk_create_applies_the_same_rules(price):
         with pytest.raises(ConflictingVersionError):
             Price.objects.bulk_create(rows)
         assert rows[0].known_from is None
+        assert rows[0].pk is None and rows[0]._state.adding
     assert Price.objects.count() == 3
 
 

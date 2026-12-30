@@ -1,5 +1,5 @@
 from django.db import models
-from django_data_bridge.audit import AuditedModel
+from django_temporal_core.audit import AuditedModel
 
 from worldincontext.themes import LINES, OTHER_LINE
 

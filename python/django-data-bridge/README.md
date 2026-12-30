@@ -18,6 +18,7 @@ Il faut Python 3.12 et Django 6.0 ou 6.1. Les packages ne sont pas encore sur Py
 ```sh
 pip install \
   "python-data-bridge @ git+https://github.com/worldincontext/worldincontext#subdirectory=python/python-data-bridge" \
+  "django-temporal-core @ git+https://github.com/worldincontext/worldincontext#subdirectory=python/django-temporal-core" \
   "django-data-bridge @ git+https://github.com/worldincontext/worldincontext#subdirectory=python/django-data-bridge"
 ```
 
@@ -147,7 +148,7 @@ Les seuils se règlent par import : `max_withdrawn_share` et `max_set_aside_shar
 ## Contribuer
 
 ```sh
-pip install -e ../python-data-bridge -e . --group dev
+pip install -e ../python-data-bridge -e ../django-temporal-core -e . --group dev
 ruff check . && ruff format --check .
 pytest
 ```

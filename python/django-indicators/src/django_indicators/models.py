@@ -8,6 +8,7 @@ from django.db.models import Q
 from django_temporal_core import ImmutableHistoryError, OnePerPeriod
 from django_temporal_core.audit import AuditedModel
 from django_temporal_core.models import VersionedRecord
+from django_temporal_core.sources import SourceModel
 
 from . import scales
 from .fields import DecimalsField, ExactDecimalField
@@ -90,20 +91,8 @@ class MethodVersion(AuditedModel):
         return f"{self.code} {self.version}"
 
 
-class Source(AuditedModel):
+class Source(SourceModel):
     """A published dataset, precise enough for a reader to find the figures again."""
-
-    code = models.CharField(max_length=100, unique=True)
-    name = models.CharField(max_length=300)
-    publisher = models.CharField(max_length=200)
-    url = models.URLField(max_length=500, blank=True)
-    license = models.CharField(max_length=200, blank=True)
-
-    class Meta:
-        ordering = ["code"]
-
-    def __str__(self):
-        return self.name
 
 
 class Subject(AuditedModel):

@@ -9,13 +9,12 @@ from datetime import date
 
 from django.core.exceptions import ValidationError
 from django.db import DatabaseError, transaction
-from django_temporal_core import TemporalError, TemporalRange
+from django_temporal_core import TemporalRange
+from django_temporal_core.loading import VersionLoader
 
 from .models import Affiliation, Choice, Election, Result, Source
 from .votes import as_json, problem
 
-_BATCH = 500
-_REVISED = "Revised by hand since the last import: left as it is."
 _NUMBERS = ("registered", "voters", "blank", "spoiled", "expressed")
 
 
@@ -72,58 +71,54 @@ class ResultFact:
     published_on: date | None = field(default=None, metadata={"fingerprint": False})
 
 
-class ElectionLoader:
+class ElectionLoader(VersionLoader):
     """Writes the elections of the source whose code is ``source``, and their results.
 
     An election that the source withdraws stays, without results: readers no longer see it.
     """
 
-    def __init__(self, source: str):
-        self.source = source
+    model = Result
 
-    def apply(self, changes, targets):
-        """See ``Sink`` in django-data-bridge."""
-        self.written, self.failures = {}, {}
+    def prepare(self, facts):
         self.source_id = Source.objects.values_list("pk", flat=True).get(code=self.source)
-        facts = {**changes.created, **changes.updated}
-        elections = {key: f for key, f in facts.items() if isinstance(f, ElectionFact)}
-        for key, fact in elections.items():
-            self._save_election(key, fact)
-        self._find_elections()
-        former = self._close(changes, targets, elections)
-        rows = []
         for key, fact in facts.items():
-            if key in elections or key in self.failures:
-                continue
-            if fact.election not in self.elections:
-                self._fail(key, f"Unknown election: {fact.election}", former)
-                continue
-            election, held_on, known = self.elections[fact.election]
-            votes = as_json(fact.votes)
-            if reason := problem(votes, known):
-                self._fail(key, reason, former)
-                continue
-            result = Result(
-                election_id=election,
-                place_kind=fact.place_kind,
-                place_key=fact.place_key,
-                label=fact.label[:200],
-                votes=votes,
-                valid=TemporalRange(held_on, date.fromordinal(held_on.toordinal() + 1)),
-                published_on=fact.published_on,
-                **{name: getattr(fact, name) for name in _NUMBERS},
-            )
-            if key in former:
-                result.record_id = former[key].record_id
-            rows.append((key, result))
-        for start in range(0, len(rows), _BATCH):
-            for batch, error in _by_halves(rows[start : start + _BATCH]):
-                for key, result in batch:
-                    if error:
-                        self._fail(key, error, former)
-                    else:
-                        self.written[key] = f"result/{result.pk}"
-        return self.written, self.failures
+            if isinstance(fact, ElectionFact):
+                self._save_election(key, fact)
+        found = Election.objects.filter(source_id=self.source_id).prefetch_related("choices")
+        self.elections = {
+            one.code: (one.pk, one.held_on, {choice.code for choice in one.choices.all()})
+            for one in found
+        }
+
+    def close_targets(self, targets):
+        results = {key: target for key, target in targets.items() if target.startswith("result/")}
+        super().close_targets(
+            {key: target.removeprefix("result/") for key, target in results.items()}
+        )
+
+    def add(self, facts):
+        super().add({key: fact for key, fact in facts.items() if isinstance(fact, ResultFact)})
+
+    def target(self, version):
+        return f"result/{version.pk}"
+
+    def version(self, fact):
+        if fact.election not in self.elections:
+            raise ValueError(f"Unknown election: {fact.election}")
+        election, held_on, known = self.elections[fact.election]
+        votes = as_json(fact.votes)
+        if reason := problem(votes, known):
+            raise ValueError(reason)
+        return Result(
+            election_id=election,
+            place_kind=fact.place_kind,
+            place_key=fact.place_key,
+            label=fact.label[:200],
+            votes=votes,
+            valid=TemporalRange(held_on, date.fromordinal(held_on.toordinal() + 1)),
+            published_on=fact.published_on,
+            **{name: getattr(fact, name) for name in _NUMBERS},
+        )
 
     def _save_election(self, key, fact):
         values = {name: value for name, value in vars(fact).items() if name != "choices"}
@@ -151,42 +146,6 @@ class ElectionLoader:
         else:
             self.written[key] = f"election/{election.pk}"
 
-    def _find_elections(self):
-        found = Election.objects.filter(source_id=self.source_id).prefetch_related("choices")
-        self.elections = {
-            one.code: (one.pk, one.held_on, {choice.code for choice in one.choices.all()})
-            for one in found
-        }
-
-    def _close(self, changes, targets, elections):
-        """Close the versions that are replaced or withdrawn, and return the replaced ones."""
-        former, keys = {}, {}
-        for key in [*changes.updated, *changes.withdrawn]:
-            kind, _, pk = targets[key].partition("/")
-            if key not in elections and kind == "result":
-                keys[int(pk)] = key
-        pks = list(keys)
-        for start in range(0, len(pks), _BATCH):
-            batch = pks[start : start + _BATCH]
-            found = Result.objects.in_bulk(batch)
-            for pk in batch:
-                version = found.get(pk)
-                if version is None or version.known_to is not None:
-                    self.failures[keys[pk]] = _REVISED
-                    continue
-                version.retract()
-                former[keys[pk]] = version
-        return former
-
-    def _fail(self, key, reason, former):
-        self.failures[key] = "; ".join(getattr(reason, "messages", None) or [str(reason).strip()])
-        if key in former:
-            # What was recorded stays true until something can replace it.
-            closed = former[key]
-            restored = closed._derive(closed.valid, {"published_on": closed.published_on})
-            restored.save()
-            self.written[key] = f"result/{restored.pk}"
-
 
 def _affiliation(ref):
     if ref is None:
@@ -195,22 +154,3 @@ def _affiliation(ref):
         scheme=ref.scheme, code=ref.code, defaults={"name": ref.name, "color": ref.color}
     )
     return found
-
-
-def _by_halves(rows):
-    """Write ``rows``, pairs of a key and a result, and yield them with the error, if any.
-
-    A batch that fails is halved until the culprits are alone.
-    """
-    try:
-        with transaction.atomic():
-            Result.objects.bulk_create([row for _, row in rows])
-    except (DatabaseError, TemporalError, ValidationError, TypeError, ValueError) as error:
-        if len(rows) == 1:
-            yield rows, error
-            return
-        middle = len(rows) // 2
-        yield from _by_halves(rows[:middle])
-        yield from _by_halves(rows[middle:])
-        return
-    yield rows, None

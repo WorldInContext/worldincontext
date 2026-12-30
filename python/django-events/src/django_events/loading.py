@@ -8,14 +8,11 @@ from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
 
-from django.core.exceptions import ValidationError
-from django.db import DatabaseError, transaction
-from django_temporal_core import TemporalError, TemporalRange
+from django.db import transaction
+from django_temporal_core import TemporalRange
+from django_temporal_core.loading import ERRORS, REVISED, explain
 
 from .models import Category, Event, Place, Source
-
-_REVISED = "Revised by hand since the last import: left as it is."
-_ERRORS = (DatabaseError, TemporalError, ValidationError, TypeError, ValueError)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -63,8 +60,8 @@ class PlaceLoader:
             try:
                 with transaction.atomic():
                     Place.objects.update_or_create(**identity, defaults=values)
-            except _ERRORS as error:
-                failures[key] = _reason(error)
+            except ERRORS as error:
+                failures[key] = explain(error)
             else:
                 written[key] = f"{fact.scheme}/{fact.code}"
         return written, failures
@@ -91,7 +88,7 @@ class EventLoader:
                     if key not in changes.created:
                         former = Event.objects.get(pk=targets[key])
                         if former.known_to is not None:
-                            failures[key] = _REVISED
+                            failures[key] = REVISED
                             continue
                         former.retract()
                     if fact is None:
@@ -102,9 +99,9 @@ class EventLoader:
                     if former:
                         event.record_id = former.record_id
                     event.save()
-            except _ERRORS as error:
+            except ERRORS as error:
                 # What was recorded stays true until something can replace it.
-                failures[key] = _reason(error)
+                failures[key] = explain(error)
             else:
                 written[key] = str(event.pk)
         return written, failures
@@ -122,7 +119,3 @@ def _event(fact, source_id, category_id):
     values["places"] = [{"scheme": scheme, "code": code} for scheme, code in fact.places]
     values["part_of"] = list(fact.part_of)
     return Event(source_id=source_id, category_id=category_id, **values)
-
-
-def _reason(error):
-    return "; ".join(getattr(error, "messages", None) or [str(error).strip()])
