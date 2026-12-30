@@ -17,6 +17,7 @@ from django_data_coverage.models import (
 )
 from django_geography_core.models import Territory
 from django_parliament.models import Source
+from embassy.data import load_links
 from samples.data import load_population
 from townhall.data import load_works
 
@@ -31,13 +32,14 @@ from worldincontext.publication import publish
 class Command(BaseCommand):
     help = (
         "Load hand-drawn outlines, the population and leaders of France in 1980 and 2020, "
-        "its flag, made-up works, elections and events, and an invented council."
+        "its flag, made-up works, elections, events and links, and an invented council."
     )
 
     @transaction.atomic
     def handle(self, **options):
         Outlines(stdout=self.stdout).handle()  # refuses to run twice
         france = Territory.objects.get(label="France")
+        east = Territory.objects.get(label="Allemagne de l'Est")
         west = Territory.objects.get(label="Allemagne de l'Ouest")
 
         CoveragePolicy.objects.create(
@@ -86,4 +88,7 @@ class Command(BaseCommand):
         load_works()
         load_elections(kind="territory", country=str(france.pk))
         load_events()
+        load_links(
+            [("territory", str(country.pk), country.label) for country in (france, west, east)]
+        )
         self.stdout.write(f"France: {france.pk}")

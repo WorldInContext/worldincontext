@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter_geo_workspace/flutter_geo_workspace.dart';
 import 'package:flutter_workspace_kit/flutter_workspace_kit.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,8 +12,10 @@ import 'elections_api.dart';
 import 'elections_controller.dart';
 import 'events_controller.dart';
 import 'format.dart';
+import 'icons.dart';
 import 'front_view.dart';
 import 'hemicycle_view.dart';
+import 'links_api.dart';
 import 'network_view.dart';
 import 'parts.dart';
 import 'race_view.dart';
@@ -184,6 +188,7 @@ class AppHeader extends StatelessWidget {
     child: Row(
       spacing: 8,
       children: [
+        if (!narrow) const Icon(AppIcons.logo),
         if (views.isEmpty)
           const Expanded(child: _title)
         else ...[
@@ -256,7 +261,11 @@ class _MapArea extends StatelessWidget {
     final marked = works.shown || companies.shown || events.shown;
     // Those of the map that is shown, until the one of another indicator arrives.
     final indicator = world.indicatorOf(world.map.value?.indicator);
-    final scale = indicator == null || marked || elections.shown
+    // Its partners take the place of the figures of the indicator.
+    final linked = marked || elections.shown ? null : world.links.drawn;
+    final partners = linked == null ? null : _partners(context, linked);
+    final scale =
+        indicator == null || marked || elections.shown || linked != null
         ? null
         : _scaleOf(context, indicator);
     final land = MapStyle.of(context).land;
@@ -336,6 +345,8 @@ class _MapArea extends StatelessWidget {
                               _ => land,
                             }
                           : switch (territory.figure?.value) {
+                              _ when partners != null =>
+                                partners[territory.id] ?? land,
                               _ when scale == null => null,
                               null => land,
                               final value => scale.colorOf(num.parse(value)),
@@ -375,7 +386,7 @@ class _MapArea extends StatelessWidget {
                       for (final (label, icon, shown, toggle) in [
                         (
                           'Travaux publics',
-                          Icons.construction,
+                          AppIcons.works,
                           works.shown,
                           world.toggleWorks,
                         ),
@@ -394,7 +405,7 @@ class _MapArea extends StatelessWidget {
                         ),
                         (
                           'Élections',
-                          Icons.how_to_vote_outlined,
+                          AppIcons.elections,
                           elections.shown,
                           world.toggleElections,
                         ),
@@ -418,6 +429,10 @@ class _MapArea extends StatelessWidget {
                     map: map,
                     indicator: elections.shown ? null : indicator,
                     elections: elections.shown ? elections : null,
+                    linked: linked,
+                    linkedTo:
+                        world.links.organization?.name ??
+                        formatNames(world.openNames),
                     counted: works.shown
                         ? 'projets'
                         : companies.shown
@@ -501,6 +516,73 @@ ColorScale _scaleOf(BuildContext context, Indicator indicator) => ColorScale(
   low: indicator.low,
 );
 
+/// From a thousandth of the largest partner: a few of them have most of the trade of a country.
+ColorScale _linkScale(BuildContext context, LinkGroup group) {
+  final most = group.links.fold(0, (most, link) => max(most, link.value ?? 0));
+  return ColorScale(
+    ThemeTokens.of(context).palette,
+    limits: {
+      for (final part in most < 1000 ? [10, 3] : [1000, 100, 30, 10, 3])
+        _rounded(most / part),
+    }.toList(),
+  );
+}
+
+/// Down to its first digit, to be read in a legend.
+num _rounded(num value) {
+  if (value < 1) return 1;
+  final step = pow(10, (log(value) / ln10).floor());
+  return (value / step).round() * step;
+}
+
+/// The colour of each partner, by the key of its territory.
+Map<String, Color> _partners(BuildContext context, LinkGroup group) {
+  final full = ThemeTokens.of(context).palette.primary;
+  final scale = group.total == null ? null : _linkScale(context, group);
+  return {
+    for (final link in group.links)
+      link.partner.key: scale == null || link.value == null
+          ? full
+          : scale.colorOf(link.value!),
+  };
+}
+
+/// What the colours of the partners mean.
+class _LinksKey extends StatelessWidget {
+  const _LinksKey(this.group, {required this.of});
+
+  final LinkGroup group;
+  final String of;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: 4,
+    children: [
+      Text(
+        [
+          '${sentence(of)} : ${group.name}',
+          if (group.period case final period?) formatPeriod(period),
+        ].join(', '),
+        style: const TextStyle(fontWeight: FontWeight.w700),
+      ),
+      if (group.total == null)
+        _Swatch(
+          ThemeTokens.of(context).palette.primary,
+          MapStyle.of(context).landBorder,
+          formatCount(group.links.length, 'pays', 'pays'),
+        )
+      else
+        ScaleLegend(
+          scale: _linkScale(context, group),
+          format: (value) => formatLinkValue(value.round(), group.unit),
+          classWidth: 72,
+        ),
+    ],
+  );
+}
+
 final _marksOf = Expando<List<MapMark>>();
 
 /// Kept with the answer they come from: the map groups them again only when they change.
@@ -515,6 +597,7 @@ List<MapMark> _marks(WorksController works) {
           label: formatPlace(place),
           point: point,
           count: place.works,
+          icon: AppIcons.works,
         ),
   ];
 }
@@ -530,6 +613,7 @@ List<MapMark> _companyMarks(CompaniesController companies) {
         id: company.id,
         label: formatCompany(company),
         point: company.point,
+        icon: OrganizationTexts.of(companies.kind!).icon,
       ),
   ];
 }
@@ -558,9 +642,25 @@ List<MapMark> _eventMarks(EventsController events) {
   // The marks also depend on the zones.
   final found = events.events.value;
   if (found == null || events.zones.loading) return const [];
-  return _eventMarksOf[events.zones.value ?? found] ??= [
+  final kept = _eventMarksOf[events.zones.value ?? found];
+  if (kept != null) return kept;
+  final kinds = <int, Set<String>>{};
+  for (final event in found.events) {
+    for (final place in event.places) {
+      (kinds[place.id] ??= {}).add(event.kind);
+    }
+  }
+  return _eventMarksOf[events.zones.value ?? found] = [
     for (final MapEntry(key: id, value: place) in _eventPlaces(events).entries)
-      MapMark(id: id, label: place.name, point: place.point!),
+      MapMark(
+        id: id,
+        label: place.name,
+        point: place.point!,
+        // One drawing cannot say that there was both a treaty and an epidemic.
+        icon: kinds[place.id]!.length == 1
+            ? AppIcons.ofEvent(kinds[place.id]!.single)
+            : null,
+      ),
   ];
 }
 
@@ -590,6 +690,8 @@ class _Legend extends StatelessWidget {
     required this.map,
     required this.indicator,
     this.elections,
+    this.linked,
+    this.linkedTo = '',
     this.counted,
     this.zones = false,
     this.points = const [],
@@ -602,6 +704,10 @@ class _Legend extends StatelessWidget {
 
   /// What the colours are about instead of an indicator. Null if they are not shown.
   final ElectionsController? elections;
+
+  /// The links that the colours are about, in place of the indicator, and whose they are.
+  final LinkGroup? linked;
+  final String linkedTo;
 
   /// What the marks count. Null if there are none.
   final String? counted;
@@ -623,7 +729,7 @@ class _Legend extends StatelessWidget {
         if (elections.election case final election?)
           if (elections.all.value?.sourceOf(election) case final source?)
             'Résultats : ${source.publisher}',
-      ] else if (counted == null && publishers.isNotEmpty)
+      ] else if (counted == null && linked == null && publishers.isNotEmpty)
         'Chiffres : ${publishers.join(', ')}',
       'Frontières : ${sources.isEmpty ? map.perspective.name : sources}',
       if (points.isNotEmpty)
@@ -657,9 +763,13 @@ class _Legend extends StatelessWidget {
                     ])
                       _Swatch(color, color.withValues(alpha: 1), text),
                   if (counted != null)
-                    Text('Dans chaque cercle, le nombre de $counted.')
+                    Text(
+                      'Dans chaque cercle, le nombre de $counted. Un dessin vaut 1.',
+                    )
                   else if (elections case final elections?)
                     _Leaders(elections, short: !wide)
+                  else if (linked case final linked?)
+                    _LinksKey(linked, of: linkedTo)
                   else if (indicator case final indicator?)
                     _Scale(indicator: indicator, short: !wide)
                   else if (wide)

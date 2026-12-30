@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'api.dart';
 import 'events_controller.dart';
 import 'format.dart';
+import 'icons.dart';
 import 'loaded.dart';
 import 'parts.dart';
 
@@ -159,7 +160,18 @@ class _EventCard extends StatelessWidget {
             event.title,
             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
           ),
-          Text('${event.category}, ${formatEventPeriod(event.period)}'),
+          Row(
+            spacing: 6,
+            children: [
+              if (AppIcons.ofEvent(event.kind) case final icon?)
+                Icon(icon, size: 18, color: muted),
+              Expanded(
+                child: Text(
+                  '${event.category}, ${formatEventPeriod(event.period)}',
+                ),
+              ),
+            ],
+          ),
           if (event.kind != 'treaty')
             Text(
               toBeginningOfSentenceCase(formatDeaths(event)),

@@ -133,6 +133,7 @@ class FakeClient implements ApiClient {
   }) async {
     final day = query['at'] ?? '';
     final kind = switch (path.last) {
+      _ when path[1] == 'links' => 'links ${path[2]}',
       'government' => 'government',
       'events' when path.contains('territories') => 'history',
       'elections' when path.contains('territories') => 'territory-elections',
@@ -176,6 +177,8 @@ class FakeClient implements ApiClient {
       'government' => 'government-$year',
       'works' || 'works-town' => '$kind-2020',
       'companies' => 'companies-1980',
+      'links organization' => 'members',
+      'links territory' => year == '1980' ? 'links' : 'no-links',
       _ => kind,
     };
     if ((kind == 'parliament' || kind == 'laws') && !politics) {
@@ -184,6 +187,9 @@ class FakeClient implements ApiClient {
         code: 'profile_unavailable',
         message: '',
       );
+    }
+    if (name == 'no-links' && !overrides.containsKey(name)) {
+      return decode({'at': day, 'groups': <Object?>[], 'sources': <Object?>[]});
     }
     if (name == 'government-1995') {
       return decode({'territory_id': '', 'at': day, 'offices': <Object?>[]});
@@ -324,6 +330,90 @@ void main() {
     expect(find.text('Director · depuis 05/2018'), findsOneWidget);
     expect(find.textContaining('ne prouve pas'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  group('the links between countries', () {
+    Future<void> tap(WidgetTester tester, Finder finder) async {
+      await tester.ensureVisible(finder);
+      await tester.pumpAndSettle();
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> openIn1980(WidgetTester tester) async {
+      await start(tester);
+      await openFrance(tester);
+      // Nothing is said when nothing is known.
+      expect(find.text('Liens avec les autres pays'), findsNothing);
+      await tester.tap(find.text('1980'));
+      await tester.pumpAndSettle();
+      expect(find.text('Liens avec les autres pays'), findsOneWidget);
+    }
+
+    Color? fill(WidgetTester tester, String label) => tester
+        .widget<GeoMap>(find.byType(GeoMap))
+        .features
+        .firstWhere((feature) => feature.label == label)
+        .color;
+
+    testWidgets('give their values with their period and their source', (
+      tester,
+    ) async {
+      await openIn1980(tester);
+      // The year of the values is always said: it is not the one of the map.
+      expect(
+        find.text('2\u00A0500\u00A0\$\u00A0US · année 1979'),
+        findsOneWidget,
+      );
+      expect(find.text('80\u00A0% du total'), findsOneWidget);
+      expect(find.text('depuis le 1er janvier 1960'), findsOneWidget);
+      expect(find.text('Liens inventés.'), findsOneWidget);
+    });
+
+    testWidgets('are drawn on the map in place of the indicator', (
+      tester,
+    ) async {
+      await openIn1980(tester);
+      const east = 'Allemagne de l\'Est';
+      const west = 'Allemagne de l\'Ouest';
+      final before = fill(tester, 'France');
+      await tap(tester, find.text('Voir sur la carte').first);
+      expect(find.text('France : Vend à, année 1979'), findsOneWidget);
+      expect(fill(tester, 'France'), isNot(before));
+      expect(fill(tester, east), isNot(fill(tester, west)));
+      expect(fill(tester, west), isNot(fill(tester, 'France')));
+      await tap(tester, find.text('Retirer de la carte'));
+      expect(fill(tester, 'France'), before);
+
+      // A partner opens, and nothing of the first country stays on the map.
+      await tap(tester, find.text('Voir sur la carte').first);
+      await tester.tap(find.byIcon(Icons.close));
+      await tester.pumpAndSettle();
+      expect(fill(tester, 'France'), before);
+    });
+
+    testWidgets('an organization shows its members', (tester) async {
+      await openIn1980(tester);
+      await tap(tester, find.widgetWithText(ListRow, 'Union d\'exemple'));
+      expect(client.requests.last, 'links organization 1980-01-01');
+      expect(find.text('Union d\'exemple : Membres'), findsOneWidget);
+      expect(find.text('2 pays'), findsOneWidget);
+      expect(find.widgetWithText(ListRow, 'France'), findsOneWidget);
+      await tap(tester, find.text('Revenir aux liens du pays'));
+      expect(find.text('Vend à'), findsOneWidget);
+    });
+
+    testWidgets('a failure can be retried', (tester) async {
+      await start(tester);
+      await openFrance(tester);
+      client.failure = const ApiUnreachable('test');
+      world.links.open(world.openId!, DateTime.utc(1980));
+      await tester.pumpAndSettle();
+      expect(find.text('Liens non chargés'), findsOneWidget);
+      client.failure = null;
+      await tap(tester, find.text('Réessayer'));
+      expect(find.text('Vend à'), findsOneWidget);
+    });
   });
 
   testWidgets('a law shows what it does, its steps and its ballots', (

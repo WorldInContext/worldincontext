@@ -66,7 +66,7 @@ double? shareOf(int? part, int? whole) =>
     part == null || whole == null || whole == 0 ? null : part / whole;
 
 /// `54,67 %`: two decimals, as the results of elections are published.
-String formatShare(double share) =>
+String formatVoteShare(double share) =>
     '${formatNumber((share * 100).toStringAsFixed(2))}\u00A0%';
 
 /// `Présidentielle 2022, 1er tour`.
@@ -397,3 +397,25 @@ String companyFactLabel(String kind) => switch (kind) {
   'code' => 'Identifiants',
   _ => kind,
 };
+
+/// `620 Md $ US`, `1,2 M de personnes`.
+String formatLinkValue(int value, String unit) => switch (unit) {
+  'USD' => '${formatLarge(value)}\u00A0\$\u00A0US',
+  'person' =>
+    value.abs() >= 1000000
+        ? '${formatLarge(value)} de personnes'
+        : formatCount(value, 'personne', 'personnes'),
+  final other => '${formatLarge(value)}\u00A0$other',
+};
+
+/// `12 %`, `moins de 1 %`.
+String formatShare(double share) => share < 0.01
+    ? 'moins de 1\u00A0%'
+    : '${(share * 100).round()}\u00A0% du total';
+
+/// `depuis le 4 avril 1949`, or what is known of it.
+String formatMembership(Period period) =>
+    // Without a date, the bounds only say when it was possible.
+    period.from.precision == 'approximate'
+    ? 'date de début non indiquée par la source'
+    : formatTerm(period);

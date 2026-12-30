@@ -85,6 +85,10 @@ Le bouton **Élections** colore la carte selon le choix arrivé en tête à la d
 - La couleur ne dit pas l'écart : une commune gagnée d'une voix a la même qu'une commune unanime.
 - Une élection vient du territoire où l'on est entré, sinon de ceux de la carte.
 
+## Liens entre pays
+
+La fiche d'un pays montre ce qui le lie aux autres à la date choisie : ses alliances, l'aide qu'il donne ou reçoit… **Voir sur la carte** colore ses partenaires, à la place de l'indicateur. Un clic sur une organisation donne ses membres, un clic sur un pays ouvre sa fiche. Un nouveau lien ou une nouvelle source n'a rien à changer ici : l'API donne les noms, les unités et l'ordre.
+
 ## Noms et sources
 
 Un territoire sans nom en français garde son nom dans une autre langue, l'anglais de préférence, avec la mention « Nom en anglais ». La carte cite toujours les sources de ses frontières, car certaines licences l'exigent, comme CC BY 4.0 pour Cliopatria. Le bouton d'information donne la citation entière et son lien.
@@ -133,6 +137,10 @@ La première page d'un jour : le vote qui a compté, les votes précédents sur 
 Le bouton **Apparence** choisit clair, sombre ou système, un thème, les deux couleurs, l'arrondi et les bordures. Le choix est gardé sur l'appareil.
 
 Pour ajouter un thème, complétez la liste `themes` de [`config.dart`](lib/src/config.dart) : aucun écran n'est à modifier. Voir [`flutter-workspace-kit`](../flutter-workspace-kit/#créer-un-thème).
+
+## Icônes et logo
+
+Les icônes propres à l'application sont dans [`icons.dart`](lib/src/icons.dart), avec les noms des thèmes et des repères. Elles suivent les couleurs du thème, comme celles de Material. Voir [`design`](../../design/) pour en ajouter une ou changer le logo.
 
 ## Tests
 

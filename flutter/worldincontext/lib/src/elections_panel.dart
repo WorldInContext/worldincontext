@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'elections_api.dart';
 import 'elections_controller.dart';
 import 'format.dart';
+import 'icons.dart';
 import 'loaded.dart';
 import 'parts.dart';
 import 'world_controller.dart';
@@ -228,7 +229,7 @@ class _Choice extends StatelessWidget {
             ),
             if (share != null)
               Text(
-                formatShare(share),
+                formatVoteShare(share),
                 style: const TextStyle(fontWeight: FontWeight.w700),
               ),
           ],
@@ -284,7 +285,7 @@ class _Line extends StatelessWidget {
           width: 64,
           child: Text(switch (shareOf(count, whole)) {
             null => '',
-            final share => formatShare(share),
+            final share => formatVoteShare(share),
           }, textAlign: TextAlign.end),
         ),
       ],
@@ -351,9 +352,9 @@ class ElectionsSection extends StatelessWidget {
               ?_first(one.summary),
               if (shareOf(one.summary.voters, one.summary.registered)
                   case final share?)
-                'participation ${formatShare(share)}',
+                'participation ${formatVoteShare(share)}',
             ].join(' · '),
-            leading: const Icon(Icons.how_to_vote_outlined),
+            leading: const Icon(AppIcons.elections),
             onTap: () => world.openElection(one.election, one.heldOn),
           ),
       ],
@@ -365,6 +366,6 @@ class ElectionsSection extends StatelessWidget {
     if (names.isEmpty) return null;
     if (summary.leading.length > 1) return '$names à égalité';
     final share = shareOf(summary.leading.first.votes, summary.expressed);
-    return '$names en tête${share == null ? '' : ' avec ${formatShare(share)}'}';
+    return '$names en tête${share == null ? '' : ' avec ${formatVoteShare(share)}'}';
   }
 }

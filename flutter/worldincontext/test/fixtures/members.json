@@ -1,0 +1,74 @@
+{
+  "at": "1980-06-01",
+  "groups": [
+    {
+      "kind": "membership",
+      "theme": "Alliances",
+      "name": "Membres",
+      "description": "",
+      "is_origin": false,
+      "source": "sample-links",
+      "unit": "",
+      "period": null,
+      "total": null,
+      "links": [
+        {
+          "partner": {
+            "kind": "territory",
+            "key": "8fafb085-b357-4a66-96c8-14c5342efccb",
+            "name": "Allemagne de l'Ouest"
+          },
+          "title": "",
+          "value": null,
+          "period": {
+            "from": {
+              "earliest": "1980-01-01",
+              "latest": "1980-12-31",
+              "precision": "year"
+            },
+            "to": {
+              "earliest": "1990-01-01",
+              "latest": "1990-01-01",
+              "precision": "day"
+            },
+            "certainly_valid": false
+          },
+          "evidence": ""
+        },
+        {
+          "partner": {
+            "kind": "territory",
+            "key": "851a7847-a947-4788-828a-e200b9cc543e",
+            "name": "France"
+          },
+          "title": "",
+          "value": null,
+          "period": {
+            "from": {
+              "earliest": "1960-01-01",
+              "latest": "1960-01-01",
+              "precision": "day"
+            },
+            "to": {
+              "earliest": null,
+              "latest": null,
+              "precision": "open"
+            },
+            "certainly_valid": true
+          },
+          "evidence": ""
+        }
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "code": "sample-links",
+      "name": "Annuaire d'exemple",
+      "publisher": "Archives d'exemple",
+      "url": "",
+      "license": "CC0 1.0",
+      "note": "Liens inventés."
+    }
+  ]
+}

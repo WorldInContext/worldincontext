@@ -87,6 +87,7 @@ Les comptes sont ceux du back-office. Tous les comptes actifs lisent les mêmes 
 | `GET /v1/elections/{code}/map?at&perspective&within` | Qui est arrivé en tête dans chaque territoire d'une carte |
 | `GET /v1/elections/{code}/territories/{id}` | Le résultat complet dans un territoire |
 | `GET /v1/territories/{id}/elections?at` | Les élections d'un territoire jusqu'à ce jour |
+| `GET /v1/links/{kind}/{key}?at&language` | Ce qui lie un pays (`territory` et son identifiant) ou une organisation (`organization`) aux autres : alliances, sanctions, aide, commerce, réfugiés… avec leurs sources |
 | `GET /v1/queries/perspectives` | Les perspectives proposées pour la carte |
 | `GET /v1/openapi.json` | Le [contrat complet](../../contracts/worldincontext/v1/openapi.json) |
 | `GET /healthz` | L'état du service |
@@ -103,6 +104,7 @@ Pour le client :
 - `start_day` est le jour le plus récent où plus de la moitié du meilleur nombre de territoires a un chiffre. Il se calcule à partir des données.
 - Dans `government`, plusieurs personnes pour une fonction qui n'est pas partagée (`is_shared` faux) veulent dire que les sources se contredisent, ou que la date du changement est mal connue : montrez-les toutes. Une liste vide veut dire « non documenté », pas « personne ».
 - Dans `emblems`, montrez l'auteur et la licence de chaque image : la plupart l'exigent. Un blason (`coat-of-arms`) n'est pas un drapeau. Quand une borne de `period` est `unknown`, dites que l'emblème peut être d'une autre époque. Quand `is_unofficial` est vrai, dites-le aussi.
+- Dans `links`, `name` dit le lien dans le sens du groupe. Avec une unité, `period` est la période des valeurs : montrez-la, elle peut être plus ancienne que la date demandée. Une liste vide veut dire « non documenté ». Montrez la `note` de chaque source : elle dit ce qui manque.
 - L'API vérifie de nouveau à l'ouverture. Une fiche refusée répond 404 `profile_unavailable`, sans dire si des données existent. Cela peut arriver entre l'affichage et le clic.
 - `names` est vide si le nom n'existe pas dans la langue demandée. `other_names` donne alors ceux des autres langues : affichez-les avec leur langue.
 - Dans `elections`, `leading` a plusieurs choix s'ils sont à égalité, et arriver en tête ne veut pas dire être élu. Les parts se calculent sur `expressed`. Si `blank` et `spoiled` sont nuls, la source les compte ensemble : leur somme est `voters - expressed`. Une réponse 404 `result_not_found` veut dire que rien n'est connu, pas que personne n'a voté.

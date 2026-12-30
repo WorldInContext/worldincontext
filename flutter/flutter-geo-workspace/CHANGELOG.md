@@ -6,5 +6,6 @@
 - `place` : la vue se déplace quand la carte change de sujet, par exemple d'un pays à une région.
 - Couleur propre à chaque élément, pour comparer des chiffres.
 - Repères avec un nombre, regroupés quand ils sont trop proches.
+- `icon` d'un repère : un dessin à la place du nombre 1.
 - Zones translucides au-dessus des éléments, avec `areas`.
 - Curseur temporel.

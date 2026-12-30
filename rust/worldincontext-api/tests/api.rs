@@ -1908,3 +1908,73 @@ async fn a_territory_is_ranked_among_those_of_its_map() {
     let (_, body) = get(&app, "/v1/indicators").await;
     assert_eq!(body["indicators"].as_array().unwrap().len(), 1);
 }
+
+#[tokio::test]
+async fn what_ties_a_country_to_the_others() {
+    let (app, mut database) = start("links").await;
+    let links = async |party: String, day: &str| -> Value {
+        let uri = format!("/v1/links/{party}?at={day}&language=fr");
+        let (status, body) = get(&app, &uri).await;
+        assert_eq!(status, 200, "{body}");
+        body
+    };
+    /// Name and total of each group, with its partners and their values.
+    fn groups(links: &Value) -> Vec<Value> {
+        let groups = links["groups"].as_array().unwrap().iter();
+        groups
+            .map(|group| {
+                let links = group["links"].as_array().unwrap().iter();
+                let links = links.map(|link| json!([link["partner"]["name"], link["value"]]));
+                json!([group["name"], group["total"], links.collect::<Vec<_>>()])
+            })
+            .collect()
+    }
+    let id = territory(&app, "1980-06-01", "France").await;
+    let old = links(format!("territory/{id}"), "1980-06-01").await;
+    let (east, west) = ("Allemagne de l'Est", "Allemagne de l'Ouest");
+    assert_eq!(
+        groups(&old),
+        [
+            json!(["Membre de", null, [["Union d'exemple", null]]]),
+            json!(["Vend à", 2500, [[east, 2000], [west, 500]]]),
+            json!(["Achète à", 300, [[west, 300]]]),
+        ]
+    );
+    let [membership, sales] = [&old["groups"][0], &old["groups"][1]];
+    assert_eq!(membership["period"], Value::Null);
+    let entry = &membership["links"][0]["period"];
+    assert_eq!(entry["from"]["earliest"], "1960-01-01");
+    // The values are those of the year before: the client must say so.
+    assert_eq!(sales["period"]["from"]["earliest"], "1979-01-01");
+    assert_eq!(sales["period"]["certainly_valid"], false);
+    assert_eq!(
+        (&sales["unit"], &sales["theme"]),
+        (&json!("USD"), &json!("Commerce"))
+    );
+    assert_eq!(old["sources"][0]["license"], "CC0 1.0");
+
+    // A partner leads to its own links.
+    let union = &membership["links"][0]["partner"];
+    assert_eq!(union["kind"], "organization");
+    let union = format!("organization/{}", union["key"].as_str().unwrap());
+    let members = json!(["Membres", null, [[west, null], ["France", null]]]);
+    assert_eq!(groups(&links(union.clone(), "1980-06-01").await), [members]);
+    let members = json!(["Membres", null, [["France", null]]]);
+    assert_eq!(groups(&links(union, "1995-06-01").await), [members]);
+
+    let unknown = links("territory/x".into(), "1980-06-01").await;
+    assert_eq!(
+        (&unknown["groups"], &unknown["sources"]),
+        (&json!([]), &json!([]))
+    );
+    let (status, _) = get(&app, &format!("/v1/links/territory/{id}?at=x&language=fr")).await;
+    assert_eq!(status, 400);
+
+    let hidden = "UPDATE django_links_source SET is_published = false";
+    database.execute(hidden).await.unwrap();
+    let hidden = links(format!("territory/{id}"), "1980-06-01").await;
+    assert_eq!(
+        (&hidden["groups"], &hidden["sources"]),
+        (&json!([]), &json!([]))
+    );
+}

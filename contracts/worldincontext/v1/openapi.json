@@ -1097,6 +1097,94 @@
         ]
       }
     },
+    "/v1/links/{kind}/{key}": {
+      "get": {
+        "tags": [
+          "links"
+        ],
+        "summary": "What ties a country, or an organization of countries, to the others on a day.",
+        "description": "The answer is the same, without any group, for something that does not exist.",
+        "operationId": "links",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "description": "`territory` or `organization`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "territory"
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "description": "`territory_id` on the map, or `key` of a partner",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "description": "Day to show.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2024-06-01"
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "description": "BCP 47 language of the names of the territories.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "fr"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Links"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_parameter`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/v1/map": {
       "get": {
         "tags": [
@@ -4944,6 +5032,181 @@
           }
         }
       },
+      "Link": {
+        "type": "object",
+        "required": [
+          "partner",
+          "title",
+          "evidence"
+        ],
+        "properties": {
+          "evidence": {
+            "type": "string",
+            "description": "A web page that shows this very link. Often empty: the one of the source then helps."
+          },
+          "partner": {
+            "$ref": "#/components/schemas/Partner"
+          },
+          "period": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Period",
+                "description": "How long the link lasts. Null when there is a value: see the period of the group."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "type": "string",
+            "description": "In the words of the source. Often empty."
+          },
+          "value": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "In the unit of the group. It can be negative, such as an aid that is paid back."
+          }
+        }
+      },
+      "LinkGroup": {
+        "type": "object",
+        "description": "Links of one kind, in one direction, from one source. Never add two groups: what a country\nsells and what the others say they buy from it can be the same goods.",
+        "required": [
+          "kind",
+          "theme",
+          "name",
+          "description",
+          "is_origin",
+          "source",
+          "unit",
+          "links"
+        ],
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "is_origin": {
+            "type": "boolean",
+            "description": "Whether the links go from the one asked to its partners."
+          },
+          "kind": {
+            "type": "string",
+            "example": "exports"
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Link"
+            },
+            "description": "The largest values first, or in the order of the names."
+          },
+          "name": {
+            "type": "string",
+            "description": "What the partners are to the one asked, in French.",
+            "example": "Exporte vers"
+          },
+          "period": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Period",
+                "description": "What the values are about: the last period known on this day. Always show it: it can be\nup to five years older. Null for links without a value."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source": {
+            "type": "string",
+            "description": "Code of the source, among `sources`."
+          },
+          "theme": {
+            "type": "string",
+            "description": "Title shared by several kinds. Empty if there is none.",
+            "example": "Commerce"
+          },
+          "total": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Sum of the values below. Null for links without a value."
+          },
+          "unit": {
+            "type": "string",
+            "description": "What the values count, such as `USD` or `person`. Empty for links without a value.",
+            "example": "USD"
+          }
+        }
+      },
+      "LinkSource": {
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "publisher",
+          "url",
+          "license",
+          "note"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "license": {
+            "type": "string",
+            "description": "Empty if it is not known."
+          },
+          "name": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string",
+            "description": "What a reader must know, such as what the source leaves out."
+          },
+          "publisher": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "description": "Empty if there is none."
+          }
+        }
+      },
+      "Links": {
+        "type": "object",
+        "description": "The links of a country or of an organization on a day.",
+        "required": [
+          "at",
+          "groups",
+          "sources"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date"
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinkGroup"
+            },
+            "description": "In the order to show them. Empty if nothing is recorded: it does not mean that there was\nno link."
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinkSource"
+            },
+            "description": "Those of the groups. Always show them: some licences require it."
+          }
+        }
+      },
       "Map": {
         "type": "object",
         "description": "A GeoJSON `FeatureCollection`, with the context that was used.",
@@ -5379,6 +5642,29 @@
           "territory_id": {
             "type": "string",
             "format": "uuid"
+          }
+        }
+      },
+      "Partner": {
+        "type": "object",
+        "required": [
+          "kind",
+          "key",
+          "name"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "The `territory_id` of the map, or the Wikidata item of an organization."
+          },
+          "kind": {
+            "type": "string",
+            "description": "`territory` or `organization`. With `key`, it leads to its own links.",
+            "example": "territory"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name on this day, in the language asked if it is known."
           }
         }
       },
