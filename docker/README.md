@@ -119,7 +119,9 @@ APP_URL=https://app.mon-domaine.org/  # l'adresse de l'application, où mènent 
 1. Vérifiez que l'hébergeur autorise les connexions sortantes vers le port 25. Beaucoup le ferment par défaut et l'ouvrent sur demande.
 2. `docker compose logs mail` affiche les enregistrements à publier dans le DNS du domaine : adresse du serveur, SPF, DKIM et DMARC. Gardez les enregistrements SPF et DMARC existants, s'il y en a, et complétez-les.
 3. Chez l'hébergeur, réglez le DNS inverse de l'adresse IP sur `mail.mon-domaine.org`, ou sur la valeur de `MAIL_HOST` si vous l'avez choisie.
-4. Envoyez-vous un lien, puis regardez dans les détails du message reçu que SPF, DKIM et DMARC sont acceptés.
+4. Envoyez-vous un message d'essai avec `docker compose exec mail send-test moi@exemple.org`, puis regardez dans les détails du message reçu que SPF, DKIM et DMARC sont acceptés. S'il n'arrive pas, `docker compose logs mail` dit pourquoi.
+
+Le service `mail` peut tourner seul, par exemple pour cet essai : `docker compose up --build --detach mail`, avec seulement `MAIL_DOMAIN` dans `.env`.
 
 La clé DKIM est dans le volume `mail-keys` : si vous l'effacez, il faut publier la nouvelle. Dans l'administration, un message « envoyé » a été remis à Postfix ; la suite est dans `docker compose logs mail`. Un message qui ne peut pas être livré est abandonné après une heure.
 

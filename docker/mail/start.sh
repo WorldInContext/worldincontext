@@ -48,6 +48,7 @@ postconf \
     'smtp_tls_security_level = may' \
     'smtp_tls_CApath = /etc/ssl/certs' \
     'smtpd_milters = inet:127.0.0.1:8891' \
+    'non_smtpd_milters = inet:127.0.0.1:8891' \
     'milter_default_action = tempfail' \
     'message_size_limit = 1048576' \
     'maximal_queue_lifetime = 1h' \
