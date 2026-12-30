@@ -121,7 +121,7 @@ La fiche montre aussi les dernières lois et les textes en cours d'examen. Un te
 
 ## Réseau
 
-**Carte**, **Réseau**, **Hémicycle**, **Course** et **Une**, en haut, sont cinq façons de regarder les mêmes données. Elles montrent la même date, sauf la course, qui a sa propre année. Le réseau relie les personnes qui déclarent la même organisation : une société dont elles ont des parts, un ancien employeur, un organisme qu'elles dirigent. On choisit la chambre et la sorte d'intérêt.
+**Carte**, **Réseau**, **Hémicycle**, **Course** et **Une**, en haut, sont cinq façons de regarder les mêmes données. Elles montrent la même date, sauf la course, qui a sa propre année. **Avancement** dit ce que ces données couvrent aujourd'hui. Le réseau relie les personnes qui déclarent la même organisation : une société dont elles ont des parts, un ancien employeur, un organisme qu'elles dirigent. On choisit la chambre et la sorte d'intérêt.
 
 Le dessin montre les organisations les plus déclarées, et les personnes qui en relient au moins deux ; le nombre à côté d'un nom compte toutes ses personnes. Toucher une organisation, une personne ou un groupe la met au centre, avec ce qui l'entoure. Une personne montre aussi ses intérêts déclarés et ses derniers votes. Sur un téléphone, une liste puis un arbre remplacent le dessin.
 
@@ -140,6 +140,14 @@ Les dix premiers pays selon un indicateur, année après année : **Lire** fait 
 - Les pays sont ceux de la carte d'aujourd'hui, pour toutes les années. Chaque chiffre est celui que la carte montre au 1er juillet.
 - Un pays sans chiffre une année ne court pas cette année-là : il n'est jamais montré dernier.
 - Les épidémies n'ont pas de course, car un jour ne résume pas leur année : c'est le réglage `keeps_last` de l'indicateur. Tout autre indicateur publié peut être choisi, sans rien changer ici.
+
+## Avancement
+
+Ce qui est enregistré pour le monde ou pour un pays, par secteur et par sujet : à jour, ancien ou à faire, avec la dernière date des données et celle de la lecture des sources. **À compléter** ne garde que ce qui manque ou date. La page s'ouvre sur le pays dont la fiche est ouverte.
+
+- L'application ne connaît aucun sujet en particulier : un nouveau sujet de l'API s'affiche seul.
+- Les pourcentages ne comptent que ce que tout pays devrait avoir. Un pays sans volcan ne perd rien.
+- « À faire » veut dire qu'aucune donnée n'est enregistrée, pas qu'elle n'existe pas. Voir [`progress`](../../python/backoffice/src/worldincontext/progress/README.md).
 
 ## Une
 

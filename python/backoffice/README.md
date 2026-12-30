@@ -197,6 +197,10 @@ Un pays est retrouvé par son code ISO 3166-1 alpha-3, ou par sa fiche Wikidata 
 - **Une vérification, pas une preuve.** La Banque mondiale reprend souvent les chiffres officiels : un accord montre que l'import est juste, pas que deux comptages indépendants concordent.
 - **Date de publication.** C'est celle de la dernière mise à jour de la source quand le chiffre a été importé. Le Census Bureau ne la donne pas.
 
+## L'avancement
+
+Après chaque import, `progress` compte ce qui est enregistré pour chaque pays, sujet par sujet, et jusqu'à quelle date. Tout le monde le voit dans l'application. Un nouveau domaine s'y ajoute avec un module `topics.py` : voir [`progress`](src/worldincontext/progress/README.md).
+
 ## Le climat
 
 Température, pluie, humidité, vent, chaleur, gel et sécheresse depuis 1950, projections du climat et montée de la mer : voir [`climate`](src/worldincontext/climate/README.md).

@@ -129,7 +129,7 @@ def test_a_new_edition_revises_the_works_and_keeps_the_choices_of_the_admin(file
 
     files["2025"] = [*reversed(twice), JOUGNE.format("Creation d'un giratoire", "300000,0")]
     call_command("run_pipeline", "dgcl-works")
-    run = Run.objects.first()
+    run = Run.objects.filter(is_requested=True).first()
     assert (run.created, run.updated, run.withdrawn, run.unchanged) == (0, 1, 0, 2)
     assert Work.objects.filter(title__contains="giratoire").count() == 2
     assert not Source.objects.get().is_published

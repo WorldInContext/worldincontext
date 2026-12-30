@@ -140,7 +140,7 @@ def test_names_fill_what_other_sources_leave(wikidata, monkeypatch, world_loaded
 
     # Its own names are not those of another source.
     call_command("run_pipeline", "wikidata-names")
-    assert Run.objects.first().unchanged == 4
+    assert Run.objects.filter(is_requested=True).first().unchanged == 4
 
     wikidata.names["Q1"] = ("premier", "One")
     call_command("run_pipeline", "wikidata-names")

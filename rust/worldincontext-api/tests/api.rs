@@ -1825,6 +1825,102 @@ async fn the_countries_of_a_day_race_through_the_years() {
 }
 
 #[tokio::test]
+async fn the_progress_says_what_is_known_of_each_country() {
+    let (app, mut database) = start("progress").await;
+    let address = "/v1/progress?perspective=demo&language=fr";
+    let (status, body) = get(&app, address).await;
+    assert_eq!(status, 200, "{body}");
+    let topic = |body: &Value, code: &str| {
+        let topics = body["topics"].as_array().unwrap();
+        topics.iter().find(|one| one["code"] == code).cloned()
+    };
+    let country = |body: &Value, name: &str| {
+        let countries = body["countries"].as_array().unwrap();
+        let found = countries.iter().find(|one| one["names"] == json!([name]));
+        found.cloned().unwrap()
+    };
+    // Those of the map of today.
+    assert_eq!(body["countries"].as_array().unwrap().len(), 2);
+    let laws = topic(&body, "laws").unwrap();
+    assert_eq!(laws["sector"], "Vie politique");
+    assert_eq!(
+        (&laws["countries"], &laws["recent"]),
+        (&json!(1), &json!(0))
+    );
+    assert_eq!(laws["last_day"], "2020-03-15");
+    assert_eq!(laws["sources"], json!(["demo-minutes"]));
+    let government = topic(&body, "government").unwrap();
+    assert_eq!(government["recent"], 1);
+    assert_eq!(government["last_day"], Value::Null);
+    // It is still a topic, and nothing is known.
+    let borders = topic(&body, "borders").unwrap();
+    assert_eq!(
+        (&borders["countries"], &borders["sources"]),
+        (&json!(0), &json!([]))
+    );
+    let sources = body["sources"].as_array().unwrap();
+    let minutes = sources.iter().find(|one| one["code"] == "demo-minutes");
+    let minutes = minutes.unwrap();
+    assert_eq!(
+        (&minutes["read_at"], &minutes["is_late"]),
+        (&Value::Null, &json!(false))
+    );
+
+    let france = country(&body, "France");
+    let id = france["territory_id"].as_str().unwrap();
+    let (status, one) = get(&app, &format!("/v1/territories/{id}/progress")).await;
+    assert_eq!(status, 200, "{one}");
+    let known = topic(&one, "laws").unwrap();
+    assert_eq!(known["is_recent"], false);
+    assert_eq!(
+        known["levels"],
+        json!([{"level": "country", "items": 1}]),
+        "{known}"
+    );
+    assert_eq!(topic(&one, "borders"), None);
+    let expected = |code: &Value| {
+        let topics = body["topics"].as_array().unwrap();
+        topics
+            .iter()
+            .any(|one| one["code"] == *code && one["is_expected"] == true)
+    };
+    let topics = one["topics"].as_array().unwrap();
+    let counted = topics.iter().filter(|one| expected(&one["code"])).count();
+    assert_eq!(france["known"], counted);
+
+    // A longer life, an import that is late, and a topic that is no longer published.
+    for sql in [
+        "UPDATE progress_topic SET recent_days = 100000 WHERE code = 'laws'",
+        "UPDATE progress_topicsource SET refresh_days = 7 WHERE code = 'demo-minutes'",
+        "INSERT INTO django_data_bridge_pipelinestate
+             (code, name, published_at, signature, created_at, updated_at)
+         VALUES ('demo-minutes', '', now() - interval '10 days', '', now(), now())",
+        "UPDATE progress_topic SET is_published = false WHERE code = 'government'",
+    ] {
+        database.execute(sql).await.unwrap();
+    }
+    let (_, body) = get(&app, address).await;
+    assert_eq!(topic(&body, "laws").unwrap()["recent"], 1);
+    assert_eq!(topic(&body, "government"), None);
+    let after = country(&body, "France");
+    assert_eq!(after["known"], counted - 1);
+    let sources = body["sources"].as_array().unwrap();
+    let minutes = sources.iter().find(|one| one["code"] == "demo-minutes");
+    let minutes = minutes.unwrap();
+    assert_eq!(minutes["is_late"], true);
+    assert!(minutes["read_at"].is_string());
+
+    let (_, nothing) = get(
+        &app,
+        "/v1/territories/00000000-0000-0000-0000-000000000000/progress",
+    )
+    .await;
+    assert_eq!(nothing["topics"], json!([]));
+    let (status, _) = get(&app, &address.replace("demo", "x")).await;
+    assert_eq!(status, 404);
+}
+
+#[tokio::test]
 async fn the_front_page_tells_the_story_of_a_text() {
     let (app, mut database) = start("front").await;
     let page = "/v1/front?at=2020-03-12";

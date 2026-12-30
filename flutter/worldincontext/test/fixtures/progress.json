@@ -1,0 +1,492 @@
+{
+  "at": "2026-12-30",
+  "topics": [
+    {
+      "code": "borders",
+      "name": "Frontières",
+      "sector": "Territoire",
+      "is_expected": true,
+      "recent_days": null,
+      "countries": 0,
+      "recent": 0,
+      "last_day": null,
+      "sources": []
+    },
+    {
+      "code": "divisions",
+      "name": "Régions et départements",
+      "sector": "Territoire",
+      "is_expected": true,
+      "recent_days": null,
+      "countries": 0,
+      "recent": 0,
+      "last_day": null,
+      "sources": []
+    },
+    {
+      "code": "cities",
+      "name": "Communes et villes",
+      "sector": "Territoire",
+      "is_expected": true,
+      "recent_days": null,
+      "countries": 0,
+      "recent": 0,
+      "last_day": null,
+      "sources": []
+    },
+    {
+      "code": "emblems",
+      "name": "Drapeaux",
+      "sector": "Territoire",
+      "is_expected": true,
+      "recent_days": null,
+      "countries": 0,
+      "recent": 0,
+      "last_day": null,
+      "sources": []
+    },
+    {
+      "code": "government",
+      "name": "Dirigeants et gouvernement",
+      "sector": "Vie politique",
+      "is_expected": true,
+      "recent_days": null,
+      "countries": 1,
+      "recent": 1,
+      "last_day": null,
+      "sources": [
+        "demo-almanac",
+        "demo-decrees"
+      ]
+    },
+    {
+      "code": "local-leaders",
+      "name": "Maires et dirigeants locaux",
+      "sector": "Vie politique",
+      "is_expected": true,
+      "recent_days": null,
+      "countries": 0,
+      "recent": 0,
+      "last_day": null,
+      "sources": []
+    },
+    {
+      "code": "ballots",
+      "name": "Votes au parlement",
+      "sector": "Vie politique",
+      "is_expected": true,
+      "recent_days": 365,
+      "countries": 1,
+      "recent": 0,
+      "last_day": "2020-03-10",
+      "sources": [
+        "demo-minutes"
+      ]
+    },
+    {
+      "code": "laws",
+      "name": "Lois",
+      "sector": "Vie politique",
+      "is_expected": true,
+      "recent_days": 365,
+      "countries": 1,
+      "recent": 0,
+      "last_day": "2020-03-15",
+      "sources": [
+        "demo-minutes"
+      ]
+    },
+    {
+      "code": "debates",
+      "name": "Débats au parlement",
+      "sector": "Vie politique",
+      "is_expected": true,
+      "recent_days": 365,
+      "countries": 1,
+      "recent": 0,
+      "last_day": "2020-03-10",
+      "sources": [
+        "demo-minutes"
+      ]
+    },
+    {
+      "code": "elections",
+      "name": "Élections",
+      "sector": "Vie politique",
+      "is_expected": true,
+      "recent_days": 1825,
+      "countries": 1,
+      "recent": 0,
+      "last_day": "2020-04-19",
+      "sources": [
+        "sample-elections"
+      ]
+    },
+    {
+      "code": "referendums",
+      "name": "Référendums",
+      "sector": "Vie politique",
+      "is_expected": false,
+      "recent_days": null,
+      "countries": 1,
+      "recent": 1,
+      "last_day": "2018-09-16",
+      "sources": [
+        "sample-elections"
+      ]
+    },
+    {
+      "code": "institutions",
+      "name": "Lieux de pouvoir",
+      "sector": "Vie politique",
+      "is_expected": true,
+      "recent_days": null,
+      "countries": 1,
+      "recent": 1,
+      "last_day": null,
+      "sources": [
+        "demo-institutions"
+      ]
+    },
+    {
+      "code": "indicator:population",
+      "name": "Population",
+      "sector": "Population",
+      "is_expected": true,
+      "recent_days": 1095,
+      "countries": 1,
+      "recent": 0,
+      "last_day": "2020-12-31",
+      "sources": [
+        "insee-bilan-demographique-2023",
+        "world-bank-sp.pop.totl"
+      ]
+    },
+    {
+      "code": "public-works",
+      "name": "Travaux publics",
+      "sector": "Argent public",
+      "is_expected": true,
+      "recent_days": 730,
+      "countries": 1,
+      "recent": 0,
+      "last_day": "2021-01-01",
+      "sources": [
+        "sample-works"
+      ]
+    },
+    {
+      "code": "public-purchases",
+      "name": "Achats publics",
+      "sector": "Argent public",
+      "is_expected": true,
+      "recent_days": 730,
+      "countries": 0,
+      "recent": 0,
+      "last_day": null,
+      "sources": []
+    },
+    {
+      "code": "public-grants",
+      "name": "Subventions",
+      "sector": "Argent public",
+      "is_expected": true,
+      "recent_days": 730,
+      "countries": 0,
+      "recent": 0,
+      "last_day": null,
+      "sources": []
+    },
+    {
+      "code": "companies",
+      "name": "Grandes sociétés",
+      "sector": "Entreprises",
+      "is_expected": true,
+      "recent_days": null,
+      "countries": 2,
+      "recent": 2,
+      "last_day": null,
+      "sources": [
+        "demo-companies"
+      ]
+    },
+    {
+      "code": "infrastructure:power-plants",
+      "name": "Centrales électriques",
+      "sector": "Infrastructures",
+      "is_expected": true,
+      "recent_days": null,
+      "countries": 2,
+      "recent": 2,
+      "last_day": null,
+      "sources": [
+        "sample-infrastructures"
+      ]
+    },
+    {
+      "code": "infrastructure:roads",
+      "name": "Routes",
+      "sector": "Infrastructures",
+      "is_expected": true,
+      "recent_days": null,
+      "countries": 2,
+      "recent": 2,
+      "last_day": null,
+      "sources": [
+        "sample-infrastructures"
+      ]
+    },
+    {
+      "code": "links:alliances",
+      "name": "Alliances",
+      "sector": "Relations entre pays",
+      "is_expected": false,
+      "recent_days": null,
+      "countries": 1,
+      "recent": 1,
+      "last_day": null,
+      "sources": [
+        "sample-links"
+      ]
+    },
+    {
+      "code": "links:commerce",
+      "name": "Commerce",
+      "sector": "Relations entre pays",
+      "is_expected": true,
+      "recent_days": 1095,
+      "countries": 1,
+      "recent": 0,
+      "last_day": "1979-12-31",
+      "sources": [
+        "sample-links"
+      ]
+    },
+    {
+      "code": "heritage:world-heritage",
+      "name": "Patrimoine mondial",
+      "sector": "Culture et patrimoine",
+      "is_expected": false,
+      "recent_days": null,
+      "countries": 1,
+      "recent": 1,
+      "last_day": null,
+      "sources": [
+        "sample-heritage"
+      ]
+    },
+    {
+      "code": "heritage:monument",
+      "name": "Monuments",
+      "sector": "Culture et patrimoine",
+      "is_expected": false,
+      "recent_days": null,
+      "countries": 1,
+      "recent": 1,
+      "last_day": null,
+      "sources": [
+        "sample-heritage"
+      ]
+    },
+    {
+      "code": "event:epidemic",
+      "name": "Épidémie",
+      "sector": "Histoire et événements",
+      "is_expected": false,
+      "recent_days": null,
+      "countries": 1,
+      "recent": 1,
+      "last_day": "1979-01-01",
+      "sources": [
+        "sample-events"
+      ]
+    },
+    {
+      "code": "event:treaty",
+      "name": "Traité",
+      "sector": "Histoire et événements",
+      "is_expected": false,
+      "recent_days": null,
+      "countries": 0,
+      "recent": 0,
+      "last_day": null,
+      "sources": []
+    },
+    {
+      "code": "event:war",
+      "name": "Guerre",
+      "sector": "Histoire et événements",
+      "is_expected": false,
+      "recent_days": null,
+      "countries": 0,
+      "recent": 0,
+      "last_day": null,
+      "sources": []
+    },
+    {
+      "code": "event:fight",
+      "name": "Bataille",
+      "sector": "Histoire et événements",
+      "is_expected": false,
+      "recent_days": null,
+      "countries": 1,
+      "recent": 1,
+      "last_day": "1960-05-01",
+      "sources": [
+        "sample-events"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "code": "demo-almanac",
+      "name": "Almanach (démonstration)",
+      "publisher": "Almanach (démonstration)",
+      "url": "",
+      "license": "",
+      "read_at": null,
+      "refresh_days": null,
+      "is_late": false
+    },
+    {
+      "code": "demo-companies",
+      "name": "Invented companies",
+      "publisher": "Demonstration",
+      "url": "https://example.org/",
+      "license": "CC0 1.0",
+      "read_at": null,
+      "refresh_days": null,
+      "is_late": false
+    },
+    {
+      "code": "demo-decrees",
+      "name": "Décrets (démonstration)",
+      "publisher": "Décrets (démonstration)",
+      "url": "",
+      "license": "",
+      "read_at": null,
+      "refresh_days": null,
+      "is_late": false
+    },
+    {
+      "code": "demo-institutions",
+      "name": "Invented companies",
+      "publisher": "Demonstration",
+      "url": "https://example.org/",
+      "license": "CC0 1.0",
+      "read_at": null,
+      "refresh_days": null,
+      "is_late": false
+    },
+    {
+      "code": "demo-minutes",
+      "name": "Invented minutes",
+      "publisher": "Demonstration",
+      "url": "",
+      "license": "",
+      "read_at": null,
+      "refresh_days": null,
+      "is_late": false
+    },
+    {
+      "code": "insee-bilan-demographique-2023",
+      "name": "Bilan démographique 2023 - Tableaux rétrospectifs",
+      "publisher": "Insee",
+      "url": "https://www.insee.fr/fr/statistiques/7746154",
+      "license": "",
+      "read_at": null,
+      "refresh_days": null,
+      "is_late": false
+    },
+    {
+      "code": "sample-elections",
+      "name": "Sample elections",
+      "publisher": "Nobody",
+      "url": "https://example.org/elections",
+      "license": "CC0",
+      "read_at": null,
+      "refresh_days": null,
+      "is_late": false
+    },
+    {
+      "code": "sample-events",
+      "name": "Chronique d'exemple",
+      "publisher": "Archives d'exemple",
+      "url": "",
+      "license": "CC0 1.0",
+      "read_at": null,
+      "refresh_days": null,
+      "is_late": false
+    },
+    {
+      "code": "sample-heritage",
+      "name": "Inventaire d'exemple",
+      "publisher": "Musée d'exemple",
+      "url": "",
+      "license": "CC0 1.0",
+      "read_at": null,
+      "refresh_days": null,
+      "is_late": false
+    },
+    {
+      "code": "sample-infrastructures",
+      "name": "Atlas d'exemple",
+      "publisher": "Archives d'exemple",
+      "url": "",
+      "license": "CC0 1.0",
+      "read_at": null,
+      "refresh_days": null,
+      "is_late": false
+    },
+    {
+      "code": "sample-links",
+      "name": "Annuaire d'exemple",
+      "publisher": "Archives d'exemple",
+      "url": "",
+      "license": "CC0 1.0",
+      "read_at": null,
+      "refresh_days": null,
+      "is_late": false
+    },
+    {
+      "code": "sample-works",
+      "name": "Sample works",
+      "publisher": "Nobody",
+      "url": "https://example.org/works",
+      "license": "CC0",
+      "read_at": null,
+      "refresh_days": null,
+      "is_late": false
+    },
+    {
+      "code": "world-bank-sp.pop.totl",
+      "name": "World Development Indicators, SP.POP.TOTL",
+      "publisher": "World Bank",
+      "url": "https://fred.stlouisfed.org/data/POPTOTFRA647NWDB",
+      "license": "",
+      "read_at": null,
+      "refresh_days": null,
+      "is_late": false
+    }
+  ],
+  "countries": [
+    {
+      "territory_id": "8da78177-801e-4019-89c0-44533c391119",
+      "names": [
+        "Allemagne"
+      ],
+      "other_names": [],
+      "known": 3,
+      "recent": 3
+    },
+    {
+      "territory_id": "851a7847-a947-4788-828a-e200b9cc543e",
+      "names": [
+        "France"
+      ],
+      "other_names": [],
+      "known": 12,
+      "recent": 5
+    }
+  ]
+}

@@ -8,3 +8,4 @@ Ce projet suit le [versionnage sémantique](https://semver.org/lang/fr/).
 - Première version : imports déclarés, exécutés en tâche de fond, depuis l’administration ou en ligne de commande, avec fichiers d’origine, historique des exécutions et faits mis de côté.
 - Chargement complet en une demande, dans l’ordre des dépendances, et actualisation automatique de chaque source à son rythme.
 - `keep_files` : ne garde que les derniers fichiers d'une source volumineuse qui change souvent.
+- `follows_everything` : un import qui passe à la fin de chaque lot, pour faire le bilan de tous les autres.

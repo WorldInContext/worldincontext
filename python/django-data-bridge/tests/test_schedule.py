@@ -75,6 +75,28 @@ def test_the_order_follows_the_dependencies(declare):
     assert in_order(["figures"]) == ["figures", "summary"]
 
 
+def test_a_summary_ends_every_batch_that_changed_something(declare):
+    content = ["1"]
+    declare(
+        fake("summary", follows_everything=True),
+        fake("map", content=content, refresh_every=DAY, followed_by=("best",)),
+        fake("best"),
+        fake("closed", content=[]),
+    )
+    assert in_order(["map"]) == ["map", "best", "summary"]
+    assert in_order(["summary"]) == ["summary"]
+    assert in_order([]) == []
+    assert check_pipelines(None) == []
+    call_command("run_pipeline", "map", stdout=StringIO())
+    assert runs()[-1] == ("summary", "succeeded")
+    # Nothing to add up when nothing succeeded, or when nothing changed.
+    execute(next_run(failed := create_batch(["closed"])))
+    assert next_run(failed) is None
+    assert runs()[-1] == ("summary", "skipped")
+    refresh(timezone.now() + 2 * DAY)
+    assert runs()[-3:] == [("map", "succeeded"), ("best", "skipped"), ("summary", "skipped")]
+
+
 def test_pipelines_that_wait_for_each_other_are_reported(declare):
     declare(fake("a", needs=("b",)), fake("b", after=("a",)))
     assert [error.id for error in check_pipelines(None)] == ["data_bridge.E003"]

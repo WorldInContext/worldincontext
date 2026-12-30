@@ -92,6 +92,8 @@ Les comptes sont ceux du back-office. Tous les comptes actifs lisent les mêmes 
 | `GET /v1/elections/{code}/map?at&perspective&within` | Qui est arrivé en tête dans chaque territoire d'une carte |
 | `GET /v1/elections/{code}/territories/{id}` | Le résultat complet dans un territoire |
 | `GET /v1/territories/{id}/elections?at` | Les élections d'un territoire jusqu'à ce jour |
+| `GET /v1/progress?perspective&language` | Ce qui est connu de chaque pays d'aujourd'hui, sujet par sujet : combien de pays, combien à jour, et quand chaque source a été lue |
+| `GET /v1/territories/{id}/progress` | Les sujets connus d'un pays, avec leurs dates, leurs niveaux et leurs sources. Un sujet absent n'a pas de donnée |
 | `GET /v1/links/{kind}/{key}?at&language` | Ce qui lie un pays (`territory` et son identifiant) ou une organisation (`organization`) aux autres : alliances, sanctions, aide, commerce, réfugiés… avec leurs sources |
 | `GET /v1/queries/perspectives` | Les perspectives proposées pour la carte |
 | `GET /v1/openapi.json` | Le [contrat complet](../../contracts/worldincontext/v1/openapi.json) |

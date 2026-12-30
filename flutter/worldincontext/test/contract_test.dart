@@ -103,6 +103,8 @@ void main() {
     ('chambers', 'Chambers'),
     ('race', 'Race'),
     ('ranks', 'Ranks'),
+    ('progress', 'Progress'),
+    ('territory-progress', 'TerritoryProgress'),
     ('front', 'Front'),
     ('report', 'Report'),
     ('government-1980', 'Government'),
@@ -203,6 +205,8 @@ void main() {
       'at',
       'language',
     });
+    expect(required('/v1/progress'), {'perspective', 'language'});
+    expect(required('/v1/territories/{id}/progress'), {'id'});
     expect(required('/v1/events'), {'at'});
     expect(required('/v1/territories/{id}/events'), {
       'id',
