@@ -2,8 +2,8 @@
 
 from dataclasses import dataclass, field
 
-ROADS, RAILWAYS, PORTS, AIRPORTS, POWER_PLANTS, CABLES = (
-    "roads", "railways", "ports", "airports", "power-plants", "submarine-cables",
+ROADS, RAILWAYS, PORTS, AIRPORTS, POWER_PLANTS, CABLES, STATIONS = (
+    "roads", "railways", "ports", "airports", "power-plants", "submarine-cables", "stations",
 )  # fmt: skip
 
 
@@ -45,6 +45,13 @@ KINDS = {
             20,
             {"railway": "Voie ferrée", "ferry": "Traversée en bac"},
             is_line=True,
+        ),
+        InfrastructureKind(
+            STATIONS,
+            "Gares",
+            "Les gares où montent des voyageurs. Seules celles de France sont là pour l'instant.",
+            25,
+            {"large": "Grande gare", "medium": "Gare moyenne", "small": "Petite gare"},
         ),
         InfrastructureKind(
             PORTS, "Ports", "Les principaux ports de mer.", 30, {"seaport": "Port de mer"}

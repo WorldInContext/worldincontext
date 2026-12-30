@@ -2352,3 +2352,75 @@ async fn infrastructures_are_shown_from_the_day_they_are_known() {
     let (_, none) = get(&app, "/v1/infrastructure-kinds").await;
     assert_eq!(none["kinds"], json!([]));
 }
+
+#[tokio::test]
+async fn an_infrastructure_has_its_own_figures() {
+    let (app, mut database) = start("infrastructure_figures").await;
+    let uri = "/v1/infrastructures?at=1980-06-01&kind=power-plants&perspective=demo";
+    let (_, body) = get(&app, uri).await;
+    let points = body["points"].as_array().unwrap().iter();
+    let dam = points.clone().find(|one| one["name"] == "Barrage du Lac");
+    let record = dam.unwrap()["record"].as_str().unwrap().to_owned();
+    let of = async |record: &str, day: &str| {
+        get(
+            &app,
+            &format!("/v1/infrastructures/{record}/figures?at={day}"),
+        )
+        .await
+    };
+    let (status, body) = of(&record, "1980-06-01").await;
+    assert_eq!((status, &body["indicators"]), (200, &json!([])), "{body}");
+
+    // The figures of France become those of the dam.
+    add_indicator(
+        &mut database,
+        "traffic",
+        "true, 1, '', 1, 'manual', 5, '50 70', '', ''",
+    )
+    .await;
+    for sql in [
+        "UPDATE django_indicators_subject SET kind = 'infrastructure', key = $1
+         WHERE id IN (SELECT subject_id FROM django_indicators_series AS series
+             JOIN django_indicators_indicatordefinition AS indicator
+               ON indicator.id = series.indicator_id AND indicator.code = 'traffic')",
+        "UPDATE django_data_coverage_coveragerecord
+         SET subject_kind = 'infrastructure', granularity = 'infrastructure', subject_key = $1
+         WHERE domain = 'traffic'",
+        "INSERT INTO django_data_coverage_coveragepolicy
+             (domain, capability, granularity, accepts_partial, accepts_stale)
+         SELECT 'traffic', 'open_profile', 'infrastructure', false, false WHERE $1 <> ''",
+        // Nothing says when it opened, and its source only saw it later.
+        "UPDATE django_infrastructures_infrastructure
+         SET valid_from_earliest = NULL, valid_from_latest = NULL,
+             valid_from_precision = 'unknown', seen_on = '2000-01-01'
+         WHERE record_id::text = $1",
+    ] {
+        let query = sqlx::query(sql).bind(&record);
+        query.execute(&mut database).await.unwrap();
+    }
+    let (_, body) = of(&record, "1980-06-01").await;
+    let traffic = &body["indicators"][0];
+    assert_eq!(traffic["indicator"]["code"], "traffic", "{body}");
+    assert_eq!(traffic["figures"][0]["value"], "74.25");
+    assert_eq!(traffic["years"][0]["year"], 1980);
+    assert_eq!(traffic["years"][0]["value"], "74.25");
+    // No map can show it: it says nothing of a territory.
+    let (_, offered) = get(&app, "/v1/indicators").await;
+    let codes = offered["indicators"].as_array().unwrap().iter();
+    assert!(!codes.map(|one| &one["code"]).any(|code| code == "traffic"));
+
+    // It existed when it was counted, even if its source only saw it later.
+    for (day, is_shown) in [
+        ("1979-06-01", false),
+        ("1980-06-01", true),
+        ("2001-06-01", true),
+    ] {
+        let uri = format!("/v1/infrastructures?at={day}&kind=power-plants&perspective=demo");
+        let (_, body) = get(&app, &uri).await;
+        let names = infrastructures(&body);
+        let found = names.iter().any(|one| one[0] == "Barrage du Lac");
+        assert_eq!(found, is_shown, "{day}");
+    }
+
+    assert_eq!(of("x", "1980-06-01").await.0, 400);
+}

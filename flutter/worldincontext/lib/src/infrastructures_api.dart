@@ -36,6 +36,56 @@ class InfrastructuresApi {
     decode: Infrastructures.fromJson,
     cancellation: cancellation,
   );
+
+  /// What is counted in an infrastructure, by its [InfrastructurePoint.record]. Often nothing.
+  Future<List<Traffic>> trafficOf(
+    String record, {
+    required DateTime day,
+    Cancellation? cancellation,
+  }) => _client.get(
+    ['v1', 'infrastructures', record, 'figures'],
+    query: {'at': isoDay(day)},
+    decode: (json) => _list(json['indicators'], Traffic.fromJson),
+    cancellation: cancellation,
+  );
+}
+
+/// The passengers of an airport, or anything else that is counted there.
+class Traffic {
+  Traffic.fromJson(Json json)
+    : indicator = Indicator.fromJson(json['indicator']! as Json),
+      lastDay = switch (json['last_day']) {
+        final String day => DateTime.parse('${day}T00:00:00Z'),
+        _ => null,
+      },
+      figures = _list(json['figures'], Figure.fromJson),
+      years = _list(json['years'], TrafficYear.fromJson);
+
+  final Indicator indicator;
+
+  /// The day of [figures], when they are all older than the day asked.
+  final DateTime? lastDay;
+
+  /// Those of the day. The parts of a total have dimensions.
+  final List<Figure> figures;
+
+  /// One total a year, the oldest first. Some years can be missing.
+  final List<TrafficYear> years;
+}
+
+class TrafficYear {
+  TrafficYear.fromJson(Json json)
+    : year = json['year']! as int,
+      value = json['value']! as String,
+      source = json['source']! as String;
+
+  final int year;
+
+  /// The exact number.
+  final String value;
+
+  /// The code of who counted. Two of them can count in different ways.
+  final String source;
 }
 
 class InfrastructureKind {
@@ -84,6 +134,7 @@ class Infrastructures {
 class InfrastructurePoint {
   InfrastructurePoint.fromJson(Json json)
     : id = '${json['id']! as int}',
+      record = json['record']! as String,
       category = json['category']! as String,
       code = json['code']! as String,
       name = json['name']! as String,
@@ -103,6 +154,9 @@ class InfrastructurePoint {
       );
 
   final String id;
+
+  /// The same after a correction of its source.
+  final String record;
 
   /// Codes of a category of its kind, and of its source.
   final String category, source;

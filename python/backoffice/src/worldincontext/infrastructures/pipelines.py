@@ -19,6 +19,7 @@ from worldincontext.infrastructures.kinds import (
     POWER_PLANTS,
     RAILWAYS,
     ROADS,
+    STATIONS,
 )
 from worldincontext.providers.emodnet_cables import EmodnetCablesProvider
 from worldincontext.providers.natural_earth_transport import (
@@ -27,6 +28,7 @@ from worldincontext.providers.natural_earth_transport import (
     NaturalEarthRoadsProvider,
 )
 from worldincontext.providers.ourairports import OurAirportsProvider
+from worldincontext.providers.sncf import SncfStationsProvider
 from worldincontext.providers.wri_power_plants import WriPowerPlantsProvider
 
 _DRAWN = (
@@ -113,9 +115,23 @@ class Airports(InfrastructurePipeline):
     refresh_every = timedelta(days=30)
     keep_files = 1
     note = (
-        "Une liste tenue par des bénévoles, à jour. Elle ne donne aucune date d'ouverture : les "
-        "aéroports ne sont montrés que depuis 2025, comme les frontières actuelles. Les petits "
+        "Une liste tenue par des bénévoles, à jour. Elle ne donne aucune date d'ouverture : avant "
+        "2025, seuls les aéroports dont Eurostat connaît le trafic sont montrés. Les petits "
         "aérodromes sans vol régulier et les aéroports fermés n'y sont pas."
+    )
+
+
+class Stations(InfrastructurePipeline):
+    code = "sncf-stations"
+    name = "Gares de France (SNCF)"
+    kind = STATIONS
+    provider = SncfStationsProvider()
+    refresh_every = timedelta(days=30)
+    keep_files = 1
+    note = (
+        "Les gares de voyageurs de la SNCF ouvertes aujourd'hui. La source ne donne aucune date "
+        "d'ouverture : avant 2025, seules les gares dont la SNCF connaît la fréquentation sont "
+        "montrées. Celles qui ont fermé, et celles des autres compagnies, n'y sont pas."
     )
 
 

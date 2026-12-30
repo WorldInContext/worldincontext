@@ -1242,6 +1242,75 @@
         ]
       }
     },
+    "/v1/infrastructures/{record}/figures": {
+      "get": {
+        "tags": [
+          "infrastructures"
+        ],
+        "summary": "The traffic of an airport or a station on a day, and year after year.",
+        "description": "The answer is empty when nothing is known on that day nor before, and for an infrastructure that\ndoes not exist.",
+        "operationId": "traffic",
+        "parameters": [
+          {
+            "name": "record",
+            "in": "path",
+            "description": "`record` of the infrastructure",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "description": "Day to show.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2019-06-01"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InfrastructureFigures"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_parameter`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/v1/institutions": {
       "get": {
         "tags": [
@@ -5412,6 +5481,27 @@
           }
         }
       },
+      "InfrastructureFigures": {
+        "type": "object",
+        "description": "What is counted in an infrastructure, such as the passengers of an airport.",
+        "required": [
+          "at",
+          "indicators"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date"
+          },
+          "indicators": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InfrastructureTraffic"
+            },
+            "description": "In the order to show them. Often empty: it does not mean that nobody uses it."
+          }
+        }
+      },
       "InfrastructureKind": {
         "type": "object",
         "required": [
@@ -5506,6 +5596,7 @@
         "type": "object",
         "required": [
           "id",
+          "record",
           "category",
           "code",
           "name",
@@ -5559,6 +5650,11 @@
           "place": {
             "type": "string",
             "description": "The town that it serves or where it is. Empty if it is not known."
+          },
+          "record": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The same when its source corrects it: ask for its figures with it."
           },
           "seen_on": {
             "type": [
@@ -5621,6 +5717,71 @@
           "url": {
             "type": "string",
             "description": "Empty if there is none."
+          }
+        }
+      },
+      "InfrastructureTraffic": {
+        "type": "object",
+        "required": [
+          "indicator",
+          "figures",
+          "years"
+        ],
+        "properties": {
+          "figures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Figure"
+            },
+            "description": "Those of the day, as in the profile of a territory."
+          },
+          "indicator": {
+            "$ref": "#/components/schemas/Indicator",
+            "description": "Some of them are not in `/v1/indicators`, because no territory has them."
+          },
+          "last_day": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Set when all the figures end before the day asked: they are then those of that day."
+          },
+          "years": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InfrastructureYear"
+            },
+            "description": "One total a year, from the first to the last known. Years without a figure are left out."
+          }
+        }
+      },
+      "InfrastructureYear": {
+        "type": "object",
+        "required": [
+          "year",
+          "value",
+          "status",
+          "source"
+        ],
+        "properties": {
+          "source": {
+            "type": "string",
+            "description": "Code of the source. Two sources can count in different ways: never compare their years."
+          },
+          "status": {
+            "type": "string",
+            "description": "See `status` in the figures of a territory."
+          },
+          "value": {
+            "type": "string",
+            "description": "Exact number, in the unit of the indicator.",
+            "example": "76150007"
+          },
+          "year": {
+            "type": "integer",
+            "format": "int64",
+            "example": 2019
           }
         }
       },

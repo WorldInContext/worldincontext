@@ -12,7 +12,7 @@ use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
 use crate::coverage::{OPEN_PROFILE, TERRITORY, now};
-use crate::indicators::published;
+use crate::indicators::on_maps;
 use crate::map::{known_perspective, parsed};
 
 /// An older figure stays on the map, but says too little of the day asked to be ranked.
@@ -134,7 +134,7 @@ pub async fn ranks(
         found = compared(rows, at);
     }
     let key = id.to_string();
-    let ranks = published(&mut snapshot)
+    let ranks = on_maps(&mut snapshot)
         .await?
         .into_iter()
         .filter_map(|indicator| rank(indicator.code, &key, &found))

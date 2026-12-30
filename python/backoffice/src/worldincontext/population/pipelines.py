@@ -68,6 +68,8 @@ class PopulationPipeline(Pipeline):
     indicator = "population"
     unit = "person"
     level = LEVEL
+    #: What the figures are about.
+    subject_kind = KIND
     #: Whether a territory without any figure is listed among the missing data.
     is_expected_everywhere = True
 
@@ -104,7 +106,7 @@ class PopulationPipeline(Pipeline):
             record.key,
             ObservationFact(
                 indicator=self.indicator,
-                subject_kind=KIND,
+                subject_kind=self.subject_kind,
                 subject_key=territory,
                 label=record.label,
                 unit=self.unit,
@@ -155,7 +157,7 @@ class PopulationPipeline(Pipeline):
             SourceRule.objects.get_or_create(
                 dataset=published,
                 domain=self.indicator,
-                subject_kind=KIND,
+                subject_kind=self.subject_kind,
                 subject_key=subject,
                 defaults={
                     "authority": self.authority,

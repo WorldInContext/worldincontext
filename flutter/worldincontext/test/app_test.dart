@@ -9,6 +9,7 @@ import 'package:flutter_workspace_kit/flutter_workspace_kit.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:worldincontext/src/api.dart';
 import 'package:worldincontext/src/app.dart';
+import 'package:worldincontext/src/breakdown_section.dart';
 import 'package:worldincontext/src/config.dart';
 import 'package:worldincontext/src/format.dart';
 import 'package:worldincontext/src/front_controller.dart';
@@ -148,6 +149,7 @@ class FakeClient implements ApiClient {
           when path.length == 3 &&
               (path[1] == 'companies' || path[1] == 'institutions') =>
         'company',
+      'figures' => 'infrastructure-figures',
       _ when path.length > 3 => path.last,
       _ => path[1],
     };
@@ -1646,6 +1648,39 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.widgetWithText(ListRow, 'France'), findsOneWidget);
       expect(map(tester).marks, isEmpty);
+    });
+
+    testWidgets('a station has its passengers and the trains that leave it', (
+      tester,
+    ) async {
+      await show(tester);
+      await tester.tap(find.widgetWithText(ListRow, 'Centrale du Fleuve'));
+      await tester.pumpAndSettle();
+      expect(client.requests.last, 'infrastructure-figures 2020-01-01');
+      expect(
+        find.text('47\u00A0278\u00A0206\u00A0voyageurs, année 2025'),
+        findsOneWidget,
+      );
+      expect(
+        find.byTooltip('2024 : 42\u00A0434\u00A0779\u00A0voyageurs'),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          'La façon de compter change en 2025 : ne comparez pas avec les années d’avant.',
+        ),
+        findsOneWidget,
+      );
+      // Its two ways to count are not compared.
+      expect(find.textContaining('Année la plus forte'), findsNothing);
+      expect(find.text('Ponctualité des TGV'), findsOneWidget);
+      expect(find.byType(ShareBar), findsNWidgets(3));
+      expect(find.text('Licence : ODbL 1.0'), findsWidgets);
+
+      client.missing.add('infrastructure-figures');
+      world.goTo(DateTime.utc(1995));
+      await tester.pumpAndSettle();
+      expect(find.text('Ponctualité des TGV'), findsNothing);
     });
 
     testWidgets('one category can be shown alone', (tester) async {

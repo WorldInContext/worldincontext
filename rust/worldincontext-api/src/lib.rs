@@ -49,7 +49,7 @@ use utoipa::{Modify, OpenApi, ToSchema};
         heritage::sites, heritage::site,
         works::places, works::of_place, elections::elections, elections::map, elections::result, elections::of_territory, companies::companies, companies::company, companies::institutions, companies::institution,
         events::of_day, events::of_territory, events::conflict_zones,
-        infrastructures::kinds, infrastructures::infrastructures,
+        infrastructures::kinds, infrastructures::infrastructures, infrastructures::traffic,
         progress::progress, progress::of_territory, run_query
     ),
     components(schemas(ErrorBody)),
@@ -230,6 +230,10 @@ pub fn app(bridge: Bridge, access: Access, allowed_origins: Vec<HeaderValue>) ->
         .route("/v1/heritage/{id}", get(heritage::site))
         .route("/v1/infrastructure-kinds", get(infrastructures::kinds))
         .route("/v1/infrastructures", get(infrastructures::infrastructures))
+        .route(
+            "/v1/infrastructures/{record}/figures",
+            get(infrastructures::traffic),
+        )
         .route("/v1/elections", get(elections::elections))
         .route("/v1/elections/{code}/map", get(elections::map))
         .route(

@@ -5,7 +5,9 @@
 -- $4 text: key of the perspective that draws the outline.
 -- $5 integer: how many. "total" counts all of them.
 -- Many sources do not say since when: they are then only shown from a day on which the source
--- saw them. When a source stopped looking, they are certain until its last edition.
+-- saw them, or on a day when a published source counts their traffic: an airport with passengers
+-- was open. When a source stopped looking, they are certain until its last edition.
+-- "record" is the same in all the versions of an infrastructure: it is the key of its figures.
 WITH outline AS MATERIALIZED (
     SELECT shape.geometry
     FROM geography_geometryversion AS shape
@@ -15,6 +17,15 @@ WITH outline AS MATERIALIZED (
       AND shape.known_to IS NULL
       AND (shape.valid_from_earliest IS NULL OR shape.valid_from_earliest <= $1)
       AND (shape.valid_to_latest IS NULL OR shape.valid_to_latest > $1)
+),
+busy AS MATERIALIZED (
+    SELECT DISTINCT record.subject_key
+    FROM django_data_coverage_coveragerecord AS record
+    WHERE record.subject_kind = 'infrastructure'
+      AND record.audience = ''
+      AND record.stage = 'published'
+      AND (record.valid_from IS NULL OR record.valid_from <= $1)
+      AND (record.valid_to IS NULL OR record.valid_to > $1)
 ),
 found AS (
     SELECT
@@ -32,7 +43,11 @@ found AS (
       AND source.is_published
       AND one.known_to IS NULL
       AND (one.valid_from_earliest IS NULL OR one.valid_from_earliest <= $1)
-      AND (one.valid_from_precision <> 'unknown' OR one.seen_on <= $1)
+      AND (
+        one.valid_from_precision <> 'unknown'
+        OR one.seen_on <= $1
+        OR one.record_id::text IN (SELECT subject_key FROM busy)
+      )
       AND (one.valid_to_latest IS NULL OR one.valid_to_latest > $1)
       AND ($3 IS NULL OR EXISTS (
         SELECT 1 FROM outline WHERE ST_Intersects(outline.geometry, one.shape)
@@ -40,6 +55,7 @@ found AS (
 )
 SELECT
     id,
+    record_id AS record,
     place_in_list,
     total,
     category,

@@ -3,14 +3,15 @@
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
-use django_rust_bridge::{ApiError, ApiQuery, Bridge};
+use django_rust_bridge::{ApiError, ApiPath, ApiQuery, Bridge};
 use serde::{Deserialize, Serialize};
 use serde_json::value::RawValue;
 use time::Date;
 use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
-use crate::indicators::{Bound, Period};
+use crate::coverage::{INFRASTRUCTURE, OPEN_PROFILE, now, openings};
+use crate::indicators::{Bound, Figure, Indicator, Period, as_published, figures, published};
 use crate::map::{known_perspective, parsed};
 
 /// `max_rows` of the query `infrastructures`.
@@ -88,6 +89,8 @@ pub struct Infrastructures {
 #[derive(Serialize, ToSchema)]
 struct InfrastructurePoint {
     id: i64,
+    /// The same when its source corrects it: ask for its figures with it.
+    record: Uuid,
     /// Code of a category of the kind.
     #[schema(example = "nuclear")]
     category: String,
@@ -150,6 +153,7 @@ struct InfrastructureSource {
 #[derive(Deserialize)]
 struct PointRow {
     id: i64,
+    record: Uuid,
     total: i64,
     category: String,
     code: String,
@@ -244,6 +248,7 @@ pub async fn infrastructures(
 fn point(row: PointRow) -> Option<InfrastructurePoint> {
     Some(InfrastructurePoint {
         id: row.id,
+        record: row.record,
         category: row.category,
         code: row.code,
         name: row.name,
@@ -269,4 +274,118 @@ fn point(row: PointRow) -> Option<InfrastructurePoint> {
         evidence: row.evidence,
         source: row.source,
     })
+}
+
+#[derive(Deserialize, IntoParams)]
+#[serde(deny_unknown_fields)]
+#[into_params(parameter_in = Query)]
+pub struct FiguresRequest {
+    /// Day to show.
+    #[param(value_type = Date, example = "2019-06-01")]
+    at: String,
+}
+
+/// What is counted in an infrastructure, such as the passengers of an airport.
+#[derive(Serialize, ToSchema)]
+pub struct InfrastructureFigures {
+    at: Date,
+    /// In the order to show them. Often empty: it does not mean that nobody uses it.
+    indicators: Vec<InfrastructureTraffic>,
+}
+
+#[derive(Serialize, ToSchema)]
+struct InfrastructureTraffic {
+    /// Some of them are not in `/v1/indicators`, because no territory has them.
+    indicator: Indicator,
+    /// Set when all the figures end before the day asked: they are then those of that day.
+    last_day: Option<Date>,
+    /// Those of the day, as in the profile of a territory.
+    figures: Vec<Figure>,
+    /// One total a year, from the first to the last known. Years without a figure are left out.
+    years: Vec<InfrastructureYear>,
+}
+
+#[derive(Serialize, ToSchema)]
+struct InfrastructureYear {
+    #[schema(example = 2019)]
+    year: i64,
+    /// Exact number, in the unit of the indicator.
+    #[schema(example = "76150007")]
+    value: String,
+    /// See `status` in the figures of a territory.
+    status: String,
+    /// Code of the source. Two sources can count in different ways: never compare their years.
+    source: String,
+}
+
+#[derive(Deserialize)]
+struct YearRow {
+    year: i64,
+    value: String,
+    value_decimals: Option<usize>,
+    status: String,
+    source: String,
+}
+
+/// The traffic of an airport or a station on a day, and year after year.
+///
+/// The answer is empty when nothing is known on that day nor before, and for an infrastructure that
+/// does not exist.
+#[utoipa::path(
+    get,
+    path = "/v1/infrastructures/{record}/figures",
+    params(("record" = Uuid, Path, description = "`record` of the infrastructure"), FiguresRequest),
+    responses(
+        (status = 200, body = InfrastructureFigures),
+        (status = 400, body = crate::ErrorBody, description = "`invalid_parameter`"),
+        (status = 401, body = crate::ErrorBody, description = "`unauthenticated`"),
+    ),
+    security(("bearer" = []))
+)]
+pub async fn traffic(
+    State(bridge): State<Bridge>,
+    ApiPath(record): ApiPath<Uuid>,
+    ApiQuery(request): ApiQuery<FiguresRequest>,
+) -> Result<Json<InfrastructureFigures>, ApiError> {
+    let at = parsed(&request.at)?;
+    let (key, now) = (record.to_string(), now());
+    let keys = std::slice::from_ref(&key);
+    let mut snapshot = bridge.engine().snapshot().await?;
+    let mut open = openings(&mut snapshot, INFRASTRUCTURE, keys, &request.at, &now)
+        .await?
+        .remove(&key)
+        .unwrap_or_default();
+    let mut found = figures(&mut snapshot, INFRASTRUCTURE, &key, &request.at, &now)
+        .await?
+        .remove(&key)
+        .unwrap_or_default();
+    let mut indicators = Vec::new();
+    for indicator in published(&mut snapshot).await? {
+        let Some(last_day) = open.remove(&indicator.code) else {
+            continue;
+        };
+        let parameters = [
+            ("indicator", &*indicator.code),
+            ("subject_kind", INFRASTRUCTURE),
+            ("at", &now),
+            ("capability", OPEN_PROFILE),
+        ];
+        let years: Vec<YearRow> = snapshot
+            .fetch_among("race", &parameters, "subject_key", keys)
+            .await?;
+        let figures = found.remove(&indicator.code).unwrap_or_default();
+        let years = years.into_iter().map(|row| InfrastructureYear {
+            year: row.year,
+            value: as_published(&row.value, row.value_decimals),
+            status: row.status,
+            source: row.source,
+        });
+        indicators.push(InfrastructureTraffic {
+            last_day,
+            figures,
+            years: years.collect(),
+            indicator,
+        });
+    }
+    Ok(Json(InfrastructureFigures { at, indicators }))
 }

@@ -49,6 +49,11 @@ class InfrastructuresController extends LoadingController {
   InfrastructurePoint? _open;
   InfrastructurePoint? get open => _open;
 
+  /// What is counted in the one that is open.
+  Loaded<List<Traffic>> _traffic = const Loaded.nothing();
+  Loaded<List<Traffic>> get traffic => _traffic;
+  Cancellation? _trafficRequest;
+
   void show(String perspective) {
     _shown = true;
     _perspective = perspective;
@@ -95,11 +100,13 @@ class InfrastructuresController extends LoadingController {
 
   void openPoint(InfrastructurePoint point) {
     _open = point;
+    _loadTraffic();
     notify();
   }
 
   void close() {
     _open = null;
+    _loadTraffic();
     notify();
   }
 
@@ -113,6 +120,7 @@ class InfrastructuresController extends LoadingController {
     _territory = null;
     _found = const Loaded.nothing();
     _open = null;
+    _loadTraffic();
     _filter();
     notify();
   }
@@ -121,6 +129,7 @@ class InfrastructuresController extends LoadingController {
   void retry() {
     if (_kinds.error != null) _loadKinds();
     if (_found.error != null) _load();
+    if (_traffic.error != null) _loadTraffic();
     notify();
   }
 
@@ -171,12 +180,30 @@ class InfrastructuresController extends LoadingController {
         // It may not be there on the new day.
         final id = _open?.id;
         _open = points.where((point) => point.id == id).firstOrNull;
+        _loadTraffic();
       },
+    );
+  }
+
+  void _loadTraffic() {
+    _trafficRequest?.cancel();
+    final open = _open;
+    if (open == null) {
+      _traffic = const Loaded.nothing();
+      return;
+    }
+    final request = _trafficRequest = Cancellation();
+    _traffic = const Loaded.loading();
+    follow(
+      request,
+      _api.trafficOf(open.record, day: _day, cancellation: request),
+      (result) => _traffic = result,
     );
   }
 
   @override
   void dispose() {
+    _trafficRequest?.cancel();
     _kindsRequest?.cancel();
     _request?.cancel();
     super.dispose();

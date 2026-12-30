@@ -2,7 +2,7 @@
 
 from django_infrastructures.models import Kind, Source
 
-from worldincontext.infrastructures.kinds import CABLES, PORTS, RAILWAYS
+from worldincontext.infrastructures.kinds import CABLES, PORTS, RAILWAYS, STATIONS
 from worldincontext.progress.collect import TopicInfo, sources_of
 
 SECTOR = "Infrastructures"
@@ -50,7 +50,7 @@ def collect(world):
             sector=SECTOR,
             position=4000 + kind.position,
             # A country without a coast has no port, and a small one has no railway.
-            is_expected=kind.code not in (PORTS, RAILWAYS, CABLES),
+            is_expected=kind.code not in (PORTS, RAILWAYS, STATIONS, CABLES),
         )
     yield from sources_of(Source.objects.filter(is_published=True))
     for sql in (_POINTS, _LINES):

@@ -85,8 +85,9 @@ Les comptes sont ceux du back-office. Tous les comptes actifs lisent les mêmes 
 | `GET /v1/territories/{id}/events?at&perspective` | Les événements de toute l'histoire d'un territoire, dans ses frontières de ce jour |
 | `GET /v1/heritage?at&kind` | Le patrimoine de ce jour, d'un genre : `world-heritage` ou `monument`, les plus connus d'abord |
 | `GET /v1/heritage/{id}?at` | La fiche d'un site : dates, protections et source |
-| `GET /v1/infrastructure-kinds` | Les types d'infrastructures : routes, voies ferrées, ports, aéroports, centrales |
+| `GET /v1/infrastructure-kinds` | Les types d'infrastructures : routes, voies ferrées, gares, ports, aéroports, centrales |
 | `GET /v1/infrastructures?at&kind&perspective&territory_id&limit` | Celles d'un type, un jour donné, dans le monde ou dans un territoire : des points, les plus grands d'abord, ou des tracés simplifiés, avec leurs sources |
+| `GET /v1/infrastructures/{record}/figures?at` | Ce qui est compté dans un aéroport ou une gare ce jour-là, avec sa source, et un total par an |
 | `GET /v1/elections` | Les élections et les référendums connus, avec leur résultat général et leurs sources |
 | `GET /v1/elections/{code}/map?at&perspective&within` | Qui est arrivé en tête dans chaque territoire d'une carte |
 | `GET /v1/elections/{code}/territories/{id}` | Le résultat complet dans un territoire |
