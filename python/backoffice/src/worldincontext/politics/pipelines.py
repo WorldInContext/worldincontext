@@ -26,6 +26,7 @@ from worldincontext.providers.congress import HOUSE, HouseProvider, SenateProvid
 from worldincontext.providers.congress import SENATE as US_SENATE
 from worldincontext.providers.congress_bills import CongressBillsProvider
 from worldincontext.providers.hatvp import HatvpProvider
+from worldincontext.providers.legi import LegiProvider
 from worldincontext.providers.senat import CHAMBER as SENATE
 from worldincontext.providers.senat import SenatProvider
 from worldincontext.providers.senat_reports import SenatReportsProvider
@@ -135,8 +136,8 @@ class ParliamentPipeline(_PoliticsPipeline):
         publish_parliament(Source.objects.get(code=self.code))
 
 
-class ManyFilesPipeline(ParliamentPipeline):
-    """For a source with a file for each vote: those of the last time are not all asked again."""
+class FormerFilePipeline(_PoliticsPipeline):
+    """For a provider that starts from the file of the last time, not to ask for all of it again."""
 
     keep_files = 1
 
@@ -146,6 +147,10 @@ class ManyFilesPipeline(ParliamentPipeline):
             return self.provider.fetch(dataset, path)
         with former.file.open("rb") as file, zipfile.ZipFile(file) as archive:
             return self.provider.fetch(dataset, path, archive)
+
+
+class ManyFilesPipeline(FormerFilePipeline, ParliamentPipeline):
+    """For a source with a file for each vote."""
 
 
 def _complete_sitting(sitting, texts):
@@ -330,6 +335,27 @@ class Senat(ParliamentPipeline):
     needs = ("natural-earth",)  # France
     refresh_every = timedelta(days=1)
     keep_files = 1
+
+
+class Legi(FormerFilePipeline):
+    """Completes the laws that the Senate follows, the only ones that are kept."""
+
+    code = "legi"
+    name = "Dates d'application des lois françaises (LEGI)"
+    provider = LegiProvider()
+    page = LegiProvider.documentation_url
+    needs = ("senat",)
+    refresh_every = timedelta(days=1)
+    max_duration = timedelta(hours=6)  # The first time, more than 1 GB from a slow server.
+
+    def facts(self, records, dataset):
+        laws = Text.objects.filter(chamber__code=SENATE).exclude(law_number="")
+        known = set(laws.values_list("law_number", flat=True))
+        for record in records:
+            if isinstance(record, Rejection):
+                yield record
+            elif record.law_number in known:
+                yield Fact(f"steps/{record.law_number}", record)
 
 
 class SenatReportsPipeline(ParliamentPipeline):

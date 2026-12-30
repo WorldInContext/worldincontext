@@ -1,0 +1,24 @@
+name: django-elections
+
+on:
+  pull_request:
+    paths: &paths
+      - python/django-elections/**
+      - python/django-temporal-core/**
+      - python/dev/**
+      - contracts/elections/**
+      - .github/workflows/django-elections.yml
+      - .github/workflows/django-package.yml
+  push:
+    branches: [main]
+    paths: *paths
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    uses: ./.github/workflows/django-package.yml
+    with:
+      package: django-elections
+      local-dependencies: django-temporal-core

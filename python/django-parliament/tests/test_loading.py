@@ -13,6 +13,7 @@ from django_parliament.loading import (
     PersonFact,
     SittingFact,
     Step,
+    StepsFact,
     TextFact,
 )
 from django_parliament.models import (
@@ -24,6 +25,7 @@ from django_parliament.models import (
     Interest,
     Participant,
     Sitting,
+    Source,
     Speech,
     Text,
     Vote,
@@ -160,3 +162,25 @@ def test_a_chamber_can_vote_on_the_text_of_another_one(written):
     _, failures = apply({}, created={"vote": vote, "text": text})
     assert not failures
     assert Ballot.objects.get(code="b6").text.title == "Their text"
+
+
+def test_another_source_says_when_a_law_applies(written):
+    Source.objects.create(code="journal", name="Official journal")
+    chamber = Chamber.objects.get().code
+    first = Step(date(2020, 5, 1), "Applies", "in_force")
+    fact = StepsFact(chamber=chamber, law_number="2020-9", steps=(first,))
+    journal = ParliamentLoader("journal")
+    _, failures = journal.apply(changes(created={"steps": fact}), {})
+    assert "2020-9" in failures["steps"]
+
+    law = replace(facts()["bill"], law_number="2020-9")
+    apply(written, updated={"bill": law})
+    targets, failures = journal.apply(changes(created={"steps": fact}), {})
+    assert not failures
+    # Each source only replaces its own steps.
+    apply(written, updated={"bill": law})
+    text = Text.objects.get(law_number="2020-9")
+    assert list(text.steps.values_list("title", flat=True))[-1] == "Applies"
+    assert text.steps.count() == len(law.steps) + 1
+    journal.apply(changes(withdrawn=["steps"]), targets)
+    assert text.steps.count() == len(law.steps)

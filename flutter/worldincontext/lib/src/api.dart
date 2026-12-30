@@ -6,6 +6,7 @@ import 'package:flutter_api_sdk/flutter_api_sdk.dart';
 import 'package:flutter_geo_workspace/flutter_geo_workspace.dart';
 
 import 'heritage_api.dart';
+import 'elections_api.dart';
 import 'links_api.dart';
 import 'politics_api.dart';
 import 'race.dart';
@@ -19,6 +20,8 @@ class WorldApi {
   late final politics = PoliticsApi(_client);
   late final links = LinksApi(_client);
   late final heritage = HeritageApi(_client);
+
+  late final elections = ElectionsApi(_client);
 
   /// The viewpoints that borders can be drawn from.
   Future<List<Perspective>> perspectives() => _client.get([
@@ -139,14 +142,19 @@ class WorldApi {
     cancellation: cancellation,
   );
 
-  /// Where there are public works. [search] is empty for all of them.
+  /// Where there are works, or other lines of this [nature]. [search] is empty for all of them.
   Future<WorkPlaces> workPlaces({
     required DateTime day,
+    required WorkNature nature,
     required String search,
     Cancellation? cancellation,
   }) => _client.get(
     ['v1', 'works'],
-    query: {'at': isoDay(day), if (search.isNotEmpty) 'search': search},
+    query: {
+      'at': isoDay(day),
+      'nature': nature.name,
+      if (search.isNotEmpty) 'search': search,
+    },
     decode: WorkPlaces.fromJson,
     cancellation: cancellation,
   );
@@ -154,11 +162,16 @@ class WorldApi {
   Future<PlaceWorks> worksOf(
     int placeId, {
     required DateTime day,
+    required WorkNature nature,
     required String search,
     Cancellation? cancellation,
   }) => _client.get(
     ['v1', 'works', 'places', '$placeId'],
-    query: {'at': isoDay(day), if (search.isNotEmpty) 'search': search},
+    query: {
+      'at': isoDay(day),
+      'nature': nature.name,
+      if (search.isNotEmpty) 'search': search,
+    },
     decode: PlaceWorks.fromJson,
     cancellation: cancellation,
   );
@@ -971,6 +984,9 @@ class Source {
   bool get isOfficial => authority == 'official';
 }
 
+/// What public money pays for: public works, other contracts or grants.
+enum WorkNature { works, purchases, grants }
+
 class WorkPlaces {
   WorkPlaces.fromJson(Json json)
     : sources = _list(json['sources'], WorkSource.fromJson),
@@ -1042,13 +1058,17 @@ class WorkPlace {
 class PlaceWorks {
   PlaceWorks.fromJson(Json json)
     : amountKinds = _list(json['amount_kinds'], AmountKind.fromJson),
-      works = _list(json['works'], Work.fromJson);
+      works = _list(json['works'], Work.fromJson),
+      total = json['total']! as int;
 
   /// In the order to show them.
   final List<AmountKind> amountKinds;
 
-  /// Several can describe the same works: never add them.
+  /// From the largest amount. Several can describe the same works: never add them.
   final List<Work> works;
+
+  /// How many there are. Beyond a thousand, [works] only has the largest ones.
+  final int total;
 }
 
 class AmountKind {
@@ -1081,7 +1101,7 @@ class Work {
   /// One of each kind at most, only those that the source gives.
   final List<Amount> amounts;
 
-  /// The companies chosen for the works. Empty if the source gives none.
+  /// The companies chosen for the works, or who receives the grant. Empty if the source gives none.
   final List<Contractor> contractors;
 
   final Period period;

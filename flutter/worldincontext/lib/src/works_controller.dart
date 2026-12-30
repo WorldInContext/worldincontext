@@ -3,7 +3,7 @@ import 'package:flutter_api_sdk/flutter_api_sdk.dart';
 import 'api.dart';
 import 'loaded.dart';
 
-/// The public works of a day. Nothing is asked to the API until they are shown.
+/// The public works of a day, or the other contracts, or the grants. Nothing is asked to the API until they are shown.
 class WorksController extends LoadingController {
   WorksController(this._api, this._day);
 
@@ -14,6 +14,9 @@ class WorksController extends LoadingController {
 
   bool _shown = false;
   bool get shown => _shown;
+
+  WorkNature _nature = WorkNature.works;
+  WorkNature get nature => _nature;
 
   /// Words to find in the titles, with commas between alternatives. Empty for all the works.
   String _search = '';
@@ -54,6 +57,15 @@ class WorksController extends LoadingController {
     notify();
   }
 
+  void choose(WorkNature nature) {
+    if (nature == _nature) return;
+    _nature = nature;
+    // The words searched for in the works are not those of the grants.
+    _search = '';
+    _load();
+    notify();
+  }
+
   void openPlace(WorkPlace place) {
     _open = place;
     _loadWorks();
@@ -70,6 +82,7 @@ class WorksController extends LoadingController {
     _placesRequest?.cancel();
     _worksRequest?.cancel();
     _shown = false;
+    _nature = WorkNature.works;
     _search = '';
     _places = const Loaded.nothing();
     _open = null;
@@ -96,7 +109,12 @@ class WorksController extends LoadingController {
     _places = const Loaded.loading();
     follow(
       request,
-      _api.workPlaces(day: _day, search: _search, cancellation: request),
+      _api.workPlaces(
+        day: _day,
+        nature: _nature,
+        search: _search,
+        cancellation: request,
+      ),
       (result) => _places = result,
     );
   }
@@ -110,6 +128,7 @@ class WorksController extends LoadingController {
       _api.worksOf(
         _open!.id,
         day: _day,
+        nature: _nature,
         search: _search,
         cancellation: request,
       ),
