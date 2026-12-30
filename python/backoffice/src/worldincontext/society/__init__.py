@@ -1,1 +1,1 @@
-"""What the police and the offices of statistics count inside the countries."""
+"""The people of a country: how many, their health and their safety."""

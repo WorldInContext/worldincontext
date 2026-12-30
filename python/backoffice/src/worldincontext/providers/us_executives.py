@@ -11,7 +11,7 @@ import yaml
 from data_bridge import DataProvider, Rejection, download
 from django_temporal_core import PartialDate
 
-from worldincontext.government.records import OfficeRecord
+from worldincontext.politics.government.records import OfficeRecord
 
 #: The president leads the government too.
 _ROLES = {"prez": ("head-of-state", "head-of-government"), "viceprez": ("deputy-head-of-state",)}

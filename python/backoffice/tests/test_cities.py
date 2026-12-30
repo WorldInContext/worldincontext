@@ -16,7 +16,7 @@ from django_geography_core.models import GeometryVersion, Perspective, Territory
 from test_borders import box, sources  # noqa: F401
 from test_divisions import division, geojson, periods, surface
 
-from worldincontext.borders.records import KnownTerritory
+from worldincontext.geography.borders.records import KnownTerritory
 from worldincontext.providers import bkg_gemeinden, census_places_outlines, ign, ign_communes
 
 

@@ -108,7 +108,7 @@ def test_an_answer_that_is_not_a_table_changes_nothing(answers, countries):  # n
     "provider", [EurostatSpendingProvider, EurostatTaxesProvider, DgfipDivisionsCostsProvider]
 )
 def test_every_category_has_a_name(provider, db):
-    from worldincontext.finances.pipelines import LOCAL_COSTS, SPENDING, TAXES
+    from worldincontext.economy.finances.pipelines import LOCAL_COSTS, SPENDING, TAXES
 
     for amount in (SPENDING, TAXES, LOCAL_COSTS):
         amount.show()

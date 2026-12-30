@@ -5,7 +5,7 @@ from datetime import date
 
 from django_temporal_core import TemporalRange
 
-from worldincontext.population.records import ISO
+from worldincontext.society.population.records import ISO
 
 #: The scheme of an organization of several countries, known by its Wikidata item.
 ORGANIZATION = "organization"

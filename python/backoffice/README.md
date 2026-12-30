@@ -55,7 +55,7 @@ Chaque source garde ses contours dans sa propre perspective, qui porte le code d
 
 Les empires et alliances, qui recouvrent d'autres territoires, sont dans `reference-groups`. **Les licences de Cliopatria et du BKG obligent à les citer là où la carte est montrée** : la description de la perspective, que renvoie l'API, contient les crédits.
 
-Pour ajouter une source, écrivez un fournisseur dans `src/worldincontext/providers/`, puis un import de quelques lignes dans `borders/pipelines.py`. Il est déclaré tout seul :
+Pour ajouter une source, écrivez un fournisseur dans `src/worldincontext/providers/`, puis un import de quelques lignes dans `geography/borders/pipelines.py`. Il est déclaré tout seul :
 
 - **source mondiale :** le fournisseur produit des `BorderRecord`, et l'import est un `BorderPipeline` qui dit pour quelle période l'utiliser (`since`, `until`) ;
 - **source officielle d'un pays :** le fournisseur produit des `OfficialOutline`, et l'import est un `OfficialBorders`. Chaque contour porte le code ISO d'un pays actuel (`country`) ou la fiche Wikidata d'un État disparu (`wikidata`). Donnez à l'import `since`, le jour où la source prend le relais, si aucun événement réel n'a eu lieu ce jour-là. Importez d'abord une source mondiale, qui fait connaître ces territoires.
@@ -65,7 +65,7 @@ Pour ajouter une source, écrivez un fournisseur dans `src/worldincontext/provid
 - **Dates à l'année près** dans Cliopatria. Pendant une année de changement, l'ancien contour et le nouveau sont tous deux possibles : `certainly_valid` est faux. Une source officielle datée au jour près remplace ces dates, mais pas celles des voisins : la Sarre rejoint la RFA le 1er janvier 1957, et ne quitte la France de Cliopatria qu'en 1958.
 - **Contrôle de fait.** Cliopatria dessine qui contrôle un territoire, selon ses auteurs. Ainsi, le Viêt Nam du Sud est compris dans les États-Unis de 1967 à 1972, et la Roumanie dans l'URSS en 1945 et 1946.
 - **Régimes.** Un État qui existe toujours reste un seul territoire quand son régime change : le Zaïre et la République démocratique du Congo, ou l'Iran des Pahlavi et l'Iran actuel. Seul le nom change avec le temps. Quand cette liste change, augmentez `revision` dans `HistoricalBorders` et `WikidataNames` : les bases existantes se mettent à jour, et les chiffres saisis à la main sur l'ancien territoire passent à l'État. Une correction faite à la main sur les frontières ou les noms de l'ancien territoire y reste, et l'import la liste dans ses problèmes. La liste est dans `providers/cliopatria.py` ; les États qui ont éclaté ou fusionné, comme la Tchécoslovaquie, restent à part. Cliopatria nomme parfois mal un contour : de 1947 à 1955, celui du « Qatar Protectorate » est l'Oman.
-- **Corrections.** Un État membre de l'ONU ne doit ni manquer ni être dessiné dans un autre. Trois cas sont corrigés dans `borders/corrections.py` : la Tchécoslovaquie (1969 à 1990, dans l'URSS), le Salvador (1979 à 1991, absent) et l'Irak (2006 à 2013, dans les États-Unis). Rien n'est dessiné à la main : l'État reprend le contour que Cliopatria lui donne juste avant ou après, et l'autre État est dessiné sans ces terres. La justification et sa source accompagnent chaque contour : la carte les affiche parmi ses sources. L'original reste dans la perspective `cliopatria`. Pour annuler une correction, mettez Cliopatria devant dans les règles de sources du territoire. Pour en ajouter une, ajoutez une `Correction` avec sa raison et une page qui la prouve.
+- **Corrections.** Un État membre de l'ONU ne doit ni manquer ni être dessiné dans un autre. Trois cas sont corrigés dans `geography/borders/corrections.py` : la Tchécoslovaquie (1969 à 1990, dans l'URSS), le Salvador (1979 à 1991, absent) et l'Irak (2006 à 2013, dans les États-Unis). Rien n'est dessiné à la main : l'État reprend le contour que Cliopatria lui donne juste avant ou après, et l'autre État est dessiné sans ces terres. La justification et sa source accompagnent chaque contour : la carte les affiche parmi ses sources. L'original reste dans la perspective `cliopatria`. Pour annuler une correction, mettez Cliopatria devant dans les règles de sources du territoire. Pour en ajouter une, ajoutez une `Correction` avec sa raison et une page qui la prouve.
 - **Lacunes.** Une zone vide n'est pas documentée par la source. Les entités disparues avant l'an 1 sont listées dans les problèmes de l'import.
 - **Voisins de sources différentes.** Leurs contours ne se touchent pas exactement : entre la France de l'IGN et ses voisins de Natural Earth, plus simplifiés, il reste de petits chevauchements et de petits vides. Les chevauchements vont de quelques centaines de km² avec Natural Earth à 2 000 km² autour de l'Allemagne et 14 000 km² entre les États-Unis et le Canada avec Cliopatria, plus grossier. Ils ne sont pas corrigés.
 - **Rupture en 2025.** Au changement de source, les contours et le nombre de territoires changent (petits États et dépendances en plus) sans que le monde ait changé.
@@ -109,7 +109,7 @@ Personne ne publie les contours d'hier avec leurs dates. L'import part des conto
 - **Allemagne.** Entre deux éditions du BKG, une Gemeinde agrandie prend le contour de celles qui la composent. Les échanges de moins de 5 % de la surface sont ignorés. La liste de Destatis commence en 1998.
 - **États-Unis.** Les villes annexent souvent du sol, sans liste nationale des dates : un contour vaut du jour de son édition à celui de la suivante. En 2010, seul Porto Rico est publié parmi les territoires. Beaucoup de terres n'appartiennent à aucune ville : les vides sont normaux.
 
-Pour ajouter un pays, écrivez un fournisseur qui produit ses `BorderRecord` avec `division_records`, puis un import `Divisions` (ou `Cities` pour les villes) dans `borders/pipelines.py`. Le fournisseur désigne le pays par `KnownTerritory`, et choisit pour chaque lieu un niveau de `borders/setup.py`.
+Pour ajouter un pays, écrivez un fournisseur qui produit ses `BorderRecord` avec `division_records`, puis un import `Divisions` (ou `Cities` pour les villes) dans `geography/borders/pipelines.py`. Le fournisseur désigne le pays par `KnownTerritory`, et choisit pour chaque lieu un niveau de `geography/borders/setup.py`.
 
 ### Noms et autres sources
 
@@ -179,7 +179,7 @@ Ces imports suivent les mêmes règles que ceux des régions, et passent après 
 
 ### Les pays
 
-Un pays est retrouvé par son code ISO 3166-1 alpha-3, ou par sa fiche Wikidata s'il n'existe plus : importez d'abord les frontières. Pour ajouter la source officielle d'un autre pays, écrivez un fournisseur qui produit des `PopulationRecord`, puis un import de quelques lignes avec `official_for` dans `population/pipelines.py`.
+Un pays est retrouvé par son code ISO 3166-1 alpha-3, ou par sa fiche Wikidata s'il n'existe plus : importez d'abord les frontières. Pour ajouter la source officielle d'un autre pays, écrivez un fournisseur qui produit des `PopulationRecord`, puis un import de quelques lignes avec `official_for` dans `society/population/pipelines.py`.
 
 À savoir :
 
@@ -190,7 +190,7 @@ Un pays est retrouvé par son code ISO 3166-1 alpha-3, ou par sa fiche Wikidata 
 - **Trous avant 2025.** Quelques territoires de la carte historique ne sont pas rattachés à un pays actuel : leur fiche ne s'ouvre pas.
 - **Année en cours.** L'Insee publie avant la Banque mondiale. L'application s'ouvre donc à la dernière date où la plupart des pays ont un chiffre ; après elle, la fiche d'un pays montre son dernier chiffre et dit qu'il est plus ancien.
 - **Mis de côté.** Les groupes de pays de la Banque mondiale (« Monde », « Zone euro ») et les pays sans code ISO sur la carte, comme les départements d'outre-mer, que l'ONU compte à part, sont listés dans les problèmes de l'import.
-- **Vérification.** Après chaque import, les chiffres officiels sont comparés à ceux de la Banque mondiale, et tout écart de plus de 1 % est signalé dans l'administration. Pour la France (depuis 2014) et l'Allemagne (depuis 1991), c'est la moyenne de deux 1er janvier qui est comparée, comme la Banque mondiale la calcule ; pour les États-Unis, le chiffre du 1er juillet (depuis 1980). Le reste est « non comparable » : la métropole seule, les années où la population comptée diffère ou n'est pas documentée. Les équivalences et leurs sources sont dans `population/comparable.py`.
+- **Vérification.** Après chaque import, les chiffres officiels sont comparés à ceux de la Banque mondiale, et tout écart de plus de 1 % est signalé dans l'administration. Pour la France (depuis 2014) et l'Allemagne (depuis 1991), c'est la moyenne de deux 1er janvier qui est comparée, comme la Banque mondiale la calcule ; pour les États-Unis, le chiffre du 1er juillet (depuis 1980). Le reste est « non comparable » : la métropole seule, les années où la population comptée diffère ou n'est pas documentée. Les équivalences et leurs sources sont dans `society/population/comparable.py`.
 - **Croisement des sources.** Pour chaque pays et chaque date, la première source qui a un chiffre est la référence : l'officielle, puis la Banque mondiale, puis l'ONU. Les autres restent visibles à côté, chacune avec son nom. Rien n'est additionné ni calculé à partir de plusieurs sources.
 - **Toute l'année.** Un chiffre donné pour un seul jour, comme celui du 1er janvier, reste valable jusqu'au suivant, un an au plus. L'API le signale (`is_earlier`) et l'application affiche sa date.
 - **Ce qui manque.** Après chaque import, `missing-data` liste dans l'administration (« Coverage gaps ») les territoires de la carte sans aucun chiffre depuis 1950, ou 1975 pour les parties d'un pays, pour les trous d'un an ou plus.
@@ -203,9 +203,9 @@ Après chaque import, `progress` compte ce qui est enregistré pour chaque pays,
 
 ## Le climat
 
-Température, pluie, humidité, vent, chaleur, gel et sécheresse depuis 1950, projections du climat et montée de la mer : voir [`climate`](src/worldincontext/climate/README.md).
+Température, pluie, humidité, vent, chaleur, gel et sécheresse depuis 1950, projections du climat et montée de la mer : voir [`climate`](src/worldincontext/nature/climate/README.md).
 
-Territoire que couvrirait une crue ou une submersion rare, et ses projections : voir [`floods`](src/worldincontext/floods/README.md).
+Territoire que couvrirait une crue ou une submersion rare, et ses projections : voir [`floods`](src/worldincontext/nature/floods/README.md).
 
 ## L'économie
 
@@ -217,19 +217,19 @@ Territoire que couvrirait une crue ou une submersion rare, et ses projections : 
 - **Un total, pas un niveau de vie.** Un pays très peuplé a un PIB élevé même si chacun y gagne peu.
 - **Pays d'aujourd'hui.** Comme pour la population, la Banque mondiale suit les pays actuels. La Russie n'a de chiffre qu'à partir de 1988, et l'URSS n'en a pas.
 
-Pour ajouter une série de la Banque mondiale, écrivez un fournisseur de quelques lignes dans `providers/world_bank.py` et un import dans `economy/pipelines.py`.
+Pour ajouter une série de la Banque mondiale, écrivez un fournisseur de quelques lignes dans `providers/world_bank.py` et un import dans `economy/gdp/pipelines.py`.
 
 ## Les liens entre pays
 
-Alliances, sanctions, aide, commerce, armes, migrants et réfugiés : voir [`links`](src/worldincontext/links/README.md). Les propriétaires des médias en sont aussi : voir [`press`](src/worldincontext/press/README.md).
+Alliances, sanctions, aide, commerce, armes, migrants et réfugiés : voir [`links`](src/worldincontext/links/README.md). Les propriétaires des médias en sont aussi : voir [`press`](src/worldincontext/culture/press/README.md).
 
 ## Les infrastructures
 
-Routes, voies ferrées, gares, ports, aéroports, centrales électriques et câbles sous-marins : voir [`infrastructures`](src/worldincontext/infrastructures/README.md).
+Routes, voies ferrées, gares, ports, aéroports, centrales électriques et câbles sous-marins : voir [`infrastructures`](src/worldincontext/networks/infrastructures/README.md).
 
 ## Les transports
 
-Passagers et marchandises des aéroports et des ports d'Europe, voyageurs des gares et ponctualité des trains en France : voir [`transport`](src/worldincontext/transport/README.md).
+Passagers et marchandises des aéroports et des ports d'Europe, voyageurs des gares et ponctualité des trains en France : voir [`transport`](src/worldincontext/networks/transport/README.md).
 
 ## La société, les ressources et l'environnement
 
@@ -278,7 +278,7 @@ Pour en ajouter une à la même source, copiez une entrée de `indicators` : ses
 - **Comtés américains.** Quand il y a de 1 à 9 morts, le CDC ne donne qu'une estimation, ou rien. Le chômage des États manque.
 - **Codes allemands.** `providers/german_nuts.csv` relie les codes européens aux codes officiels, d'après le BKG (VG250, 2026).
 
-Pour ajouter une source, écrivez un fournisseur qui donne des `PopulationRecord` avec un taux, puis un import dans `society/pipelines.py`.
+Pour ajouter une source, écrivez un fournisseur qui donne des `PopulationRecord` avec un taux, puis un import dans `society/safety/pipelines.py`.
 
 ### Les langues
 
@@ -290,7 +290,7 @@ Pour ajouter une source, écrivez un fournisseur qui donne des `PopulationRecord
 - **Un pays absent n'est pas un zéro.** La source ne le cite pas pour cette langue.
 - **Arabe.** C'est l'arabe standard : la source compte à part l'arabe parlé de chaque pays.
 
-Pour ajouter une langue, ajoutez un import de quelques lignes dans `languages/pipelines.py`.
+Pour ajouter une langue, ajoutez un import de quelques lignes dans `geography/languages/pipelines.py`.
 
 ## Les maladies
 
@@ -315,7 +315,7 @@ Des totaux par territoire, jamais des données sur des personnes. Chaque chiffre
 - **Une épidémie s'arrête.** La carte ne garde pas son dernier chiffre (`keeps_last`), et `missing-data` n'attend pas de chiffre partout (`is_expected_everywhere`).
 - **Conditions de l'OMS.** Son propre site interdit d'associer ses données à la promotion d'une entreprise. Les mêmes chiffres viennent donc de la Banque mondiale, sous CC BY 4.0.
 
-Pour ajouter une source, écrivez un fournisseur qui produit des `PopulationRecord`, puis un import `CountryHealth` ou `DivisionHealth` dans `health/pipelines.py`. `health/months.py` ramène au mois des totaux de chaque jour.
+Pour ajouter une source, écrivez un fournisseur qui produit des `PopulationRecord`, puis un import `CountryHealth` ou `DivisionHealth` dans `society/health/pipelines.py`. `society/health/months.py` ramène au mois des totaux de chaque jour.
 
 ## Les événements
 
@@ -393,7 +393,7 @@ L'API les donne avec `/v1/events` et `/v1/territories/{id}/events`, et les zones
 - **Premier chargement.** Wikipédia fait attendre les clients anonymes. L'import commence par le mois en cours, s'arrête au bout de 25 minutes et continue le lendemain avec les mois plus anciens. Pour tout avoir plus vite, présentez-vous avec `DATA_BRIDGE_WIKIDATA_USER_AGENT` et relancez-le.
 - **Mis de côté.** Une phrase sans jour.
 
-Pour ajouter une source ou un type d'événement, écrivez un fournisseur qui produit des `EventFact`, puis un `EventPipeline` avec ses catégories dans `events/pipelines.py`. Le modèle, l'API et l'application ne changent pas. Voir [`django-events`](../django-events/README.md).
+Pour ajouter une source ou un type d'événement, écrivez un fournisseur qui produit des `EventFact`, puis un `EventPipeline` avec ses catégories dans `history/events/pipelines.py`. Le modèle, l'API et l'application ne changent pas. Voir [`django-events`](../django-events/README.md).
 
 ## Les travaux, les achats et les subventions
 
@@ -453,7 +453,7 @@ Les travaux ne dépendent pas des frontières. L'API les donne avec `/v1/works` 
 - **Date.** L'année de l'aide, car la source donne rarement le début des travaux.
 - **Peu de données récentes.** La source ne publie qu'un millier d'aides nouvelles pour octobre 2025 à septembre 2026, contre 35 000 l'année d'avant. Une carte presque vide en 2026 ne veut pas dire moins de travaux.
 
-Pour ajouter un pays, écrivez un fournisseur qui produit des `WorkFact`, puis un import de quelques lignes dans `works/pipelines.py`. Le modèle, l'API et la recherche ne changent pas. Voir [`django-public-works`](../django-public-works/README.md).
+Pour ajouter un pays, écrivez un fournisseur qui produit des `WorkFact`, puis un import de quelques lignes dans `economy/works/pipelines.py`. Le modèle, l'API et la recherche ne changent pas. Voir [`django-public-works`](../django-public-works/README.md).
 
 ## Qui gouverne
 
@@ -488,7 +488,7 @@ Les sources se complètent. Si deux d'entre elles donnent la même personne pour
 - **Erreurs de Wikidata.** Tout le monde peut y écrire : quelques ministres d'un Land y sont rangés avec ceux de l'Allemagne, et environ 7 000 mandats sans date de début sont mis de côté. Chaque mandat garde le lien vers la page qui le dit.
 - **Pays d'alors.** Un dirigeant va au territoire que Wikidata indique. Ceux d'un État disparu sont sur sa fiche, pas sur celle du pays actuel.
 
-Pour ajouter une source ou un pays, écrivez un fournisseur qui produit des `OfficeRecord`, puis un import de quelques lignes dans `government/pipelines.py`. Une nouvelle fonction s'ajoute dans `government/setup.py`. Le modèle, l'API et l'application ne changent pas. Voir [`django-mandates`](../django-mandates/README.md).
+Pour ajouter une source ou un pays, écrivez un fournisseur qui produit des `OfficeRecord`, puis un import de quelques lignes dans `politics/government/pipelines.py`. Une nouvelle fonction s'ajoute dans `politics/government/setup.py`. Le modèle, l'API et l'application ne changent pas. Voir [`django-mandates`](../django-mandates/README.md).
 
 ## Les élections
 
@@ -551,11 +551,11 @@ Aux États-Unis, à savoir :
 - **Avant 1990**, les contours des États manquent : leurs résultats sont dans l'API, mais pas sur la carte.
 - **Un nouveau candidat** prend le nom de la source, sans couleur : ajoutez-le dans `providers/us_elections.py`.
 
-Pour ajouter une source ou un pays, écrivez un fournisseur qui produit des `ElectionRecord` et des `ResultRecord`, puis un import de quelques lignes dans `elections/pipelines.py`. Voir [`django-elections`](../django-elections/README.md).
+Pour ajouter une source ou un pays, écrivez un fournisseur qui produit des `ElectionRecord` et des `ResultRecord`, puis un import de quelques lignes dans `politics/elections/pipelines.py`. Voir [`django-elections`](../django-elections/README.md).
 
 ## Les personnes
 
-`france-people` et `france-people-past` enregistrent les députés, sénateurs et ministres depuis 1997, avec toutes leurs fonctions et leurs dates. L'application montre les fonctions et leurs dates, et le reste ne sort pas de l'administration. `world-leaders` et `world-leaders-past` ajoutent les chefs d'État et de gouvernement du monde : la fiche d'un pays mène alors à leur carrière. Voir [`people`](src/worldincontext/people/README.md).
+`france-people` et `france-people-past` enregistrent les députés, sénateurs et ministres depuis 1997, avec toutes leurs fonctions et leurs dates. L'application montre les fonctions et leurs dates, et le reste ne sort pas de l'administration. `world-leaders` et `world-leaders-past` ajoutent les chefs d'État et de gouvernement du monde : la fiche d'un pays mène alors à leur carrière. Voir [`people`](src/worldincontext/politics/people/README.md).
 
 ## Ajouter une source sans code
 
@@ -613,7 +613,22 @@ La population est publiée dès le départ, et se règle au même endroit. Un te
 
 ## Ajouter un import
 
-Tout import défini dans le module `pipelines` d'un sous-package de `worldincontext`, comme `borders/pipelines.py`, est déclaré automatiquement, et fait partie du chargement complet. Pour un nouveau domaine, créez `src/worldincontext/<domaine>/pipelines.py` : les réglages ne changent pas.
+Tout import défini dans le module `pipelines` d'un sous-package de `worldincontext`, comme `geography/borders/pipelines.py`, est déclaré automatiquement, et fait partie du chargement complet. Pour un nouveau domaine, créez `src/worldincontext/<ligne>/<domaine>/pipelines.py` : les réglages ne changent pas.
+
+Les domaines sont rangés dans les huit grandes lignes de l'application :
+
+| Ligne | Dossier | Domaines |
+|---|---|---|
+| Géographie | `geography` | `borders`, `emblems`, `languages` |
+| Histoire | `history` | `events` |
+| Politique | `politics` | `government`, `leaders`, `people`, `elections`, `parliament` |
+| Économie | `economy` | `gdp`, `employment`, `finances`, `works`, `companies` |
+| Société | `society` | `population`, `health`, `safety` |
+| Nature | `nature` | `climate`, `floods` |
+| Réseaux | `networks` | `infrastructures`, `transport` |
+| Culture et médias | `culture` | `heritage`, `press` |
+
+Ce qui sert à plusieurs lignes reste à côté : `links`, `configured`, `progress`, `gaps`, `validation` et `providers`.
 
 Donnez-lui son rythme (`refresh_every`) et ce qui doit passer avant lui (`needs`, `after`). Si vous modifiez plus tard les faits qu'il tire de la même source, augmentez sa `revision` : les bases existantes se mettront à jour. Voir [les attributs](../django-data-bridge/README.md#ordre-rythme-et-mise-à-jour).
 

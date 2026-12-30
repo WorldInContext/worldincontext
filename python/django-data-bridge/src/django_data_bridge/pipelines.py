@@ -104,15 +104,20 @@ def get_pipelines() -> dict[str, Pipeline]:
 
     An entry is the path of a class, or a pattern such as ``"myproject.*.pipelines"``: every
     pipeline that the ``pipelines`` module of any package of ``myproject`` defines or imports.
+    ``"myproject.**.pipelines"`` also looks in the packages inside them, at any depth.
 
     ``DATA_BRIDGE_PIPELINE_SOURCES`` adds those that are not classes, such as pipelines described
     in the database. Each entry is the path of a function that returns ``Pipeline`` objects. It is
     called each time, even before the database exists.
+
+    A class that several patterns find keeps its first place: a pattern can put some packages first.
     """
     pipelines = {}
     for path in getattr(settings, "DATA_BRIDGE_PIPELINES", []):
         for pipeline_class in _find(path) if "*" in path else [import_string(path)]:
             pipeline = pipeline_class()
+            if type(pipelines.get(pipeline.code)) is pipeline_class and "*" in path:
+                continue
             if pipeline.code in pipelines:
                 raise ValueError(f"Two pipelines have the code '{pipeline.code}'.")
             pipelines[pipeline.code] = pipeline
@@ -161,11 +166,15 @@ def in_order(codes: Iterable[str]) -> list[str]:
 
 
 def _find(pattern) -> Iterator[type[Pipeline]]:
-    root, separator, module = pattern.partition(".*.")
-    if not separator or "*" in module:
-        raise ValueError(f"'{pattern}' must look like 'myproject.*.pipelines'.")
+    is_deep = ".**." in pattern
+    root, separator, module = pattern.partition(".**." if is_deep else ".*.")
+    if not separator or "*" in root + module:
+        raise ValueError(
+            f"'{pattern}' must look like 'myproject.*.pipelines' or 'myproject.**.pipelines'."
+        )
     seen = set()
-    for package in pkgutil.iter_modules(import_module(root).__path__, f"{root}."):
+    walk = pkgutil.walk_packages if is_deep else pkgutil.iter_modules
+    for package in walk(import_module(root).__path__, f"{root}."):
         path = f"{package.name}.{module}"
         if not package.ispkg or find_spec(path) is None:
             continue

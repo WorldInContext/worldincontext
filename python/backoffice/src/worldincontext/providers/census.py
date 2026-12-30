@@ -8,8 +8,8 @@ import openpyxl
 from data_bridge import DataProvider, DownloadError, Rejection
 from django_temporal_core import TemporalRange
 
-from worldincontext.population.records import PopulationRecord
 from worldincontext.providers.files import download_all, download_text
+from worldincontext.society.population.records import PopulationRecord
 
 _HISTORY = "popclockest.txt"
 _NINETIES = "us-est90int-07-{year}.csv"

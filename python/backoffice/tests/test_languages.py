@@ -5,9 +5,9 @@ import zipfile
 
 from data_bridge import Rejection
 
-from worldincontext.languages.pipelines import Chinese, French
-from worldincontext.population.pipelines import PopulationPipeline
+from worldincontext.geography.languages.pipelines import Chinese, French
 from worldincontext.providers.unicode_languages import SpeakersProvider
+from worldincontext.society.population.pipelines import PopulationPipeline
 
 
 def read(tmp_path, language):

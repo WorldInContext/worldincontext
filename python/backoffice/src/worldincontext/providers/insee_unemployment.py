@@ -6,7 +6,7 @@ from data_bridge import Rejection
 from defusedxml import ElementTree
 from django_temporal_core import TemporalRange
 
-from worldincontext.population.records import PopulationRecord
+from worldincontext.society.population.records import PopulationRecord
 
 from .insee import STATUSES, InseePopulationProvider
 

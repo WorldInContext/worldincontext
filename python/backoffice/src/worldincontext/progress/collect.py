@@ -20,7 +20,7 @@ from django_data_bridge.pipelines import get_pipelines
 from django_geography_core.models import GeometryVersion, TerritoryRelation
 
 import worldincontext
-from worldincontext.borders.setup import AUTHORITIES, LEVELS, REFERENCE
+from worldincontext.geography.borders.setup import AUTHORITIES, LEVELS, REFERENCE
 from worldincontext.progress.models import Level
 
 YEAR = 365
@@ -243,8 +243,8 @@ def known_topics() -> Iterator[TopicInfo]:
 
 
 def collect(world: World) -> Iterator[TopicInfo | SourceInfo | EntryInfo]:
-    """Ask every ``worldincontext.*.topics`` module."""
-    for package in pkgutil.iter_modules(worldincontext.__path__, "worldincontext."):
+    """Ask every ``worldincontext.**.topics`` module."""
+    for package in pkgutil.walk_packages(worldincontext.__path__, "worldincontext."):
         path = f"{package.name}.topics"
         if package.ispkg and find_spec(path):
             yield from import_module(path).collect(world)

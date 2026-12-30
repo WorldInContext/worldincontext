@@ -12,7 +12,7 @@ from pathlib import Path
 from data_bridge import DataProvider, Rejection
 from django_temporal_core import TemporalRange
 
-from worldincontext.population.records import ISO, PopulationRecord
+from worldincontext.society.population.records import ISO, PopulationRecord
 
 from .eurostat import COUNTRIES
 

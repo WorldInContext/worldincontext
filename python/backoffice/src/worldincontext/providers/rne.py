@@ -11,7 +11,7 @@ from pathlib import Path
 from data_bridge import DataProvider, DownloadError, Rejection, download
 from django_temporal_core import PartialDate
 
-from worldincontext.government.records import EXECUTIVE, OfficeRecord
+from worldincontext.politics.government.records import EXECUTIVE, OfficeRecord
 
 _API = "https://www.data.gouv.fr/api/1/datasets/repertoire-national-des-elus-1/"
 _NAME, _GIVEN = "Nom de l'élu", "Prénom de l'élu"

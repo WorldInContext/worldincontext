@@ -7,7 +7,7 @@ from decimal import Decimal
 from data_bridge import Rejection
 from django_temporal_core import TemporalRange
 
-from worldincontext.population.records import PopulationRecord
+from worldincontext.society.population.records import PopulationRecord
 
 from .insee import InseePopulationProvider
 

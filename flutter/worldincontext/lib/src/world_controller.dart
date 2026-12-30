@@ -3,22 +3,22 @@ import 'dart:async';
 import 'package:flutter_api_sdk/flutter_api_sdk.dart';
 
 import 'api.dart';
-import 'companies_controller.dart';
+import 'economy/companies_controller.dart';
 import 'config.dart';
-import 'elections_api.dart';
-import 'elections_controller.dart';
-import 'events_controller.dart';
-import 'front_controller.dart';
-import 'hemicycle_controller.dart';
-import 'heritage_controller.dart';
-import 'infrastructures_controller.dart';
+import 'politics/elections_api.dart';
+import 'politics/elections_controller.dart';
+import 'history/events_controller.dart';
+import 'culture/front_controller.dart';
+import 'politics/hemicycle_controller.dart';
+import 'culture/heritage_controller.dart';
+import 'networks/infrastructures_controller.dart';
 import 'links_controller.dart';
 import 'loaded.dart';
-import 'network_controller.dart';
-import 'politics_api.dart';
+import 'politics/network_controller.dart';
+import 'politics/politics_api.dart';
 import 'progress_controller.dart';
 import 'race_controller.dart';
-import 'works_controller.dart';
+import 'economy/works_controller.dart';
 
 /// What the screen shows: a day, the map of that day, and the territory that is open.
 class WorldController extends LoadingController {

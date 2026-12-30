@@ -7,7 +7,7 @@ import pyarrow as pa
 import pytest
 from data_bridge import Rejection
 
-from worldincontext.elections.records import ElectionRecord, ResultRecord
+from worldincontext.politics.elections.records import ElectionRecord, ResultRecord
 from worldincontext.providers import french_elections
 from worldincontext.providers.french_elections import FrenchElectionsProvider
 from worldincontext.providers.french_parties import CANDIDATES, LISTS, label, label_code, party

@@ -14,7 +14,7 @@ from django_temporal_core import TemporalRange
 from pyarrow import csv as tables
 
 from worldincontext.links.records import LinkRecord, Partner
-from worldincontext.population.records import WIKIDATA
+from worldincontext.society.population.records import WIKIDATA
 
 from .files import write_archive
 from .remote import RemoteFile

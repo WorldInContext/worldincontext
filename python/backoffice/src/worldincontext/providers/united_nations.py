@@ -5,7 +5,7 @@ from decimal import Decimal, InvalidOperation
 from data_bridge import DataProvider, Rejection
 from django_temporal_core import TemporalRange
 
-from worldincontext.population.records import PopulationRecord
+from worldincontext.society.population.records import PopulationRecord
 
 #: The last year that this edition estimates. The following ones are projections.
 _LAST_ESTIMATE = 2023

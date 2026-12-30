@@ -14,7 +14,6 @@ from django_links.loading import End, LinkFact, LinkLoader
 from django_links.models import Kind, Source
 
 from worldincontext.links.records import OFF_THE_MAP
-from worldincontext.population.pipelines import KIND, find_country
 from worldincontext.providers.cepii import ARMS, EXPORTS, BaciProvider
 from worldincontext.providers.eu_sanctions import SANCTIONS, EuSanctionsProvider
 from worldincontext.providers.un_migrants import MIGRANTS, UnitedNationsMigrantsProvider
@@ -25,6 +24,7 @@ from worldincontext.providers.wikidata_memberships import (
     WikidataMembershipsProvider,
 )
 from worldincontext.providers.world_bank_aid import AID, WorldBankAidProvider
+from worldincontext.society.population.pipelines import KIND, find_country
 
 
 @dataclass(frozen=True)

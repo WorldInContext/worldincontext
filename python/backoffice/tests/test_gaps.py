@@ -8,8 +8,8 @@ from django.core.management import call_command
 from django_data_coverage.models import CoverageGap, CoverageRecord, Dataset
 from django_geography_core.models import Perspective
 
-from worldincontext.population.pipelines import find_country
 from worldincontext.providers.united_nations import UnitedNationsPopulationProvider
+from worldincontext.society.population.pipelines import find_country
 
 
 def test_the_united_nations_give_estimates_then_projections(tmp_path):

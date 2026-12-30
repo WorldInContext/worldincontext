@@ -11,7 +11,7 @@ from worldincontext.providers.cdc_homicides import HomicidesProvider
 from worldincontext.providers.eurostat_regions import EurostatCrimeProvider
 from worldincontext.providers.insee_unemployment import InseeUnemploymentProvider
 from worldincontext.providers.ssmsi import RecordedCrimeProvider
-from worldincontext.society import pipelines
+from worldincontext.society.safety import pipelines
 
 
 def summary(records):

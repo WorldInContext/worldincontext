@@ -7,7 +7,7 @@ import pypdf
 from data_bridge import DataProvider, Rejection, download
 from django_elections.loading import ChoiceFact
 
-from worldincontext.elections.records import ElectionRecord, ResultRecord
+from worldincontext.politics.elections.records import ElectionRecord, ResultRecord
 
 from .german_elections import SITE, find_file
 from .german_parties import code_of, party

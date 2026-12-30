@@ -2,7 +2,7 @@
 
 from datetime import date
 
-from worldincontext.population.records import ISO, WIKIDATA
+from worldincontext.society.population.records import ISO, WIKIDATA
 
 #: The register of the Länder, Kreise and municipalities.
 REGISTER = "de-ags"

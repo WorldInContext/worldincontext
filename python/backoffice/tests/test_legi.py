@@ -128,7 +128,7 @@ def test_the_days_of_a_law_and_of_its_articles(site, tmp_path):
 @pytest.mark.django_db
 def test_only_the_changes_are_asked_again(site, laws, monkeypatch):
     # What the senate gives is already there.
-    monkeypatch.setattr("worldincontext.politics.pipelines.Legi.needs", ())
+    monkeypatch.setattr("worldincontext.politics.parliament.pipelines.Legi.needs", ())
     files, asked = site
     call_command("run_pipeline", "legi")
     assert asked == ["Freemium_legi_global_20200201-120000.tar.gz", "LEGI_20200202-200000.tar.gz"]

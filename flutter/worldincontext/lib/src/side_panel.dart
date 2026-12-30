@@ -4,19 +4,19 @@ import 'package:material_ui/material_ui.dart';
 
 import 'api.dart';
 import 'breakdown_section.dart';
-import 'companies_panel.dart';
-import 'elections_panel.dart';
-import 'emblems_section.dart';
-import 'events_panel.dart';
+import 'economy/companies_panel.dart';
+import 'politics/elections_panel.dart';
+import 'geography/emblems_section.dart';
+import 'history/events_panel.dart';
 import 'format.dart';
-import 'government_section.dart';
-import 'heritage_panel.dart';
+import 'politics/government_section.dart';
+import 'culture/heritage_panel.dart';
 import 'links_section.dart';
 import 'parts.dart';
-import 'infrastructures_panel.dart';
-import 'laws_view.dart';
-import 'politics_view.dart';
-import 'works_panel.dart';
+import 'networks/infrastructures_panel.dart';
+import 'politics/laws_view.dart';
+import 'politics/politics_view.dart';
+import 'economy/works_panel.dart';
 import 'world_controller.dart';
 
 /// The public works, the companies, the events, the infrastructures, the heritage or the elections if they are shown, the profile that is open, or the list of territories.

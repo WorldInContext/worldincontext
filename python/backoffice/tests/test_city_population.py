@@ -15,7 +15,7 @@ from django_indicators.models import Observation
 from django_temporal_core import PartialDate, TemporalRange
 from test_division_population import add_code, archive, summary, workbook  # noqa: F401
 
-from worldincontext.borders.setup import LEVELS
+from worldincontext.geography.borders.setup import LEVELS
 from worldincontext.providers.census_places_population import CensusPlacesPopulationProvider
 from worldincontext.providers.destatis_gemeinden import DestatisGemeindenProvider
 from worldincontext.providers.insee_communes import InseeCommunesProvider

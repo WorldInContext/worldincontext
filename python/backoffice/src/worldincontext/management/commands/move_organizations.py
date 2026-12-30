@@ -18,7 +18,7 @@ from django_organizationatlas.models import (
 from django_organizationatlas.services.organization_matches import add_organization_code
 from django_temporal_core import PartialDate, TemporalRange
 
-from worldincontext.companies.loading import (
+from worldincontext.economy.companies.loading import (
     CodeFact,
     LifespanFact,
     OrganizationFact,
@@ -26,7 +26,7 @@ from worldincontext.companies.loading import (
     SiteFact,
     StatementFact,
 )
-from worldincontext.companies.pipelines import known_codes
+from worldincontext.economy.companies.pipelines import known_codes
 
 _TABLES = {
     "code": (CodeFact, "codescheme", "scheme", ("code",)),

@@ -15,7 +15,7 @@ from urllib.parse import urlencode
 from data_bridge import DataProvider, DownloadError, Rejection
 from django_temporal_core import TemporalRange
 
-from worldincontext.population.records import PopulationRecord
+from worldincontext.society.population.records import PopulationRecord
 
 from .files import download_all, download_text
 

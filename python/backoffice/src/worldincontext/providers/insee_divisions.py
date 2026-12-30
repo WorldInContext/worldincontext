@@ -4,7 +4,7 @@ from decimal import Decimal, InvalidOperation
 from data_bridge import Rejection
 from defusedxml import ElementTree
 
-from worldincontext.population.records import PopulationRecord, on_first_day
+from worldincontext.society.population.records import PopulationRecord, on_first_day
 
 from .insee import STATUSES, InseePopulationProvider
 

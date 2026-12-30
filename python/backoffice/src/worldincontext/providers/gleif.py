@@ -10,7 +10,7 @@ from data_bridge import DataProvider, DownloadError, Rejection
 from django_temporal_core import PartialDate, TemporalRange
 from providerkit.kit.retry import RateLimitError, call_with_rate_limit
 
-from worldincontext.companies.records import CompanyRecord, Headquarters, Said
+from worldincontext.economy.companies.records import CompanyRecord, Headquarters, Said
 
 _BATCH = 100
 #: Registers whose number is a code of ours: RCS and Sirene for France.

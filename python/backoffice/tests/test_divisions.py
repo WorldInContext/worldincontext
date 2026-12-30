@@ -20,7 +20,7 @@ from django_geography_core.models import (
 from django_temporal_core import PartialDate, TemporalRange
 from test_borders import box, sources  # noqa: F401
 
-from worldincontext.borders.records import BorderRecord, KnownTerritory
+from worldincontext.geography.borders.records import BorderRecord, KnownTerritory
 from worldincontext.providers import bkg_divisions, census_divisions, ign_divisions
 from worldincontext.providers.simplify import simplify_together
 

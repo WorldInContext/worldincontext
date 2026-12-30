@@ -5,11 +5,11 @@ import 'package:flutter/painting.dart';
 import 'package:flutter_api_sdk/flutter_api_sdk.dart';
 import 'package:flutter_geo_workspace/flutter_geo_workspace.dart';
 
-import 'heritage_api.dart';
-import 'elections_api.dart';
-import 'infrastructures_api.dart';
+import 'culture/heritage_api.dart';
+import 'politics/elections_api.dart';
+import 'networks/infrastructures_api.dart';
 import 'links_api.dart';
-import 'politics_api.dart';
+import 'politics/politics_api.dart';
 import 'progress_api.dart';
 import 'race.dart';
 

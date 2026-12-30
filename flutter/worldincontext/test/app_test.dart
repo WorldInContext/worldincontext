@@ -12,11 +12,11 @@ import 'package:worldincontext/src/app.dart';
 import 'package:worldincontext/src/breakdown_section.dart';
 import 'package:worldincontext/src/config.dart';
 import 'package:worldincontext/src/format.dart';
-import 'package:worldincontext/src/front_controller.dart';
-import 'package:worldincontext/src/front_view.dart';
+import 'package:worldincontext/src/culture/front_controller.dart';
+import 'package:worldincontext/src/culture/front_view.dart';
 import 'package:worldincontext/src/icons.dart';
 import 'package:worldincontext/src/parts.dart';
-import 'package:worldincontext/src/politics_api.dart';
+import 'package:worldincontext/src/politics/politics_api.dart';
 import 'package:worldincontext/src/race_controller.dart';
 import 'package:worldincontext/src/world_controller.dart';
 

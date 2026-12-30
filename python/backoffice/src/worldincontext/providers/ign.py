@@ -10,7 +10,7 @@ from urllib.parse import urlencode
 from data_bridge import DataProvider, download
 from django_temporal_core import PartialDate, TemporalRange
 
-from worldincontext.borders.records import OfficialOutline
+from worldincontext.geography.borders.records import OfficialOutline
 
 #: Each edition gives the limits on 1 January of its year. Add the next ones here.
 _EDITIONS = (2025, 2026)

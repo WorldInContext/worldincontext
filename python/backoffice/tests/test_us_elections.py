@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from worldincontext.elections.records import ElectionRecord
+from worldincontext.politics.elections.records import ElectionRecord
 from worldincontext.providers import us_elections
 from worldincontext.providers.us_elections import UsElectionsProvider, election_day
 

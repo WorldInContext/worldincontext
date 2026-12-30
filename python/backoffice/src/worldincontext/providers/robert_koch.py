@@ -6,8 +6,8 @@ from decimal import Decimal, InvalidOperation
 from data_bridge import DataProvider, Rejection
 from django_temporal_core import TemporalRange
 
-from worldincontext.health.months import ends_of_months, rates
-from worldincontext.population.records import ISO, PopulationRecord
+from worldincontext.society.health.months import ends_of_months, rates
+from worldincontext.society.population.records import ISO, PopulationRecord
 
 _FILES = "https://raw.githubusercontent.com/robert-koch-institut"
 _AGS = "de-ags"

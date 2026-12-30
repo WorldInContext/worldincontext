@@ -8,7 +8,7 @@ from django_data_bridge.models import PipelineState
 from django_data_bridge.pipelines import get_pipelines
 from django_data_bridge.schedule import interval
 
-from worldincontext.borders.setup import REFERENCE
+from worldincontext.geography.borders.setup import REFERENCE
 from worldincontext.progress.collect import (
     EntryInfo,
     SourceInfo,

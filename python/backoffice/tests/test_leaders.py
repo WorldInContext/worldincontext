@@ -13,9 +13,9 @@ from django_organizationatlas.services.person_sources import PersonImport
 from django_temporal_core import PartialDate, TemporalRange
 from providerkit.api import ApiError
 
-from worldincontext.leaders.people import items_of_leaders
-from worldincontext.people import loading
-from worldincontext.people.loading import PersonFact, PersonLoader
+from worldincontext.politics.leaders.people import items_of_leaders
+from worldincontext.politics.people import loading
+from worldincontext.politics.people.loading import PersonFact, PersonLoader
 from worldincontext.providers.wikidata_leaders import WikidataLeadersProvider
 
 OPEN = PartialDate.open()

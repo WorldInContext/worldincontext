@@ -11,7 +11,7 @@ from data_bridge import Fact, Rejection
 from django_events.models import Place
 from django_temporal_core import PartialDate, TemporalRange
 
-from worldincontext.events.pipelines import Epicentres
+from worldincontext.history.events.pipelines import Epicentres
 from worldincontext.providers import hazel
 from worldincontext.providers.earthquakes import EarthquakesProvider
 from worldincontext.providers.partial_dates import partial_date

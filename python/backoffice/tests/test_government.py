@@ -16,8 +16,8 @@ from django_geography_core.models import CodeScheme, Territory, TerritoryCode
 from django_mandates.models import Person, Term
 from django_temporal_core import PartialDate, TemporalRange
 
-from worldincontext.government.records import EXECUTIVE, OfficeRecord
-from worldincontext.government.timeline import settle
+from worldincontext.politics.government.records import EXECUTIVE, OfficeRecord
+from worldincontext.politics.government.timeline import settle
 
 OPEN = PartialDate.open()
 TODAY = date(2026, 12, 27)

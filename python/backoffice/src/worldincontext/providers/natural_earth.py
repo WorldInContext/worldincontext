@@ -3,7 +3,7 @@ from collections import Counter
 from data_bridge import DataProvider, read_geojson
 from django_temporal_core import PartialDate, TemporalRange
 
-from worldincontext.borders.records import BorderRecord
+from worldincontext.geography.borders.records import BorderRecord
 
 #: Languages of the names, by suffix of the columns.
 _LANGUAGES = {

@@ -8,7 +8,7 @@ from data_bridge import DataProvider
 from django.contrib.gis.geos import GeometryCollection, Polygon
 from django_temporal_core import PartialDate, TemporalRange
 
-from worldincontext.borders.records import OfficialOutline
+from worldincontext.geography.borders.records import OfficialOutline
 
 from .layers import surface, zipped_layer
 

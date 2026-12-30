@@ -6,7 +6,7 @@ from data_bridge import DataProvider, Fact, read_geojson
 from django_infrastructures.loading import InfrastructureFact
 from django_temporal_core import PartialDate, TemporalRange
 
-from worldincontext.infrastructures.kinds import PORTS, RAILWAYS, ROADS
+from worldincontext.networks.infrastructures.kinds import PORTS, RAILWAYS, ROADS
 
 _FOLDER = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson"
 #: Day of the edition. Nothing says when what it draws was opened, nor closed since.

@@ -7,8 +7,8 @@ from urllib.parse import urljoin
 import openpyxl
 from data_bridge import DataProvider, DownloadError, Rejection, download
 
-from worldincontext.population.records import WIKIDATA, PopulationRecord, on_first_day
 from worldincontext.providers.files import download_text
+from worldincontext.society.population.records import WIKIDATA, PopulationRecord, on_first_day
 
 _REPORT = re.compile(r'href="([^"]*bevoelkerungsfortschreibung-[^"]*-(\d{13})\.xlsx[^"]*)"')
 _SHEET = "csv-12411-01"

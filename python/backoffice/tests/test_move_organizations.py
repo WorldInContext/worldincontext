@@ -11,8 +11,8 @@ from django_organizationatlas.models import (
     OrganizationAtlasOrganization,
 )
 
-from worldincontext.companies.loading import OrganizationLoader
-from worldincontext.companies.pipelines import known_codes
+from worldincontext.economy.companies.loading import OrganizationLoader
+from worldincontext.economy.companies.pipelines import known_codes
 
 FIRST, SECOND = "00000000-0000-4000-8000-000000000001", "00000000-0000-4000-8000-000000000002"
 _VERSION = """id bigint, record_id uuid DEFAULT gen_random_uuid(), organization_id uuid,

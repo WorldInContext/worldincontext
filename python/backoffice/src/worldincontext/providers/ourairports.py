@@ -7,7 +7,7 @@ from data_bridge import DataProvider, Fact, Rejection
 from django_infrastructures.loading import InfrastructureFact
 from django_temporal_core import PartialDate, TemporalRange
 
-from worldincontext.infrastructures.kinds import AIRPORTS
+from worldincontext.networks.infrastructures.kinds import AIRPORTS
 
 #: The categories, and the rank of one with scheduled flights.
 _TYPES = {
