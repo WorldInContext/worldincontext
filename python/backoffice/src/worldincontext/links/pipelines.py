@@ -163,7 +163,7 @@ class Aid(LinkPipeline):
     kinds = (
         LinkKind(
             AID,
-            "Argent",
+            "Aide",
             "Aide donnée",
             "Aide reçue",
             "Dons et prêts avantageux pour le développement, moins les remboursements de l'année.",

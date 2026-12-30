@@ -2265,7 +2265,7 @@ void main() {
       expect(client.requests.last, 'progress');
       expect(find.byType(GeoMap), findsNothing);
       expect(
-        find.textContaining('19 sujets pour 2 pays et territoires'),
+        find.textContaining('41 sujets pour 2 pays et territoires'),
         findsOneWidget,
       );
       expect(find.text('Sources en retard'), findsOneWidget);
@@ -2282,7 +2282,7 @@ void main() {
       expect(find.text('1 pays sur 2'), findsWidgets);
       expect(
         find.text('À faire : aucune donnée pour l’instant'),
-        findsOneWidget,
+        findsNWidgets(2),
       );
       await tap(tester, find.text('Référendums'));
       expect(find.text('Nobody'), findsOneWidget);
@@ -2294,7 +2294,7 @@ void main() {
       await tap(tester, find.text('Avancement'));
       await tap(tester, find.widgetWithText(ListRow, 'France'));
       expect(client.requests.last, 'territory-progress');
-      expect(find.textContaining('12 sujets sur 19'), findsOneWidget);
+      expect(find.textContaining('12 sujets sur 41'), findsOneWidget);
       await tap(tester, find.text('Population'));
       expect(find.text('Ancien'), findsNWidgets(2)); // One is the legend.
       expect(find.textContaining('dernière donnée : 2020'), findsOneWidget);
@@ -2313,7 +2313,7 @@ void main() {
       await start(tester);
       await openFrance(tester);
       await tap(tester, find.text('Avancement'));
-      expect(find.textContaining('12 sujets sur 19'), findsOneWidget);
+      expect(find.textContaining('12 sujets sur 41'), findsOneWidget);
       await tap(tester, find.text('Carte'));
       expect(find.byType(GeoMap), findsOneWidget);
     });
@@ -2325,8 +2325,8 @@ void main() {
       await tap(tester, find.text('Choisir un pays'));
       await tap(tester, find.widgetWithText(ListRow, 'Allemagne'));
       expect(find.text('Rechercher un pays'), findsNothing);
-      expect(find.textContaining('3 sujets sur 19'), findsOneWidget);
-      for (final sector in ['Territoire', 'Infrastructures']) {
+      expect(find.textContaining('3 sujets sur 41'), findsOneWidget);
+      for (final sector in ['Territoire', 'Transports et réseaux']) {
         await tap(tester, find.text(sector));
       }
     });

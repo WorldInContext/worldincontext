@@ -3,10 +3,10 @@
 from worldincontext.progress.collect import TopicInfo
 from worldincontext.progress.models import Level
 from worldincontext.progress.topics import covered, datasets_of
+from worldincontext.themes import TERRITORY
 
 from .coverage import DOMAIN
 
-SECTOR = "Territoire"
 _TOPICS = {
     Level.COUNTRY: ("borders", "Frontières"),
     Level.DIVISION: ("divisions", "Régions et départements"),
@@ -16,7 +16,7 @@ _TOPICS = {
 
 def collect(world):
     for position, (code, name) in enumerate(_TOPICS.values()):
-        yield TopicInfo(code=code, name=name, sector=SECTOR, position=10 + position)
+        yield TopicInfo(code=code, name=name, sector=TERRITORY, position=10 + position)
     yield from datasets_of([DOMAIN])
     yield from world.entries(_rows(world))
 

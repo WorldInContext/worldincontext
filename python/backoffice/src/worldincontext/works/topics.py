@@ -40,7 +40,7 @@ def collect(world):
             code=f"public-{nature.value}",
             name=_NAMES[nature],
             sector=PUBLIC_MONEY,
-            position=2900 + position,
+            position=900 + position,
             recent_days=2 * YEAR,
         )
     yield from sources_of(Source.objects.filter(is_published=True))

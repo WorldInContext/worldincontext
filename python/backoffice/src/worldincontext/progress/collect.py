@@ -4,6 +4,7 @@ Such a module has one function, ``collect(world)``, that yields ``TopicInfo``, `
 ``EntryInfo``. ``World`` knows the countries of today, their parts, and which one has a point.
 """
 
+import logging
 import pkgutil
 from collections import defaultdict
 from collections.abc import Iterable, Iterator
@@ -13,8 +14,9 @@ from functools import cached_property
 from importlib import import_module
 from importlib.util import find_spec
 
-from django.db import connection
+from django.db import connection, transaction
 from django.utils import timezone
+from django_data_bridge.pipelines import get_pipelines
 from django_geography_core.models import GeometryVersion, TerritoryRelation
 
 import worldincontext
@@ -22,6 +24,7 @@ from worldincontext.borders.setup import AUTHORITIES, LEVELS, REFERENCE
 from worldincontext.progress.models import Level
 
 YEAR = 365
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -30,7 +33,9 @@ class TopicInfo:
 
     code: str
     name: str
+    #: One of ``worldincontext.themes``, which also gives their order.
     sector: str
+    #: Among the topics of its sector.
     position: int
     is_expected: bool = True
     recent_days: int | None = None
@@ -199,6 +204,42 @@ class World:
         with connection.cursor() as cursor:
             cursor.execute(sql.replace("{outlines}", self._outlines).replace("{nearest}", nearest))
             return cursor.fetchall()
+
+
+class Nowhere(World):
+    """A world without data, to only ask which topics there are."""
+
+    countries = frozenset()
+
+    def entries(self, rows):
+        return iter(())
+
+    def query(self, sql):
+        return []
+
+
+def declared() -> Iterator[TopicInfo]:
+    """Every topic, even those that no import has filled yet.
+
+    The kinds and the indicators are created by the ``prepare()`` of the pipelines, when they run
+    for the first time. It is done here for all of them, then undone: only the topics are kept.
+    """
+    with transaction.atomic():
+        for code, pipeline in get_pipelines().items():
+            try:
+                with transaction.atomic():
+                    pipeline.prepare()
+            except Exception:
+                # It will fail on its own run too, where an administrator can see it.
+                logger.warning("The topics of %s are not known yet.", code, exc_info=True)
+        topics = list(known_topics())
+        transaction.set_rollback(True)
+    yield from topics
+
+
+def known_topics() -> Iterator[TopicInfo]:
+    """Those that the database can already name."""
+    return (info for info in collect(Nowhere()) if isinstance(info, TopicInfo))
 
 
 def collect(world: World) -> Iterator[TopicInfo | SourceInfo | EntryInfo]:

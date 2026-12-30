@@ -6,7 +6,7 @@ from importlib.util import find_spec
 import pytest
 from django.core.management import call_command
 from django_data_bridge.engine import create_batch, execute, next_run
-from django_data_bridge.models import PipelineState
+from django_data_bridge.models import PipelineState, RecordedFact
 from django_data_bridge.pipelines import get_pipelines
 from django_data_coverage.models import CoverageRecord, Dataset
 from django_events.models import Category
@@ -16,9 +16,15 @@ from django_geography_core.models import (
     Territory,
     TerritoryRelation,
 )
+from django_indicators.models import IndicatorDefinition, IndicatorDisplay
+from django_mandates.models import IdentifierScheme, PersonCode, Term
+from django_parliament.models import Declaration, Vote
 from django_temporal_core import PartialDate, TemporalRange
 
+from worldincontext import themes
 from worldincontext.borders.setup import LEVELS, REFERENCE
+from worldincontext.configured.catalogue import get_descriptions
+from worldincontext.heritage.pipelines import WikidataHeritage
 from worldincontext.progress.collect import World
 from worldincontext.progress.models import Entry, Topic, TopicSource
 from worldincontext.progress.pipelines import Progress
@@ -61,6 +67,70 @@ def test_every_package_says_what_it_has_recorded(world):
     # The countries of the past are not followed.
     assert known("Allemagne de l'Est") == {}
     assert Topic.objects.get(code="indicator:population").sector == "Population"
+
+
+def test_what_no_import_has_filled_yet_is_there_too(world):
+    indicators, kinds = IndicatorDefinition.objects.count(), Category.objects.count()
+    run()
+    topics = {topic.code: topic for topic in Topic.objects.all()}
+    for code in ("indicator:temperature", "links:sanctions", "event:earthquake", "careers"):
+        assert not topics[code].entries.exists()
+    assert topics["indicator:temperature"].sector == themes.CLIMATE
+    assert topics["event:earthquake"].sector == themes.HAZARDS
+    # Nothing else was created to know it.
+    assert IndicatorDefinition.objects.count() == indicators
+    assert Category.objects.count() == kinds
+
+
+def test_the_sectors_are_those_of_the_only_list_and_in_its_order(world):
+    run()
+    found = Topic.objects.order_by("position").values_list("sector", flat=True)
+    sectors = list(dict.fromkeys(found))
+    assert sectors == [sector for sector in themes.SECTORS if sector in sectors]
+    # The others come with the catalogue, that an administrator adds.
+    catalogue = get_descriptions().values()
+    added = {source["figures"]["display"]["theme"] for source in catalogue}
+    assert added | set(sectors) == set(themes.SECTORS)
+    IndicatorDisplay.objects.filter(indicator__code="population").update(theme="Démographie")
+    run()
+    assert Topic.objects.order_by("position").last().sector == "Démographie"
+
+
+def test_a_failed_preparation_hides_no_other_topic(world, monkeypatch):
+    def fail(self):
+        raise LookupError("no borders")
+
+    monkeypatch.setattr(WikidataHeritage, "prepare", fail)
+    run()
+    assert Topic.objects.filter(code="indicator:temperature").exists()
+
+
+def test_a_declaration_counts_for_the_country_of_the_votes(world):
+    vote = Vote.objects.filter(ballot__legislature__chamber__place_kind="territory").first()
+    Declaration.objects.filter(participant=vote.participant).delete()
+    Declaration.objects.create(
+        participant=vote.participant,
+        source=vote.ballot.source,
+        code="1",
+        filed_on=date(2020, 5, 1),
+    )
+    run()
+    entry = known("France")["declarations", "country"]
+    assert entry.last_day == date(2020, 5, 1)
+
+
+def test_a_career_counts_for_the_country_that_was_led(world):
+    person = Term.objects.filter(office__subject_kind="territory").first().person
+    scheme, _ = IdentifierScheme.objects.get_or_create(key="wikidata")
+    PersonCode.objects.create(person=person, scheme=scheme, code="Q1")
+    runs = create_batch(["missing-data"]).runs
+    state = PipelineState.objects.get(code="world-leaders")
+    RecordedFact.objects.create(
+        pipeline=state, key="Q1", key_digest="1", fingerprint="1", run=runs.first()
+    )
+    done = Progress().facts((), None)
+    entries = [fact.payload for fact in done if fact.key.startswith("entry/careers/")]
+    assert [(entry.source, entry.items) for entry in entries] == [("world-leaders", 1)]
 
 
 def test_nothing_is_written_twice_and_a_withdrawal_is_followed(world):
@@ -152,9 +222,8 @@ def test_the_rhythm_of_a_source_is_that_of_its_pipeline(world):
     assert TopicSource.objects.get(code="insee-population").refresh_days == 12
 
 
-#: They have no topic of their own: the leaders are under the government, and the rest is only shown
-#: from there.
-WITHOUT_TOPIC = {"leaders", "people"}
+#: Their careers are a topic of the package ``people``.
+WITHOUT_TOPIC = {"leaders"}
 
 
 def test_every_package_with_sources_says_what_it_records(db):

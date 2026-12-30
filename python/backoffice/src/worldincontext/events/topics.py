@@ -3,9 +3,21 @@
 from django_events.models import Category, Source
 
 from worldincontext.progress.collect import TopicInfo, sources_of
+from worldincontext.providers.earthquakes import EARTHQUAKE
+from worldincontext.providers.epidemics import EPIDEMIC
 from worldincontext.providers.ucdp import FIGHTING
+from worldincontext.providers.volcanoes import ACCIDENT, ERUPTION
+from worldincontext.providers.wikipedia_news import NEWS
+from worldincontext.themes import HAZARDS, HEALTH, HISTORY, MEDIA
 
-SECTOR = "Histoire et événements"
+#: The other categories are under the history, even one added later.
+_SECTORS = {
+    EPIDEMIC: HEALTH,
+    EARTHQUAKE: HAZARDS,
+    ERUPTION: HAZARDS,
+    ACCIDENT: HAZARDS,
+    NEWS: MEDIA,
+}
 
 #: The country of each event, by the rules of ``events.sql``: a place larger than three times the
 #: country is not in it, such as a continent.
@@ -49,8 +61,9 @@ def collect(world):
         yield TopicInfo(
             code=f"event:{category.code}",
             name=category.name,
-            sector=SECTOR,
-            position=6000 + category.position,
+            sector=_SECTORS.get(category.code, HISTORY),
+            # After the figures of the same sector.
+            position=800 + category.position,
             # A country without any war lacks nothing.
             is_expected=False,
         )

@@ -2,10 +2,9 @@
 
 from django_infrastructures.models import Kind, Source
 
-from worldincontext.infrastructures.kinds import CABLES, PORTS, RAILWAYS, STATIONS
+from worldincontext.infrastructures.kinds import CABLES, PORTS, POWER_PLANTS, RAILWAYS, STATIONS
 from worldincontext.progress.collect import TopicInfo, sources_of
-
-SECTOR = "Infrastructures"
+from worldincontext.themes import ENERGY, TRANSPORT
 
 _POINTS = """
     WITH spot AS MATERIALIZED (
@@ -47,8 +46,9 @@ def collect(world):
         yield TopicInfo(
             code=f"infrastructure:{kind.code}",
             name=kind.name,
-            sector=SECTOR,
-            position=4000 + kind.position,
+            sector=ENERGY if kind.code == POWER_PLANTS else TRANSPORT,
+            # After the figures of the same sector.
+            position=800 + kind.position,
             # A country without a coast has no port, and a small one has no railway.
             is_expected=kind.code not in (PORTS, RAILWAYS, STATIONS, CABLES),
         )

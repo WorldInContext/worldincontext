@@ -3,12 +3,12 @@
 from worldincontext.links.topics import rows_of
 from worldincontext.press.records import PUBLISHES
 from worldincontext.progress.collect import TopicInfo
+from worldincontext.themes import MEDIA as SECTOR
 
-SECTOR = "Médias"
 #: Not ``media``: an administrator can have announced that one.
 MEDIA = "media-owners"
 
 
 def collect(world):
-    yield TopicInfo(code=MEDIA, name="Médias et leurs propriétaires", sector=SECTOR, position=5400)
+    yield TopicInfo(code=MEDIA, name="Médias et leurs propriétaires", sector=SECTOR, position=0)
     yield from world.entries(rows_of({PUBLISHES: MEDIA}))

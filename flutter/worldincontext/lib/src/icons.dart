@@ -52,7 +52,7 @@ abstract final class AppIcons {
   static IconData? ofTheme(String name) => switch (foldText(name)) {
     'population' => society,
     'economie et niveau de vie' => economy,
-    'argent public' || 'argent' => publicMoney,
+    'argent public' => publicMoney,
     'emploi' => employment,
     'sante' => health,
     'education' => education,
@@ -67,6 +67,8 @@ abstract final class AppIcons {
     'sanctions' => sanctions,
     'commerce' => trade,
     'migrations' => migrations,
+    'aide' => publicMoney,
+    'transports et reseaux' => Icons.route,
     'medias' => news,
     _ => null,
   };
@@ -78,7 +80,7 @@ abstract final class AppIcons {
         'territoire' => Icons.public,
         'vie politique' => power,
         'entreprises' => company,
-        'infrastructures' => Icons.route,
+        'risques naturels' => volcano,
         'relations entre pays' => relations,
         'histoire et evenements' => Icons.history_edu,
         'culture et patrimoine' => heritage,

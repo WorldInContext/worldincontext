@@ -48,6 +48,21 @@
       ]
     },
     {
+      "code": "declarations",
+      "is_recent": true,
+      "first_day": "2020-02-01",
+      "last_day": "2020-02-03",
+      "levels": [
+        {
+          "level": "country",
+          "items": 2
+        }
+      ],
+      "sources": [
+        "demo-minutes"
+      ]
+    },
+    {
       "code": "elections",
       "is_recent": false,
       "first_day": "2020-04-05",

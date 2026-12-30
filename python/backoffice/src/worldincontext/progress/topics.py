@@ -10,8 +10,6 @@ from worldincontext.gaps.pipelines import optional_indicators
 from worldincontext.progress.collect import YEAR, SourceInfo, TopicInfo
 
 KIND = "territory"
-#: The indicators keep their order, after the borders and the political life.
-_FIRST = 1000
 
 
 def covered(domains, topic_of):
@@ -64,7 +62,7 @@ def collect(world):
             code=topic_of(code),
             name=display.label or display.indicator.name,
             sector=display.theme or "Autres chiffres",
-            position=_FIRST + display.position,
+            position=display.position,
             is_expected=code not in optional,
             recent_days=3 * YEAR,
         )

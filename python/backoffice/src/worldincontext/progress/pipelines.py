@@ -9,11 +9,28 @@ from django_data_bridge.pipelines import get_pipelines
 from django_data_bridge.schedule import interval
 
 from worldincontext.borders.setup import REFERENCE
-from worldincontext.progress.collect import EntryInfo, SourceInfo, TopicInfo, World, collect
+from worldincontext.progress.collect import (
+    EntryInfo,
+    SourceInfo,
+    TopicInfo,
+    World,
+    collect,
+    declared,
+)
 from worldincontext.progress.models import Entry, Topic, TopicSource
+from worldincontext.themes import SECTORS
 
 _BATCH = 1000
+#: How many positions each sector has.
+_ROOM = 1000
 _VALUES = ["first_day", "last_day", "items", "updated_at"]
+
+
+def _position(topic):
+    """The sectors in their order, then those that an administrator added."""
+    known = topic.sector in SECTORS
+    sector = SECTORS.index(topic.sector) if known else len(SECTORS)
+    return sector * _ROOM + min(topic.position, _ROOM - 1)
 
 
 class ProgressSink:
@@ -86,10 +103,12 @@ class Progress(Pipeline):
 
     def facts(self, records, dataset):
         sources, used = {}, set()
+        for info in declared():
+            yield Fact(f"topic/{info.code}", replace(info, position=_position(info)))
         for info in collect(World(self.perspective)):
             if isinstance(info, TopicInfo):
-                yield Fact(f"topic/{info.code}", info)
-            elif isinstance(info, SourceInfo):
+                continue  # Declared above.
+            if isinstance(info, SourceInfo):
                 sources[info.code] = info
             else:
                 used.add(info.source)
