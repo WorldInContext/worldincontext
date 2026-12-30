@@ -67,7 +67,13 @@ def test_only_the_hash_of_a_link_is_kept(ask, sent, ada):
 @pytest.mark.skipif(
     not apps.is_installed("django_pymissive"), reason="Pymissive does not support this database"
 )
-def test_pymissive_sends_the_link_and_forgets_it(ask, ada, settings, monkeypatch):
+@pytest.mark.parametrize(
+    ("provider", "debug", "kept"),
+    [("fake.Fake", False, False), ("fake.Fake", True, True), ("scaleway.Scaleway", True, False)],
+)
+def test_pymissive_sends_the_link_and_forgets_it(
+    ask, ada, settings, monkeypatch, provider, debug, kept
+):
     from django_pymissive.models import Missive
 
     sent = []
@@ -76,8 +82,9 @@ def test_pymissive_sends_the_link_and_forgets_it(ask, ada, settings, monkeypatch
         sent.append(message)
         return {"external_id": "id", "event": "sent"}
 
-    monkeypatch.setattr("pymissive.providers.fake.FakeProvider.send_email", send_email)
-    settings.DEBUG = False
+    monkeypatch.setattr(f"pymissive.providers.{provider}Provider.send_email", send_email)
+    settings.PYMISSIVE_FORCE_PROVIDER = provider.split(".")[0]
+    settings.DEBUG = debug
     assert ask("sign_in", "ada@example.org") == 202
     [message] = sent
     assert [recipient["email"] for recipient in message["recipients"]] == ["ada@example.org"]
@@ -86,7 +93,8 @@ def test_pymissive_sends_the_link_and_forgets_it(ask, ada, settings, monkeypatch
     assert f'href="http://localhost:8090/#sign_in={token}"' in message["body_rich"]
     missive = Missive.objects.get()
     events = [str(event.__dict__) for event in missive.to_missiveevent.all()]
-    assert events and token not in str(missive.__dict__) + "".join(events)
+    assert (token in str(missive.__dict__)) == kept
+    assert events and token not in "".join(events)
 
 
 @pytest.mark.parametrize(

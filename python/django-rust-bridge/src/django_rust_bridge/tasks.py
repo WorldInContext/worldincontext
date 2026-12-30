@@ -83,11 +83,11 @@ def _send(kind, email, token):
         missive.send_missive()
     finally:
         # Otherwise whoever reads the messages in the admin could sign in as someone else. In
-        # development, that is how to follow a link without a real mailbox.
-        if not settings.DEBUG:
-            Missive.objects.filter(pk=missive.pk).update(
-                body_text="", body_rich="", body_rich_snapshot_html=""
-            )
+        # development, a simulated message is kept: that is how to follow its link.
+        messages = Missive.objects.filter(pk=missive.pk)
+        if settings.DEBUG:
+            messages = messages.exclude(provider="fake")
+        messages.update(body_text="", body_rich="", body_rich_snapshot_html="")
     missive.refresh_from_db()
     if not missive.external_id:
         raise RuntimeError(f"The e-mail was not sent: see the message {missive.pk}.")

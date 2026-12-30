@@ -70,7 +70,7 @@ Django répond aussitôt 202, puis une tâche envoie le message. Il faut donc un
 - Pymissive 1.13 ne s'installe pas sur MySQL ni MariaDB : ses migrations y échouent. Le reste du package y fonctionne.
 - Les adresses de `django_pymissive.urls` doivent faire partie du site qui envoie : Pymissive en a besoin.
 - Le fournisseur (Brevo ou Scaleway) et l'expéditeur se règlent dans Pymissive, avec `PYMISSIVE_DEFAULT_PROVIDER` et `PYMISSIVE_DEFAULT_SENDER`. Pymissive ne propose pas de serveur SMTP ; le [back-office](../backoffice/src/worldincontext/mail/smtp.py) en ajoute un.
-- Le texte du message est effacé après l'envoi, car il contient le lien. Avec `DEBUG = True`, il est gardé : on peut ainsi suivre un lien depuis l'administration, sans vraie messagerie.
+- Le texte du message est effacé après l'envoi, car il contient le lien. Il n'est gardé qu'avec `DEBUG = True` et le fournisseur simulé `fake` : on peut ainsi suivre un lien depuis l'administration, sans vraie messagerie.
 - Pour changer les textes, en français, remplacez les modèles `django_rust_bridge/link_subject.txt`, `link.txt` et `link.html`.
 - L'administration liste les liens envoyés, sans permettre de les ouvrir.
 

@@ -100,7 +100,9 @@ Tout le monde peut créer un compte. Pour l'interdire, écrivez `SIGN_UP=closed`
 
 L'application propose un lien de connexion et un mot de passe oublié. Au départ, aucun message ne part : ouvrez-le dans l'administration, dans les [*missives*](http://localhost:8000/admin/django_pymissive/missive/), et copiez son lien.
 
-Pour de vrais envois, il y a deux possibilités. Dans les deux cas, écrivez les réglages dans un fichier `.env` à la racine, à ne jamais versionner, puis relancez la commande de démarrage.
+Pour de vrais envois, il y a deux possibilités. Dans les deux cas, écrivez les réglages dans un fichier `.env` à la racine, à ne jamais versionner, puis relancez la commande de démarrage. Le texte des messages n'est alors plus gardé dans l'administration.
+
+> **Cette suite n'est pas prête à être mise en ligne.** Le compte `admin` / `admin`, les mots de passe de la base et les secrets par défaut, dont `EMAIL_API_SECRET`, sont publics. Ces réglages servent à essayer les envois.
 
 ### Avec notre serveur Postfix
 
