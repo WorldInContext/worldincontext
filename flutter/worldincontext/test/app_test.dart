@@ -1258,6 +1258,65 @@ void main() {
       expect(world.day, DateTime.utc(2020, 4, 5));
     });
 
+    testWidgets('those of a part of a country wait until it is open', (
+      tester,
+    ) async {
+      final json = fixture('elections');
+      final all = json['elections']! as List<Object?>;
+      all.insert(0, {
+        ...all.last! as Json,
+        'code': 'regional',
+        'kind': 'regional',
+        'name': 'Élections régionales',
+        'held_on': '2019-05-05',
+        'territory_id': 'part',
+      });
+      client.overrides['elections'] = json;
+      await show(tester);
+      // The later one is not that of the map: it has no result in the other territories.
+      expect(world.elections.election?.code, 'sample-referendum');
+      expect(find.text('Élections régionales'), findsNothing);
+      world.elections.openPlace('part');
+      await tester.pumpAndSettle();
+      expect(world.elections.listed.first.code, 'regional');
+    });
+
+    testWidgets('those of the other countries leave once one is open', (
+      tester,
+    ) async {
+      final json = fixture('elections');
+      final all = json['elections']! as List<Object?>;
+      all.insert(0, {
+        ...all.last! as Json,
+        'code': 'abroad',
+        'kind': 'parliament',
+        'name': 'Élections du voisin',
+        'held_on': '2019-05-05',
+        'territory_id': 'abroad',
+      });
+      client.overrides['elections'] = json;
+      await show(tester);
+      expect(find.text('Élections du voisin'), findsOneWidget);
+      world.elections.openPlace(world.elections.election!.territoryId);
+      await tester.pumpAndSettle();
+      expect(find.text('Élections du voisin'), findsNothing);
+      expect(world.elections.listed, isNotEmpty);
+    });
+
+    testWidgets('several votes for each voter are not a share of them', (
+      tester,
+    ) async {
+      final json = fixture('election-result');
+      json['voters'] = 500;
+      json['expressed'] = 800;
+      client.overrides['election-result'] = json;
+      await show(tester);
+      expect(find.text('Voix'), findsOneWidget);
+      expect(find.text('Exprimés'), findsNothing);
+      expect(find.text('Blancs et nuls'), findsNothing);
+      expect(find.text('160,00\u00A0%'), findsNothing);
+    });
+
     testWidgets('one subject is shown at a time', (tester) async {
       await show(tester);
       await tester.tap(find.text('Travaux publics'));

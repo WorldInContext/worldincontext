@@ -445,12 +445,17 @@ Pour ajouter une source ou un pays, écrivez un fournisseur qui produit des `Off
 | `french-european-elections` | La même | Licence Ouverte 2.0 | Européennes depuis 1999, par liste, ou par nuance de 2004 à 2014 |
 | `french-regional-elections` | La même | Licence Ouverte 2.0 | Régionales depuis 2004, par nuance |
 | `french-department-elections` | La même | Licence Ouverte 2.0 | Cantonales et départementales depuis 2001, par nuance |
+| `german-parliament-elections` | [Directrice fédérale des élections](https://www.bundeswahlleiterin.de/bundestagswahlen.html) | Sans compte ni clé ; Datenlizenz Deutschland 2.0, avec mention de la source | Bundestag depuis 1949, par parti |
+| `german-european-elections` | [La même](https://www.bundeswahlleiterin.de/europawahlen.html) | La même | Européennes depuis 1979, par parti |
+| `german-regional-elections` | [La même](https://www.bundeswahlleiterin.de/service/landtagswahlen.html), un PDF | Réutilisation permise avec la source | Parlements des Länder depuis 1946, par parti |
 
-Tous vont du pays à la commune : 1,6 million de résultats, environ 1,2 Go dans la base. Comptez une à trois minutes et jusqu'à 3 Go de mémoire par import.
+En France, tous vont du pays à la commune : 1,6 million de résultats, environ 1,2 Go dans la base. Comptez une à trois minutes et jusqu'à 3 Go de mémoire par import.
+
+En Allemagne : 40 000 résultats, environ 50 Mo, et moins d'une minute par import. Le Bundestag et les européennes vont du pays au Land, et jusqu'au Kreis et à la commune depuis 2013 et 2014. Les parlements des Länder n'ont que le résultat du Land entier.
 
 L'API les donne avec `/v1/elections`. Importez d'abord les contours des régions, des départements et des communes : un résultat va au territoire qui portait ce code ce jour-là.
 
-À savoir :
+En France, à savoir :
 
 - **Nuances.** Quand chaque circonscription a ses candidats, les voix sont réunies par nuance. C'est l'étiquette que le ministère donne, et le candidat peut la contester. Une nuance inconnue garde ses voix, avec son code pour nom : ajoutez-la dans `providers/french_parties.py`.
 - **Couleurs.** Celles des partis sont celles d'usage dans la presse. Elles se changent dans l'administration, et un nouvel import n'y touche pas.
@@ -463,6 +468,18 @@ L'API les donne avec `/v1/elections`. Importez d'abord les contours des régions
 - **Total du pays.** C'est la somme de toutes les lignes de la source, avec l'outre-mer et les Français de l'étranger, qui ne sont pas sur la carte. La somme des régions est donc plus petite.
 - **Blancs et nuls.** Les fichiers ne les séparent que depuis 2017. Un champ vide n'est jamais un zéro.
 - **Lignes mises de côté.** Les codes sans territoire à cette date, comme Mayotte, et une commune qui a plus de votants que d'inscrits. L'import les liste.
+
+En Allemagne, à savoir :
+
+- **Communes sans résultat.** Près de la moitié, souvent petites, comptent leurs votes par correspondance ou leur bureau avec d'autres. Leur donner un résultat serait faux : elles n'en ont pas. Le Kreis a toutes les voix.
+- **Secondes voix.** Au Bundestag, ce sont celles des listes de partis. Elles décident du nombre de sièges.
+- **CDU et CSU.** Elles sont comptées à part, comme dans la source : la CSU ne se présente qu'en Bavière.
+- **Berlin-Ouest** ne votait ni au Bundestag ni aux européennes avant 1990. La République démocratique allemande n'est pas dans la source.
+- **Plusieurs voix par électeur.** En Bavière, à Brême et à Hambourg, il peut y avoir plus de voix que de votants.
+- **Blancs et nuls.** La source ne les sépare pas.
+- **Une nouvelle élection** au Bundestag ou au Parlement européen demande sa date dans `providers/german_elections.py`. Celles des Länder ont la leur dans la source.
+- **Un parti inconnu** garde ses voix, sans couleur : ajoutez-le dans `providers/german_parties.py`.
+- **Lignes mises de côté.** Kruft en 2025, qui a plus de votants que d'inscrits, et Langelsheim en 2021, dont le code n'existait pas encore ce jour-là.
 
 Pour ajouter une source ou un pays, écrivez un fournisseur qui produit des `ElectionRecord` et des `ResultRecord`, puis un import de quelques lignes dans `elections/pipelines.py`. Voir [`django-elections`](../django-elections/README.md).
 

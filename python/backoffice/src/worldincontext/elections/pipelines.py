@@ -5,7 +5,7 @@ and an ``ElectionPipeline`` of a few lines. The model, the API and the map do no
 """
 
 from collections import defaultdict
-from datetime import timedelta
+from datetime import date, timedelta
 
 from data_bridge import Fact, Rejection
 from django.db.models import Q
@@ -18,9 +18,11 @@ from worldincontext.borders.setup import LEVELS
 from worldincontext.elections.records import ElectionRecord, add_up
 from worldincontext.population.divisions import CodesOfTheDay
 from worldincontext.population.pipelines import find_country
-from worldincontext.population.records import ISO
+from worldincontext.population.records import ISO, WIKIDATA
 from worldincontext.providers.french_elections import FrenchElectionsProvider
 from worldincontext.providers.french_referendums import FrenchReferendumsProvider
+from worldincontext.providers.german_elections import GermanElectionsProvider
+from worldincontext.providers.german_state_elections import GermanStateElectionsProvider
 
 KIND = "territory"
 
@@ -87,10 +89,11 @@ class ElectionPipeline(Pipeline):
             )
 
     def _find(self, scheme, place, day):
-        if scheme == ISO:  # Only dated from today's borders on, but a country keeps its code.
-            if place not in self.countries:
-                self.countries[place] = find_country(place)
-            return self.countries[place]
+        # The codes of countries are only dated from some borders on, but a country keeps its own.
+        if scheme in (ISO, WIKIDATA):
+            if (place, scheme) not in self.countries:
+                self.countries[place, scheme] = find_country(place, scheme)
+            return self.countries[place, scheme]
         if scheme not in self.schemes:
             self.schemes[scheme] = CodesOfTheDay(scheme)
         return self.schemes[scheme].find(place, day)
@@ -174,6 +177,7 @@ class FrenchParliamentElections(_AggregatedElections):
 
 class FrenchEuropeanElections(_AggregatedElections):
     code = "french-european-elections"
+    revision = 2  # Their names say in which country.
     name = "Élections européennes en France depuis 1999 (ministère de l'Intérieur)"
     provider = FrenchElectionsProvider("euro")
 
@@ -190,3 +194,47 @@ class FrenchDepartmentElections(_AggregatedElections):
         "Élections cantonales et départementales en France depuis 2001 (ministère de l'Intérieur)"
     )
     provider = FrenchElectionsProvider("cant", "dpmt")
+
+
+class GermanElectionPipeline(ElectionPipeline):
+    needs = ("bkg-germany-divisions",)
+    after = ("bkg-germany-gemeinden",)
+    refresh_every = timedelta(days=30)
+    keep_files = 2
+
+    def _find(self, scheme, place, day):
+        if len(place) == 2:  # A Land votes before it has its code.
+            day = max(day, _ALL_LAENDER_CODED)
+        return super()._find(scheme, place, day)
+
+
+#: The borders give their code to the Saarland and to West Berlin later than to the others.
+_ALL_LAENDER_CODED = date(1961, 1, 1)
+_POSTAL_VOTES = (
+    "Près de la moitié des communes, souvent petites, comptent leurs votes par correspondance avec "
+    "d'autres : elles n'ont pas de résultat ici, mais leur Kreis a toutes les voix."
+)
+
+
+class GermanParliamentElections(GermanElectionPipeline):
+    code = "german-parliament-elections"
+    name = "Élections au Bundestag depuis 1949 (directrice fédérale des élections)"
+    provider = GermanElectionsProvider("btw")
+    page = provider.documentation_url
+    note = f"Par Land depuis 1949, par Kreis et par commune depuis 2013. {_POSTAL_VOTES}"
+
+
+class GermanEuropeanElections(GermanElectionPipeline):
+    code = "german-european-elections"
+    name = "Élections européennes en Allemagne depuis 1979 (directrice fédérale des élections)"
+    provider = GermanElectionsProvider("ew")
+    page = provider.documentation_url
+    note = f"Par Land depuis 1979, par Kreis et par commune depuis 2014. {_POSTAL_VOTES}"
+
+
+class GermanRegionalElections(GermanElectionPipeline):
+    code = "german-regional-elections"
+    name = "Élections des parlements des Länder depuis 1946 (directrice fédérale des élections)"
+    provider = GermanStateElectionsProvider()
+    page = provider.documentation_url
+    note = "Seulement le résultat de chaque Land entier."

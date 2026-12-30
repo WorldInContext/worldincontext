@@ -83,7 +83,9 @@ Le bouton **Élections** colore la carte selon le choix arrivé en tête à la d
 - Une couleur vaut pour toute l'élection. C'est celle que donne l'API ; à défaut, le bleu du « oui », l'orange du « non », ou une couleur selon le rang dans le résultat général.
 - Le gris soutenu est une égalité, ou un choix absent du résultat général. Le gris clair veut dire « aucun résultat connu ».
 - La couleur ne dit pas l'écart : une commune gagnée d'une voix a la même qu'une commune unanime.
-- Une élection vient du territoire où l'on est entré, sinon de ceux de la carte.
+- Une élection vient du territoire où l'on est entré, sinon de ceux de la carte. Celle d'un pays passe avant celle d'une de ses parties.
+- Une fois un pays ouvert, la liste n'a plus que ses élections. Celles d'une partie du pays, comme un Land, attendent qu'on l'ouvre.
+- Quand chaque électeur a plusieurs voix, le panneau donne leur nombre, sans le comparer aux votants.
 
 ## Liens entre pays
 

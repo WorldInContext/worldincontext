@@ -86,7 +86,7 @@ class _ElectionsPanelState extends State<ElectionsPanel> {
       return const [Empty('Aucune élection n’est publiée.')];
     }
     final election = elections.election;
-    final others = all.elections
+    final others = elections.listed
         .where((one) => !one.heldOn.isAfter(world.today))
         .toList();
     return [
@@ -159,8 +159,10 @@ class _ElectionsPanelState extends State<ElectionsPanel> {
         ? value.votes.length
         : _choices;
     final ElectionResult(:registered, :voters, :expressed) = value;
+    // Each voter has several votes in some elections: they are not a share of the voters.
+    final several = voters != null && expressed != null && expressed > voters;
     // The source can count the blank votes with the spoiled ones.
-    final unused = voters == null || expressed == null
+    final unused = voters == null || expressed == null || several
         ? null
         : voters - expressed;
     return [
@@ -189,7 +191,7 @@ class _ElectionsPanelState extends State<ElectionsPanel> {
               ('Votes nuls', value.spoiled, voters),
             ] else
               ('Blancs et nuls', unused, voters),
-            ('Exprimés', expressed, voters),
+            (several ? 'Voix' : 'Exprimés', expressed, several ? null : voters),
           ])
             if (count != null) _Line(label, count, whole),
         ],
