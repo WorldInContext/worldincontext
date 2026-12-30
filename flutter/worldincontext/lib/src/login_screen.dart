@@ -1,16 +1,27 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_api_sdk/flutter_api_sdk.dart';
 import 'package:flutter_workspace_kit/flutter_workspace_kit.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'provider_sign_in.dart';
 import 'world_screen.dart';
 
-/// Signs in with an account of the back office.
+/// Signs in with an account of the back office, or creates one if the API allows it.
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key, required this.themes, required this.session});
+  const LoginScreen({
+    super.key,
+    required this.themes,
+    required this.session,
+    this.providers,
+  });
 
   final ThemeController themes;
   final ApiSession session;
+
+  /// Null where only a password can be used.
+  final ProviderSignIn? providers;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -20,7 +31,34 @@ class _LoginScreenState extends State<LoginScreen> {
   final _form = FormController(requiredMessage: 'Ce champ est obligatoire.');
   final _password = FocusNode();
   bool _sending = false;
+  bool _isNew = false;
   String? _error;
+  SignInOptions _options = const SignInOptions();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.providers case final providers?) {
+      _error = switch (providers) {
+        ProviderSignIn(:final error?) => loginError(error),
+        ProviderSignIn(wasRefused: true) => "La connexion n'a pas abouti.",
+        _ => null,
+      };
+      providers
+        ..error = null
+        ..wasRefused = false;
+    }
+    unawaited(_ask());
+  }
+
+  Future<void> _ask() async {
+    try {
+      final options = await widget.session.options();
+      if (mounted) setState(() => _options = options);
+    } on ApiException {
+      // A password is still possible, and sending it will tell what is wrong.
+    }
+  }
 
   @override
   void dispose() {
@@ -36,7 +74,8 @@ class _LoginScreenState extends State<LoginScreen> {
       _error = null;
     });
     try {
-      await widget.session.signIn(
+      final send = _isNew ? widget.session.signUp : widget.session.signIn;
+      await send(
         _form.value<String>('username')!.trim(),
         _form.value<String>('password')!,
       );
@@ -50,6 +89,22 @@ class _LoginScreenState extends State<LoginScreen> {
         _error = loginError(error);
       });
       _password.requestFocus();
+    }
+  }
+
+  Future<void> _leaveFor(SignInProvider provider) async {
+    if (_sending) return;
+    setState(() {
+      _sending = true;
+      _error = null;
+    });
+    try {
+      await widget.providers!.leaveFor(provider, Uri.base);
+    } on ApiException catch (error) {
+      if (mounted) setState(() => _error = loginError(error));
+    } finally {
+      // The user can also come back with the button of the browser.
+      if (mounted) setState(() => _sending = false);
     }
   }
 
@@ -68,7 +123,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 400),
                     child: Panel(
-                      title: 'Connexion',
+                      title: _isNew ? 'Créer un compte' : 'Connexion',
                       child: AutofillGroup(
                         child: FormArea(
                           controller: _form,
@@ -101,15 +156,51 @@ class _LoginScreenState extends State<LoginScreen> {
                               _field(
                                 'password',
                                 'Mot de passe',
-                                AutofillHints.password,
+                                _isNew
+                                    ? AutofillHints.newPassword
+                                    : AutofillHints.password,
                                 focusNode: _password,
                                 secret: true,
                               ),
+                              if (_isNew)
+                                const Text(
+                                  'Au moins 8 caractères, et pas seulement '
+                                  "des chiffres. Il n'y a pas encore de "
+                                  'mot de passe oublié : gardez-le bien.',
+                                ),
                               ActionButton(
-                                label: _sending ? 'Connexion…' : 'Se connecter',
+                                label: switch ((_sending, _isNew)) {
+                                  (true, _) => 'Connexion…',
+                                  (_, true) => 'Créer le compte',
+                                  _ => 'Se connecter',
+                                },
                                 size: ControlSize.large,
                                 onPressed: _sending ? null : _send,
                               ),
+                              if (widget.providers != null)
+                                for (final provider in _options.providers)
+                                  ActionButton(
+                                    label: 'Continuer avec ${provider.name}',
+                                    variant: Variant.outlined,
+                                    tone: Tone.neutral,
+                                    size: ControlSize.large,
+                                    onPressed: _sending
+                                        ? null
+                                        : () => _leaveFor(provider),
+                                  ),
+                              if (_options.canSignUp)
+                                ActionButton(
+                                  label: _isNew
+                                      ? "J'ai déjà un compte"
+                                      : 'Créer un compte',
+                                  variant: Variant.plain,
+                                  onPressed: _sending
+                                      ? null
+                                      : () => setState(() {
+                                          _isNew = !_isNew;
+                                          _error = null;
+                                        }),
+                                ),
                             ],
                           ),
                         ),
@@ -155,6 +246,22 @@ class _LoginScreenState extends State<LoginScreen> {
 String loginError(ApiException error) => switch (error) {
   ApiErrorResponse(code: 'invalid_credentials') =>
     'Identifiant ou mot de passe incorrect.',
+  ApiErrorResponse(code: 'username_taken') => 'Cet identifiant est déjà pris.',
+  ApiErrorResponse(code: 'invalid_username') =>
+    "L'identifiant ne peut contenir que des lettres, des chiffres "
+        'et les signes @ . + - _',
+  ApiErrorResponse(code: 'weak_password') =>
+    'Choisissez un mot de passe plus difficile à deviner.',
+  ApiErrorResponse(code: 'second_factor_required') =>
+    'Ce compte utilise la double authentification, '
+        "que l'application ne gère pas encore.",
+  ApiErrorResponse(code: 'no_account') =>
+    "Aucun compte n'est relié à cet utilisateur. "
+        "Demandez à l'administrateur.",
+  ApiErrorResponse(code: 'email_taken') =>
+    'Un autre compte utilise déjà cette adresse. Connectez-vous avec lui.',
+  ApiErrorResponse(code: 'provider_failed' || 'provider_unavailable') =>
+    'Ce service ne permet pas de se connecter pour le moment.',
   ApiErrorResponse(code: 'too_many_attempts', :final retryAfter) =>
     retryAfter == null
         ? "Trop d'essais. Réessayez plus tard."

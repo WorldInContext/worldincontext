@@ -5,7 +5,7 @@ Deux fichiers décrivent ce qu'une API Rust peut lire dans la base d'un projet D
 | Fichier | Écrit par | Lu par |
 |---|---|---|
 | `catalog.toml` | vous | [`rust-query-engine`](../../rust/rust-query-engine/) et `export_manifest` |
-| `manifest.json` | la commande `export_manifest` de [`django-rust-bridge`](../../python/django-rust-bridge/) | [`django-rust-bridge`](../../rust/django-rust-bridge/) (Rust) |
+| `manifest.json` | la commande `export_manifest` de [`django-rust-bridge`](../../python/django-rust-bridge/) | [`django-rust-bridge`](../../rust/django-rust-bridge/) et [`django-rust-auth`](../../rust/django-rust-auth/) (Rust) |
 
 Chaque format a son numéro de version. Un lecteur refuse une version ou un champ qu'il ne connaît pas.
 
@@ -35,11 +35,11 @@ stock_supplier = ["id", "name"]
 - **SQL :** une seule instruction `SELECT`, écrite pour PostgreSQL, sans point-virgule final.
 - **`exposed` :** une requête non exposée ne sert qu'au code Rust de l'application, qui applique ses propres règles autour.
 
-## `manifest.json`, version 2
+## `manifest.json`, version 3
 
 ```json
 {
-  "manifest_version": 2,
+  "manifest_version": 3,
   "database": "postgresql",
   "tables": {
     "stock_supplier": {
@@ -54,6 +54,10 @@ stock_supplier = ["id", "name"]
     "user_table": "auth_user",
     "user_columns": {"id": "id", "username": "username", "password": "password", "is_active": "is_active"},
     "session_table": "django_rust_bridge_session",
+    "social": {"app_table": "socialaccount_socialapp", "account_table": "socialaccount_socialaccount", "email_table": "account_emailaddress"},
+    "authenticator_table": "mfa_authenticator",
+    "password_iterations": 1500000,
+    "sign_up": {"email": "email", "defaults": {"is_staff": false, "date_joined": {"now": true}}},
     "tables": {}
   }
 }
@@ -61,7 +65,13 @@ stock_supplier = ["id", "name"]
 
 `tables` contient seulement les colonnes citées dans `reads`. `auth` décrit à part ce qui sert à la connexion, dans le même format (`auth.tables` est abrégé ici) ; les requêtes n'y ont pas accès. `is_active` est nul si le modèle d'utilisateur n'a pas cette colonne. Au démarrage, Rust vérifie que chacune existe dans la base, avec ce type et cette nullabilité, et que son compte peut la lire. La longueur d'un `varchar` et la précision d'un `numeric` ne sont pas comparées.
 
-La version 1 n'avait pas `auth`.
+Pour les comptes :
+
+- `social` et `authenticator_table` donnent les tables de django-allauth. Ils sont nuls s'il n'est pas installé.
+- `password_iterations` est le nombre d'itérations de `pbkdf2_sha256`. Il est nul si Django écrit les nouveaux mots de passe dans un autre format : l'API n'en écrit alors aucun.
+- `sign_up` donne la colonne de l'e-mail et la valeur des autres colonnes d'un nouveau compte ; `{"now": true}` est l'heure de la création. Il est nul si seul Django peut créer un compte.
+
+La version 1 n'avait pas `auth`, et la version 2 n'avait que la connexion par mot de passe.
 
 ## Mots de passe
 

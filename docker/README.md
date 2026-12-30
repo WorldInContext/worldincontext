@@ -86,6 +86,16 @@ Le code Python est partagé avec le conteneur : l'administration, le `worker` et
 
 `migrate` et `api-access` s'arrêtent une fois leur travail terminé : l'état `Exited (0)` est normal.
 
+## Se connecter avec Google
+
+1. Dans la [console Google Cloud](https://console.cloud.google.com/auth/clients), créez un client OAuth de type *Application Web*. Dans *URI de redirection autorisés*, mettez `http://localhost:8090/`, avec la barre finale.
+2. Dans l'administration, ajoutez une [Social application](http://localhost:8000/admin/socialaccount/socialapp/add/) : *Provider* Google, *Name* `Google`, puis l'identifiant et le secret du client. Laissez *Provider ID* vide et *Settings* à `{}`.
+3. Rechargez http://localhost:8090 : le bouton **Continuer avec Google** apparaît. Utilisez bien `localhost`, pas `127.0.0.1`.
+
+La première connexion crée un compte sans droits d'administration. Pour ouvrir plutôt un compte qui existe déjà, voir [les comptes reliés](../rust/django-rust-auth/README.md#services-externes).
+
+Tout le monde peut créer un compte. Pour l'interdire, écrivez `SIGN_UP=closed` dans `.env`, puis relancez la commande de démarrage.
+
 ## Se passer de la connexion
 
 Sur le web, recharger la page déconnecte. Pour l'éviter pendant vos vérifications, écrivez `AUTH=off-in-container` dans un fichier `.env` à la racine, puis relancez la commande de démarrage. Les appels à l'API n'ont alors plus besoin de jeton.
@@ -98,6 +108,6 @@ Sur le web, recharger la page déconnecte. Pour l'éviter pendant vos vérificat
 
 ## Fonctionnement
 
-`migrate` crée la base, ses tables et le compte `admin`. `api-access` crée ensuite deux comptes PostgreSQL pour l'API : `wic_api`, qui lit seulement les colonnes du [manifeste](../contracts/worldincontext/README.md), et `wic_auth`, qui sert à la connexion. L'application ne parle qu'à l'API.
+`migrate` crée la base, ses tables et le compte `admin`. `api-access` crée ensuite deux comptes PostgreSQL pour l'API : `wic_api`, qui lit seulement les colonnes du [manifeste](../contracts/worldincontext/README.md), et `wic_auth`, qui sert à la connexion et à la création de compte. L'application ne parle qu'à l'API.
 
 `worker` exécute les imports, demandés dans l'administration ou par `scheduler`. Les fichiers téléchargés sont gardés dans `python/backoffice/media`.

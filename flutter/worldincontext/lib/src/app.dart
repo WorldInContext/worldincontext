@@ -5,6 +5,7 @@ import 'package:flutter_workspace_kit/flutter_workspace_kit.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'login_screen.dart';
+import 'provider_sign_in.dart';
 import 'world_controller.dart';
 import 'world_screen.dart';
 
@@ -14,11 +15,15 @@ class WorldApp extends StatelessWidget {
     required this.themes,
     required this.session,
     required this.world,
+    this.providers,
   });
 
   final ThemeController themes;
   final ApiSession session;
   final WorldController world;
+
+  /// Null where only a password can be used.
+  final ProviderSignIn? providers;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -34,7 +39,12 @@ class WorldApp extends StatelessWidget {
       themeMode: themes.mode,
       home: screen,
     ),
-    child: _Entrance(themes: themes, session: session, world: world),
+    child: _Entrance(
+      themes: themes,
+      session: session,
+      world: world,
+      providers: providers,
+    ),
   );
 }
 
@@ -46,11 +56,13 @@ class _Entrance extends StatefulWidget {
     required this.themes,
     required this.session,
     required this.world,
+    required this.providers,
   });
 
   final ThemeController themes;
   final ApiSession session;
   final WorldController world;
+  final ProviderSignIn? providers;
 
   @override
   State<_Entrance> createState() => _EntranceState();
@@ -92,6 +104,7 @@ class _EntranceState extends State<_Entrance> {
       SessionStatus.signInNeeded || SessionStatus.expired => LoginScreen(
         themes: widget.themes,
         session: session,
+        providers: widget.providers,
       ),
       final status => WorldScreen(
         themes: widget.themes,

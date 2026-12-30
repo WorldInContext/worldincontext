@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'client.dart';
 import 'exceptions.dart';
+import 'sign_in.dart';
 
 /// Keeps the refresh token between two starts of the application, in a safe place.
 ///
@@ -39,13 +40,13 @@ enum SessionStatus {
   expired,
 }
 
-/// The session of a user with django-rust-bridge: `login`, `refresh` and `logout`.
+/// The session of a user with the routes of django-rust-auth.
 ///
 /// Give it to an [ApiClient], which then sends the access token. A refresh token works once, and
 /// using it twice closes the session, so all requests share the same renewal. For that reason too,
 /// a stored token must never be shared by two running applications, such as two tabs.
 class ApiSession {
-  /// [client] must not have a session itself. [path] is that of the three routes.
+  /// [client] must not have a session itself. [path] is that of the routes.
   ApiSession(
     this._client, {
     TokenStore? store,
@@ -87,11 +88,55 @@ class ApiSession {
     if (_refresh != null) _become(SessionStatus.signedIn);
   }
 
-  /// Fails with the code `invalid_credentials` or `too_many_attempts`.
-  Future<void> signIn(String username, String password) async {
+  /// Fails with the code `invalid_credentials`, `second_factor_required` or `too_many_attempts`.
+  Future<void> signIn(String username, String password) =>
+      _open(['login'], {'username': username, 'password': password});
+
+  /// Creates an account. Fails with the code `username_taken`, `invalid_username`,
+  /// `weak_password` or `too_many_attempts`.
+  Future<void> signUp(String username, String password) =>
+      _open(['signup'], {'username': username, 'password': password});
+
+  /// What the API offers besides a password.
+  Future<SignInOptions> options() =>
+      _client.get([...path, 'options'], decode: SignInOptions.fromJson);
+
+  /// The page of [provider] to open, and what to keep until the user comes back to
+  /// [redirectUri].
+  Future<(Uri, PendingSignIn)> leaveFor(
+    String provider,
+    Uri redirectUri,
+  ) async {
+    final pending = PendingSignIn.start(provider, redirectUri);
+    final page = await _client.post(
+      [...path, 'providers', provider, 'authorize'],
+      body: {
+        'redirect_uri': '$redirectUri',
+        'state': pending.state,
+        'nonce': pending.nonce,
+        'code_challenge': pending.challenge,
+      },
+      decode: (json) => Uri.parse(json['url']! as String),
+    );
+    return (page, pending);
+  }
+
+  /// Signs in with the [code] that the provider gave. Fails with the code `invalid_code`,
+  /// `no_account`, `email_taken`, `second_factor_required` or `too_many_attempts`.
+  Future<void> comeBack(PendingSignIn pending, String code) => _open(
+    ['providers', pending.provider, 'login'],
+    {
+      'redirect_uri': '${pending.redirectUri}',
+      'nonce': pending.nonce,
+      'code': code,
+      'code_verifier': pending.verifier,
+    },
+  );
+
+  Future<void> _open(List<String> route, Map<String, Object?> body) async {
     final tokens = await _client.post(
-      [...path, 'login'],
-      body: {'username': username, 'password': password},
+      [...path, ...route],
+      body: body,
       decode: _Tokens.fromJson,
     );
     await _keep(tokens);

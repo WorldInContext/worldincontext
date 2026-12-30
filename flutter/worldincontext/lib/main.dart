@@ -1,17 +1,21 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_api_sdk/flutter_api_sdk.dart';
 import 'package:flutter_workspace_kit/flutter_workspace_kit.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'src/api.dart';
 import 'src/app.dart';
 import 'src/config.dart';
+import 'src/provider_sign_in.dart';
 import 'src/token_store.dart';
 import 'src/world_controller.dart';
 
 const _themeKey = 'theme';
+const _signInKey = 'pending_sign_in';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -27,9 +31,31 @@ Future<void> main() async {
   final url = Uri.parse(apiUrl);
   final session = ApiSession(ApiClient(url), store: deviceTokenStore());
   await session.restore();
+  final providers = kIsWeb ? _providers(session, preferences) : null;
+  await providers?.comeBack(Uri.base);
   final world = WorldController(WorldApi(ApiClient(url, session: session)));
-  runApp(WorldApp(themes: themeController, session: session, world: world));
+  runApp(
+    WorldApp(
+      themes: themeController,
+      session: session,
+      world: world,
+      providers: providers,
+    ),
+  );
 }
+
+/// Only in a browser: the other systems need an address of their own to come back to.
+ProviderSignIn _providers(
+  ApiSession session,
+  SharedPreferencesAsync preferences,
+) => ProviderSignIn(
+  session: session,
+  read: () => preferences.getString(_signInKey),
+  write: (value) => value == null
+      ? preferences.remove(_signInKey)
+      : preferences.setString(_signInKey, value),
+  open: (page) => launchUrl(page, webOnlyWindowName: '_self'),
+);
 
 Future<ThemeSettings> _savedTheme(SharedPreferencesAsync preferences) async {
   try {

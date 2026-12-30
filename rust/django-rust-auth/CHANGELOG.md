@@ -1,0 +1,10 @@
+# Journal des modifications
+
+Ce projet suit le [versionnage sémantique](https://semver.org/lang/fr/).
+
+## 0.1.0 (non publiée)
+
+- Création de compte et changement de mot de passe, dans le format de Django.
+- Connexion avec Google et les services OpenID Connect configurés dans django-allauth.
+- Refus des comptes qui ont un second facteur.
+- Connexion avec un mot de passe, sortie de `django-rust-bridge`.

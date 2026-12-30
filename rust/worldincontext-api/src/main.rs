@@ -3,25 +3,29 @@ use std::error::Error;
 use std::net::SocketAddr;
 use std::path::PathBuf;
 
-use django_rust_bridge::{Access, Auth, AuthOptions, Bridge, Manifest};
+use django_rust_auth::{Accounts, Auth, AuthOptions};
+use django_rust_bridge::{Access, Bridge, Manifest};
 use tokio::net::TcpListener;
 use tracing_subscriber::EnvFilter;
 use utoipa::OpenApi;
 use worldincontext_api::{ApiDoc, app};
 
 const USAGE: &str =
-    "usage: worldincontext-api [serve | openapi | grants <role> | auth-grants <role>]
+    "usage: worldincontext-api [serve | openapi | grants <role> | auth-grants <role> |
+                           sign-up-grants <role>]
 
   serve               Serve the API (default)
   openapi             Print the OpenAPI contract
   grants <role>       Print the SQL that gives a PostgreSQL role the rights of DATABASE_URL
   auth-grants <role>  The same for AUTH_DATABASE_URL
+  sign-up-grants <role>  What AUTH_DATABASE_URL also needs with SIGN_UP=open
 
 Environment:
   DATABASE_URL       PostgreSQL to read, for serve
   AUTH_DATABASE_URL  The same database, with the account that signs users in (DATABASE_URL)
   AUTH               required, or off for local development (required). In a container, use
                      off-in-container and publish the port on 127.0.0.1 only
+  SIGN_UP            open lets anyone create an account (closed)
   LISTEN             Address to serve on (127.0.0.1:8080)
   ALLOWED_ORIGINS    Origins of the web clients, separated by commas (none)
   CLIENT_IP_HEADER   Header in which your proxy writes the address of the client (none)
@@ -51,8 +55,14 @@ async fn main() -> Result<(), Box<dyn Error>> {
         ["auth-grants", role] => {
             print!(
                 "{}",
-                Manifest::load(catalog.with_file_name("manifest.json"))?.auth_grants(role)
+                Accounts::load(catalog.with_file_name("manifest.json"))?.grants(role)
             );
+            Ok(())
+        }
+        ["sign-up-grants", role] => {
+            let grants =
+                Accounts::load(catalog.with_file_name("manifest.json"))?.sign_up_grants(role);
+            print!("{}", grants.ok_or("only Django can create an account")?);
             Ok(())
         }
         ["-h" | "--help"] => {
@@ -103,10 +113,15 @@ async fn serve(catalog: PathBuf) -> Result<(), Box<dyn Error>> {
                 Ok(name) => Some(name.parse()?),
                 Err(_) => None,
             },
+            sign_up: match env::var("SIGN_UP").as_deref() {
+                Err(_) | Ok("closed") => false,
+                Ok("open") => true,
+                Ok(_) => return Err("SIGN_UP must be open or closed".into()),
+            },
             ..AuthOptions::default()
         };
         match Auth::connect(&auth_url, &catalog, options).await {
-            Ok(auth) => Access::Authenticated(auth),
+            Ok(auth) => auth.access(),
             Err(error) => return Err(error.to_string().into()),
         }
     };

@@ -4,8 +4,10 @@ import tomllib
 
 from django.apps import apps
 from django.contrib.auth import get_user_model
+from django.contrib.auth.hashers import get_hasher
 from django.core.exceptions import FieldDoesNotExist
 from django.db import connections
+from django.utils import timezone
 
 from . import MANIFEST_VERSION
 from .models import Session
@@ -86,9 +88,71 @@ def _describe_auth(connection, errors):
         Session, {field.column for field in Session._meta.concrete_fields}, connection
     )
     errors += missing
+    hasher = get_hasher()
+    tables = {user._meta.db_table: description, Session._meta.db_table: session}
     return {
         "user_table": user._meta.db_table,
         "user_columns": names,
         "session_table": Session._meta.db_table,
-        "tables": {user._meta.db_table: description, Session._meta.db_table: session},
+        **_describe_allauth(tables, connection, errors),
+        # The API writes passwords in the default format of Django only.
+        "password_iterations": hasher.iterations if hasher.algorithm == "pbkdf2_sha256" else None,
+        "sign_up": _describe_sign_up(user),
+        "tables": tables,
     }
+
+
+def _describe_sign_up(user):
+    """What Django puts in a new account. None if the API cannot do the same."""
+    email = getattr(user, "EMAIL_FIELD", None)
+    if email and not any(field.name == email for field in user._meta.local_concrete_fields):
+        email = None
+    known = {user._meta.pk.name, user.USERNAME_FIELD, "password", email}
+    defaults = {}
+    for field in user._meta.local_concrete_fields:
+        if field.name in known or (field.null and not field.has_default()):
+            continue
+        if field.default is timezone.now or getattr(field, "auto_now_add", False):
+            defaults[field.column] = {"now": True}
+            continue
+        value = field.get_default()  # an empty text without a default
+        if (field.has_default() and callable(field.default)) or not isinstance(
+            value, bool | int | str
+        ):
+            return None
+        if value == "" and not field.blank:
+            return None  # Django would ask for it
+        defaults[field.column] = value
+    return {
+        "email": email and user._meta.get_field(email).column,
+        "defaults": defaults,
+    }
+
+
+def _describe_allauth(tables, connection, errors):
+    """The tables of django-allauth, if it is installed. The rows are read by the API alone."""
+
+    def add(label, columns):
+        model = apps.get_model(label)
+        tables[model._meta.db_table], missing = _describe(model, columns, connection)
+        errors.extend(missing)
+        return model._meta.db_table
+
+    social = authenticators = None
+    if apps.is_installed("allauth.socialaccount"):
+        if apps.is_installed("django.contrib.sites"):
+            errors.append(
+                "The API does not know which social applications belong to which site: "
+                "remove django.contrib.sites, or allauth.socialaccount."
+            )
+        social = {
+            "app_table": add(
+                "socialaccount.SocialApp",
+                {"id", "provider", "provider_id", "name", "client_id", "secret", "settings"},
+            ),
+            "account_table": add("socialaccount.SocialAccount", {"user_id", "provider", "uid"}),
+            "email_table": add("account.EmailAddress", {"user_id", "email", "verified"}),
+        }
+    if apps.is_installed("allauth.mfa"):
+        authenticators = add("mfa.Authenticator", {"user_id"})
+    return {"social": social, "authenticator_table": authenticators}

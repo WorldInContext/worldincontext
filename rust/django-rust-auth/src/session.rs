@@ -12,11 +12,12 @@ use std::time::{Duration, Instant};
 
 use axum::extract::{ConnectInfo, DefaultBodyLimit, Request, State};
 use axum::http::{Extensions, HeaderMap, HeaderName, StatusCode, header};
-use axum::middleware::Next;
+use axum::middleware::{Next, from_fn_with_state};
 use axum::response::{IntoResponse, Response};
 use axum::routing::post;
 use axum::{Json, Router};
-use rust_query_engine::Error;
+use django_rust_bridge::query_engine::Error;
+use django_rust_bridge::{Access, ApiError, ApiJson, Bridge, quote};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use sqlx::postgres::{PgConnectOptions, PgPool, PgPoolOptions};
@@ -24,18 +25,25 @@ use sqlx::{AssertSqlSafe, FromRow};
 use tokio::sync::Semaphore;
 use unicode_normalization::UnicodeNormalization;
 
-use crate::http::ApiJson;
+use crate::accounts::Accounts;
 use crate::limiter::Limiter;
-use crate::manifest::quote;
-use crate::{ApiError, Bridge, Manifest, StartError, password};
+use crate::sign_up::{self, SignUp};
+use crate::social::{self, Social};
+use crate::{change, password};
 
-/// Who can use the API.
-#[derive(Clone, Debug)]
-pub enum Access {
-    /// Anyone who can reach it. Only for development, on your own machine.
-    Open,
-    /// The active accounts of Django, once signed in.
-    Authenticated(Auth),
+/// The API cannot sign users in. Nothing was served.
+#[derive(Debug, thiserror::Error)]
+pub enum StartError {
+    #[error("{0}")]
+    Manifest(String),
+    /// Usually a migration or a right that is missing on this database.
+    #[error("the database does not match the manifest:\n{}", .0.join("\n"))]
+    Schema(Vec<String>),
+    #[error(transparent)]
+    Database(#[from] sqlx::Error),
+    /// Other services cannot be called, for example without any trusted certificate.
+    #[error(transparent)]
+    Http(#[from] reqwest::Error),
 }
 
 #[derive(Clone, Debug)]
@@ -48,6 +56,9 @@ pub struct AuthOptions {
     /// proxy must overwrite it, or clients could escape the limit on attempts. Without it, the
     /// address is that of the connection.
     pub client_ip_header: Option<HeaderName>,
+    /// Whether anyone can create an account. The database account also needs the rights of
+    /// [`Accounts::sign_up_grants`].
+    pub sign_up: bool,
 }
 
 impl Default for AuthOptions {
@@ -56,6 +67,7 @@ impl Default for AuthOptions {
             access_lifetime: Duration::from_secs(15 * 60),
             session_lifetime: Duration::from_secs(30 * 24 * 3600),
             client_ip_header: None,
+            sign_up: false,
         }
     }
 }
@@ -72,11 +84,16 @@ struct Inner {
     /// Checking a password takes a whole core: leave some for the rest of the API.
     hashing: Semaphore,
     sql: Statements,
+    social: Option<Social>,
+    sign_up: Option<SignUp>,
+    /// Apart, so that new accounts do not keep the others out.
+    sign_ups: Limiter,
+    iterations: Option<u32>,
 }
 
 /// The table and column names come from the manifest, and are quoted.
 #[derive(Debug)]
-struct Statements {
+pub(crate) struct Statements {
     account: String,
     decoy: String,
     create: String,
@@ -86,27 +103,26 @@ struct Statements {
     delete: String,
     delete_family: String,
     check: String,
+    /// The account signed in with an access token.
+    pub owner: String,
+    pub change_password: String,
 }
 
 impl Statements {
-    fn new(manifest: &Manifest) -> Self {
-        let names = &manifest.auth;
+    fn new(names: &Accounts) -> Self {
         let (user, session) = (quote(&names.user_table), quote(&names.session_table));
         let id = quote(&names.user_columns.id);
         let username = quote(&names.user_columns.username);
         let password = quote(&names.user_columns.password);
-        let active = match &names.user_columns.is_active {
-            Some(column) => format!("u.{}", quote(column)),
-            None => "TRUE".into(),
-        };
+        let active = active(names);
         let fingerprint = format!("encode(sha256(convert_to(u.{password}, 'UTF8')), 'hex')");
         let later = |seconds: &str| format!("now() + make_interval(secs => {seconds})");
         let alive =
             format!("{active} AND s.expires_at > now() AND s.password_fingerprint = {fingerprint}");
         Self {
             account: format!(
-                "SELECT u.{id}::text AS id, u.{password} AS password, {active} AS is_active
-                 FROM {user} AS u WHERE u.{username} = $1"
+                "SELECT {} FROM {user} AS u WHERE u.{username} = $1",
+                account_columns(names)
             ),
             decoy: format!(
                 "SELECT u.{password} FROM {user} AS u
@@ -136,6 +152,16 @@ impl Statements {
             ),
             delete: format!("DELETE FROM {session} WHERE id = $1"),
             delete_family: format!("DELETE FROM {session} WHERE family_hash = $1"),
+            owner: format!(
+                "SELECT {}, u.{username} AS username
+                 FROM {session} AS s JOIN {user} AS u ON u.{id} = s.user_id
+                 WHERE s.access_hash = $1 AND s.access_expires_at > now() AND {alive}",
+                account_columns(names)
+            ),
+            change_password: format!(
+                "UPDATE {user} AS u SET {password} = $3
+                 WHERE u.{id}::text = $1 AND u.{password} = $2"
+            ),
             check: format!(
                 "SELECT EXISTS (
                      SELECT FROM {session} AS s JOIN {user} AS u ON u.{id} = s.user_id
@@ -146,11 +172,59 @@ impl Statements {
     }
 }
 
+fn active(names: &Accounts) -> String {
+    match &names.user_columns.is_active {
+        Some(column) => format!("u.{}", quote(column)),
+        None => "TRUE".into(),
+    }
+}
+
+/// What an [`Account`] is made of, in a query where `u` is the table of the users.
+pub(crate) fn account_columns(names: &Accounts) -> String {
+    let id = quote(&names.user_columns.id);
+    let second_factor = match &names.authenticator_table {
+        Some(table) => format!(
+            "EXISTS (SELECT FROM {} AS m WHERE m.user_id = u.{id})",
+            quote(table)
+        ),
+        None => "FALSE".into(),
+    };
+    format!(
+        "u.{id}::text AS id, u.{} AS password, {} AS is_active,
+         {second_factor} AS has_second_factor",
+        quote(&names.user_columns.password),
+        active(names),
+    )
+}
+
 #[derive(FromRow)]
-struct Account {
-    id: String,
-    password: String,
-    is_active: bool,
+pub(crate) struct Account {
+    pub id: String,
+    pub password: String,
+    pub is_active: bool,
+    has_second_factor: bool,
+}
+
+#[derive(FromRow)]
+pub(crate) struct Owner {
+    pub username: String,
+    #[sqlx(flatten)]
+    pub account: Account,
+}
+
+impl Account {
+    /// Going on without asking for it would make it useless.
+    pub fn refuse_second_factor(&self, client: IpAddr) -> Result<(), ApiError> {
+        if !self.has_second_factor {
+            return Ok(());
+        }
+        tracing::warn!(%client, user = self.id, "refused: this account needs a second factor");
+        Err(ApiError::new(
+            StatusCode::FORBIDDEN,
+            "second_factor_required",
+            "This account needs a second factor, which this API cannot check yet.",
+        ))
+    }
 }
 
 #[derive(FromRow)]
@@ -162,9 +236,9 @@ struct Refreshed {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Credentials {
-    username: String,
-    password: String,
+pub(crate) struct Credentials {
+    pub username: String,
+    pub password: String,
 }
 
 #[derive(Deserialize)]
@@ -174,7 +248,7 @@ struct RefreshToken {
 }
 
 #[derive(Serialize)]
-struct Tokens {
+pub(crate) struct Tokens {
     token_type: &'static str,
     access_token: String,
     /// In seconds.
@@ -185,37 +259,75 @@ struct Tokens {
 
 impl Auth {
     /// `catalog` is that of the bridge, and `database_url` an account with the rights of
-    /// [`Manifest::auth_grants`]: preferably not the one that runs the queries.
+    /// [`Accounts::grants`]: preferably not the one that runs the queries.
     pub async fn connect(
         database_url: &str,
         catalog: &Path,
         options: AuthOptions,
     ) -> Result<Self, StartError> {
-        let manifest = Manifest::load(catalog.with_file_name("manifest.json"))
+        let accounts = Accounts::load(catalog.with_file_name("manifest.json"))
             .map_err(StartError::Manifest)?;
         let connection = PgConnectOptions::from_str(database_url)?
-            .application_name("django-rust-bridge auth")
+            .application_name("django-rust-auth")
             .options([("statement_timeout", "5000")]);
         let pool = PgPoolOptions::new()
             .max_connections(10)
             .acquire_timeout(Duration::from_secs(5))
             .connect_with(connection)
             .await?;
-        let differences = manifest.check_auth(&pool).await?;
+        let mut differences = accounts.check(&pool).await?;
+        if options.sign_up && differences.is_empty() {
+            differences = accounts.check_sign_up(&pool).await?;
+        }
         if !differences.is_empty() {
             return Err(StartError::Schema(differences));
         }
         let cores = std::thread::available_parallelism().map_or(1, usize::from);
         Ok(Self(Arc::new(Inner {
             pool,
+            sign_up: SignUp::new(&accounts).filter(|_| options.sign_up),
+            sign_ups: Limiter::default(),
+            iterations: accounts.password_iterations,
             options,
             limiter: Limiter::default(),
             hashing: Semaphore::new((cores / 2).max(1)),
-            sql: Statements::new(&manifest),
+            sql: Statements::new(&accounts),
+            social: Social::new(&accounts)?,
         })))
     }
 
-    fn client(&self, headers: &HeaderMap, extensions: &Extensions) -> IpAddr {
+    pub(crate) fn pool(&self) -> &PgPool {
+        &self.0.pool
+    }
+
+    pub(crate) fn social(&self) -> Option<&Social> {
+        self.0.social.as_ref()
+    }
+
+    pub(crate) fn sql(&self) -> &Statements {
+        &self.0.sql
+    }
+
+    /// To write a password. None if only Django can.
+    pub(crate) fn iterations(&self) -> Option<u32> {
+        self.0.iterations
+    }
+
+    /// Lets only signed-in users read an API, and adds the routes `/v1/auth/…`.
+    pub fn access(self) -> Access {
+        Access::Restricted(Box::new(move |routes| {
+            routes
+                .route_layer(from_fn_with_state(self.clone(), require))
+                .merge(self::routes(self))
+        }))
+    }
+
+    /// None if accounts cannot be created here.
+    pub(crate) fn sign_up_rules(&self) -> Option<&SignUp> {
+        self.0.sign_up.as_ref()
+    }
+
+    pub(crate) fn client(&self, headers: &HeaderMap, extensions: &Extensions) -> IpAddr {
         let announced = self.0.options.client_ip_header.as_ref().and_then(|name| {
             // A proxy that appends to a list writes the only trustworthy address last.
             let value = headers.get_all(name).iter().next_back()?.to_str().ok()?;
@@ -227,6 +339,27 @@ impl Auth {
             .unwrap_or(Ipv4Addr::UNSPECIFIED.into())
     }
 
+    /// `name` is that of the account, or anything that is unique to this attempt.
+    pub(crate) fn count_attempt(&self, client: IpAddr, name: &str) -> Result<(), ApiError> {
+        let attempt = self.0.limiter.attempt(client, name, Instant::now());
+        attempt.map_err(|wait| {
+            tracing::warn!(%client, "too many attempts to sign in");
+            too_many(wait)
+        })
+    }
+
+    pub(crate) fn count_sign_up(&self, client: IpAddr, name: &str) -> Result<(), ApiError> {
+        let attempt = self.0.sign_ups.attempt(client, name, Instant::now());
+        attempt.map_err(|wait| {
+            tracing::warn!(%client, "too many attempts to create an account");
+            too_many(wait)
+        })
+    }
+
+    pub(crate) fn forgive_attempt(&self, client: IpAddr, name: &str) {
+        self.0.limiter.forgive(client, name);
+    }
+
     async fn sign_in(&self, credentials: Credentials, client: IpAddr) -> Result<Tokens, ApiError> {
         // Django normalizes usernames in the same way, but leaves passwords as they are.
         let username: String = credentials.username.nfkc().collect();
@@ -234,21 +367,9 @@ impl Auth {
         if username.len() > 1000 || username.contains('\0') || password.len() > 4096 {
             return Err(refused());
         }
-        let Inner {
-            pool, limiter, sql, ..
-        } = &*self.0;
-        if let Err(wait) = limiter.attempt(client, &username, Instant::now()) {
-            tracing::warn!(%client, "too many attempts to sign in");
-            return Err(ApiError {
-                retry_after: Some(wait.as_secs() + 1),
-                ..ApiError::new(
-                    StatusCode::TOO_MANY_REQUESTS,
-                    "too_many_attempts",
-                    "Too many attempts. Try again later.",
-                )
-            });
-        }
-        let forgive = || limiter.forgive(client, &username);
+        let Inner { pool, sql, .. } = &*self.0;
+        self.count_attempt(client, &username)?;
+        let forgive = || self.forgive_attempt(client, &username);
         let account: Option<Account> = sqlx::query_as(AssertSqlSafe(sql.account.as_str()))
             .bind(&username)
             .fetch_optional(pool)
@@ -263,8 +384,7 @@ impl Auth {
             .fetch_optional(pool)
             .await
             .map_err(failed)?;
-        let usable = account
-            .filter(|account| !account.password.is_empty() && !account.password.starts_with('!'));
+        let usable = account.filter(|account| password::is_usable(&account.password));
         let encoded = usable.as_ref().map(|account| account.password.clone());
         let checked = self
             .check_password(password, encoded.or(decoy).unwrap_or_default())
@@ -287,7 +407,17 @@ impl Auth {
             }
         };
         forgive();
+        self.open_session(account, client).await
+    }
 
+    /// For a user who has proved to own this account.
+    pub(crate) async fn open_session(
+        &self,
+        account: Account,
+        client: IpAddr,
+    ) -> Result<Tokens, ApiError> {
+        account.refuse_second_factor(client)?;
+        let Inner { pool, sql, .. } = &*self.0;
         let (access, family, secret) = (random(), random(), random());
         let options = &self.0.options;
         sqlx::query(AssertSqlSafe(sql.purge.as_str()))
@@ -313,11 +443,29 @@ impl Auth {
     }
 
     /// The outer error means that the password was not checked.
-    async fn check_password(
+    pub(crate) async fn check_password(
         &self,
         password: String,
         encoded: String,
     ) -> Result<Result<bool, password::Unsupported>, ApiError> {
+        self.compute(move || password::verify(&password, &encoded))
+            .await
+    }
+
+    pub(crate) async fn hash_password(
+        &self,
+        password: String,
+        iterations: u32,
+    ) -> Result<String, ApiError> {
+        self.compute(move || password::encode(&password, iterations))
+            .await
+    }
+
+    /// Runs what takes a whole core, when one is free.
+    async fn compute<T: Send + 'static>(
+        &self,
+        work: impl FnOnce() -> T + Send + 'static,
+    ) -> Result<T, ApiError> {
         let busy = || {
             ApiError::new(
                 StatusCode::SERVICE_UNAVAILABLE,
@@ -327,12 +475,10 @@ impl Auth {
         };
         let permit = tokio::time::timeout(Duration::from_secs(10), self.0.hashing.acquire());
         let _permit = permit.await.map_err(|_| busy())?.map_err(|_| busy())?;
-        tokio::task::spawn_blocking(move || password::verify(&password, &encoded))
-            .await
-            .map_err(|error| {
-                tracing::error!(%error, "checking a password failed");
-                busy()
-            })
+        tokio::task::spawn_blocking(work).await.map_err(|error| {
+            tracing::error!(%error, "computing a password failed");
+            busy()
+        })
     }
 
     async fn refresh(&self, token: &str) -> Result<Tokens, ApiError> {
@@ -420,20 +566,31 @@ fn random() -> String {
     hexadecimal(&bytes)
 }
 
-fn digest(token: &str) -> String {
+pub(crate) fn digest(token: &str) -> String {
     hexadecimal(&Sha256::digest(token))
 }
 
-pub(crate) fn hexadecimal(bytes: &[u8]) -> String {
+fn hexadecimal(bytes: &[u8]) -> String {
     bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
-fn failed(error: sqlx::Error) -> ApiError {
+pub(crate) fn failed(error: sqlx::Error) -> ApiError {
     Error::from(error).into()
 }
 
+fn too_many(wait: Duration) -> ApiError {
+    ApiError {
+        retry_after: Some(wait.as_secs() + 1),
+        ..ApiError::new(
+            StatusCode::TOO_MANY_REQUESTS,
+            "too_many_attempts",
+            "Too many attempts. Try again later.",
+        )
+    }
+}
+
 /// The same answer whatever the reason, which is only in the logs.
-fn refused() -> ApiError {
+pub(crate) fn refused() -> ApiError {
     ApiError::new(
         StatusCode::UNAUTHORIZED,
         "invalid_credentials",
@@ -441,11 +598,14 @@ fn refused() -> ApiError {
     )
 }
 
-pub(crate) fn routes(auth: Auth) -> Router<Bridge> {
+fn routes(auth: Auth) -> Router<Bridge> {
     Router::new()
         .route("/v1/auth/login", post(login))
         .route("/v1/auth/refresh", post(refresh))
         .route("/v1/auth/logout", post(logout))
+        .route("/v1/auth/signup", post(sign_up::route))
+        .route("/v1/auth/password", post(change::route))
+        .merge(social::routes())
         .layer(DefaultBodyLimit::max(16 * 1024))
         .with_state(auth)
 }
@@ -476,34 +636,39 @@ async fn logout(
     Ok(StatusCode::NO_CONTENT)
 }
 
-fn secret(tokens: Tokens) -> Response {
+pub(crate) fn secret(tokens: Tokens) -> Response {
     ([(header::CACHE_CONTROL, "no-store")], Json(tokens)).into_response()
 }
 
+pub(crate) fn bearer(headers: &HeaderMap) -> Option<&str> {
+    let value = headers.get(header::AUTHORIZATION)?.to_str().ok()?;
+    let (scheme, token) = value.split_once(' ')?;
+    scheme
+        .eq_ignore_ascii_case("bearer")
+        .then_some(token.trim())
+}
+
+pub(crate) fn unauthenticated() -> ApiError {
+    ApiError::new(
+        StatusCode::UNAUTHORIZED,
+        "unauthenticated",
+        "Sign in, or refresh your tokens.",
+    )
+}
+
 /// Let only signed-in clients through.
-pub(crate) async fn require(
+async fn require(
     State(auth): State<Auth>,
     request: Request,
     next: Next,
 ) -> Result<Response, ApiError> {
-    let token = request
-        .headers()
-        .get(header::AUTHORIZATION)
-        .and_then(|value| value.to_str().ok())
-        .and_then(|value| value.split_once(' '))
-        .filter(|(scheme, _)| scheme.eq_ignore_ascii_case("bearer"))
-        .map(|(_, token)| token.trim().to_owned());
-    let signed_in = match token {
-        Some(token) => auth.is_signed_in(&token).await?,
+    let signed_in = match bearer(request.headers()) {
+        Some(token) => auth.is_signed_in(token).await?,
         None => false,
     };
     if signed_in {
         Ok(next.run(request).await)
     } else {
-        Err(ApiError::new(
-            StatusCode::UNAUTHORIZED,
-            "unauthenticated",
-            "Sign in, or refresh your tokens.",
-        ))
+        Err(unauthenticated())
     }
 }

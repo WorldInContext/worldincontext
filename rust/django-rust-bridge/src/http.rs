@@ -2,7 +2,7 @@ use axum::body::{Body, to_bytes};
 use axum::extract::rejection::{JsonRejection, PathRejection, QueryRejection};
 use axum::extract::{FromRequest, FromRequestParts, Path, Query, Request, State};
 use axum::http::{HeaderValue, Method, StatusCode, header};
-use axum::middleware::{Next, from_fn, from_fn_with_state};
+use axum::middleware::{Next, from_fn};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use axum::{Json, Router};
@@ -15,7 +15,14 @@ use tower_http::trace::{DefaultMakeSpan, DefaultOnResponse, TraceLayer};
 use tracing::Level;
 
 use crate::Bridge;
-use crate::auth::{self, Access};
+
+/// Who can use the API.
+pub enum Access {
+    /// Anyone who can reach it. Only for development, on your own machine.
+    Open,
+    /// What the function lets through. It receives the routes to protect, and can add its own.
+    Restricted(Box<dyn FnOnce(Router<Bridge>) -> Router<Bridge> + Send>),
+}
 
 /// An error shown to the client: `{"error": {"code": …, "message": …}}`.
 ///
@@ -54,7 +61,7 @@ impl ApiError {
         Self::new(StatusCode::BAD_REQUEST, "invalid_parameter", message)
     }
 
-    fn not_found() -> Self {
+    pub fn not_found() -> Self {
         Self::new(StatusCode::NOT_FOUND, "not_found", "Nothing here.")
     }
 }
@@ -128,7 +135,7 @@ impl From<JsonRejection> for ApiError {
 /// `axum::Json`, with the errors of this API.
 #[derive(Debug, FromRequest)]
 #[from_request(via(Json), rejection(ApiError))]
-pub(crate) struct ApiJson<T>(pub T);
+pub struct ApiJson<T>(pub T);
 
 /// `axum::extract::Query`, with the errors of this API.
 #[derive(Debug, FromRequestParts)]
@@ -146,8 +153,7 @@ impl Bridge {
     /// Adds `/v1/queries/{id}` for the exposed queries, `/healthz`, errors in JSON, `ETag`,
     /// logs, and access for the web pages served from `allowed_origins`.
     ///
-    /// With [`Access::Authenticated`], adds `/v1/auth/…` and requires a token for `routes` and
-    /// the queries. `public` routes never need one.
+    /// [`Access::Restricted`] protects `routes` and the queries, but never the `public` routes.
     pub fn serve(
         self,
         routes: Router<Bridge>,
@@ -156,10 +162,8 @@ impl Bridge {
         allowed_origins: Vec<HeaderValue>,
     ) -> Router {
         let mut routes = routes.route("/v1/queries/{id}", get(run_query));
-        if let Access::Authenticated(auth) = access {
-            routes = routes
-                .route_layer(from_fn_with_state(auth.clone(), auth::require))
-                .merge(auth::routes(auth));
+        if let Access::Restricted(protect) = access {
+            routes = protect(routes);
         }
         routes
             .merge(public)
@@ -240,7 +244,7 @@ async fn revalidate(request: Request, next: Next) -> Response {
         return StatusCode::INTERNAL_SERVER_ERROR.into_response();
     };
     let digest = Sha256::digest(&body);
-    let digest = auth::hexadecimal(&digest[..16]);
+    let digest: String = digest[..16].iter().map(|b| format!("{b:02x}")).collect();
     // Weak, since a proxy may compress the answer on its way.
     let tag = format!("W/\"{digest}\"");
     let unchanged = known

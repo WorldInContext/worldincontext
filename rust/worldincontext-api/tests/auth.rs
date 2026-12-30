@@ -9,7 +9,8 @@ use axum::Router;
 use axum::body::{Body, to_bytes};
 use axum::http::{HeaderMap, Request};
 use common::{catalog, copy};
-use django_rust_bridge::{Access, Auth, AuthOptions, Bridge, Manifest};
+use django_rust_auth::{Accounts, Auth, AuthOptions};
+use django_rust_bridge::{Bridge, Manifest};
 use serde_json::{Value, json};
 use sqlx::{AssertSqlSafe, Connection, Executor, PgConnection};
 use tower::ServiceExt;
@@ -25,7 +26,7 @@ async fn start_with(name: &str, options: AuthOptions) -> (Router, PgConnection) 
     }
     let bridge = Bridge::connect(&url, &catalog()).await.unwrap();
     let auth = Auth::connect(&url, &catalog(), options).await.unwrap();
-    (app(bridge, Access::Authenticated(auth), vec![]), database)
+    (app(bridge, auth.access(), vec![]), database)
 }
 
 async fn start(name: &str) -> (Router, PgConnection) {
@@ -313,13 +314,14 @@ async fn tokens_are_neither_stored_nor_cached() {
 async fn two_limited_accounts_are_enough() {
     let (url, mut database) = copy("wic_demo", "auth_limited").await;
     let manifest = Manifest::load(catalog().with_file_name("manifest.json")).unwrap();
+    let accounts: Accounts = manifest.auth().unwrap();
     let (_, server) = url.rsplit_once('@').unwrap();
     let sql = format!(
         "DROP ROLE IF EXISTS wic_test_queries; DROP ROLE IF EXISTS wic_test_auth;
          CREATE ROLE wic_test_queries LOGIN PASSWORD 'role';
          CREATE ROLE wic_test_auth LOGIN PASSWORD 'role'; {} {}",
         manifest.grants("wic_test_queries"),
-        manifest.auth_grants("wic_test_auth"),
+        accounts.grants("wic_test_auth"),
     );
     database.execute(AssertSqlSafe(sql)).await.unwrap();
     let url = |role: &str| format!("postgres://{role}:role@{server}");
@@ -331,7 +333,7 @@ async fn two_limited_accounts_are_enough() {
         .await
         .unwrap();
     let auth = connect("wic_test_auth", &catalog()).await.unwrap();
-    let app = app(bridge, Access::Authenticated(auth), vec![]);
+    let app = app(bridge, auth.access(), vec![]);
     let tokens = signed_in(&app).await;
     let (_, tokens) = refresh(&app, &tokens).await;
     assert_eq!(read(&app, &tokens).await, 200);

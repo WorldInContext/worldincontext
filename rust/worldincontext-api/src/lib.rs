@@ -44,7 +44,7 @@ use politics::{career, elections, government, laws, network, parliament};
                        has no `/v1/auth` routes."
     ),
     paths(
-        login, refresh, logout, indicators::indicators, map::map, race::race, profile::profile, ranks::ranks, government::government, emblems::emblems, links::links, timeline::timeline,
+        login, refresh, logout, options, sign_up, change_password, authorize, login_with, indicators::indicators, map::map, race::race, profile::profile, ranks::ranks, government::government, emblems::emblems, links::links, timeline::timeline,
         parliament::parliament, laws::laws, laws::text, parliament::ballot, parliament::votes, parliament::chambers, parliament::declaration, career::career, parliament::report,
         network::network, front::front,
         heritage::sites, heritage::site,
@@ -124,10 +124,12 @@ struct Tokens {
     responses(
         (status = 200, body = Tokens),
         (status = 401, body = ErrorBody, description = "`invalid_credentials`, whatever the reason"),
+        (status = 403, body = ErrorBody, description = "`second_factor_required`: the password is \
+            right, but this API cannot check the second factor yet"),
         (status = 429, body = ErrorBody, description = "`too_many_attempts`: see `Retry-After`"),
     )
 )]
-#[allow(dead_code)] // served by django-rust-bridge, like the next two
+#[allow(dead_code)] // served by django-rust-auth, like all the routes of /v1/auth
 fn login() {}
 
 /// Exchange a refresh token for new tokens. The previous ones stop working.
@@ -155,6 +157,139 @@ fn refresh() {}
 )]
 #[allow(dead_code)]
 fn logout() {}
+
+#[derive(Serialize, ToSchema)]
+#[allow(dead_code)]
+struct SignInOptions {
+    /// Whether anyone can create an account.
+    sign_up: bool,
+    /// The other services that can sign a user in, as configured in the back office.
+    providers: Vec<SignInProvider>,
+}
+
+#[derive(Serialize, ToSchema)]
+#[allow(dead_code)]
+struct SignInProvider {
+    #[schema(example = "google")]
+    id: String,
+    #[schema(example = "Google")]
+    name: String,
+}
+
+#[derive(Serialize, ToSchema)]
+#[allow(dead_code)]
+struct PasswordChange {
+    current_password: String,
+    new_password: String,
+}
+
+/// `state`, `nonce` and the verifier of `code_challenge` are random. Keep them on the device
+/// until the user comes back, and use them once.
+#[derive(Serialize, ToSchema)]
+#[allow(dead_code)]
+struct Departure {
+    /// Where the user comes back, with `code` and `state`. The service must know this address.
+    #[schema(example = "http://localhost:8090/")]
+    redirect_uri: String,
+    /// Check that it is the same when the user comes back.
+    state: String,
+    nonce: String,
+    /// SHA-256 of the verifier, in base64url without padding.
+    code_challenge: String,
+}
+
+#[derive(Serialize, ToSchema)]
+#[allow(dead_code)]
+struct Destination {
+    url: String,
+}
+
+#[derive(Serialize, ToSchema)]
+#[allow(dead_code)]
+struct Return {
+    redirect_uri: String,
+    nonce: String,
+    code: String,
+    code_verifier: String,
+}
+
+/// How a user can sign in, besides with a password.
+#[utoipa::path(get, path = "/v1/auth/options", responses((status = 200, body = SignInOptions)))]
+#[allow(dead_code)]
+fn options() {}
+
+/// Create an account and sign in.
+#[utoipa::path(
+    post,
+    path = "/v1/auth/signup",
+    request_body = Credentials,
+    responses(
+        (status = 200, body = Tokens),
+        (status = 404, body = ErrorBody, description = "Accounts cannot be created here"),
+        (status = 409, body = ErrorBody, description = "`username_taken`"),
+        (status = 422, body = ErrorBody, description = "`invalid_username` or `weak_password`"),
+        (status = 429, body = ErrorBody, description = "`too_many_attempts`: see `Retry-After`"),
+    )
+)]
+#[allow(dead_code)]
+fn sign_up() {}
+
+/// Change the password of the user. All the sessions end: the answer is a new one.
+#[utoipa::path(
+    post,
+    path = "/v1/auth/password",
+    request_body = PasswordChange,
+    responses(
+        (status = 200, body = Tokens),
+        (status = 401, body = ErrorBody, description = "`unauthenticated`, or \
+            `invalid_credentials` if the current password is wrong"),
+        (status = 403, body = ErrorBody, description = "`second_factor_required`"),
+        (status = 409, body = ErrorBody, description = "`no_password`: the account only signs in \
+            with another service"),
+        (status = 422, body = ErrorBody, description = "`weak_password`"),
+        (status = 429, body = ErrorBody, description = "`too_many_attempts`: see `Retry-After`"),
+    ),
+    security(("bearer" = []))
+)]
+#[allow(dead_code)]
+fn change_password() {}
+
+/// The page to open so that the user signs in with another service.
+#[utoipa::path(
+    post,
+    path = "/v1/auth/providers/{id}/authorize",
+    params(("id" = String, Path, example = "google")),
+    request_body = Departure,
+    responses(
+        (status = 200, body = Destination),
+        (status = 404, body = ErrorBody),
+        (status = 502, body = ErrorBody, description = "`provider_failed`: it is badly configured"),
+        (status = 503, body = ErrorBody, description = "`provider_unavailable`"),
+    )
+)]
+#[allow(dead_code)]
+fn authorize() {}
+
+/// Sign in with the code that the service gave to the user. If accounts can be created here, a
+/// new user gets one.
+#[utoipa::path(
+    post,
+    path = "/v1/auth/providers/{id}/login",
+    params(("id" = String, Path, example = "google")),
+    request_body = Return,
+    responses(
+        (status = 200, body = Tokens),
+        (status = 401, body = ErrorBody, description = "`invalid_code`: start again"),
+        (status = 403, body = ErrorBody, description = "`no_account` or `second_factor_required`"),
+        (status = 404, body = ErrorBody),
+        (status = 409, body = ErrorBody, description = "`email_taken`: by another account"),
+        (status = 429, body = ErrorBody, description = "`too_many_attempts`: see `Retry-After`"),
+        (status = 502, body = ErrorBody, description = "`provider_failed`: it is badly configured"),
+        (status = 503, body = ErrorBody, description = "`provider_unavailable`"),
+    )
+)]
+#[allow(dead_code)]
+fn login_with() {}
 
 /// The result of a named query. The columns of a row depend on the query and its version.
 #[derive(Serialize, ToSchema)]
