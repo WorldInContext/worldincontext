@@ -93,7 +93,23 @@ def test_the_sectors_are_those_of_the_only_list_and_in_its_order(world):
     assert added | set(sectors) == set(themes.SECTORS)
     IndicatorDisplay.objects.filter(indicator__code="population").update(theme="Démographie")
     run()
-    assert Topic.objects.order_by("position").last().sector == "Démographie"
+    last = Topic.objects.order_by("position").last()
+    assert (last.sector, last.line) == ("Démographie", themes.OTHER_LINE)
+
+
+def test_every_topic_is_in_the_line_of_its_sector(world):
+    codes = [line.code for line in themes.LINES]
+    assert len(set(themes.SECTORS)) == len(themes.SECTORS)
+    for code in codes:
+        assert find_spec(f"worldincontext.{code}"), f"{code} has no package"
+    Topic.objects.filter(code="laws").update(line="culture")
+    run()
+    assert Topic.objects.get(code="laws").line == "politics"
+    assert Topic.objects.get(code="links:commerce").line == "economy"
+    assert Topic.objects.get(code="links:sanctions").line == "politics"
+    assert Topic.objects.get(code="links:migrations").line == "society"
+    lines = list(dict.fromkeys(Topic.objects.order_by("position").values_list("line", flat=True)))
+    assert lines == codes
 
 
 def test_a_failed_preparation_hides_no_other_topic(world, monkeypatch):

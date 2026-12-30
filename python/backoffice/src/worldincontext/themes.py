@@ -1,9 +1,13 @@
-"""The sectors in which everything that is known of a country is put away.
+"""The lines of the application, and the sectors in which everything that is known is put away.
+
+A line is what a reader enters first, such as the history. It has one sector or several.
 
 The themes of the indicators are sectors too, and those of ``configured/catalogue`` use the same
 words: a test fails otherwise. An administrator can change the theme of an indicator, even to one
 that is not here.
 """
+
+from typing import NamedTuple
 
 TERRITORY = "Territoire"
 POLITICS = "Vie politique"
@@ -23,14 +27,38 @@ FARMING = "Agriculture et eau"
 ENVIRONMENT = "Environnement"
 CLIMATE = "Climat"
 HAZARDS = "Risques naturels"
-RELATIONS = "Relations entre pays"
 MEDIA = "Médias"
 CULTURE = "Culture et patrimoine"
 HISTORY = "Histoire et événements"
 
-#: In the order of the progress. To add one, add it here, and its icon to the application.
-SECTORS = (
-    TERRITORY, POLITICS, RIGHTS, POPULATION, LANGUAGES, EDUCATION, HEALTH, SECURITY, EMPLOYMENT,
-    ECONOMY, PUBLIC_MONEY, COMPANIES, ENERGY, TRANSPORT, FARMING, ENVIRONMENT, CLIMATE, HAZARDS,
-    RELATIONS, MEDIA, CULTURE, HISTORY,
-)  # fmt: skip
+
+class Line(NamedTuple):
+    #: The packages, the API and the application use it too.
+    code: str
+    name: str
+    sectors: tuple[str, ...]
+
+
+#: In the order of the application. To add a sector, add it here, and its icon to the application.
+#: A new line also needs a name, an icon and a colour in the application.
+LINES = (
+    Line("geography", "Géographie", (TERRITORY, LANGUAGES)),
+    Line("history", "Histoire", (HISTORY,)),
+    Line("politics", "Politique", (POLITICS, RIGHTS)),
+    Line("economy", "Économie", (ECONOMY, EMPLOYMENT, PUBLIC_MONEY, COMPANIES)),
+    Line("society", "Société", (POPULATION, HEALTH, EDUCATION, SECURITY)),
+    Line("nature", "Nature", (CLIMATE, HAZARDS, ENVIRONMENT, FARMING)),
+    Line("networks", "Réseaux", (TRANSPORT, ENERGY)),
+    Line("culture", "Culture et médias", (CULTURE, MEDIA)),
+)
+
+#: In the order of the progress.
+SECTORS = tuple(sector for line in LINES for sector in line.sectors)
+
+#: Where the figures go when an administrator gives them a theme that is not here.
+OTHER_LINE = "society"
+
+
+def line_of(sector):
+    """The code of the line of a sector."""
+    return next((line.code for line in LINES if sector in line.sectors), OTHER_LINE)

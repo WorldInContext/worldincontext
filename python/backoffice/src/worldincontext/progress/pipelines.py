@@ -18,7 +18,7 @@ from worldincontext.progress.collect import (
     declared,
 )
 from worldincontext.progress.models import Entry, Topic, TopicSource
-from worldincontext.themes import SECTORS
+from worldincontext.themes import SECTORS, line_of
 
 _BATCH = 1000
 #: How many positions each sector has.
@@ -104,7 +104,8 @@ class Progress(Pipeline):
     def facts(self, records, dataset):
         sources, used = {}, set()
         for info in declared():
-            yield Fact(f"topic/{info.code}", replace(info, position=_position(info)))
+            placed = replace(info, position=_position(info), line=line_of(info.sector))
+            yield Fact(f"topic/{info.code}", placed)
         for info in collect(World(self.perspective)):
             if isinstance(info, TopicInfo):
                 continue  # Declared above.

@@ -28,9 +28,11 @@ Le secteur d'un indicateur est son thème, et se change avec lui. Le nom d'un no
 
 Une nouvelle nature d'événement, d'infrastructure, de lien, de site ou un nouvel indicateur apparaît d'elle-même.
 
-## Les secteurs
+## Les lignes et les secteurs
 
-La liste, ses noms et son ordre sont à un seul endroit : [`themes.py`](../themes.py). Un nouveau secteur s'y ajoute, avec son icône dans `icons.dart` de l'application.
+L'application s'ouvre sur huit grandes lignes : Géographie, Histoire, Politique, Économie, Société, Nature, Réseaux, Culture et médias. Chacune réunit un ou plusieurs secteurs, et chaque secteur ses sujets. L'API donne ce menu avec `/v1/topics`.
+
+La liste, ses noms et son ordre sont à un seul endroit : [`themes.py`](../themes.py). Un nouveau secteur s'y ajoute dans une ligne, avec son icône dans `icons.dart` de l'application. Le thème inconnu d'un indicateur va dans Société.
 
 Tout ce que le code sait importer y a un sujet, même avant son premier import : il est alors « à faire ». Pour le savoir, `progress` prépare chaque pipeline comme avant un import, puis annule tout. Les indicateurs du catalogue, eux, apparaissent quand un administrateur les ajoute.
 

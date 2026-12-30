@@ -2973,6 +2973,41 @@
         ]
       }
     },
+    "/v1/topics": {
+      "get": {
+        "tags": [
+          "topics"
+        ],
+        "summary": "The lines of the application, with their sectors and their subjects.",
+        "operationId": "topics",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Topics"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/v1/works": {
       "get": {
         "tags": [
@@ -8110,6 +8145,56 @@
           "token_type": {
             "type": "string",
             "example": "Bearer"
+          }
+        }
+      },
+      "Topic": {
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "sector",
+          "line",
+          "is_known"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "What it is about, then which one if there are several: `indicator:` and a code of\n`/v1/indicators`, `infrastructure:` and one of `/v1/infrastructure-kinds`, `heritage:` and\none of `/v1/heritage`, `event:` and a category of `/v1/events`. Ignore one you do not know.",
+            "example": "infrastructure:roads"
+          },
+          "is_known": {
+            "type": "boolean",
+            "description": "False if nothing is known yet, for any country. It can still be on the map."
+          },
+          "line": {
+            "type": "string",
+            "description": "`geography`, `history`, `politics`, `economy`, `society`, `nature`, `networks` or\n`culture`.",
+            "example": "networks"
+          },
+          "name": {
+            "type": "string",
+            "example": "Routes"
+          },
+          "sector": {
+            "type": "string",
+            "example": "Transports et réseaux"
+          }
+        }
+      },
+      "Topics": {
+        "type": "object",
+        "description": "What can be looked at, whatever the day and the place.",
+        "required": [
+          "topics"
+        ],
+        "properties": {
+          "topics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Topic"
+            },
+            "description": "In the order to show them. Group them by `line`, then by `sector`."
           }
         }
       },

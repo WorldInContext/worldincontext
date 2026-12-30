@@ -1,6 +1,8 @@
 from django.db import models
 from django_data_bridge.audit import AuditedModel
 
+from worldincontext.themes import LINES, OTHER_LINE
+
 
 class Topic(AuditedModel):
     """A subject that readers can learn about a country, such as its laws or its population.
@@ -14,6 +16,12 @@ class Topic(AuditedModel):
     name = models.CharField(max_length=200)
     sector = models.CharField(
         max_length=100, help_text="Title of a group of topics, such as: Santé."
+    )
+    line = models.CharField(
+        max_length=20,
+        choices=[(line.code, line.name) for line in LINES],
+        default=OTHER_LINE,
+        help_text="Where readers find it in the application.",
     )
     position = models.PositiveIntegerField(
         "order", default=9000, help_text="The sectors follow the order of their first topic."

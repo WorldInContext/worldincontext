@@ -29,7 +29,7 @@ logger = logging.getLogger(__name__)
 
 @dataclass(frozen=True, kw_only=True)
 class TopicInfo:
-    """See ``models.Topic``. An administrator can change the last two."""
+    """See ``models.Topic``. An administrator can change ``is_expected`` and ``recent_days``."""
 
     code: str
     name: str
@@ -39,6 +39,8 @@ class TopicInfo:
     position: int
     is_expected: bool = True
     recent_days: int | None = None
+    #: Filled from its sector.
+    line: str = ""
 
 
 @dataclass(frozen=True, kw_only=True)
