@@ -117,6 +117,8 @@ void main() {
     ('companies-1980', 'Companies'),
     ('company', 'Company'),
     ('institutions', 'Companies'),
+    ('heritage', 'Sites'),
+    ('site', 'SiteDetail'),
     ('events', 'Events'),
     ('history', 'Events'),
     ('conflict-zones', 'ConflictZones'),
@@ -150,6 +152,8 @@ void main() {
           (parameter as Json)['name'],
     };
     expect(required('/v1/indicators'), isEmpty);
+    expect(required('/v1/heritage'), {'at'});
+    expect(required('/v1/heritage/{id}'), {'id', 'at'});
     expect(required('/v1/map'), {'at', 'perspective', 'language'});
     expect(required('/v1/timeline'), {'perspective'});
     expect(required('/v1/territories/{id}'), {'id', 'at', 'language'});
