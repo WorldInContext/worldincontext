@@ -24,6 +24,7 @@ from worldincontext.providers.bundestag import BundestagProvider
 from worldincontext.providers.bundestag_reports import BundestagReportsProvider
 from worldincontext.providers.congress import HOUSE, HouseProvider, SenateProvider
 from worldincontext.providers.congress import SENATE as US_SENATE
+from worldincontext.providers.congress_bills import CongressBillsProvider
 from worldincontext.providers.hatvp import HatvpProvider
 from worldincontext.providers.senat import CHAMBER as SENATE
 from worldincontext.providers.senat import SenatProvider
@@ -73,6 +74,8 @@ class DeclarationPipeline(_PoliticsPipeline):
 
 class ParliamentPipeline(_PoliticsPipeline):
     house: House
+    #: Other chambers whose texts it gives, or votes on.
+    other_houses: tuple[House, ...] = ()
 
     def facts(self, records, dataset):
         """Leave out what the source refers to without giving it, such as a text yet to come.
@@ -82,22 +85,34 @@ class ParliamentPipeline(_PoliticsPipeline):
         known = {
             GroupFact: set(self._codes(Group, "legislature__chamber")),
             SittingFact: set(self._codes(Sitting)),
-            TextFact: set(self._codes(Text)),
         }
+        texts = self._get_texts()
+        elsewhere = Text.objects.exclude(chamber__code=self.house.code)
+        elsewhere = set(elsewhere.exclude(url="").values_list("url", flat=True))
         for record in records:
             if isinstance(record, Rejection):
                 yield record
                 continue
             if type(record) in known:
                 known[type(record)].add(record.code)
-            if isinstance(record, SittingFact):
-                record = _complete_sitting(record, known[TextFact])
+            if isinstance(record, TextFact):
+                texts.add((record.chamber, record.code))
+                if record.same_as not in elsewhere:
+                    record = replace(record, same_as="")
+            elif isinstance(record, SittingFact):
+                record = _complete_sitting(record, texts)
             elif isinstance(record, BallotFact):
-                record = _complete_ballot(
-                    record, known[TextFact], known[SittingFact], known[GroupFact]
-                )
+                record = _complete_ballot(record, texts, known[SittingFact], known[GroupFact])
             name = type(record).__name__.removesuffix("Fact").lower()
             yield Fact(f"{name}/{getattr(record, 'code', None) or record.sitting}", record)
+
+    def _get_houses(self):
+        return (self.house, *self.other_houses)
+
+    def _get_texts(self):
+        codes = [house.code for house in self._get_houses()]
+        texts = Text.objects.filter(chamber__code__in=codes)
+        return set(texts.values_list("chamber__code", "code"))
 
     def _codes(self, model, chamber="chamber"):
         rows = model.objects.filter(**{f"{chamber}__code": self.house.code})
@@ -105,19 +120,16 @@ class ParliamentPipeline(_PoliticsPipeline):
 
     def prepare(self):
         super().prepare()
-        chamber, _ = Chamber.objects.get_or_create(
-            code=self.house.code,
-            defaults={
-                "name": self.house.name,
-                "timezone": self.house.timezone,
-                "url": self.house.url,
-            },
-        )
-        places = find_country(self.house.country)
-        # Without borders there is no place yet: the first run after them gives it.
-        if len(places) == 1 and chamber.place_key != places[0]:
-            chamber.place_kind, chamber.place_key = "territory", places[0]
-            chamber.save()
+        for house in self._get_houses():
+            chamber, _ = Chamber.objects.get_or_create(
+                code=house.code,
+                defaults={"name": house.name, "timezone": house.timezone, "url": house.url},
+            )
+            places = find_country(house.country)
+            # Without borders there is no place yet: the first run after them gives it.
+            if len(places) == 1 and chamber.place_key != places[0]:
+                chamber.place_kind, chamber.place_key = "territory", places[0]
+                chamber.save()
 
     def finish(self, dataset):
         publish_parliament(Source.objects.get(code=self.code))
@@ -140,15 +152,18 @@ def _complete_sitting(sitting, texts):
     return replace(
         sitting,
         agenda=tuple(
-            item if item.text in texts else item._replace(text="") for item in sitting.agenda
+            item if (sitting.chamber, item.text) in texts else item._replace(text="")
+            for item in sitting.agenda
         ),
     )
 
 
 def _complete_ballot(ballot, texts, sittings, groups):
+    has_text = (ballot.text_chamber or ballot.chamber, ballot.text) in texts
     return replace(
         ballot,
-        text=ballot.text if ballot.text in texts else "",
+        text=ballot.text if has_text else "",
+        text_chamber=ballot.text_chamber if has_text else "",
         sitting=ballot.sitting if ballot.sitting in sittings else "",
         groups=tuple(item for item in ballot.groups if item.group in groups),
         votes=tuple(
@@ -209,7 +224,12 @@ class AssembleePeople(AssembleePipeline):
     refresh_every = timedelta(days=1)
 
 
-class AssembleeTexts(AssembleePipeline):
+class AssembleeTextsPipeline(AssembleePipeline):
+    revision = 2  # The steps of the texts
+    after = ("senat",)  # It follows the laws of both chambers.
+
+
+class AssembleeTexts(AssembleeTextsPipeline):
     code = "assemblee-texts"
     name = "Assemblée nationale : dossiers législatifs"
     provider = AssembleeProvider("texts", legislature=17)
@@ -243,19 +263,19 @@ class AssembleeReports(AssembleePipeline):
 # Past legislatures no longer change: once is enough.
 
 
-class Assemblee14(AssembleePipeline):
+class Assemblee14(AssembleeTextsPipeline):
     code = "assemblee-14"
     name = "Assemblée nationale, 2012-2017 : dossiers et scrutins"
     provider = AssembleeProvider("texts", "ballots", legislature=14)
 
 
-class Assemblee15(AssembleePipeline):
+class Assemblee15(AssembleeTextsPipeline):
     code = "assemblee-15"
     name = "Assemblée nationale, 2017-2022 : dossiers, agenda et scrutins"
     provider = AssembleeProvider("texts", "sittings", "ballots", legislature=15)
 
 
-class Assemblee16(AssembleePipeline):
+class Assemblee16(AssembleeTextsPipeline):
     code = "assemblee-16"
     name = "Assemblée nationale, 2022-2024 : dossiers, agenda et scrutins"
     provider = AssembleeProvider("texts", "sittings", "ballots", legislature=16)
@@ -306,6 +326,7 @@ class Senat(ParliamentPipeline):
     house = SENAT
     page = SenatProvider.site_url
     provider = SenatProvider()
+    revision = 2  # All the texts, and their steps
     needs = ("natural-earth",)  # France
     refresh_every = timedelta(days=1)
     keep_files = 1
@@ -442,18 +463,29 @@ class BundestagReports19(BundestagReportsPipeline):
 
 
 class CongressPipeline(ManyFilesPipeline):
+    revision = 2  # The text of each vote
     needs = ("natural-earth",)  # The United States
     max_duration = timedelta(hours=1)
 
 
 class UsHousePipeline(CongressPipeline):
     house = US_HOUSE
+    other_houses = (US_SENATE_HOUSE,)
     page = HouseProvider.site_url
 
 
 class UsSenatePipeline(CongressPipeline):
     house = US_SENATE_HOUSE
+    other_houses = (US_HOUSE,)
     page = SenateProvider.site_url
+
+
+class UsBillsPipeline(ParliamentPipeline):
+    house = US_HOUSE
+    other_houses = (US_SENATE_HOUSE,)
+    page = CongressBillsProvider.site_url
+    needs = ("natural-earth",)  # The United States
+    keep_files = 1
 
 
 # A Congress lasts two years. The next one is there before it starts, on 3 January.
@@ -463,6 +495,7 @@ class UsHouse120(UsHousePipeline):
     code = "us-house-120"
     name = "Chambre des représentants, 2027-2028 : votes nominatifs"
     provider = HouseProvider(120)
+    after = ("us-bills-120",)
     refresh_every = timedelta(days=1)
 
 
@@ -470,6 +503,7 @@ class UsHouse119(UsHousePipeline):
     code = "us-house-119"
     name = "Chambre des représentants, 2025-2026 : votes nominatifs"
     provider = HouseProvider(119)
+    after = ("us-bills-119",)
     refresh_every = timedelta(days=1)
 
 
@@ -477,24 +511,28 @@ class UsHouse118(UsHousePipeline):
     code = "us-house-118"
     name = "Chambre des représentants, 2023-2024 : votes nominatifs"
     provider = HouseProvider(118)
+    after = ("us-bills-118",)
 
 
 class UsHouse117(UsHousePipeline):
     code = "us-house-117"
     name = "Chambre des représentants, 2021-2022 : votes nominatifs"
     provider = HouseProvider(117)
+    after = ("us-bills-117",)
 
 
 class UsHouse116(UsHousePipeline):
     code = "us-house-116"
     name = "Chambre des représentants, 2019-2020 : votes nominatifs"
     provider = HouseProvider(116)
+    after = ("us-bills-116",)
 
 
 class UsSenate120(UsSenatePipeline):
     code = "us-senate-120"
     name = "Sénat des États-Unis, 2027-2028 : votes nominatifs"
     provider = SenateProvider(120)
+    after = ("us-bills-120",)
     refresh_every = timedelta(days=1)
 
 
@@ -502,6 +540,7 @@ class UsSenate119(UsSenatePipeline):
     code = "us-senate-119"
     name = "Sénat des États-Unis, 2025-2026 : votes nominatifs"
     provider = SenateProvider(119)
+    after = ("us-bills-119",)
     refresh_every = timedelta(days=1)
 
 
@@ -509,15 +548,50 @@ class UsSenate118(UsSenatePipeline):
     code = "us-senate-118"
     name = "Sénat des États-Unis, 2023-2024 : votes nominatifs"
     provider = SenateProvider(118)
+    after = ("us-bills-118",)
 
 
 class UsSenate117(UsSenatePipeline):
     code = "us-senate-117"
     name = "Sénat des États-Unis, 2021-2022 : votes nominatifs"
     provider = SenateProvider(117)
+    after = ("us-bills-117",)
 
 
 class UsSenate116(UsSenatePipeline):
     code = "us-senate-116"
     name = "Sénat des États-Unis, 2019-2020 : votes nominatifs"
     provider = SenateProvider(116)
+    after = ("us-bills-116",)
+
+
+class UsBills116(UsBillsPipeline):
+    code = "us-bills-116"
+    name = "Congrès des États-Unis, 2019-2020 : lois et textes"
+    provider = CongressBillsProvider(116)
+
+
+class UsBills117(UsBillsPipeline):
+    code = "us-bills-117"
+    name = "Congrès des États-Unis, 2021-2022 : lois et textes"
+    provider = CongressBillsProvider(117)
+
+
+class UsBills118(UsBillsPipeline):
+    code = "us-bills-118"
+    name = "Congrès des États-Unis, 2023-2024 : lois et textes"
+    provider = CongressBillsProvider(118)
+
+
+class UsBills119(UsBillsPipeline):
+    code = "us-bills-119"
+    name = "Congrès des États-Unis, 2025-2026 : lois et textes"
+    provider = CongressBillsProvider(119)
+    refresh_every = timedelta(days=1)
+
+
+class UsBills120(UsBillsPipeline):
+    code = "us-bills-120"
+    name = "Congrès des États-Unis, 2027-2028 : lois et textes"
+    provider = CongressBillsProvider(120)
+    refresh_every = timedelta(days=1)

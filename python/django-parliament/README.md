@@ -60,7 +60,7 @@ L'[exemple](example/council/data.py) charge une petite assemblée inventée : `p
 | `Chamber` | Une assemblée, et le lieu qu'elle représente (`place_kind`, `place_key`) |
 | `Legislature`, `Group` | La période entre deux renouvellements, et les groupes de cette période |
 | `Participant` | Une personne, par son code dans un référentiel (`scheme`, `code`). Ses mandats sont tenus ailleurs |
-| `Text` | Un projet, une proposition, un budget |
+| `Text`, `TextStep` | Un projet, une proposition, un budget, et chaque étape de son parcours |
 | `Sitting`, `AgendaItem`, `Speech` | Une réunion, son ordre du jour et son compte rendu |
 | `Declaration`, `Interest` | Les intérêts qu'une personne a déclarés un jour donné |
 | `Ballot`, `GroupResult`, `Vote` | Un scrutin, le résultat par groupe et le vote de chacun |
@@ -70,6 +70,8 @@ L'[exemple](example/council/data.py) charge une petite assemblée inventée : `p
 - **`Ballot.detail`** dit quels votes la source a publiés : tous (`full`), seulement ceux qui s'écartent de leur groupe (`dissenters`) ou aucun (`none`). Hors de `full`, une personne absente de la liste a pu voter.
 - **`Vote.intended`** est ce qu'une personne a déclaré après coup avoir voulu voter. Le résultat ne change pas.
 - **`Sitting.status`** vient de l'ordre du jour. Il ne dit pas que la séance est en cours.
+- **`Text.same_as`** relie les fiches que deux chambres tiennent du même texte. `ParliamentLoader` le remplit avec l'adresse de l'autre fiche (`TextFact.same_as`).
+- **`TextStep`** de genre `in_force` donne une date d'application. S'il n'y en a pas, la source ne la publie pas : rien n'est deviné.
 - **`Declaration`** remplace entièrement la précédente. Elle dit des faits : ce package ne calcule ni note, ni soupçon de partialité.
 - Les groupes sont ceux du jour du scrutin.
 

@@ -9,6 +9,7 @@ import 'events_panel.dart';
 import 'format.dart';
 import 'government_section.dart';
 import 'parts.dart';
+import 'laws_view.dart';
 import 'politics_view.dart';
 import 'works_panel.dart';
 import 'world_controller.dart';
@@ -258,7 +259,12 @@ class _ProfilePanel extends StatelessWidget {
             onOpen: world.openEvent,
             onRetry: world.retry,
           ),
-          if (profile.value != null && !world.isFuture)
+          if (profile.value != null && !world.isFuture) ...[
+            LawsSection(
+              api: world.politics,
+              territoryId: world.openId!,
+              day: world.day,
+            ),
             PoliticsSection(
               api: world.politics,
               territoryId: world.openId!,
@@ -266,6 +272,7 @@ class _ProfilePanel extends StatelessWidget {
               lastDay: world.period?.last ?? world.today,
               onDay: world.goTo,
             ),
+          ],
         ],
       ),
     );

@@ -307,6 +307,70 @@
         ]
       }
     },
+    "/v1/chambers/{chamber}/texts/{code}": {
+      "get": {
+        "tags": [
+          "laws"
+        ],
+        "summary": "The life of a text, from its introduction to the day it applies, with its ballots.",
+        "description": "Two chambers can follow the same text, each with its own code: both give the same answer, whose\n`chamber` and `code` can differ from those asked.",
+        "operationId": "text",
+        "parameters": [
+          {
+            "name": "chamber",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Text"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`unknown_text`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/v1/companies": {
       "get": {
         "tags": [
@@ -1712,6 +1776,85 @@
         ]
       }
     },
+    "/v1/territories/{id}/laws": {
+      "get": {
+        "tags": [
+          "laws"
+        ],
+        "summary": "The last laws of a territory, and the texts that its chambers are examining.",
+        "description": "Like the political life of the territory, it is refused unless the coverage grants\n`open_profile`, for the domain `politics`.",
+        "operationId": "laws",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "`territory_id` on the map",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "description": "Day consulted.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2026-12-18"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Laws"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_parameter`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`profile_unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/v1/territories/{id}/parliament": {
       "get": {
         "tags": [
@@ -2224,6 +2367,19 @@
           },
           "source_url": {
             "type": "string"
+          },
+          "text_chamber": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "With `text_code`, the text of `/v1/chambers/{chamber}/texts/{code}`. Null if it is not known."
+          },
+          "text_code": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "text_title": {
             "type": [
@@ -4043,6 +4199,83 @@
           }
         }
       },
+      "Law": {
+        "type": "object",
+        "required": [
+          "chamber",
+          "code",
+          "title",
+          "kind",
+          "law_number",
+          "enacted_on"
+        ],
+        "properties": {
+          "chamber": {
+            "type": "string",
+            "description": "With `code`, gives `/v1/chambers/{chamber}/texts/{code}`."
+          },
+          "code": {
+            "type": "string"
+          },
+          "enacted_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "in_force_on": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "First day from which it applies, at least in part. Null if the source does not say."
+          },
+          "kind": {
+            "type": "string",
+            "description": "In the words of the source."
+          },
+          "law_number": {
+            "type": "string",
+            "description": "Official number. Can be empty.",
+            "example": "2026-300"
+          },
+          "title": {
+            "type": "string"
+          }
+        }
+      },
+      "Laws": {
+        "type": "object",
+        "required": [
+          "territory_id",
+          "at",
+          "laws",
+          "moving"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date"
+          },
+          "laws": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Law"
+            },
+            "description": "The last ones signed until the day asked, the latest first."
+          },
+          "moving": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MovingText"
+            },
+            "description": "The texts under way on the day asked, the one that moved last first. Those that were only\nintroduced are left out, and those that did not move for six months."
+          },
+          "territory_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "Legislature": {
         "type": "object",
         "required": [
@@ -4221,6 +4454,45 @@
             "type": "string",
             "description": "`for`, `against` or `abstention`.",
             "example": "abstention"
+          }
+        }
+      },
+      "MovingText": {
+        "type": "object",
+        "required": [
+          "chamber",
+          "code",
+          "title",
+          "kind",
+          "moved_on",
+          "step",
+          "body"
+        ],
+        "properties": {
+          "body": {
+            "type": "string"
+          },
+          "chamber": {
+            "type": "string",
+            "description": "With `code`, gives `/v1/chambers/{chamber}/texts/{code}`."
+          },
+          "code": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "moved_on": {
+            "type": "string",
+            "format": "date",
+            "description": "Day of its last step, until the day asked."
+          },
+          "step": {
+            "type": "string",
+            "description": "What happened then, and who did it. `body` can be empty."
+          },
+          "title": {
+            "type": "string"
           }
         }
       },
@@ -4430,6 +4702,21 @@
           "name": {
             "type": "string",
             "example": "Kingdom of France"
+          }
+        }
+      },
+      "Page": {
+        "type": "object",
+        "required": [
+          "chamber_name",
+          "url"
+        ],
+        "properties": {
+          "chamber_name": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
           }
         }
       },
@@ -4953,6 +5240,47 @@
           }
         }
       },
+      "Step": {
+        "type": "object",
+        "description": "One moment of the life of a text. Every text but `kind` and `title` can be empty.",
+        "required": [
+          "happened_on",
+          "kind",
+          "title",
+          "body",
+          "stage",
+          "detail",
+          "url"
+        ],
+        "properties": {
+          "body": {
+            "type": "string",
+            "description": "Who did it, such as a chamber."
+          },
+          "detail": {
+            "type": "string"
+          },
+          "happened_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "kind": {
+            "type": "string",
+            "description": "`introduced`, `committee`, `adopted`, `rejected`, `withdrawn`, `review`, `vetoed`,\n`enacted`, `published`, `in_force` or `other`. A law can apply in several times: it then\nhas several `in_force`.",
+            "example": "adopted"
+          },
+          "stage": {
+            "type": "string",
+            "description": "Such as the second reading."
+          },
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      },
       "Story": {
         "type": "object",
         "required": [
@@ -5028,6 +5356,151 @@
           "title": {
             "type": "string",
             "description": "Title or portfolio in the words of the source, so in its language. Often empty."
+          }
+        }
+      },
+      "Text": {
+        "type": "object",
+        "required": [
+          "chamber",
+          "chamber_name",
+          "code",
+          "title",
+          "kind",
+          "status",
+          "law_number",
+          "summary",
+          "document_url",
+          "source_name",
+          "source_publisher",
+          "source_license",
+          "pages",
+          "steps",
+          "ballots"
+        ],
+        "properties": {
+          "ballots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TextBallot"
+            },
+            "description": "Those of every chamber, the last one first."
+          },
+          "chamber": {
+            "type": "string"
+          },
+          "chamber_name": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "document_url": {
+            "type": "string",
+            "description": "The whole text, in its last known version. Can be empty."
+          },
+          "kind": {
+            "type": "string",
+            "description": "In the words of the source."
+          },
+          "law_number": {
+            "type": "string",
+            "description": "Official number of the law. Empty if it is not one."
+          },
+          "pages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Page"
+            },
+            "description": "What each chamber says of it."
+          },
+          "source_license": {
+            "type": "string"
+          },
+          "source_name": {
+            "type": "string"
+          },
+          "source_publisher": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "description": "`pending`, `enacted`, `adopted` (such as a resolution, that never becomes a law),\n`rejected`, `withdrawn`, `lapsed`, or empty if the source does not say. It is the one of\ntoday.",
+            "example": "enacted"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Step"
+            },
+            "description": "In their order, with those after the day consulted."
+          },
+          "summary": {
+            "type": "string",
+            "description": "What it does, in the words and the language of the source. Plain text, or empty."
+          },
+          "title": {
+            "type": "string"
+          }
+        }
+      },
+      "TextBallot": {
+        "type": "object",
+        "description": "Numbers are null when the source does not publish them: never show 0 instead.",
+        "required": [
+          "id",
+          "held_on",
+          "chamber_name",
+          "title",
+          "outcome"
+        ],
+        "properties": {
+          "abstentions": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "chamber_name": {
+            "type": "string"
+          },
+          "held_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The one of `/v1/ballots/{id}`."
+          },
+          "number": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "outcome": {
+            "type": "string",
+            "description": "`adopted`, `rejected` or `unknown`."
+          },
+          "title": {
+            "type": "string"
+          },
+          "votes_against": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "votes_for": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
           }
         }
       },
