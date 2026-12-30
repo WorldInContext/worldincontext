@@ -1500,3 +1500,96 @@ django_organizationatlas_organizationatlasdata = [
 django_organizationatlas_organizationatlaspartyrole = [
     "party_content_type_id", "party_object_id", "valid_from",
 ]
+
+[[query]]
+id = "links"
+version = 1
+sql = "../../links/v1/links.sql"
+parameters = [
+    { name = "party_kind", type = "text" },
+    { name = "party_key", type = "text" },
+    { name = "valid_at", type = "date" },
+]
+order_by = [
+    "kind_position", "kind", "is_origin desc", "source", "value desc", "partner_label", "id",
+]
+max_rows = 20000
+timeout_ms = 5000
+[query.output]
+id = "integer"
+kind = "text"
+kind_position = "integer"
+is_origin = "boolean"
+source = "text"
+partner_kind = "text"
+partner_key = "text"
+partner_label = "text"
+title = "text"
+value = "integer"
+evidence = "text"
+valid_from_earliest = "date"
+valid_from_latest = "date"
+valid_from_precision = "text"
+valid_to_earliest = "date"
+valid_to_latest = "date"
+valid_to_precision = "text"
+certainly_valid = "boolean"
+[query.reads]
+django_links_link = [
+    "id", "source_id", "kind_id", "origin_id", "destination_id", "title", "value", "evidence",
+    "valid_from_earliest", "valid_from_latest", "valid_from_precision",
+    "valid_to_earliest", "valid_to_latest", "valid_to_precision", "published_on", "known_to",
+]
+django_links_party = ["id", "kind", "key", "label"]
+django_links_kind = ["id", "code", "unit", "position"]
+django_links_source = ["id", "code", "is_published"]
+
+[[query]]
+id = "link_names"
+version = 1
+sql = "link_names.sql"
+parameters = [
+    { name = "valid_at", type = "date" },
+    { name = "language", type = "text" },
+]
+order_by = ["territory_id", "certainly_valid desc", "id"]
+max_rows = 10000
+timeout_ms = 5000
+output = { territory_id = "text", name = "text" }
+[query.reads]
+geography_territoryname = [
+    "id", "territory_id", "language", "name",
+    "valid_from_earliest", "valid_from_latest", "valid_from_precision",
+    "valid_to_earliest", "valid_to_latest", "valid_to_precision", "known_to",
+]
+django_links_party = ["kind", "key"]
+
+[[query]]
+id = "link_kinds"
+version = 1
+sql = "link_kinds.sql"
+order_by = ["position", "code"]
+max_rows = 1000
+timeout_ms = 2000
+[query.output]
+code = "text"
+name = "text"
+reverse_name = "text"
+description = "text"
+theme = "text"
+unit = "text"
+[query.reads]
+django_links_kind = [
+    "code", "name", "reverse_name", "description", "theme", "unit", "position",
+]
+
+[[query]]
+id = "link_sources"
+version = 1
+sql = "link_sources.sql"
+order_by = ["code"]
+max_rows = 1000
+timeout_ms = 2000
+output = { code = "text", name = "text", publisher = "text", url = "text", license = "text", note = "text" }
+[query.reads]
+django_links_source = ["code", "name", "publisher", "url", "license", "note", "is_published"]
