@@ -306,6 +306,26 @@ django_indicators_indicatordefinition = ["id", "code", "name", "definition"]
 django_indicators_unit = ["id", "code", "name", "symbol"]
 
 [[query]]
+id = "indicator_dimensions"
+version = 1
+sql = "indicator_dimensions.sql"
+order_by = ["indicator", "dimension", "value"]
+max_rows = 10000
+timeout_ms = 2000
+[query.output]
+indicator = "text"
+dimension = "text"
+dimension_name = "text"
+value = "text"
+value_name = "text"
+[query.reads]
+django_indicators_indicatordisplay = ["indicator_id", "is_published"]
+django_indicators_indicatordefinition = ["id", "code"]
+django_indicators_indicatordefinition_dimensions = ["indicatordefinition_id", "dimension_id"]
+django_indicators_dimension = ["id", "code", "name"]
+django_indicators_dimensionvalue = ["dimension_id", "code", "name"]
+
+[[query]]
 id = "openings"
 version = 1
 sql = "openings.sql"
@@ -345,7 +365,7 @@ parameters = [
 ]
 order_by = [
     "indicator", "subject_key", "is_unranked", "position", "authority_rank", "source",
-    "series_id", "id",
+    "is_part", "series_id", "id",
 ]
 max_rows = 50000
 timeout_ms = 10000

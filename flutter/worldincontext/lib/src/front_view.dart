@@ -200,7 +200,7 @@ class FrontView extends StatelessWidget {
       for (final one in profile.indicators)
         if (indicators.where((i) => i.code == one.indicator).firstOrNull
             case final indicator?)
-          if (one.figures.firstOrNull case final figure?
+          if (one.totals.firstOrNull case final figure?
               when figure.value != null)
             (indicator, figure),
     ];

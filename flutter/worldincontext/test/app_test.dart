@@ -40,6 +40,16 @@ void addLifeExpectancy(FakeClient client) {
       'low': null,
     },
     'is_yearly': true,
+    'dimensions': [
+      {
+        'code': 'sex',
+        'name': 'Sexe',
+        'values': [
+          {'code': 'F', 'name': 'Femmes'},
+          {'code': 'M', 'name': 'Hommes'},
+        ],
+      },
+    ],
   });
   client.overrides['indicators'] = indicators;
 
@@ -520,6 +530,48 @@ void main() {
       expect(find.widgetWithText(ListRow, 'Espérance de vie'), findsOneWidget);
     },
   );
+
+  testWidgets('a total is shown with what it is made of', (tester) async {
+    addLifeExpectancy(client);
+    final profile = client.overrides['france-2020']!;
+    final life = (profile['indicators']! as List<Object?>).last! as Json;
+    final figures = life['figures']! as List<Object?>;
+    final total = figures.single! as Json;
+    for (final (code, value) in [('M', '20.1'), ('F', '62.1'), ('X', '0')]) {
+      figures.add({
+        ...total,
+        'value': value,
+        'dimensions': {'sex': code},
+      });
+    }
+    await start(tester);
+    await openFrance(tester);
+    // One line for the total: the parts are not other figures of the indicator.
+    final other = find.widgetWithText(ListRow, 'Espérance de vie');
+    expect(
+      find.descendant(of: other, matching: find.text('82,3\u00A0ans')),
+      findsOneWidget,
+    );
+    await tester.ensureVisible(other);
+    await tester.pumpAndSettle();
+    await tester.tap(other);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Répartition'), findsOneWidget);
+    expect(find.textContaining('séries différentes'), findsNothing);
+    final women = find.text('Femmes'), men = find.text('Hommes');
+    expect(tester.getTopLeft(women).dy, lessThan(tester.getTopLeft(men).dy));
+    expect(find.text('62,1\u00A0ans'), findsOneWidget);
+    // A value named after the application started keeps its code.
+    expect(find.text('X'), findsOneWidget);
+    expect(find.textContaining('la somme peut différer un peu'), findsOne);
+
+    (figures[2]! as Json)['value'] = '10';
+    await tester.pumpWidget(const SizedBox());
+    await start(tester);
+    world.chooseIndicator(world.indicatorOf('life')!);
+    await openFrance(tester);
+    expect(find.textContaining('inférieure au total'), findsOneWidget);
+  });
 
   testWidgets('without any published indicator the borders stay', (
     tester,
