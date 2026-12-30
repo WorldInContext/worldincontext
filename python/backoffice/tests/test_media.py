@@ -10,6 +10,9 @@ from django_geography_core.models import CodeScheme, Territory, TerritoryCode
 from django_links.models import Link
 from django_temporal_core import PartialDate, TemporalRange
 
+from worldincontext.links import topics as link_topics
+from worldincontext.press import topics as media_topics
+from worldincontext.progress.collect import EntryInfo, World
 from worldincontext.providers import french_media
 from worldincontext.providers.files import write_archive
 from worldincontext.providers.wikidata_media import WikidataMediaProvider
@@ -96,6 +99,22 @@ def test_the_french_media_have_their_owners(places, tables):
     assert set(kinds) >= {("Anne Demo", "person"), ("Groupe Demo", "organization")}
     assert "closed, without a date" in reasons()
     assert "a share of 0 %" in reasons()
+
+
+def test_the_progress_counts_the_media_of_a_country_once(places, tables, monkeypatch):
+    call_command("run_pipeline", "french-media")
+    monkeypatch.setattr(World, "find", lambda self, key: (key, "country"))
+    names = {str(place.pk): place.label for place in Territory.objects.all()}
+
+    def counts(module):
+        entries = [item for item in module.collect(World()) if isinstance(item, EntryInfo)]
+        return {(item.topic, names[item.territory_key]): item.items for item in entries}
+
+    assert counts(media_topics) == {
+        ("media-owners", "France"): 2,
+        ("media-owners", "Suisse"): 1,
+    }
+    assert counts(link_topics) == {}
 
 
 def test_another_edition_is_not_given_the_date_of_this_one(places, tables):
