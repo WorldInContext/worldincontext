@@ -17,6 +17,7 @@ mod names;
 mod network;
 mod parliament;
 mod profile;
+mod progress;
 mod race;
 mod ranks;
 mod sources;
@@ -46,7 +47,8 @@ use utoipa::{Modify, OpenApi, ToSchema};
         network::network, front::front,
         works::places, works::of_place, elections::elections, elections::map, elections::result, elections::of_territory, companies::companies, companies::company, companies::institutions, companies::institution,
         events::of_day, events::of_territory, events::conflict_zones,
-        infrastructures::kinds, infrastructures::infrastructures, run_query
+        infrastructures::kinds, infrastructures::infrastructures,
+        progress::progress, progress::of_territory, run_query
     ),
     components(schemas(ErrorBody)),
     modifiers(&Bearer)
@@ -212,6 +214,8 @@ pub fn app(bridge: Bridge, access: Access, allowed_origins: Vec<HeaderValue>) ->
         .route("/v1/chambers", get(parliament::chambers))
         .route("/v1/network", get(network::network))
         .route("/v1/race", get(race::race))
+        .route("/v1/progress", get(progress::progress))
+        .route("/v1/territories/{id}/progress", get(progress::of_territory))
         .route("/v1/front", get(front::front))
         .route("/v1/companies", get(companies::companies))
         .route("/v1/companies/{id}", get(companies::company))

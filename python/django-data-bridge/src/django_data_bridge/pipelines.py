@@ -48,6 +48,9 @@ class Pipeline:
     #: Codes of the pipelines to run after each success, such as those that compute from it. The
     #: automatic refresh leaves them out when nothing changed.
     followed_by: tuple[str, ...] = ()
+    #: Run it at the end of every batch, after all the others: for a summary of all that is
+    #: recorded. As with ``followed_by``, the automatic refresh leaves it out when nothing changed.
+    follows_everything: bool = False
     #: Codes of the pipelines that must have succeeded once before this one can run.
     needs: tuple[str, ...] = ()
     #: Codes of the pipelines to run first when they run together, even if they then fail.
@@ -132,6 +135,9 @@ def in_order(codes: Iterable[str]) -> list[str]:
         if code not in included:
             included.add(code)
             waiting += pipelines[code].followed_by
+    last = {code for code, pipeline in pipelines.items() if pipeline.follows_everything}
+    if included:
+        included |= last
     before = {
         code: {*pipelines[code].needs, *pipelines[code].after} & included
         for code in pipelines
@@ -140,6 +146,8 @@ def in_order(codes: Iterable[str]) -> list[str]:
     for code in included:
         for follower in pipelines[code].followed_by:
             before[follower].add(code)
+        if code in last:
+            before[code] |= included - last
     # Among those that can run at the same moment, keep the order of the declarations.
     rank = {code: position for position, code in enumerate(pipelines)}
     sorter = TopologicalSorter(before)

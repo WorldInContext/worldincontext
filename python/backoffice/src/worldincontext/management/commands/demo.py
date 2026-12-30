@@ -27,6 +27,7 @@ from worldincontext.emblems.demo import load_emblems
 from worldincontext.government.sample import load_government
 from worldincontext.people.demo import load_people
 from worldincontext.politics.publication import publish_parliament
+from worldincontext.progress.pipelines import record_progress
 from worldincontext.publication import publish
 
 
@@ -94,4 +95,5 @@ class Command(BaseCommand):
         load_links(
             [("territory", str(country.pk), country.label) for country in (france, west, east)]
         )
+        record_progress("demo")
         self.stdout.write(f"France: {france.pk}")

@@ -2103,3 +2103,103 @@ django_infrastructures_kind = ["id", "code"]
 django_infrastructures_source = [
     "id", "code", "name", "publisher", "url", "license", "note", "is_published",
 ]
+
+[[query]]
+id = "progress_topics"
+version = 1
+sql = "progress_topics.sql"
+parameters = [{ name = "today", type = "date" }]
+order_by = ["position", "code"]
+max_rows = 2000
+timeout_ms = 5000
+[query.output]
+code = "text"
+name = "text"
+sector = "text"
+is_expected = "boolean"
+recent_days = "integer"
+countries = "integer"
+recent = "integer"
+last_day = "date"
+[query.reads]
+progress_topic = [
+    "id", "code", "name", "sector", "position", "is_expected", "recent_days", "is_published",
+]
+progress_entry = ["topic_id", "territory_key", "last_day"]
+
+[[query]]
+id = "progress_sources"
+version = 1
+sql = "progress_sources.sql"
+parameters = [{ name = "at", type = "timestamp" }]
+order_by = ["topic", "code"]
+max_rows = 10000
+timeout_ms = 5000
+[query.output]
+topic = "text"
+code = "text"
+name = "text"
+publisher = "text"
+url = "text"
+license = "text"
+refresh_days = "integer"
+read_at = "timestamp"
+is_late = "boolean"
+[query.reads]
+progress_topic = ["id", "code", "is_published"]
+progress_entry = ["topic_id", "source_id"]
+progress_topicsource = ["id", "code", "name", "publisher", "url", "license", "refresh_days"]
+django_data_bridge_pipelinestate = ["code", "published_at"]
+
+[[query]]
+id = "progress_countries"
+version = 1
+sql = "progress_countries.sql"
+parameters = [
+    { name = "today", type = "date" },
+    { name = "perspective", type = "text" },
+    { name = "language", type = "text" },
+]
+order_by = ["territory_id"]
+max_rows = 5000
+timeout_ms = 5000
+output = { territory_id = "uuid", known = "integer", recent = "integer", names = "text[]" }
+[query.reads]
+progress_topic = ["id", "is_expected", "is_published", "recent_days"]
+progress_entry = ["topic_id", "territory_key", "last_day"]
+geography_territory = ["id"]
+geography_perspective = ["id", "key"]
+geography_geometryversion = [
+    "territory_id", "perspective_id", "valid_from_earliest", "valid_to_latest", "known_to",
+]
+geography_territoryname = [
+    "id", "territory_id", "language", "name",
+    "valid_from_earliest", "valid_from_latest", "valid_from_precision",
+    "valid_to_earliest", "valid_to_latest", "valid_to_precision", "known_to",
+]
+
+[[query]]
+id = "progress_of_territory"
+version = 1
+sql = "progress_of_territory.sql"
+parameters = [
+    { name = "territory_id", type = "uuid" },
+    { name = "today", type = "date" },
+]
+order_by = ["topic", "source", "level"]
+max_rows = 10000
+timeout_ms = 5000
+[query.output]
+topic = "text"
+source = "text"
+level = "text"
+first_day = "date"
+last_day = "date"
+items = "integer"
+is_recent = "boolean"
+[query.reads]
+progress_topic = ["id", "code", "is_published", "recent_days"]
+progress_entry = [
+    "topic_id", "source_id", "territory_key", "level", "first_day", "last_day", "items",
+]
+progress_topicsource = ["id", "code"]

@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     "django_providerkit",
     "django_data_bridge",
     "worldincontext.configured",
+    "worldincontext.progress",
     "django_tasks_db",
     "worldincontext",
 ]

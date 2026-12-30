@@ -66,6 +66,19 @@ abstract final class AppIcons {
     _ => null,
   };
 
+  /// For the name of a sector of the progress: a theme, or a part of the application.
+  static IconData? ofSector(String name) =>
+      ofTheme(name) ??
+      switch (foldText(name)) {
+        'territoire' => Icons.public,
+        'vie politique' => power,
+        'entreprises' => company,
+        'infrastructures' => Icons.route,
+        'relations entre pays' => relations,
+        'histoire et evenements' => Icons.history_edu,
+        _ => null,
+      };
+
   /// For the code of a category of events. Null for one that has no icon yet.
   static IconData? ofEvent(String kind) => switch (kind) {
     'fight' || 'fighting' => battle,

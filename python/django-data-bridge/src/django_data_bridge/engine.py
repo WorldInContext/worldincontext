@@ -102,7 +102,12 @@ def _reason_to_skip(run):
         return f"Needs first: {', '.join(sorted(missing))}"
     if run.is_requested:
         return None
-    causes = [one.code for one in pipelines.values() if code in one.followed_by]
+    causes = [
+        one.code
+        for one in pipelines.values()
+        if code in one.followed_by
+        or (pipelines[code].follows_everything and not one.follows_everything)
+    ]
     succeeded = run.batch.runs.filter(pipeline__code__in=causes, status=Run.Status.SUCCEEDED)
     if not succeeded.exists():
         return "What it follows did not succeed."

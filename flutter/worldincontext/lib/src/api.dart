@@ -9,6 +9,7 @@ import 'elections_api.dart';
 import 'infrastructures_api.dart';
 import 'links_api.dart';
 import 'politics_api.dart';
+import 'progress_api.dart';
 import 'race.dart';
 
 /// The Rust API of the product: `contracts/worldincontext/v1/openapi.json`.
@@ -20,6 +21,7 @@ class WorldApi {
   late final politics = PoliticsApi(_client);
   late final links = LinksApi(_client);
   late final infrastructures = InfrastructuresApi(_client);
+  late final progress = ProgressApi(_client);
 
   late final elections = ElectionsApi(_client);
 
