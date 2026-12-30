@@ -1,0 +1,217 @@
+{
+  "source": {
+    "name": "world-bank-{indicator}",
+    "display_name": "{name} de tous les pays (Banque mondiale)",
+    "publisher": "World Bank",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "citation": "The World Bank: Worldwide Governance Indicators: {title} ({series})",
+    "site_url": "https://www.worldbank.org/en/publication/worldwide-governance-indicators",
+    "documentation_url": "https://www.worldbank.org/en/publication/worldwide-governance-indicators/documentation",
+    "config": {
+      "url": "https://api.worldbank.org/v2/country/all/indicator/{series}",
+      "params": {
+        "format": "json"
+      },
+      "format": "json",
+      "records": "1",
+      "pagination": {
+        "kind": "page",
+        "param": "page",
+        "size_param": "per_page",
+        "size": 10000,
+        "total": "0.pages"
+      },
+      "fields": {
+        "country": {
+          "path": "countryiso3code"
+        },
+        "label": {
+          "path": "country.value"
+        },
+        "period": {
+          "path": "date"
+        },
+        "value": {
+          "path": "value",
+          "type": "decimal"
+        },
+        "population": {
+          "constant": "{counted}"
+        },
+        "published_on": {
+          "path": "/0.lastupdated",
+          "type": "date"
+        },
+        "status": {
+          "constant": "estimated"
+        }
+      },
+      "rules": [
+        {
+          "path": "countryiso3code",
+          "test": "filled"
+        },
+        {
+          "path": "value",
+          "test": "filled"
+        }
+      ]
+    },
+    "figures": {
+      "code_scheme": "iso-3166-1-alpha-3",
+      "period": "year",
+      "authority": "international",
+      "support": "validation",
+      "is_expected_everywhere": false,
+      "official_for": [],
+      "refresh_days": 30
+    }
+  },
+  "indicators": [
+    {
+      "words": {
+        "indicator": "political-stability",
+        "series": "GOV_WGI_PV.SC",
+        "title": "Political Stability and Absence of Violence, governance score (0-100)",
+        "name": "Stabilité politique",
+        "counted": "Note tirée de plusieurs enquêtes et avis d'experts"
+      },
+      "figures": {
+        "indicator": {
+          "code": "political-stability",
+          "name": "Stabilité politique",
+          "definition": "De 0 à 100 : plus la note est haute, moins l'instabilité, les violences politiques et le terrorisme sont jugés probables. C'est un avis d'experts, d'entreprises et d'organisations, réunis par la Banque mondiale : un petit écart entre deux pays ne veut rien dire."
+        },
+        "unit": {
+          "code": "score-out-of-100",
+          "name": "points sur 100"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Sécurité",
+          "position": 111,
+          "decimals": 1,
+          "limits": "30 45 55 65 75 85",
+          "color": "#2E9E5B",
+          "low_color": "#B3261E"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 1
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "control-of-corruption",
+        "series": "GOV_WGI_CC.SC",
+        "title": "Control of Corruption, governance score (0-100)",
+        "name": "Lutte contre la corruption",
+        "counted": "Note tirée de plusieurs enquêtes et avis d'experts"
+      },
+      "figures": {
+        "indicator": {
+          "code": "control-of-corruption",
+          "name": "Lutte contre la corruption",
+          "definition": "De 0 à 100 : plus la note est haute, moins le pouvoir public est jugé servir des intérêts privés. C'est un avis d'experts, d'entreprises et d'organisations, réunis par la Banque mondiale : un petit écart entre deux pays ne veut rien dire."
+        },
+        "unit": {
+          "code": "score-out-of-100",
+          "name": "points sur 100"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Libertés et institutions",
+          "position": 123,
+          "decimals": 1,
+          "limits": "25 32 40 50 62 78",
+          "color": "#2E9E5B",
+          "low_color": "#B3261E"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 1
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "rule-of-law",
+        "series": "GOV_WGI_RL.SC",
+        "title": "Rule of Law, governance score (0-100)",
+        "name": "État de droit",
+        "counted": "Note tirée de plusieurs enquêtes et avis d'experts"
+      },
+      "figures": {
+        "indicator": {
+          "code": "rule-of-law",
+          "name": "État de droit",
+          "definition": "De 0 à 100 : plus la note est haute, plus la justice, la police et les contrats sont jugés fiables. C'est un avis d'experts, d'entreprises et d'organisations, réunis par la Banque mondiale : un petit écart entre deux pays ne veut rien dire."
+        },
+        "unit": {
+          "code": "score-out-of-100",
+          "name": "points sur 100"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Libertés et institutions",
+          "position": 124,
+          "decimals": 1,
+          "limits": "30 40 50 60 72 84",
+          "color": "#2E9E5B",
+          "low_color": "#B3261E"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 1
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "voice-and-accountability",
+        "series": "GOV_WGI_VA.SC",
+        "title": "Voice and Accountability, governance score (0-100)",
+        "name": "Libertés et participation des citoyens",
+        "counted": "Note tirée de plusieurs enquêtes et avis d'experts"
+      },
+      "figures": {
+        "indicator": {
+          "code": "voice-and-accountability",
+          "name": "Libertés et participation des citoyens",
+          "definition": "De 0 à 100 : plus la note est haute, plus les citoyens sont jugés libres de choisir leur gouvernement, de s'exprimer et de s'informer. C'est un avis d'experts, d'entreprises et d'organisations, réunis par la Banque mondiale : un petit écart entre deux pays ne veut rien dire."
+        },
+        "unit": {
+          "code": "score-out-of-100",
+          "name": "points sur 100"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Libertés et institutions",
+          "position": 125,
+          "decimals": 1,
+          "limits": "30 42 52 62 72 82",
+          "color": "#2E9E5B",
+          "low_color": "#B3261E"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 1
+          }
+        }
+      }
+    }
+  ]
+}

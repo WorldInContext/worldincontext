@@ -12,6 +12,7 @@ import 'package:worldincontext/src/app.dart';
 import 'package:worldincontext/src/config.dart';
 import 'package:worldincontext/src/front_controller.dart';
 import 'package:worldincontext/src/front_view.dart';
+import 'package:worldincontext/src/parts.dart';
 import 'package:worldincontext/src/politics_api.dart';
 import 'package:worldincontext/src/race_controller.dart';
 import 'package:worldincontext/src/world_controller.dart';
@@ -32,6 +33,7 @@ void addLifeExpectancy(FakeClient client) {
     'code': 'life',
     'name': 'Espérance de vie',
     'definition': 'À la naissance.',
+    'theme': 'Santé',
     'unit': {'code': 'year', 'name': 'années', 'symbol': 'ans'},
     'decimals': 1,
     'scale': {
@@ -218,14 +220,14 @@ void main() {
   ) async {
     await start(tester);
     await openFrance(tester);
-    expect(find.text('65\u00A0269\u00A0154\u00A0personnes'), findsOneWidget);
-    expect(find.text('67\u00A0601\u00A0110\u00A0personnes'), findsOneWidget);
+    expect(find.text('65\u00A0269\u00A0154 personnes'), findsOneWidget);
+    expect(find.text('67\u00A0601\u00A0110 personnes'), findsOneWidget);
 
     await tester.tap(find.text('1980'));
     await tester.pumpAndSettle();
-    expect(find.text('53\u00A0731\u00A0387\u00A0personnes'), findsOneWidget);
-    expect(find.text('55\u00A0274\u00A0184\u00A0personnes'), findsOneWidget);
-    expect(find.text('65\u00A0269\u00A0154\u00A0personnes'), findsNothing);
+    expect(find.text('53\u00A0731\u00A0387 personnes'), findsOneWidget);
+    expect(find.text('55\u00A0274\u00A0184 personnes'), findsOneWidget);
+    expect(find.text('65\u00A0269\u00A0154 personnes'), findsNothing);
     expect(find.text('Source : Insee'), findsOneWidget);
     expect(find.text('Source : World Bank'), findsOneWidget);
     expect(find.text('Population, 1er janvier 1980'), findsOneWidget);
@@ -521,6 +523,83 @@ void main() {
     },
   );
 
+  testWidgets('the indicators are found by theme', (tester) async {
+    addLifeExpectancy(client);
+    await start(tester);
+    await tester.tap(find.widgetWithText(ActionButton, 'Population'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(ThemeTitle, 'Population'), findsOneWidget);
+    expect(find.widgetWithText(ThemeTitle, 'Santé'), findsOneWidget);
+  });
+
+  testWidgets('a profile says where the territory stands', (tester) async {
+    addLifeExpectancy(client);
+    client.overrides['ranks'] = {
+      ...fixture('ranks'),
+      'ranks': [
+        {'indicator': 'population', 'rank': 1, 'among': 2, 'tied': 0},
+        {'indicator': 'life', 'rank': 4, 'among': 196, 'tied': 2},
+      ],
+    };
+    await start(tester);
+    await openFrance(tester);
+    expect(client.requests, contains('ranks 2020-01-01'));
+    expect(
+      find.text('1er sur 2, du chiffre le plus élevé au plus bas.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('4e ex æquo sur 196 · '), findsOneWidget);
+    expect(find.textContaining('n’est pas toujours le meilleur'), findsOne);
+  });
+
+  testWidgets(
+    'the territories can be ranked, without those that have no figure',
+    (tester) async {
+      final map = fixture('map-2020');
+      final features = map['features']! as List<Object?>;
+      final france = features.first! as Json;
+      Json copy(String name, String? value) {
+        final properties = france['properties']! as Json;
+        return {
+          ...france,
+          'properties': {
+            ...properties,
+            'territory_id': name,
+            'names': [name],
+            'figure': value == null
+                ? null
+                : {...properties['figure']! as Json, 'value': value},
+          },
+        };
+      }
+
+      client.overrides['map-2020'] = {
+        ...map,
+        'features': [
+          copy('Albanie', null),
+          copy('Brésil', '9'),
+          copy('Chili', '200'),
+          copy('Danemark', '10.5'),
+          copy('Espagne', '10.50'),
+        ],
+      };
+      await start(tester);
+      List<String> names() => [
+        for (final row in tester.widgetList<ListRow>(find.byType(ListRow)))
+          row.label,
+      ];
+      expect(names(), ['Albanie', 'Brésil', 'Chili', 'Danemark', 'Espagne']);
+      await tester.tap(find.text('Classer du plus élevé au plus bas'));
+      await tester.pumpAndSettle();
+      expect(names(), ['Chili', 'Danemark', 'Espagne', 'Brésil', 'Albanie']);
+      expect(find.text('1er'), findsOneWidget);
+      expect(find.text('2e'), findsNWidgets(2));
+      expect(find.text('3e'), findsNothing);
+      expect(find.text('4e'), findsOneWidget);
+      expect(find.text('5e'), findsNothing);
+    },
+  );
+
   testWidgets('without any published indicator the borders stay', (
     tester,
   ) async {
@@ -619,7 +698,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('France'), findsOneWidget);
     expect(find.text('Pas de chiffre à cette date'), findsOneWidget);
-    expect(find.textContaining('\u00A0personnes'), findsNothing);
+    expect(find.textContaining(RegExp(r'\d personnes')), findsNothing);
 
     await tester.tap(find.bySemanticsLabel('Revenir à la liste'));
     await tester.pumpAndSettle();
@@ -652,7 +731,7 @@ void main() {
     await start(tester);
     await openFrance(tester);
     expect(find.text('Non collecté'), findsOneWidget);
-    expect(find.textContaining('\u00A0personnes'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'\d personnes')), findsOneWidget);
   });
 
   testWidgets('the reference comes first and says if it is official', (

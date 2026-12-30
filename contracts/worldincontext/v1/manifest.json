@@ -387,6 +387,10 @@
           "type": "smallint",
           "null": false
         },
+        "theme": {
+          "type": "varchar(100)",
+          "null": false
+        },
         "unit_id": {
           "type": "bigint",
           "null": false

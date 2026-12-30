@@ -61,6 +61,10 @@ String formatLarge(num number, {int? decimals}) {
 /// `1er`, `2e`.
 String formatRank(int rank) => rank == 1 ? '1er' : '${rank}e';
 
+/// `5e sur 196`, `1er ex æquo sur 213`.
+String formatStanding(Rank rank) =>
+    '${formatRank(rank.rank)}${rank.isTied ? ' ex æquo' : ''} sur ${rank.among}';
+
 String _plain(num number) => '$number'.replaceFirst(RegExp(r'\.0$'), '');
 
 /// `1er janvier 1980`, `année 1980`, or both ends when they are not that simple.

@@ -25,6 +25,7 @@ from worldincontext.providers.climate_portal import (
     ProjectedClimateProvider,
     SeaLevelProvider,
 )
+from worldincontext.themes import CLIMATE
 
 #: The years averaged for a city: the present reference of the World Meteorological Organization.
 NORMAL = (1991, 2020)
@@ -109,6 +110,7 @@ class ClimatePipeline(PopulationPipeline):
                 "unit": unit,
                 "is_published": True,
                 "position": self.order,
+                "theme": CLIMATE,
                 "decimals": self.decimals,
                 "scale": "manual",
                 "limits": self.limits,
