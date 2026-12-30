@@ -3,6 +3,7 @@
 mod career;
 mod companies;
 mod coverage;
+mod elections;
 mod emblems;
 mod events;
 mod front;
@@ -43,7 +44,7 @@ use utoipa::{Modify, OpenApi, ToSchema};
         login, refresh, logout, indicators::indicators, map::map, race::race, profile::profile, ranks::ranks, government::government, emblems::emblems, links::links, timeline::timeline,
         parliament::parliament, laws::laws, laws::text, parliament::ballot, parliament::votes, parliament::chambers, parliament::declaration, career::career, parliament::report,
         network::network, front::front,
-        works::places, works::of_place, companies::companies, companies::company, companies::institutions, companies::institution,
+        works::places, works::of_place, elections::elections, elections::map, elections::result, elections::of_territory, companies::companies, companies::company, companies::institutions, companies::institution,
         events::of_day, events::of_territory, events::conflict_zones,
         infrastructures::kinds, infrastructures::infrastructures, run_query
     ),
@@ -221,6 +222,16 @@ pub fn app(bridge: Bridge, access: Access, allowed_origins: Vec<HeaderValue>) ->
         .route("/v1/conflict-zones", get(events::conflict_zones))
         .route("/v1/infrastructure-kinds", get(infrastructures::kinds))
         .route("/v1/infrastructures", get(infrastructures::infrastructures))
+        .route("/v1/elections", get(elections::elections))
+        .route("/v1/elections/{code}/map", get(elections::map))
+        .route(
+            "/v1/elections/{code}/territories/{id}",
+            get(elections::result),
+        )
+        .route(
+            "/v1/territories/{id}/elections",
+            get(elections::of_territory),
+        )
         .route("/v1/works", get(works::places))
         .route("/v1/works/places/{id}", get(works::of_place));
     let public = Router::new().route("/v1/openapi.json", get(async || Json(ApiDoc::openapi())));

@@ -7,7 +7,7 @@ Ce contrat décrit les tables de `django-public-works` que Rust lit directement 
 | Fichier | Rôle |
 |---|---|
 | [`places.sql`](v1/places.sql) | Les lieux qui ont des travaux un jour donné, et leur nombre |
-| [`works.sql`](v1/works.sql) | Les travaux d'un lieu |
+| [`works.sql`](v1/works.sql) | Les travaux d'un lieu, les 1 000 plus chers au plus |
 | [`sources.sql`](v1/sources.sql) | Les sources à citer et la période qu'elles couvrent |
 | [`amount_kinds.sql`](v1/amount_kinds.sql) | Le sens de chaque montant |
 | [`searchable.json`](v1/searchable.json) | Les cas communs de la recherche dans les titres : Python et Rust doivent donner le même résultat |
@@ -20,11 +20,12 @@ Toutes portent le préfixe `django_public_works_`.
 |---|---|
 | `work` | `source_id`, `reference`, `title`, `title_search`, `place_id`, `owner_name`, `owner_scheme`, `owner_code`, `program`, `category_scheme`, `category_code`, `amounts`, `contractors`, et les colonnes du [contrat temporel](../temporal-core/README.md) version 1 |
 | `place` | `scheme`, `code`, `name`, `level`, `latitude`, `longitude`, `citation` |
-| `source` | `code`, `name`, `publisher`, `url`, `license`, `note`, `is_published` |
+| `source` | `code`, `name`, `publisher`, `url`, `license`, `note`, `nature`, `is_published` |
 | `amountkind` | `code`, `name`, `description`, `is_cost`, `position` |
 
 ## Règles
 
+- `nature` dit ce que sont les lignes d'une source : `works` pour des travaux, `purchases` pour les autres achats publics, `grants` pour des subventions. Ne pas les mélanger : une subvention peut payer un marché.
 - `amounts` est une liste de `{"kind", "value", "currency", "with_tax"}`, avec au plus un montant par `kind`. `value` est un décimal exact, dans une chaîne. `with_tax` est nul si la source ne dit pas si les taxes sont comprises.
 - `contractors` est la liste des entreprises retenues, `{"name", "scheme", "code"}`. `scheme` et `code` les relient à une organisation, et sont vides si leur code n'est pas connu. Une liste vide veut dire que la source n'en donne pas.
 - **Un montant absent n'a pas été donné par la source.** Un client ne doit jamais afficher zéro à sa place, ni le calculer.

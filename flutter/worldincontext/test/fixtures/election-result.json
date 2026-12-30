@@ -1,0 +1,25 @@
+{
+  "label": "851a7847-a947-4788-828a-e200b9cc543e",
+  "registered": 1000,
+  "voters": 850,
+  "blank": null,
+  "spoiled": null,
+  "expressed": 800,
+  "published_on": null,
+  "votes": [
+    {
+      "code": "1",
+      "name": "Camille Exemple",
+      "affiliation": "Parti bleu",
+      "color": "#1F6FB2",
+      "votes": 401
+    },
+    {
+      "code": "2",
+      "name": "Dominique Modèle",
+      "affiliation": "Parti vert",
+      "color": "#2E9E5B",
+      "votes": 399
+    }
+  ]
+}

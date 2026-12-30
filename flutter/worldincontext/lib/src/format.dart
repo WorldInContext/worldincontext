@@ -62,6 +62,18 @@ String formatLarge(num number, {int? decimals}) {
 /// `1er`, `2e`.
 String formatRank(int rank) => rank == 1 ? '1er' : '${rank}e';
 
+/// Between 0 and 1. Null if one of them is not known, or if [whole] is 0.
+double? shareOf(int? part, int? whole) =>
+    part == null || whole == null || whole == 0 ? null : part / whole;
+
+/// `54,67 %`: two decimals, as the results of elections are published.
+String formatVoteShare(double share) =>
+    '${formatNumber((share * 100).toStringAsFixed(2))}\u00A0%';
+
+/// `Présidentielle 2022, 1er tour`.
+String electionTitle(String name, int? round) =>
+    round == null ? name : '$name, ${formatRank(round)} tour';
+
 /// `5e sur 196`, `1er ex æquo sur 213`.
 String formatStanding(Rank rank) =>
     '${formatRank(rank.rank)}${rank.isTied ? ' ex æquo' : ''} sur ${rank.among}';

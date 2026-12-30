@@ -155,6 +155,183 @@
         }
       }
     },
+    "django_elections_affiliation": {
+      "model": "django_elections.Affiliation",
+      "columns": {
+        "color": {
+          "type": "varchar(7)",
+          "null": false
+        },
+        "id": {
+          "type": "bigint",
+          "null": false
+        },
+        "name": {
+          "type": "varchar(300)",
+          "null": false
+        }
+      }
+    },
+    "django_elections_choice": {
+      "model": "django_elections.Choice",
+      "columns": {
+        "affiliation_id": {
+          "type": "bigint",
+          "null": true
+        },
+        "code": {
+          "type": "varchar(100)",
+          "null": false
+        },
+        "election_id": {
+          "type": "bigint",
+          "null": false
+        },
+        "name": {
+          "type": "varchar(300)",
+          "null": false
+        }
+      }
+    },
+    "django_elections_election": {
+      "model": "django_elections.Election",
+      "columns": {
+        "code": {
+          "type": "varchar(100)",
+          "null": false
+        },
+        "held_on": {
+          "type": "date",
+          "null": false
+        },
+        "id": {
+          "type": "bigint",
+          "null": false
+        },
+        "kind": {
+          "type": "varchar(16)",
+          "null": false
+        },
+        "name": {
+          "type": "varchar(300)",
+          "null": false
+        },
+        "note": {
+          "type": "text",
+          "null": false
+        },
+        "place_key": {
+          "type": "varchar(200)",
+          "null": false
+        },
+        "place_kind": {
+          "type": "varchar(100)",
+          "null": false
+        },
+        "question": {
+          "type": "text",
+          "null": false
+        },
+        "round": {
+          "type": "smallint",
+          "null": true
+        },
+        "source_id": {
+          "type": "bigint",
+          "null": false
+        }
+      }
+    },
+    "django_elections_result": {
+      "model": "django_elections.Result",
+      "columns": {
+        "blank": {
+          "type": "integer",
+          "null": true
+        },
+        "election_id": {
+          "type": "bigint",
+          "null": false
+        },
+        "expressed": {
+          "type": "integer",
+          "null": true
+        },
+        "known_to": {
+          "type": "timestamp with time zone",
+          "null": true
+        },
+        "label": {
+          "type": "varchar(200)",
+          "null": false
+        },
+        "place_key": {
+          "type": "varchar(200)",
+          "null": false
+        },
+        "place_kind": {
+          "type": "varchar(100)",
+          "null": false
+        },
+        "published_on": {
+          "type": "date",
+          "null": true
+        },
+        "registered": {
+          "type": "integer",
+          "null": true
+        },
+        "spoiled": {
+          "type": "integer",
+          "null": true
+        },
+        "voters": {
+          "type": "integer",
+          "null": true
+        },
+        "votes": {
+          "type": "jsonb",
+          "null": false
+        }
+      }
+    },
+    "django_elections_source": {
+      "model": "django_elections.Source",
+      "columns": {
+        "code": {
+          "type": "varchar(100)",
+          "null": false
+        },
+        "id": {
+          "type": "bigint",
+          "null": false
+        },
+        "is_published": {
+          "type": "boolean",
+          "null": false
+        },
+        "license": {
+          "type": "varchar(200)",
+          "null": false
+        },
+        "name": {
+          "type": "varchar(300)",
+          "null": false
+        },
+        "note": {
+          "type": "text",
+          "null": false
+        },
+        "publisher": {
+          "type": "varchar(200)",
+          "null": false
+        },
+        "url": {
+          "type": "varchar(500)",
+          "null": false
+        }
+      }
+    },
     "django_events_category": {
       "model": "django_events.Category",
       "columns": {
@@ -2067,6 +2244,10 @@
         },
         "name": {
           "type": "varchar(300)",
+          "null": false
+        },
+        "nature": {
+          "type": "varchar(20)",
           "null": false
         },
         "note": {

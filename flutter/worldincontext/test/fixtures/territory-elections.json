@@ -1,0 +1,61 @@
+{
+  "results": [
+    {
+      "election": "sample-2",
+      "kind": "president",
+      "name": "Élection présidentielle de 2020",
+      "round": 2,
+      "held_on": "2020-04-19",
+      "registered": 1000,
+      "voters": 850,
+      "expressed": 800,
+      "leading": [
+        {
+          "code": "1",
+          "name": "Camille Exemple",
+          "affiliation": "Parti bleu",
+          "color": "#1F6FB2",
+          "votes": 401
+        }
+      ]
+    },
+    {
+      "election": "sample-1",
+      "kind": "president",
+      "name": "Élection présidentielle de 2020",
+      "round": 1,
+      "held_on": "2020-04-05",
+      "registered": 1000,
+      "voters": 800,
+      "expressed": 750,
+      "leading": [
+        {
+          "code": "2",
+          "name": "Dominique Modèle",
+          "affiliation": "Parti vert",
+          "color": "#2E9E5B",
+          "votes": 350
+        }
+      ]
+    },
+    {
+      "election": "sample-referendum",
+      "kind": "referendum",
+      "name": "Référendum de 2018",
+      "round": null,
+      "held_on": "2018-09-16",
+      "registered": 990,
+      "voters": 610,
+      "expressed": 600,
+      "leading": [
+        {
+          "code": "yes",
+          "name": "Oui",
+          "affiliation": null,
+          "color": "",
+          "votes": 450
+        }
+      ]
+    }
+  ]
+}

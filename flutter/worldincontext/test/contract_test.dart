@@ -121,6 +121,10 @@ void main() {
     ('infrastructure-kinds', 'InfrastructureKinds'),
     ('infrastructures-points', 'Infrastructures'),
     ('infrastructures-lines', 'Infrastructures'),
+    ('elections', 'Elections'),
+    ('election-map', 'ElectionMap'),
+    ('election-result', 'ElectionResult'),
+    ('territory-elections', 'TerritoryElections'),
     ('unavailable', 'ErrorBody'),
     ('tokens', 'Tokens'),
   ]) {
@@ -199,6 +203,10 @@ void main() {
       'at',
       'perspective',
     });
+    expect(required('/v1/elections'), isEmpty);
+    expect(required('/v1/elections/{code}/map'), {'code', 'at', 'perspective'});
+    expect(required('/v1/elections/{code}/territories/{id}'), {'code', 'id'});
+    expect(required('/v1/territories/{id}/elections'), {'id', 'at'});
     expect(required('/v1/works'), {'at'});
     expect(required('/v1/companies'), {'at', 'perspective'});
     expect(required('/v1/companies/{id}'), {'id'});

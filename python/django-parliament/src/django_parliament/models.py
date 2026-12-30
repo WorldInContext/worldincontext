@@ -195,6 +195,8 @@ class TextStep(AuditedModel):
         OTHER = "other"
 
     text = models.ForeignKey(Text, on_delete=models.CASCADE, related_name="steps")
+    #: It can be another one than the source of the text, such as an official journal.
+    source = models.ForeignKey(Source, on_delete=models.PROTECT, related_name="+")
     position = models.PositiveIntegerField()
     happened_on = models.DateField()
     kind = models.CharField(max_length=16, choices=Kind, default=Kind.OTHER)

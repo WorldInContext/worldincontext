@@ -8,6 +8,8 @@ import 'package:url_launcher/url_launcher.dart';
 import 'api.dart';
 import 'companies_controller.dart';
 import 'companies_panel.dart';
+import 'elections_api.dart';
+import 'elections_controller.dart';
 import 'events_controller.dart';
 import 'format.dart';
 import 'icons.dart';
@@ -21,6 +23,7 @@ import 'parts.dart';
 import 'race_view.dart';
 import 'side_panel.dart';
 import 'works_controller.dart';
+import 'works_panel.dart' show WorkTexts;
 import 'world_controller.dart';
 
 class WorldScreen extends StatelessWidget {
@@ -257,19 +260,29 @@ class _MapArea extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final territories = world.map.value?.territories ?? const <Territory>[];
-    final WorldController(:works, :companies, :events, :infrastructures) =
-        world;
+    final WorldController(
+      :works,
+      :companies,
+      :events,
+      :infrastructures,
+      :elections,
+    ) = world;
     final marked =
         works.shown || companies.shown || events.shown || infrastructures.shown;
     // Those of the map that is shown, until the one of another indicator arrives.
     final indicator = world.indicatorOf(world.map.value?.indicator);
     // Its partners take the place of the figures of the indicator.
-    final linked = marked ? null : world.links.drawn;
+    final linked = marked || elections.shown ? null : world.links.drawn;
     final partners = linked == null ? null : _partners(context, linked);
-    final scale = indicator == null || marked || linked != null
+    final scale =
+        indicator == null || marked || elections.shown || linked != null
         ? null
         : _scaleOf(context, indicator);
     final land = MapStyle.of(context).land;
+    final leads = elections.leads.value ?? const {};
+    final colours = elections.shown
+        ? elections.colours
+        : const <String, Color>{};
     return Column(
       children: [
         Expanded(
@@ -289,7 +302,10 @@ class _MapArea extends StatelessWidget {
                     : companies.shown
                     ? companies.territory?.id
                     : infrastructures.shown
-                    ? infrastructures.territory?.id
+                    // Lines are hard to see on the colour of what is chosen.
+                    ? infrastructures.lines.isEmpty
+                          ? infrastructures.territory?.id
+                          : null
                     : world.openId,
                 areas: events.shown ? _zones(context, events) : const [],
                 lines: infrastructures.shown
@@ -349,14 +365,23 @@ class _MapArea extends StatelessWidget {
                       enabled:
                           companies.shown ||
                           infrastructures.shown ||
-                          !marked && territory.canOpen,
-                      color: switch (territory.figure?.value) {
-                        _ when partners != null =>
-                          partners[territory.id] ?? land,
-                        _ when scale == null => null,
-                        null => land,
-                        final value => scale.colorOf(num.parse(value)),
-                      },
+                          !marked &&
+                              (territory.canOpen ||
+                                  leads.containsKey(territory.id)),
+                      color: elections.shown
+                          ? switch (leads[territory.id]?.leading) {
+                              [final only] =>
+                                colours[only.code] ?? _otherChoice,
+                              [_, ...] => _otherChoice,
+                              _ => land,
+                            }
+                          : switch (territory.figure?.value) {
+                              _ when partners != null =>
+                                partners[territory.id] ?? land,
+                              _ when scale == null => null,
+                              null => land,
+                              final value => scale.colorOf(num.parse(value)),
+                            },
                       uncertain: !territory.certain,
                     ),
                 ],
@@ -370,7 +395,9 @@ class _MapArea extends StatelessWidget {
                   child: ButtonStrip(
                     children: [
                       if (world.indicator case final chosen?
-                          when !marked && world.indicators.value!.length > 1)
+                          when !marked &&
+                              !elections.shown &&
+                              world.indicators.value!.length > 1)
                         ActionButton(
                           label: chosen.name,
                           icon: Icons.bar_chart,
@@ -389,7 +416,7 @@ class _MapArea extends StatelessWidget {
                         ),
                       for (final (label, icon, shown, toggle) in [
                         (
-                          'Travaux publics',
+                          'Travaux et subventions',
                           AppIcons.works,
                           works.shown,
                           world.toggleWorks,
@@ -413,6 +440,12 @@ class _MapArea extends StatelessWidget {
                           infrastructures.shown,
                           world.toggleInfrastructures,
                         ),
+                        (
+                          'Élections',
+                          AppIcons.elections,
+                          elections.shown,
+                          world.toggleElections,
+                        ),
                       ])
                         ShownButton(
                           label: label,
@@ -431,13 +464,14 @@ class _MapArea extends StatelessWidget {
                   bottom: 16,
                   child: _Legend(
                     map: map,
-                    indicator: indicator,
+                    indicator: elections.shown ? null : indicator,
+                    elections: elections.shown ? elections : null,
                     linked: linked,
                     linkedTo:
                         world.links.organization?.name ??
                         formatNames(world.openNames),
                     counted: works.shown
-                        ? 'projets'
+                        ? WorkTexts.of(works.nature).many
                         : companies.shown
                         ? OrganizationTexts.of(companies.kind!).many
                         : events.shown
@@ -474,6 +508,8 @@ class _MapArea extends StatelessWidget {
                   ),
                 ),
               if (world.map.loading ||
+                  elections.shown &&
+                      (elections.all.loading || elections.leads.loading) ||
                   works.shown && works.places.loading ||
                   companies.shown && companies.companies.loading ||
                   events.shown &&
@@ -780,11 +816,15 @@ List<MapArea> _zones(BuildContext context, EventsController events) {
   ];
 }
 
+/// A tie, or a choice that did not exist in the whole territory.
+const _otherChoice = Color(0xFF8A979E);
+
 /// The credits are always visible, cut on a phone where the page about the map has them whole. The rest leaves the map free on a phone.
 class _Legend extends StatelessWidget {
   const _Legend({
     required this.map,
     required this.indicator,
+    this.elections,
     this.linked,
     this.linkedTo = '',
     this.counted,
@@ -797,6 +837,9 @@ class _Legend extends StatelessWidget {
 
   /// What the colours are about. Null if no indicator is published.
   final Indicator? indicator;
+
+  /// What the colours are about instead of an indicator. Null if they are not shown.
+  final ElectionsController? elections;
 
   /// The links that the colours are about, in place of the indicator, and whose they are.
   final LinkGroup? linked;
@@ -821,7 +864,11 @@ class _Legend extends StatelessWidget {
       for (final source in map.figureSources) source.publisher,
     };
     final credits = [
-      if (counted == null &&
+      if (elections case final elections?) ...[
+        if (elections.election case final election?)
+          if (elections.all.value?.sourceOf(election) case final source?)
+            'Résultats : ${source.publisher}',
+      ] else if (counted == null &&
           infrastructures == null &&
           linked == null &&
           publishers.isNotEmpty)
@@ -863,7 +910,9 @@ class _Legend extends StatelessWidget {
                     )
                   else if (infrastructures case final shown?) ...[
                     if (shown.lines.isNotEmpty) _LinesKey(shown),
-                  ] else if (linked case final linked?)
+                  ] else if (elections case final elections?)
+                    _Leaders(elections, short: !wide)
+                  else if (linked case final linked?)
                     _LinksKey(linked, of: linkedTo)
                   else if (indicator case final indicator?)
                     _Scale(indicator: indicator, short: !wide)
@@ -936,6 +985,71 @@ class _Scale extends StatelessWidget {
         ),
         ScaleLegend(scale: _scaleOf(context, indicator), format: formatShort),
         if (!short) _Swatch(style.land, style.landBorder, 'Aucun chiffre'),
+      ],
+    );
+  }
+}
+
+/// Which choices came first on the map, the most frequent ones first.
+class _Leaders extends StatelessWidget {
+  const _Leaders(this.elections, {this.short = false});
+
+  final ElectionsController elections;
+  final bool short;
+
+  @override
+  Widget build(BuildContext context) {
+    final election = elections.election;
+    final leads = elections.leads.value;
+    if (election == null) return const Text('Aucune élection à cette date');
+    final style = MapStyle.of(context);
+    final colours = elections.colours;
+    final names = <String, String>{};
+    final counts = <String, int>{};
+    var ties = 0, others = 0;
+    for (final Summary(:leading) in leads?.values ?? const <Summary>[]) {
+      if (leading.length > 1) ties++;
+      if (leading case [final only]) {
+        if (!colours.containsKey(only.code)) {
+          others++;
+          continue;
+        }
+        names[only.code] = only.name;
+        counts.update(only.code, (count) => count + 1, ifAbsent: () => 1);
+      }
+    }
+    final codes = counts.keys.toList()
+      ..sort((a, b) => counts[b]!.compareTo(counts[a]!));
+    final most = short ? 3 : 8;
+    Widget swatch(Color color, String label) => _Swatch(color, color, label);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 4,
+      children: [
+        Text(
+          'En tête : ${electionTitle(election.name, election.round)}',
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+        if (leads != null && leads.isEmpty)
+          const Text('Aucun résultat pour les territoires de cette carte'),
+        Wrap(
+          spacing: 16,
+          runSpacing: 4,
+          children: [
+            for (final code in codes.take(most))
+              swatch(colours[code]!, '${names[code]} (${counts[code]})'),
+            if (codes.length > most) Text('et ${codes.length - most} autres'),
+            if (ties + others > 0)
+              swatch(
+                _otherChoice,
+                others == 0
+                    ? 'Égalité ($ties)'
+                    : 'Autre ou égalité (${ties + others})',
+              ),
+            if (!short) _Swatch(style.land, style.landBorder, 'Aucun résultat'),
+          ],
+        ),
       ],
     );
   }
