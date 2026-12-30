@@ -39,16 +39,6 @@
               }
             }
           },
-          "403": {
-            "description": "`second_factor_required`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
           "404": {
             "description": "This server sends no e-mail",
             "content": {
@@ -195,8 +185,18 @@
               }
             }
           },
+          "202": {
+            "description": "The account also asks for a code: send it to `/v1/auth/second-factor/login`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Challenge"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "`second_factor_required`",
+            "description": "`second_factor_unsupported`: only Django can check it",
             "content": {
               "application/json": {
                 "schema": {
@@ -273,8 +273,18 @@
               }
             }
           },
+          "202": {
+            "description": "The account also asks for a code: send it to `/v1/auth/second-factor/login`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Challenge"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "`second_factor_required`",
+            "description": "`second_factor_unsupported`: only Django can check it",
             "content": {
               "application/json": {
                 "schema": {
@@ -418,6 +428,16 @@
               }
             }
           },
+          "202": {
+            "description": "The account also asks for a code: send it to `/v1/auth/second-factor/login`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Challenge"
+                }
+              }
+            }
+          },
           "401": {
             "description": "`invalid_credentials`, whatever the reason",
             "content": {
@@ -429,7 +449,7 @@
             }
           },
           "403": {
-            "description": "`second_factor_required`: the password is right, but this API cannot check the second factor yet",
+            "description": "`second_factor_unsupported`: only Django can check it",
             "content": {
               "application/json": {
                 "schema": {
@@ -518,16 +538,6 @@
           },
           "401": {
             "description": "`unauthenticated`, or `invalid_credentials` if the current password is wrong",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "`second_factor_required`",
             "content": {
               "application/json": {
                 "schema": {
@@ -678,6 +688,16 @@
               }
             }
           },
+          "202": {
+            "description": "The account also asks for a code: send it to `/v1/auth/second-factor/login`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Challenge"
+                }
+              }
+            }
+          },
           "401": {
             "description": "`invalid_code`: start again",
             "content": {
@@ -689,7 +709,7 @@
             }
           },
           "403": {
-            "description": "`no_account` or `second_factor_required`",
+            "description": "`no_account` or `second_factor_unsupported`",
             "content": {
               "application/json": {
                 "schema": {
@@ -787,6 +807,353 @@
             }
           }
         }
+      }
+    },
+    "/v1/auth/second-factor": {
+      "get": {
+        "tags": [],
+        "summary": "Whether the account asks for a code after the password.",
+        "operationId": "second_factor",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecondFactor"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "This server cannot check these codes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/v1/auth/second-factor/activate": {
+      "post": {
+        "tags": [],
+        "summary": "Ask for a code at each sign-in from now on. The other sessions of the account end.",
+        "operationId": "activate_second_factor",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SecondFactorActivation"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryCodes"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`, or `invalid_credentials` if the current password is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`sign_in_again`: an account without a password must have signed in less than 10 minutes ago",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`second_factor_enabled`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`wrong_code` or `invalid_secret`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`too_many_attempts`: see `Retry-After`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/v1/auth/second-factor/deactivate": {
+      "post": {
+        "tags": [],
+        "summary": "Stop asking for a code.",
+        "operationId": "deactivate_second_factor",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SecondFactorCode"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "The password is enough again"
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`wrong_code`, or used already",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`too_many_attempts`: see `Retry-After`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/v1/auth/second-factor/login": {
+      "post": {
+        "tags": [],
+        "summary": "End a sign-in that waits for a code.",
+        "operationId": "second_factor_login",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChallengeAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Tokens"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "`invalid_challenge`: sign in again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`wrong_code`, or used already",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`too_many_attempts`: see `Retry-After`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/second-factor/recovery-codes": {
+      "post": {
+        "tags": [],
+        "summary": "New recovery codes. The previous ones stop working.",
+        "operationId": "renew_recovery_codes",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SecondFactorCode"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryCodes"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`wrong_code`, or used already",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`too_many_attempts`: see `Retry-After`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/v1/auth/second-factor/setup": {
+      "post": {
+        "tags": [],
+        "summary": "A new secret for an application such as Google Authenticator. Nothing changes yet.",
+        "operationId": "set_up_second_factor",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecondFactorSetup"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "This server cannot check these codes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
       }
     },
     "/v1/auth/signup": {
@@ -4406,6 +4773,43 @@
           "scheme": {
             "type": "string",
             "example": "cpv"
+          }
+        }
+      },
+      "Challenge": {
+        "type": "object",
+        "description": "The account was recognised, but also asks for a code.",
+        "required": [
+          "second_factor_token",
+          "expires_in"
+        ],
+        "properties": {
+          "expires_in": {
+            "type": "integer",
+            "format": "int64",
+            "description": "In seconds.",
+            "example": 600,
+            "minimum": 0
+          },
+          "second_factor_token": {
+            "type": "string"
+          }
+        }
+      },
+      "ChallengeAnswer": {
+        "type": "object",
+        "required": [
+          "second_factor_token",
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Of the application, or one of the recovery codes.",
+            "example": "123456"
+          },
+          "second_factor_token": {
+            "type": "string"
           }
         }
       },
@@ -8215,6 +8619,21 @@
           }
         }
       },
+      "RecoveryCodes": {
+        "type": "object",
+        "description": "They are only shown once. Each one replaces the application one time.",
+        "required": [
+          "recovery_codes"
+        ],
+        "properties": {
+          "recovery_codes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "RefreshToken": {
         "type": "object",
         "required": [
@@ -8320,6 +8739,82 @@
               null,
               "53731387"
             ]
+          }
+        }
+      },
+      "SecondFactor": {
+        "type": "object",
+        "required": [
+          "enabled",
+          "recovery_codes_left",
+          "has_password"
+        ],
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "has_password": {
+            "type": "boolean",
+            "description": "Whether activating it asks for the password."
+          },
+          "recovery_codes_left": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "SecondFactorActivation": {
+        "type": "object",
+        "required": [
+          "secret",
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "What the application shows, which proves that it has read the secret."
+          },
+          "current_password": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Needed if the account has a password."
+          },
+          "secret": {
+            "type": "string",
+            "description": "The one given by `setup`."
+          }
+        }
+      },
+      "SecondFactorCode": {
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Of the application, or one of the recovery codes."
+          }
+        }
+      },
+      "SecondFactorSetup": {
+        "type": "object",
+        "required": [
+          "secret",
+          "url"
+        ],
+        "properties": {
+          "secret": {
+            "type": "string",
+            "description": "To type in the application, if the QR code cannot be used."
+          },
+          "url": {
+            "type": "string",
+            "description": "To show as a QR code.",
+            "example": "otpauth://totp/WorldInContext:ada?secret=…&issuer=WorldInContext"
           }
         }
       },

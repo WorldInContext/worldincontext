@@ -28,6 +28,7 @@ use unicode_normalization::UnicodeNormalization;
 use crate::accounts::Accounts;
 use crate::limiter::Limiter;
 use crate::links::{self, EmailOptions, Emails};
+use crate::second_factor::{self, Challenge, SecondFactor};
 use crate::sign_up::{self, SignUp};
 use crate::social::{self, Social};
 use crate::{change, password};
@@ -96,6 +97,7 @@ struct Inner {
     /// Apart, so that new accounts do not keep the others out.
     sign_ups: Limiter,
     emails: Option<Emails>,
+    second_factor: Option<SecondFactor>,
     iterations: Option<u32>,
 }
 
@@ -125,7 +127,7 @@ impl Statements {
         let username = quote(&names.user_columns.username);
         let password = quote(&names.user_columns.password);
         let active = active(names);
-        let fingerprint = format!("encode(sha256(convert_to(u.{password}, 'UTF8')), 'hex')");
+        let fingerprint = fingerprint(names);
         let later = |seconds: &str| format!("now() + make_interval(secs => {seconds})");
         let alive =
             format!("{active} AND s.expires_at > now() AND s.password_fingerprint = {fingerprint}");
@@ -191,7 +193,13 @@ impl Statements {
     }
 }
 
-fn active(names: &Accounts) -> String {
+/// What a password stored for `u` becomes if it changes.
+pub(crate) fn fingerprint(names: &Accounts) -> String {
+    let password = quote(&names.user_columns.password);
+    format!("encode(sha256(convert_to(u.{password}, 'UTF8')), 'hex')")
+}
+
+pub(crate) fn active(names: &Accounts) -> String {
     match &names.user_columns.is_active {
         Some(column) => format!("u.{}", quote(column)),
         None => "TRUE".into(),
@@ -201,18 +209,27 @@ fn active(names: &Accounts) -> String {
 /// What an [`Account`] is made of, in a query where `u` is the table of the users.
 pub(crate) fn account_columns(names: &Accounts) -> String {
     let id = quote(&names.user_columns.id);
-    let second_factor = match &names.authenticator_table {
-        Some(table) => format!(
-            "EXISTS (SELECT FROM {} AS m WHERE m.user_id = u.{id})",
-            quote(table)
+    let has = |kinds: &str| match &names.second_factor {
+        Some(tables) => format!(
+            "EXISTS (SELECT FROM {} AS m WHERE m.user_id = u.{id}{kinds})",
+            quote(&tables.authenticator_table)
         ),
         None => "FALSE".into(),
     };
+    let can_check = names
+        .second_factor
+        .as_ref()
+        .is_some_and(|t| t.codes.is_some());
+    let codes = match can_check {
+        true => has(" AND m.type IN ('totp', 'recovery_codes')"),
+        false => "FALSE".into(),
+    };
     format!(
         "u.{id}::text AS id, u.{} AS password, {} AS is_active,
-         {second_factor} AS has_second_factor",
+         {} AS has_second_factor, {codes} AS has_codes",
         quote(&names.user_columns.password),
         active(names),
+        has(""),
     )
 }
 
@@ -222,6 +239,8 @@ pub(crate) struct Account {
     pub password: String,
     pub is_active: bool,
     has_second_factor: bool,
+    /// Whether this crate can check it.
+    has_codes: bool,
 }
 
 #[derive(FromRow)]
@@ -232,16 +251,16 @@ pub(crate) struct Owner {
 }
 
 impl Account {
-    /// Going on without asking for it would make it useless.
-    pub fn refuse_second_factor(&self, client: IpAddr) -> Result<(), ApiError> {
-        if !self.has_second_factor {
+    /// Such as a security key: going on without asking for it would make it useless.
+    pub fn refuse_unknown_factor(&self, client: IpAddr) -> Result<(), ApiError> {
+        if self.has_codes || !self.has_second_factor {
             return Ok(());
         }
-        tracing::warn!(%client, user = self.id, "refused: this account needs a second factor");
+        tracing::warn!(%client, user = self.id, "refused: only Django can check the second factor of this account");
         Err(ApiError::new(
             StatusCode::FORBIDDEN,
-            "second_factor_required",
-            "This account needs a second factor, which this API cannot check yet.",
+            "second_factor_unsupported",
+            "This account needs a second factor that this API cannot check.",
         ))
     }
 }
@@ -274,6 +293,13 @@ pub(crate) struct Tokens {
     expires_in: u64,
     refresh_token: String,
     refresh_expires_in: u64,
+}
+
+/// How far a user who has proved to own an account has come.
+pub(crate) enum SignedIn {
+    Open(Tokens),
+    /// The account also asks for a code.
+    Waiting(Challenge),
 }
 
 impl Auth {
@@ -314,6 +340,7 @@ impl Auth {
             sign_up: SignUp::new(&accounts).filter(|_| options.sign_up),
             sign_ups: Limiter::default(),
             emails,
+            second_factor: SecondFactor::new(&accounts),
             iterations: accounts.password_iterations,
             options,
             limiter: Limiter::default(),
@@ -333,6 +360,10 @@ impl Auth {
 
     pub(crate) fn email_links(&self) -> Option<&Emails> {
         self.0.emails.as_ref()
+    }
+
+    pub(crate) fn second_factor(&self) -> Option<&SecondFactor> {
+        self.0.second_factor.as_ref()
     }
 
     pub(crate) fn sql(&self) -> &Statements {
@@ -412,7 +443,11 @@ impl Auth {
         self.0.limiter.forgive(client, name);
     }
 
-    async fn sign_in(&self, credentials: Credentials, client: IpAddr) -> Result<Tokens, ApiError> {
+    async fn sign_in(
+        &self,
+        credentials: Credentials,
+        client: IpAddr,
+    ) -> Result<SignedIn, ApiError> {
         // Django normalizes usernames in the same way, but leaves passwords as they are.
         let username: String = credentials.username.nfkc().collect();
         let password = credentials.password;
@@ -462,13 +497,28 @@ impl Auth {
         self.open_session(account, client).await
     }
 
-    /// For a user who has proved to own this account.
+    /// For a user who has proved to own this account, but not with its second factor.
     pub(crate) async fn open_session(
         &self,
         account: Account,
         client: IpAddr,
+    ) -> Result<SignedIn, ApiError> {
+        account.refuse_unknown_factor(client)?;
+        if account.has_codes {
+            return self
+                .challenge(&account, client)
+                .await
+                .map(SignedIn::Waiting);
+        }
+        self.new_session(account, client).await.map(SignedIn::Open)
+    }
+
+    /// Only once the second factor has been checked, if there is one.
+    pub(crate) async fn new_session(
+        &self,
+        account: Account,
+        client: IpAddr,
     ) -> Result<Tokens, ApiError> {
-        account.refuse_second_factor(client)?;
         let Inner { pool, sql, .. } = &*self.0;
         let (access, family, secret) = (random(), random(), random());
         let options = &self.0.options;
@@ -612,7 +662,7 @@ impl Auth {
 }
 
 /// 256 random bits: too many to guess, so a fast hash is enough to store them.
-fn random() -> String {
+pub(crate) fn random() -> String {
     let mut bytes = [0; 32];
     getrandom::fill(&mut bytes).expect("the system must provide random numbers");
     hexadecimal(&bytes)
@@ -630,7 +680,7 @@ pub(crate) fn failed(error: sqlx::Error) -> ApiError {
     Error::from(error).into()
 }
 
-fn too_many(wait: Duration) -> ApiError {
+pub(crate) fn too_many(wait: Duration) -> ApiError {
     ApiError {
         retry_after: Some(wait.as_secs() + 1),
         ..ApiError::new(
@@ -659,6 +709,7 @@ fn routes(auth: Auth) -> Router<Bridge> {
         .route("/v1/auth/password", post(change::route))
         .merge(social::routes())
         .merge(links::routes())
+        .merge(second_factor::routes())
         .layer(DefaultBodyLimit::max(16 * 1024))
         .with_state(auth)
 }
@@ -677,7 +728,8 @@ async fn refresh(
     State(auth): State<Auth>,
     ApiJson(body): ApiJson<RefreshToken>,
 ) -> Result<Response, ApiError> {
-    auth.refresh(&body.refresh_token).await.map(secret)
+    let tokens = auth.refresh(&body.refresh_token).await?;
+    Ok(secret(SignedIn::Open(tokens)))
 }
 
 /// Succeeds even if the session has already ended.
@@ -689,8 +741,14 @@ async fn logout(
     Ok(StatusCode::NO_CONTENT)
 }
 
-pub(crate) fn secret(tokens: Tokens) -> Response {
-    ([(header::CACHE_CONTROL, "no-store")], Json(tokens)).into_response()
+pub(crate) fn secret(signed_in: SignedIn) -> Response {
+    let headers = [(header::CACHE_CONTROL, "no-store")];
+    match signed_in {
+        SignedIn::Open(tokens) => (headers, Json(tokens)).into_response(),
+        SignedIn::Waiting(challenge) => {
+            (StatusCode::ACCEPTED, headers, Json(challenge)).into_response()
+        }
+    }
 }
 
 pub(crate) fn bearer(headers: &HeaderMap) -> Option<&str> {

@@ -18,8 +18,8 @@ pub struct Accounts {
     pub(crate) email_link_table: String,
     /// Absent without the social accounts of django-allauth.
     pub(crate) social: Option<SocialTables>,
-    /// The second factors of django-allauth. Absent if it does not manage them.
-    pub(crate) authenticator_table: Option<String>,
+    /// Absent if django-allauth does not manage the second factors.
+    pub(crate) second_factor: Option<SecondFactorTables>,
     /// Of PBKDF2 with SHA-256. Absent if Django writes the passwords in another way.
     pub(crate) password_iterations: Option<u32>,
     /// Absent if only Django can create an account.
@@ -71,6 +71,29 @@ pub(crate) struct SocialTables {
 
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub(crate) struct SecondFactorTables {
+    pub authenticator_table: String,
+    /// The sign-ins that wait for a code.
+    pub challenge_table: String,
+    /// Absent if only Django can check the codes.
+    pub codes: Option<CodeRules>,
+}
+
+/// The settings of django-allauth.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct CodeRules {
+    /// The name shown by the applications that give the codes. Can be empty.
+    pub issuer: String,
+    pub digits: u32,
+    /// In seconds.
+    pub period: u64,
+    pub recovery_digits: u32,
+    pub recovery_count: u32,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub(crate) struct UserColumns {
     pub id: String,
     pub username: String,
@@ -92,18 +115,28 @@ impl Accounts {
             return Ok(differences);
         }
         sqlx::query_scalar(
-            "SELECT $1 || ' cannot be written by this account' WHERE NOT (
-                 SELECT bool_and(has_table_privilege(quote_ident($1), privilege))
+            "SELECT name || ' cannot be written by this account' FROM unnest($1::text[]) AS name
+             WHERE NOT (
+                 SELECT bool_and(has_table_privilege(quote_ident(name), privilege))
                  FROM unnest(ARRAY['SELECT', 'INSERT', 'UPDATE', 'DELETE']) AS privilege)
              UNION ALL SELECT $2 || '.' || $3 || ' cannot be written by this account'
              WHERE $4 AND NOT has_column_privilege(quote_ident($2), $3, 'UPDATE')",
         )
-        .bind(&self.session_table)
+        .bind(self.written())
         .bind(&self.user_table)
         .bind(&self.user_columns.password)
         .bind(self.password_iterations.is_some())
         .fetch_all(pool)
         .await
+    }
+
+    /// The tables where any row can be written.
+    fn written(&self) -> Vec<&str> {
+        let mut written = vec![self.session_table.as_str()];
+        if let Some(factor) = &self.second_factor {
+            written.extend([factor.authenticator_table.as_str(), &factor.challenge_table]);
+        }
+        written
     }
 
     /// What is missing to create accounts, after [`Self::check`].
@@ -253,11 +286,16 @@ impl Accounts {
     }
 
     /// SQL that lets `role` sign users in: read the accounts and the secrets of the social
-    /// applications, change a password, and write the sessions. Use another role than the one of
+    /// applications, change a password, and write the sessions and the second factors. Use another role than the one of
     /// [`Manifest::grants`], so that no query can ever do it.
     pub fn grants(&self, role: &str) -> String {
-        let (session, role_name) = (quote(&self.session_table), quote(role));
-        let mut sql = self.tables.without(&self.session_table).grants(role);
+        let role_name = quote(role);
+        let written = self.written();
+        let mut read = self.tables.clone();
+        for table in &written {
+            read = read.without(table);
+        }
+        let mut sql = read.grants(role);
         if self.password_iterations.is_some() {
             sql += &format!(
                 "GRANT UPDATE ({}) ON {} TO {role_name};\n",
@@ -265,6 +303,10 @@ impl Accounts {
                 quote(&self.user_table),
             );
         }
-        sql + &format!("GRANT SELECT, INSERT, UPDATE, DELETE ON {session} TO {role_name};\n")
+        for table in written {
+            let table = quote(table);
+            sql += &format!("GRANT SELECT, INSERT, UPDATE, DELETE ON {table} TO {role_name};\n");
+        }
+        sql
     }
 }

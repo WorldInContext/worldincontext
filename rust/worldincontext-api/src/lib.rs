@@ -44,7 +44,7 @@ use politics::{career, elections, government, laws, network, parliament};
                        has no `/v1/auth` routes."
     ),
     paths(
-        login, refresh, logout, options, sign_up, change_password, authorize, login_with, ask_link, use_link, reset_password, add_email, verify_email, indicators::indicators, map::map, race::race, profile::profile, ranks::ranks, government::government, emblems::emblems, links::links, timeline::timeline,
+        login, refresh, logout, options, sign_up, change_password, authorize, login_with, ask_link, use_link, reset_password, add_email, verify_email, second_factor, second_factor_login, set_up_second_factor, activate_second_factor, deactivate_second_factor, renew_recovery_codes, indicators::indicators, map::map, race::race, profile::profile, ranks::ranks, government::government, emblems::emblems, links::links, timeline::timeline,
         parliament::parliament, laws::laws, laws::text, parliament::ballot, parliament::votes, parliament::chambers, parliament::declaration, career::career, parliament::report,
         network::network, front::front,
         heritage::sites, heritage::site,
@@ -123,9 +123,11 @@ struct Tokens {
     request_body = Credentials,
     responses(
         (status = 200, body = Tokens),
+        (status = 202, body = Challenge, description = "The account also asks for a code: send \
+            it to `/v1/auth/second-factor/login`"),
         (status = 401, body = ErrorBody, description = "`invalid_credentials`, whatever the reason"),
-        (status = 403, body = ErrorBody, description = "`second_factor_required`: the password is \
-            right, but this API cannot check the second factor yet"),
+        (status = 403, body = ErrorBody, description = "`second_factor_unsupported`: only Django \
+            can check it"),
         (status = 429, body = ErrorBody, description = "`too_many_attempts`: see `Retry-After`"),
     )
 )]
@@ -245,7 +247,6 @@ fn sign_up() {}
         (status = 200, body = Tokens),
         (status = 401, body = ErrorBody, description = "`unauthenticated`, or \
             `invalid_credentials` if the current password is wrong"),
-        (status = 403, body = ErrorBody, description = "`second_factor_required`"),
         (status = 409, body = ErrorBody, description = "`no_password`: the account only signs in \
             with another service"),
         (status = 422, body = ErrorBody, description = "`weak_password`"),
@@ -281,8 +282,11 @@ fn authorize() {}
     request_body = Return,
     responses(
         (status = 200, body = Tokens),
+        (status = 202, body = Challenge, description = "The account also asks for a code: send \
+            it to `/v1/auth/second-factor/login`"),
         (status = 401, body = ErrorBody, description = "`invalid_code`: start again"),
-        (status = 403, body = ErrorBody, description = "`no_account` or `second_factor_required`"),
+        (status = 403, body = ErrorBody, description = "`no_account` or \
+            `second_factor_unsupported`"),
         (status = 404, body = ErrorBody),
         (status = 409, body = ErrorBody, description = "`email_taken`: by another account"),
         (status = 429, body = ErrorBody, description = "`too_many_attempts`: see `Retry-After`"),
@@ -357,7 +361,10 @@ fn ask_link() {}
     request_body = LinkToken,
     responses(
         (status = 200, body = Tokens),
-        (status = 403, body = ErrorBody, description = "`second_factor_required`"),
+        (status = 202, body = Challenge, description = "The account also asks for a code: send \
+            it to `/v1/auth/second-factor/login`"),
+        (status = 403, body = ErrorBody, description = "`second_factor_unsupported`: only Django \
+            can check it"),
         (status = 404, body = ErrorBody, description = "This server sends no e-mail"),
         (status = 409, body = ErrorBody, description = "`email_taken`: by several accounts"),
         (status = 410, body = ErrorBody, description = "`invalid_link`: ask for another one"),
@@ -374,7 +381,10 @@ fn use_link() {}
     request_body = ForgottenPassword,
     responses(
         (status = 200, body = Tokens),
-        (status = 403, body = ErrorBody, description = "`second_factor_required`"),
+        (status = 202, body = Challenge, description = "The account also asks for a code: send \
+            it to `/v1/auth/second-factor/login`"),
+        (status = 403, body = ErrorBody, description = "`second_factor_unsupported`: only Django \
+            can check it"),
         (status = 404, body = ErrorBody, description = "This server sends no e-mail"),
         (status = 410, body = ErrorBody, description = "`invalid_link`: ask for another one"),
         (status = 422, body = ErrorBody, description = "`weak_password`: the link still works"),
@@ -392,7 +402,6 @@ fn reset_password() {}
         (status = 202, description = "The link is sent, unless an account already has this address"),
         (status = 401, body = ErrorBody, description = "`unauthenticated`, or \
             `invalid_credentials` if the current password is wrong"),
-        (status = 403, body = ErrorBody, description = "`second_factor_required`"),
         (status = 404, body = ErrorBody, description = "This server sends no e-mail"),
         (status = 409, body = ErrorBody, description = "`no_password`: choose one first, with a \
             link to reset it"),
@@ -422,6 +431,164 @@ fn add_email() {}
 )]
 #[allow(dead_code)]
 fn verify_email() {}
+
+/// The account was recognised, but also asks for a code.
+#[derive(Serialize, ToSchema)]
+#[allow(dead_code)]
+struct Challenge {
+    second_factor_token: String,
+    /// In seconds.
+    #[schema(example = 600)]
+    expires_in: u64,
+}
+
+#[derive(Serialize, ToSchema)]
+#[allow(dead_code)]
+struct ChallengeAnswer {
+    second_factor_token: String,
+    /// Of the application, or one of the recovery codes.
+    #[schema(example = "123456")]
+    code: String,
+}
+
+#[derive(Serialize, ToSchema)]
+#[allow(dead_code)]
+struct SecondFactor {
+    enabled: bool,
+    recovery_codes_left: u32,
+    /// Whether activating it asks for the password.
+    has_password: bool,
+}
+
+#[derive(Serialize, ToSchema)]
+#[allow(dead_code)]
+struct SecondFactorSetup {
+    /// To type in the application, if the QR code cannot be used.
+    secret: String,
+    /// To show as a QR code.
+    #[schema(example = "otpauth://totp/WorldInContext:ada?secret=…&issuer=WorldInContext")]
+    url: String,
+}
+
+#[derive(Serialize, ToSchema)]
+#[allow(dead_code)]
+struct SecondFactorActivation {
+    /// The one given by `setup`.
+    secret: String,
+    /// What the application shows, which proves that it has read the secret.
+    code: String,
+    /// Needed if the account has a password.
+    current_password: Option<String>,
+}
+
+#[derive(Serialize, ToSchema)]
+#[allow(dead_code)]
+struct SecondFactorCode {
+    /// Of the application, or one of the recovery codes.
+    code: String,
+}
+
+/// They are only shown once. Each one replaces the application one time.
+#[derive(Serialize, ToSchema)]
+#[allow(dead_code)]
+struct RecoveryCodes {
+    recovery_codes: Vec<String>,
+}
+
+/// Whether the account asks for a code after the password.
+#[utoipa::path(
+    get,
+    path = "/v1/auth/second-factor",
+    responses(
+        (status = 200, body = SecondFactor),
+        (status = 401, body = ErrorBody, description = "`unauthenticated`"),
+        (status = 404, body = ErrorBody, description = "This server cannot check these codes"),
+    ),
+    security(("bearer" = []))
+)]
+#[allow(dead_code)]
+fn second_factor() {}
+
+/// End a sign-in that waits for a code.
+#[utoipa::path(
+    post,
+    path = "/v1/auth/second-factor/login",
+    request_body = ChallengeAnswer,
+    responses(
+        (status = 200, body = Tokens),
+        (status = 410, body = ErrorBody, description = "`invalid_challenge`: sign in again"),
+        (status = 422, body = ErrorBody, description = "`wrong_code`, or used already"),
+        (status = 429, body = ErrorBody, description = "`too_many_attempts`: see `Retry-After`"),
+    )
+)]
+#[allow(dead_code)]
+fn second_factor_login() {}
+
+/// A new secret for an application such as Google Authenticator. Nothing changes yet.
+#[utoipa::path(
+    post,
+    path = "/v1/auth/second-factor/setup",
+    responses(
+        (status = 200, body = SecondFactorSetup),
+        (status = 401, body = ErrorBody, description = "`unauthenticated`"),
+        (status = 404, body = ErrorBody, description = "This server cannot check these codes"),
+    ),
+    security(("bearer" = []))
+)]
+#[allow(dead_code)]
+fn set_up_second_factor() {}
+
+/// Ask for a code at each sign-in from now on. The other sessions of the account end.
+#[utoipa::path(
+    post,
+    path = "/v1/auth/second-factor/activate",
+    request_body = SecondFactorActivation,
+    responses(
+        (status = 200, body = RecoveryCodes),
+        (status = 401, body = ErrorBody, description = "`unauthenticated`, or \
+            `invalid_credentials` if the current password is wrong"),
+        (status = 403, body = ErrorBody, description = "`sign_in_again`: an account without a \
+            password must have signed in less than 10 minutes ago"),
+        (status = 409, body = ErrorBody, description = "`second_factor_enabled`"),
+        (status = 422, body = ErrorBody, description = "`wrong_code` or `invalid_secret`"),
+        (status = 429, body = ErrorBody, description = "`too_many_attempts`: see `Retry-After`"),
+    ),
+    security(("bearer" = []))
+)]
+#[allow(dead_code)]
+fn activate_second_factor() {}
+
+/// Stop asking for a code.
+#[utoipa::path(
+    post,
+    path = "/v1/auth/second-factor/deactivate",
+    request_body = SecondFactorCode,
+    responses(
+        (status = 204, description = "The password is enough again"),
+        (status = 401, body = ErrorBody, description = "`unauthenticated`"),
+        (status = 422, body = ErrorBody, description = "`wrong_code`, or used already"),
+        (status = 429, body = ErrorBody, description = "`too_many_attempts`: see `Retry-After`"),
+    ),
+    security(("bearer" = []))
+)]
+#[allow(dead_code)]
+fn deactivate_second_factor() {}
+
+/// New recovery codes. The previous ones stop working.
+#[utoipa::path(
+    post,
+    path = "/v1/auth/second-factor/recovery-codes",
+    request_body = SecondFactorCode,
+    responses(
+        (status = 200, body = RecoveryCodes),
+        (status = 401, body = ErrorBody, description = "`unauthenticated`"),
+        (status = 422, body = ErrorBody, description = "`wrong_code`, or used already"),
+        (status = 429, body = ErrorBody, description = "`too_many_attempts`: see `Retry-After`"),
+    ),
+    security(("bearer" = []))
+)]
+#[allow(dead_code)]
+fn renew_recovery_codes() {}
 
 /// The result of a named query. The columns of a row depend on the query and its version.
 #[derive(Serialize, ToSchema)]

@@ -8,6 +8,7 @@ import 'email_form.dart';
 import 'link_screen.dart';
 import 'login_screen.dart';
 import 'provider_sign_in.dart';
+import 'second_factor.dart';
 import 'world_controller.dart';
 import 'world_screen.dart';
 
@@ -81,6 +82,7 @@ class _EntranceState extends State<_Entrance> {
   late final StreamSubscription<SessionStatus> _changes;
   late EmailLink? _link = widget.link;
   bool _hasEmails = false;
+  bool _hasSecondFactor = false;
 
   @override
   void initState() {
@@ -97,6 +99,12 @@ class _EntranceState extends State<_Entrance> {
     } on ApiException {
       // Only the button to add an address is missing.
     }
+    try {
+      await widget.session.secondFactor();
+      if (mounted) setState(() => _hasSecondFactor = true);
+    } on ApiException {
+      if (mounted) setState(() => _hasSecondFactor = false);
+    }
   }
 
   void _follow(SessionStatus status) {
@@ -108,7 +116,7 @@ class _EntranceState extends State<_Entrance> {
         // Closes the windows that are open over the map.
         Navigator.of(context).popUntil((route) => route.isFirst);
         widget.world.clear();
-      case SessionStatus.anonymous:
+      case SessionStatus.anonymous || SessionStatus.codeNeeded:
     }
     setState(() {});
   }
@@ -140,12 +148,19 @@ class _EntranceState extends State<_Entrance> {
         providers: widget.providers,
         isForLink: link != null,
       ),
+      SessionStatus.codeNeeded => CodeScreen(
+        themes: widget.themes,
+        session: session,
+      ),
       _ => WorldScreen(
         themes: widget.themes,
         world: widget.world,
         onSignOut: isSignedIn ? session.signOut : null,
         onEmail: isSignedIn && _hasEmails
             ? () => showEmailForm(context, session)
+            : null,
+        onSecondFactor: isSignedIn && _hasSecondFactor
+            ? () => showSecondFactorForm(context, session)
             : null,
       ),
     };

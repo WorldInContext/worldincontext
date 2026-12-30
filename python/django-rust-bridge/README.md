@@ -46,6 +46,8 @@ Le manifeste indique où se trouvent les comptes, y compris avec un modèle d'ut
 
 Si [django-allauth](https://docs.allauth.org/) est installé, le manifeste décrit aussi ses tables : l'API peut alors connecter les utilisateurs avec les services saisis dans l'administration. Il ne contient que des noms de colonnes, jamais les secrets. `django.contrib.sites` n'est pas pris en charge avec `allauth.socialaccount`.
 
+Avec `allauth.mfa`, chaque compte peut aussi activer la [double authentification](../../rust/django-rust-auth/README.md#double-authentification) dans l'API. Le manifeste reprend les réglages `MFA_TOTP_ISSUER`, `MFA_TOTP_DIGITS`, `MFA_TOTP_PERIOD`, `MFA_RECOVERY_CODE_COUNT` et `MFA_RECOVERY_CODE_DIGITS` : exportez-le de nouveau si vous les changez.
+
 ## E-mails
 
 L'API Rust peut demander un seul service à Django : envoyer un lien pour se connecter, remplacer un mot de passe ou confirmer une adresse. Il faut django-allauth et [Pymissive](https://pypi.org/project/django-pymissive/), installés avec `django-rust-bridge[emails]`.

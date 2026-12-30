@@ -38,6 +38,9 @@ enum SessionStatus {
 
   /// The same, for a user who was signed in: the session is too old, or was closed.
   expired,
+
+  /// The user has signed in, but the account also asks for a code: see [ApiSession.sendCode].
+  codeNeeded,
 }
 
 /// The session of a user with the routes of django-rust-auth.
@@ -64,6 +67,9 @@ class ApiSession {
 
   String? _access, _refresh;
 
+  /// Of the sign-in that waits for a code.
+  String? _challenge;
+
   /// The clock of the device can change, this one cannot.
   final _age = Stopwatch();
   Duration _life = Duration.zero;
@@ -88,7 +94,9 @@ class ApiSession {
     if (_refresh != null) _become(SessionStatus.signedIn);
   }
 
-  /// Fails with the code `invalid_credentials`, `second_factor_required` or `too_many_attempts`.
+  /// Fails with the code `invalid_credentials`, `second_factor_unsupported` or
+  /// `too_many_attempts`. Like the other ways to sign in, it can end with
+  /// [SessionStatus.codeNeeded].
   Future<void> signIn(String username, String password) =>
       _open(['login'], {'username': username, 'password': password});
 
@@ -122,7 +130,7 @@ class ApiSession {
   }
 
   /// Signs in with the [code] that the provider gave. Fails with the code `invalid_code`,
-  /// `no_account`, `email_taken`, `second_factor_required` or `too_many_attempts`.
+  /// `no_account`, `email_taken`, `second_factor_unsupported` or `too_many_attempts`.
   Future<void> comeBack(PendingSignIn pending, String code) => _open(
     ['providers', pending.provider, 'login'],
     {
@@ -144,12 +152,13 @@ class ApiSession {
     );
   }
 
-  /// Signs in with a link. Fails with the code `invalid_link` or `second_factor_required`.
+  /// Signs in with a link. Fails with the code `invalid_link` or
+  /// `second_factor_unsupported`.
   Future<void> signInWithLink(EmailLink link) =>
       _open(['email-links', 'login'], {'token': link.token});
 
   /// Replaces a forgotten password, then signs in. Fails with the code `invalid_link`,
-  /// `weak_password`, after which the link still works, or `second_factor_required`.
+  /// `weak_password`, after which the link still works, or `second_factor_unsupported`.
   Future<void> resetPassword(EmailLink link, String password) => _open(
     ['email-links', 'password'],
     {'token': link.token, 'new_password': password},
@@ -172,14 +181,85 @@ class ApiSession {
   );
 
   Future<void> _open(List<String> route, Map<String, Object?> body) async {
-    final tokens = await _client.post(
+    final answer = await _client.post(
       [...path, ...route],
       body: body,
-      decode: _Tokens.fromJson,
+      decode: (json) =>
+          json['second_factor_token'] as String? ?? _Tokens.fromJson(json),
     );
-    await _keep(tokens);
-    _become(SessionStatus.signedIn);
+    if (answer is _Tokens) {
+      _challenge = null;
+      await _keep(answer);
+      _become(SessionStatus.signedIn);
+    } else {
+      _challenge = answer as String;
+      _become(SessionStatus.codeNeeded);
+    }
   }
+
+  /// Ends a sign-in with the code of an application, or a recovery code. Fails with the code
+  /// `wrong_code`, `too_many_attempts`, or `invalid_challenge` if the user must start again.
+  Future<void> sendCode(String code) => _open(
+    ['second-factor', 'login'],
+    {'second_factor_token': _challenge, 'code': code},
+  );
+
+  /// Gives up a sign-in that waits for a code.
+  void cancelSignIn() {
+    _challenge = null;
+    if (_status != SessionStatus.codeNeeded) return;
+    _become(
+      _refresh == null ? SessionStatus.signInNeeded : SessionStatus.signedIn,
+    );
+  }
+
+  /// Whether the account asks for a code. Fails with the code `not_found` if the API cannot check
+  /// one.
+  Future<SecondFactor> secondFactor() async => _client.get(
+    [...path, 'second-factor'],
+    decode: SecondFactor.fromJson,
+    token: await token(),
+  );
+
+  /// A secret to give to an application. Nothing changes before [activateSecondFactor].
+  Future<SecondFactorSetup> setUpSecondFactor() async => _client.post(
+    [...path, 'second-factor', 'setup'],
+    body: const {},
+    decode: SecondFactorSetup.fromJson,
+    token: await token(),
+  );
+
+  /// Asks for a code at each sign-in from now on, and gives the recovery codes. [password] is
+  /// needed if the account has one. Fails with the code `wrong_code`, `invalid_credentials`,
+  /// `sign_in_again`, `second_factor_enabled` or `too_many_attempts`.
+  Future<List<String>> activateSecondFactor(
+    SecondFactorSetup setup,
+    String code, {
+    String? password,
+  }) async => _client.post(
+    [...path, 'second-factor', 'activate'],
+    body: {'secret': setup.secret, 'code': code, 'current_password': ?password},
+    decode: _recoveryCodes,
+    token: await token(),
+  );
+
+  /// Stops asking for a code. Fails with the code `wrong_code` or `too_many_attempts`.
+  Future<void> deactivateSecondFactor(String code) async => _client.send(
+    [...path, 'second-factor', 'deactivate'],
+    body: {'code': code},
+    token: await token(),
+  );
+
+  /// Replaces the recovery codes. Fails with the code `wrong_code` or `too_many_attempts`.
+  Future<List<String>> renewRecoveryCodes(String code) async => _client.post(
+    [...path, 'second-factor', 'recovery-codes'],
+    body: {'code': code},
+    decode: _recoveryCodes,
+    token: await token(),
+  );
+
+  static List<String> _recoveryCodes(Map<String, Object?> json) =>
+      (json['recovery_codes']! as List<Object?>).cast();
 
   /// Signs out on this device in any case, and on the server if it can be reached.
   Future<void> signOut() async {

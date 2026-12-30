@@ -7,7 +7,7 @@ use serde::de::DeserializeOwned;
 use sqlx::PgPool;
 
 /// Version of the manifest format read by this crate.
-pub const MANIFEST_VERSION: u32 = 4;
+pub const MANIFEST_VERSION: u32 = 5;
 
 /// What Django says of the tables and columns that the API may read.
 #[derive(Clone, Debug, Deserialize)]

@@ -23,7 +23,7 @@ use sqlx::{AssertSqlSafe, FromRow};
 use url::Url;
 
 use crate::accounts::Accounts;
-use crate::session::{Account, Auth, Tokens, account_columns, digest, failed, secret};
+use crate::session::{Account, Auth, SignedIn, account_columns, digest, failed, secret};
 use crate::sign_up::Newcomer;
 
 /// How long the addresses published by a service are kept.
@@ -410,7 +410,7 @@ impl Auth {
         provider: &str,
         back: Return,
         client: IpAddr,
-    ) -> Result<Tokens, ApiError> {
+    ) -> Result<SignedIn, ApiError> {
         let (social, app) = self.social_app(provider).await?;
         // Each code is new: only the limit of the address counts.
         let attempt = digest(&back.code);

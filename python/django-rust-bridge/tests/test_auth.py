@@ -56,3 +56,18 @@ def test_admin_shows_sessions_without_their_hashes_and_can_end_them(admin_client
 def test_deleting_an_account_ends_its_sessions(session):
     get_user_model().objects.all().delete()
     assert not Session.objects.exists()
+
+
+def test_allauth_agrees_with_the_shared_codes(monkeypatch):
+    from allauth.mfa.models import Authenticator
+    from allauth.mfa.recovery_codes.internal.auth import RecoveryCodes
+    from allauth.mfa.totp.internal.auth import validate_totp_code
+
+    cases = json.loads(FIXTURES.with_name("second-factors.json").read_text("utf-8"))
+    for case in cases["totp"]:
+        monkeypatch.setattr("time.time", lambda now=case["time"]: now)
+        assert validate_totp_code(case["secret"], case["code"])
+    for case in cases["recovery_codes"]:
+        stored = Authenticator(data={"seed": case["seed"], "used_mask": 1})
+        assert RecoveryCodes(stored).generate_codes() == case["codes"]
+        assert RecoveryCodes(stored).get_unused_codes() == case["codes"][1:]

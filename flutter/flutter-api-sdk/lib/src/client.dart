@@ -49,16 +49,18 @@ class ApiClient {
   /// a user is never shown to another.
   final _cache = <(Uri, String), ({String etag, String body})>{};
 
-  /// Reads the object at [path], a list of segments that this method escapes.
+  /// Reads the object at [path], a list of segments that this method escapes. [token] replaces
+  /// that of [session].
   Future<T> get<T>(
     List<String> path, {
     Map<String, String> query = const {},
     required T Function(Map<String, Object?> json) decode,
     Cancellation? cancellation,
-  }) async {
-    final body = await _authorized('GET', _url(path, query), cancellation);
-    return _decode(body, decode);
-  }
+    String? token,
+  }) async => _decode(
+    await _authorized('GET', _url(path, query), cancellation, null, token),
+    decode,
+  );
 
   /// Sends [body] to [path] and reads the object of the answer.
   Future<T> post<T>(
@@ -66,8 +68,9 @@ class ApiClient {
     required Map<String, Object?> body,
     required T Function(Map<String, Object?> json) decode,
     Cancellation? cancellation,
+    String? token,
   }) async => _decode(
-    await _authorized('POST', _url(path, const {}), cancellation, body),
+    await _authorized('POST', _url(path, const {}), cancellation, body, token),
     decode,
   );
 
@@ -77,9 +80,7 @@ class ApiClient {
     required Map<String, Object?> body,
     Cancellation? cancellation,
     String? token,
-  }) => token == null
-      ? _authorized('POST', _url(path, const {}), cancellation, body)
-      : _request('POST', _url(path, const {}), cancellation, body, token);
+  }) => _authorized('POST', _url(path, const {}), cancellation, body, token);
 
   static T _decode<T>(
     String body,
@@ -103,10 +104,11 @@ class ApiClient {
     Uri url,
     Cancellation? cancellation, [
     Map<String, Object?>? content,
+    String? given,
   ]) async {
     final session = this.session;
-    if (session == null) {
-      return _request(method, url, cancellation, content, null);
+    if (session == null || given != null) {
+      return _request(method, url, cancellation, content, given);
     }
     final token = await session.token();
     try {

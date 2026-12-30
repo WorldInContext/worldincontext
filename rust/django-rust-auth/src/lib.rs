@@ -1,5 +1,6 @@
 //! The accounts of a Django project, without calling Django: signing in with a password or with
-//! a service configured in django-allauth, creating an account, and changing a password. Django
+//! a service configured in django-allauth, creating an account, changing a password, and asking for a
+//! second factor. Django
 //! is only asked to send e-mails, if you want links to sign in.
 //!
 //! Everything is read and written in the database of the project. Django describes its tables in
@@ -10,6 +11,7 @@ mod change;
 mod limiter;
 mod links;
 mod password;
+mod second_factor;
 mod session;
 mod sign_up;
 mod social;

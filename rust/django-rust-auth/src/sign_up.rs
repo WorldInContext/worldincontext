@@ -14,7 +14,7 @@ use unicode_normalization::UnicodeNormalization;
 
 use crate::accounts::Accounts;
 use crate::password;
-use crate::session::{Account, Auth, Credentials, Tokens, account_columns, failed, secret};
+use crate::session::{Account, Auth, Credentials, SignedIn, account_columns, failed, secret};
 
 /// The same limits as Django.
 const LONGEST_USERNAME: usize = 150;
@@ -116,7 +116,11 @@ impl SignUp {
 }
 
 impl Auth {
-    async fn sign_up(&self, credentials: Credentials, client: IpAddr) -> Result<Tokens, ApiError> {
+    async fn sign_up(
+        &self,
+        credentials: Credentials,
+        client: IpAddr,
+    ) -> Result<SignedIn, ApiError> {
         let sign_up = self.sign_up_rules().ok_or_else(ApiError::not_found)?;
         let username: String = credentials.username.nfkc().collect();
         self.count_sign_up(client, &username)?;

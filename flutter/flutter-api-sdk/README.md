@@ -53,6 +53,9 @@ await session.sendLink(LinkKind.signIn, 'ada@example.org'); // si `options().has
 // À l'ouverture de l'application, puis après un clic de l'utilisateur :
 final link = EmailLink.parse(Uri.base);
 if (link?.kind == LinkKind.signIn) await session.signInWithLink(link!);
+
+// Si le compte demande un code, quelle que soit la façon de se connecter :
+if (session.status == SessionStatus.codeNeeded) await session.sendCode('123456');
 ```
 
 - Le jeton d'accès est ajouté à chaque requête et renouvelé avant sa fin, ou après un refus. La requête refusée est alors envoyée une seconde fois.

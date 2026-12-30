@@ -10,7 +10,7 @@ from django.db import connections
 from django.utils import timezone
 
 from . import MANIFEST_VERSION
-from .models import EmailLink, Session
+from .models import EmailLink, Session, SignInChallenge
 
 
 class ManifestError(Exception):
@@ -139,7 +139,7 @@ def _describe_allauth(tables, connection, errors):
         errors.extend(missing)
         return model._meta.db_table
 
-    social = authenticators = None
+    social = second_factor = None
     if apps.is_installed("allauth.socialaccount"):
         if apps.is_installed("django.contrib.sites"):
             errors.append(
@@ -155,5 +155,37 @@ def _describe_allauth(tables, connection, errors):
             "email_table": add("account.EmailAddress", {"user_id", "email", "verified", "primary"}),
         }
     if apps.is_installed("allauth.mfa"):
-        authenticators = add("mfa.Authenticator", {"user_id"})
-    return {"social": social, "authenticator_table": authenticators}
+        columns = {field.column for field in SignInChallenge._meta.concrete_fields}
+        second_factor = {
+            "authenticator_table": add(
+                "mfa.Authenticator",
+                {"id", "user_id", "type", "data", "created_at", "last_used_at"},
+            ),
+            "challenge_table": add("django_rust_bridge.SignInChallenge", columns),
+            "codes": _describe_codes(),
+        }
+    return {"social": social, "second_factor": second_factor}
+
+
+def _describe_codes():
+    """How allauth computes the codes. None if the API cannot do the same."""
+    from allauth.mfa import app_settings
+    from allauth.mfa.adapter import DefaultMFAAdapter, get_adapter
+
+    adapter = type(get_adapter())
+    is_encrypted = (adapter.encrypt, adapter.decrypt) != (
+        DefaultMFAAdapter.encrypt,
+        DefaultMFAAdapter.decrypt,
+    )
+    if is_encrypted or not {"totp", "recovery_codes"} <= set(app_settings.SUPPORTED_TYPES):
+        return None
+    codes = {
+        "digits": app_settings.TOTP_DIGITS,
+        "period": app_settings.TOTP_PERIOD,
+        "recovery_digits": app_settings.RECOVERY_CODE_DIGITS,
+        "recovery_count": app_settings.RECOVERY_CODE_COUNT,
+    }
+    # The numbers that the API can hold.
+    if codes["digits"] > 9 or codes["recovery_digits"] > 16 or codes["recovery_count"] > 32:
+        return None
+    return {"issuer": app_settings.TOTP_ISSUER, **codes}

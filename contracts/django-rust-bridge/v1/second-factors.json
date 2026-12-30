@@ -1,0 +1,62 @@
+{
+  "description": "Codes of the second factor as django-allauth computes them with its default settings, all synthetic: 6 digits every 30 seconds, and 10 recovery codes of 8 digits.",
+  "totp": [
+    {
+      "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+      "time": 59,
+      "code": "287082"
+    },
+    {
+      "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+      "time": 1111111109,
+      "code": "081804"
+    },
+    {
+      "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+      "time": 20000000000,
+      "code": "353130"
+    },
+    {
+      "secret": "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP",
+      "time": 1798654793,
+      "code": "621079"
+    },
+    {
+      "secret": "jbswy3dpehpk3pxpjbswy3dpehpk3pxp",
+      "time": 1798654793,
+      "code": "621079"
+    }
+  ],
+  "recovery_codes": [
+    {
+      "seed": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "codes": [
+        "64942586",
+        "03959085",
+        "07990366",
+        "16418492",
+        "08962862",
+        "26762693",
+        "03257366",
+        "85808163",
+        "85026242",
+        "60612046"
+      ]
+    },
+    {
+      "seed": "short",
+      "codes": [
+        "85595269",
+        "43365089",
+        "40970854",
+        "10211661",
+        "38946156",
+        "52195570",
+        "59443142",
+        "05204826",
+        "30441567",
+        "87561110"
+      ]
+    }
+  ]
+}
