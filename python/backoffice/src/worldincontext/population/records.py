@@ -30,7 +30,7 @@ class PopulationRecord:
     #: Parts of a country only: the day when the code had this meaning, if it is not the first
     #: day of the figure.
     coded_on: date | None = None
-    #: Pairs of codes, from dimension to value, for a part of the total: see ``Breakdown`` in
+    #: Pairs of codes, from dimension to value, for a part of the total: see ``Amount`` in
     #: ``worldincontext.finances``.
     dimensions: tuple[tuple[str, str], ...] = ()
 
