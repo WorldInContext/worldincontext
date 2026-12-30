@@ -138,6 +138,7 @@ class FakeClient implements ApiClient {
       'government' => 'government',
       _ when path[1] == 'heritage' => path.length == 3 ? 'site' : 'heritage',
       'events' when path.contains('territories') => 'history',
+      'progress' when path.contains('territories') => 'territory-progress',
       'elections' when path.contains('territories') => 'territory-elections',
       'map' when path.contains('elections') => 'election-map',
       _ when path[1] == 'elections' && path.length > 2 => 'election-result',
@@ -2132,6 +2133,125 @@ void main() {
       await tester.tap(find.text('Réessayer'));
       await tester.pumpAndSettle();
       expect(find.text('3 événements connus'), findsOneWidget);
+    });
+  });
+
+  group('the progress', () {
+    Future<void> tap(WidgetTester tester, Finder finder) async {
+      await tester.ensureVisible(finder);
+      await tester.pumpAndSettle();
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    /// One source read this week, and one that should have been.
+    Json readSources() {
+      final progress = fixture('progress');
+      final sources = (progress['sources']! as List<Object?>).cast<Json>();
+      sources[0].addAll({'read_at': '2026-12-20T10:00:00Z', 'refresh_days': 7});
+      sources[1].addAll({
+        'read_at': '2026-10-02T10:00:00Z',
+        'refresh_days': 30,
+        'is_late': true,
+      });
+      return progress;
+    }
+
+    testWidgets('says what is known of the world, only when asked', (
+      tester,
+    ) async {
+      client.overrides['progress'] = readSources();
+      await start(tester);
+      expect(client.requests, isNot(contains('progress')));
+      await tap(tester, find.text('Avancement'));
+      expect(client.requests.last, 'progress');
+      expect(find.byType(GeoMap), findsNothing);
+      expect(
+        find.textContaining('19 sujets pour 2 pays et territoires'),
+        findsOneWidget,
+      );
+      expect(find.text('Sources en retard'), findsOneWidget);
+      expect(find.text('En retard'), findsOneWidget);
+      expect(
+        find.text('Lue le 20 décembre 2026, relue tous les 7 jours'),
+        findsOneWidget,
+      );
+
+      // A sector opens on its topics, and a topic on its sources.
+      expect(find.text('Scrutins'), findsNothing);
+      await tap(tester, find.text('Vie politique'));
+      expect(find.text('Référendums'), findsOneWidget);
+      expect(find.text('1 pays sur 2'), findsWidgets);
+      expect(
+        find.text('À faire : aucune source pour l’instant'),
+        findsOneWidget,
+      );
+      await tap(tester, find.text('Référendums'));
+      expect(find.text('Nobody'), findsOneWidget);
+      expect(find.text('Licence : CC0'), findsOneWidget);
+    });
+
+    testWidgets('details a country, and what is left to do', (tester) async {
+      await start(tester);
+      await tap(tester, find.text('Avancement'));
+      await tap(tester, find.widgetWithText(ListRow, 'France'));
+      expect(client.requests.last, 'territory-progress');
+      expect(find.textContaining('12 sujets sur 19'), findsOneWidget);
+      await tap(tester, find.text('Population'));
+      expect(find.text('Ancien'), findsNWidgets(2)); // One is the legend.
+      expect(find.textContaining('dernière donnée : 2020'), findsOneWidget);
+
+      await tap(tester, find.text('À compléter'));
+      expect(find.text('À faire'), findsWidgets);
+      expect(find.text('Alliances'), findsNothing);
+      // Not every country has had one.
+      expect(find.text('Rien de connu'), findsNothing);
+
+      await tap(tester, find.text('Tous les pays'));
+      expect(find.text('Avancement des données par pays'), findsOneWidget);
+    });
+
+    testWidgets('starts with the open country', (tester) async {
+      await start(tester);
+      await openFrance(tester);
+      await tap(tester, find.text('Avancement'));
+      expect(find.textContaining('12 sujets sur 19'), findsOneWidget);
+      await tap(tester, find.text('Carte'));
+      expect(find.byType(GeoMap), findsOneWidget);
+    });
+
+    testWidgets('fits a phone, with the countries in a window', (tester) async {
+      await start(tester, size: const Size(360, 740));
+      await tap(tester, find.text('Avancement'));
+      expect(find.widgetWithText(ListRow, 'Allemagne'), findsNothing);
+      await tap(tester, find.text('Choisir un pays'));
+      await tap(tester, find.widgetWithText(ListRow, 'Allemagne'));
+      expect(find.text('Rechercher un pays'), findsNothing);
+      expect(find.textContaining('3 sujets sur 19'), findsOneWidget);
+      for (final sector in ['Territoire', 'Infrastructures']) {
+        await tap(tester, find.text(sector));
+      }
+    });
+
+    testWidgets('says that nothing is computed yet', (tester) async {
+      client.overrides['progress'] = {
+        ...fixture('progress'),
+        'topics': <Object?>[],
+        'sources': <Object?>[],
+      };
+      await start(tester);
+      await tap(tester, find.text('Avancement'));
+      expect(find.textContaining('pas encore calculé'), findsOneWidget);
+    });
+
+    testWidgets('can be asked again after a failure', (tester) async {
+      client.missing.add('progress');
+      await start(tester);
+      await tap(tester, find.text('Avancement'));
+      expect(find.byType(Failure), findsOneWidget);
+      client.missing.clear();
+      await tap(tester, find.text('Réessayer'));
+      expect(find.text('Avancement des données par pays'), findsOneWidget);
     });
   });
 

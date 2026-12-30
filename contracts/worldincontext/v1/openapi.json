@@ -1889,6 +1889,84 @@
         ]
       }
     },
+    "/v1/progress": {
+      "get": {
+        "tags": [
+          "progress"
+        ],
+        "summary": "What is known of the countries of today, topic by topic.",
+        "description": "It is computed after each import, never typed in. What is missing here can exist: no source\nwas added for it yet.",
+        "operationId": "progress",
+        "parameters": [
+          {
+            "name": "perspective",
+            "in": "query",
+            "description": "Key of the viewpoint on borders, that says which countries exist today.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "reference"
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "description": "Language of the names, as a BCP 47 tag.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "fr"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Progress"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_parameter`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`unknown_perspective`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/v1/queries/{id}": {
       "get": {
         "tags": [],
@@ -2576,6 +2654,64 @@
           },
           "404": {
             "description": "`profile_unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/v1/territories/{id}/progress": {
+      "get": {
+        "tags": [
+          "progress"
+        ],
+        "summary": "What is known of one country, topic by topic.",
+        "description": "The answer is the same, without any topic, for something that does not exist.",
+        "operationId": "of_territory",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "`territory_id` on the map",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TerritoryProgress"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_parameter`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
             "content": {
               "application/json": {
                 "schema": {
@@ -5594,6 +5730,77 @@
           }
         }
       },
+      "KnownLevel": {
+        "type": "object",
+        "required": [
+          "level"
+        ],
+        "properties": {
+          "items": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "For the country: how many events, laws and so on, or null for figures. Under it: how many\nplaces have data. From the source that has the most."
+          },
+          "level": {
+            "type": "string",
+            "description": "`country`, `division` (a region or a county) or `city`.",
+            "example": "country"
+          }
+        }
+      },
+      "KnownTopic": {
+        "type": "object",
+        "required": [
+          "code",
+          "is_recent",
+          "levels",
+          "sources"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Among the topics of `/v1/progress`.",
+            "example": "laws"
+          },
+          "first_day": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Null if the data has no start, or no date."
+          },
+          "is_recent": {
+            "type": "boolean",
+            "description": "False if the data ended too long ago: see `recent_days` of the topic."
+          },
+          "last_day": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Null if it is still true, or has no date. It can be a projection, after `at`."
+          },
+          "levels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KnownLevel"
+            },
+            "description": "How far into the country the data goes: the country itself first, then its parts."
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Codes of `sources` of `/v1/progress`."
+          }
+        }
+      },
       "Law": {
         "type": "object",
         "required": [
@@ -6616,6 +6823,196 @@
           }
         }
       },
+      "Progress": {
+        "type": "object",
+        "description": "How far the whole work is, today.",
+        "required": [
+          "at",
+          "topics",
+          "sources",
+          "countries"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date"
+          },
+          "countries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProgressCountry"
+            },
+            "description": "Every country of the map of today, by identifier."
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProgressSource"
+            },
+            "description": "By code. Always show those of what is shown."
+          },
+          "topics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProgressTopic"
+            },
+            "description": "In the order to show them. Group them by `sector`."
+          }
+        }
+      },
+      "ProgressCountry": {
+        "type": "object",
+        "required": [
+          "territory_id",
+          "names",
+          "other_names",
+          "known",
+          "recent"
+        ],
+        "properties": {
+          "known": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Topics with some data, among those that `is_expected`."
+          },
+          "names": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "As on the map: usually one name."
+          },
+          "other_names": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OtherName"
+            },
+            "description": "Only when `names` is empty: the names known in other languages."
+          },
+          "recent": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Those of them whose data is recent."
+          },
+          "territory_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "ProgressSource": {
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "publisher",
+          "url",
+          "license",
+          "is_late"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "is_late": {
+            "type": "boolean",
+            "description": "Whether it should already have been read again."
+          },
+          "license": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "publisher": {
+            "type": "string",
+            "description": "Empty if it is not known, like the next two."
+          },
+          "read_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When it was last read with success. Null if no import reads it."
+          },
+          "refresh_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "How often it is read again, in days. Null for a fixed edition."
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      },
+      "ProgressTopic": {
+        "type": "object",
+        "description": "A subject that can be known about a country.",
+        "required": [
+          "code",
+          "name",
+          "sector",
+          "is_expected",
+          "countries",
+          "recent",
+          "sources"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "laws"
+          },
+          "countries": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Countries with some data. 0 for a topic that is only announced."
+          },
+          "is_expected": {
+            "type": "boolean",
+            "description": "False for what many countries never have, such as volcanoes: a country without it lacks\nnothing. Leave it out of any percentage."
+          },
+          "last_day": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Last day known for any country. It can be a projection, after `at`. Null if the data has no\nend, or if there is none."
+          },
+          "name": {
+            "type": "string",
+            "example": "Lois"
+          },
+          "recent": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Those of them whose data is recent."
+          },
+          "recent_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Data that ended more days ago than this is old. Null if it never gets old."
+          },
+          "sector": {
+            "type": "string",
+            "example": "Vie politique"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Codes of `sources`."
+          }
+        }
+      },
       "Protection": {
         "type": "object",
         "required": [
@@ -7283,6 +7680,32 @@
             "items": {
               "$ref": "#/components/schemas/PastResult"
             }
+          }
+        }
+      },
+      "TerritoryProgress": {
+        "type": "object",
+        "description": "What is known of one country, today.",
+        "required": [
+          "at",
+          "territory_id",
+          "topics"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date"
+          },
+          "territory_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "topics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KnownTopic"
+            },
+            "description": "By code. A topic of `/v1/progress` that is not here has no data for this country."
           }
         }
       },

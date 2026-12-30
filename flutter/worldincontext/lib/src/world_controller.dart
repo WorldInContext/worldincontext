@@ -16,6 +16,7 @@ import 'links_controller.dart';
 import 'loaded.dart';
 import 'network_controller.dart';
 import 'politics_api.dart';
+import 'progress_controller.dart';
 import 'race_controller.dart';
 import 'works_controller.dart';
 
@@ -31,6 +32,7 @@ class WorldController extends LoadingController {
     network.addListener(notify);
     hemicycle.addListener(notify);
     race.addListener(notify);
+    progress.addListener(notify);
     front.addListener(notify);
     links.addListener(notify);
   }
@@ -82,6 +84,9 @@ class WorldController extends LoadingController {
   /// The countries ranked year after year. It has its own year, and takes the place of the map too.
   late final race = RaceController(_api);
 
+  /// What is known of each country. It takes the place of the map too.
+  late final progress = ProgressController(_api.progress);
+
   /// The front page of the same day. It takes the place of the map too.
   late final front = FrontController(_api, day);
 
@@ -93,6 +98,7 @@ class WorldController extends LoadingController {
     hemicycle.hide();
     race.hide();
     front.hide();
+    progress.hide();
   }
 
   void showNetwork() {
@@ -121,6 +127,13 @@ class WorldController extends LoadingController {
     if (front.shown) return;
     showMap();
     front.show();
+  }
+
+  /// Details the open country, if there is one.
+  void showProgress() {
+    if (progress.shown) return;
+    showMap();
+    progress.show(countryId: _openId);
   }
 
   /// Shows this ballot seat by seat, on its day.
@@ -531,6 +544,7 @@ class WorldController extends LoadingController {
     network.clear();
     hemicycle.clear();
     race.clear();
+    progress.clear();
     front.clear();
     links.close();
     notify();
@@ -594,6 +608,7 @@ class WorldController extends LoadingController {
               : day;
           _followDay();
           // The countries of today, or the last ones of borders that stop before.
+          progress.setPerspective(_perspective!.key);
           race.setMap(_perspective!.key, last.isAfter(today) ? today : last);
         }
         _loadMap();
@@ -762,6 +777,7 @@ class WorldController extends LoadingController {
     network.dispose();
     hemicycle.dispose();
     race.dispose();
+    progress.dispose();
     front.dispose();
     links.dispose();
     super.dispose();

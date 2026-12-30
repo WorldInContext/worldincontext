@@ -1,0 +1,278 @@
+{
+  "at": "2026-12-30",
+  "territory_id": "851a7847-a947-4788-828a-e200b9cc543e",
+  "topics": [
+    {
+      "code": "ballots",
+      "is_recent": false,
+      "first_day": "2020-03-10",
+      "last_day": "2020-03-10",
+      "levels": [
+        {
+          "level": "country",
+          "items": 2
+        }
+      ],
+      "sources": [
+        "demo-minutes"
+      ]
+    },
+    {
+      "code": "companies",
+      "is_recent": true,
+      "first_day": null,
+      "last_day": null,
+      "levels": [
+        {
+          "level": "country",
+          "items": 1
+        }
+      ],
+      "sources": [
+        "demo-companies"
+      ]
+    },
+    {
+      "code": "debates",
+      "is_recent": false,
+      "first_day": "2020-03-10",
+      "last_day": "2020-03-10",
+      "levels": [
+        {
+          "level": "country",
+          "items": 1
+        }
+      ],
+      "sources": [
+        "demo-minutes"
+      ]
+    },
+    {
+      "code": "elections",
+      "is_recent": false,
+      "first_day": "2020-04-05",
+      "last_day": "2020-04-19",
+      "levels": [
+        {
+          "level": "country",
+          "items": 2
+        }
+      ],
+      "sources": [
+        "sample-elections"
+      ]
+    },
+    {
+      "code": "event:epidemic",
+      "is_recent": true,
+      "first_day": "1979-01-01",
+      "last_day": "1979-01-01",
+      "levels": [
+        {
+          "level": "country",
+          "items": 1
+        }
+      ],
+      "sources": [
+        "sample-events"
+      ]
+    },
+    {
+      "code": "event:fight",
+      "is_recent": true,
+      "first_day": "1960-03-10",
+      "last_day": "1960-05-01",
+      "levels": [
+        {
+          "level": "country",
+          "items": 2
+        }
+      ],
+      "sources": [
+        "sample-events"
+      ]
+    },
+    {
+      "code": "government",
+      "is_recent": true,
+      "first_day": "1974-01-01",
+      "last_day": null,
+      "levels": [
+        {
+          "level": "country",
+          "items": null
+        }
+      ],
+      "sources": [
+        "demo-almanac",
+        "demo-decrees"
+      ]
+    },
+    {
+      "code": "heritage:monument",
+      "is_recent": true,
+      "first_day": "1101-01-01",
+      "last_day": null,
+      "levels": [
+        {
+          "level": "country",
+          "items": 1
+        }
+      ],
+      "sources": [
+        "sample-heritage"
+      ]
+    },
+    {
+      "code": "heritage:world-heritage",
+      "is_recent": true,
+      "first_day": "1979-01-01",
+      "last_day": null,
+      "levels": [
+        {
+          "level": "country",
+          "items": 1
+        }
+      ],
+      "sources": [
+        "sample-heritage"
+      ]
+    },
+    {
+      "code": "indicator:population",
+      "is_recent": false,
+      "first_day": "1980-01-01",
+      "last_day": "2020-12-31",
+      "levels": [
+        {
+          "level": "country",
+          "items": null
+        }
+      ],
+      "sources": [
+        "insee-bilan-demographique-2023",
+        "world-bank-sp.pop.totl"
+      ]
+    },
+    {
+      "code": "infrastructure:power-plants",
+      "is_recent": true,
+      "first_day": "1935-01-01",
+      "last_day": null,
+      "levels": [
+        {
+          "level": "country",
+          "items": 2
+        }
+      ],
+      "sources": [
+        "sample-infrastructures"
+      ]
+    },
+    {
+      "code": "infrastructure:roads",
+      "is_recent": true,
+      "first_day": null,
+      "last_day": null,
+      "levels": [
+        {
+          "level": "country",
+          "items": 2
+        }
+      ],
+      "sources": [
+        "sample-infrastructures"
+      ]
+    },
+    {
+      "code": "institutions",
+      "is_recent": true,
+      "first_day": null,
+      "last_day": null,
+      "levels": [
+        {
+          "level": "country",
+          "items": 1
+        }
+      ],
+      "sources": [
+        "demo-institutions"
+      ]
+    },
+    {
+      "code": "laws",
+      "is_recent": false,
+      "first_day": "2020-03-15",
+      "last_day": "2020-03-15",
+      "levels": [
+        {
+          "level": "country",
+          "items": 1
+        }
+      ],
+      "sources": [
+        "demo-minutes"
+      ]
+    },
+    {
+      "code": "links:alliances",
+      "is_recent": true,
+      "first_day": "1960-01-01",
+      "last_day": null,
+      "levels": [
+        {
+          "level": "country",
+          "items": 1
+        }
+      ],
+      "sources": [
+        "sample-links"
+      ]
+    },
+    {
+      "code": "links:commerce",
+      "is_recent": false,
+      "first_day": "1978-01-01",
+      "last_day": "1979-12-31",
+      "levels": [
+        {
+          "level": "country",
+          "items": 4
+        }
+      ],
+      "sources": [
+        "sample-links"
+      ]
+    },
+    {
+      "code": "public-works",
+      "is_recent": false,
+      "first_day": "2020-01-01",
+      "last_day": "2021-01-01",
+      "levels": [
+        {
+          "level": "country",
+          "items": 3
+        }
+      ],
+      "sources": [
+        "sample-works"
+      ]
+    },
+    {
+      "code": "referendums",
+      "is_recent": true,
+      "first_day": "2018-09-16",
+      "last_day": "2018-09-16",
+      "levels": [
+        {
+          "level": "country",
+          "items": 1
+        }
+      ],
+      "sources": [
+        "sample-elections"
+      ]
+    }
+  ]
+}
