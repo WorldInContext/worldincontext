@@ -105,7 +105,8 @@ def test_a_source_that_does_not_answer_is_asked_again_later(monkeypatch):
         asked.append(code)
         if code in "01":
             person = OrganizationAtlasPerson.objects.create(usual_name=code, source="w", code=code)
-            return PersonImport(person, errors=["Roles: down"] if code == "0" else [])
+            down = ["Roles: down"] if code == "0" else []
+            return PersonImport(person, errors=down, unanswered=down)
         raise ApiError("down")
 
     monkeypatch.setattr(loading, "import_person", read)
@@ -114,7 +115,7 @@ def test_a_source_that_does_not_answer_is_asked_again_later(monkeypatch):
         for code in "0123456789"
     }
     written, failures = PersonLoader().apply(Changes(created=facts), {})
-    # Without any role, the first one is not taken as recorded.
+    # The first one is asked again: a part of the answer is missing.
     assert list(written) == ["1"]
     assert failures["0"] == "Roles: down"
     assert "".join(asked) == "0123456"
