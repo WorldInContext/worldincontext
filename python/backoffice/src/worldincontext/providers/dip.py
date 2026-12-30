@@ -102,7 +102,7 @@ _ORDER = (
     "Abstimmung über Vermittlungsvorschlag",
 )  # fmt: skip
 _TALLY = re.compile(r"\b(\d+):(\d+):(\d+)\b")
-_NUMBER = re.compile(r"\b(\d{2})/(\d{1,5})\b")
+_NUMBER = re.compile(r"\b(\d{2})/\s?(\d{1,5})\b")  # Some have a space.
 
 
 def find_documents(text):

@@ -201,7 +201,7 @@ def test_an_incomplete_answer_is_refused(api, tmp_path):
 
 
 def test_the_documents_that_a_title_names():
-    title = "Entwurf zur Verordnung (EU) 2024/2748 Drucksachen 21/321 und 17/10818 Buchstabe a"
+    title = "Entwurf zur Verordnung (EU) 2024/2748 Drucksachen 21/ 321 und 17/10818 Buchstabe a"
     assert find_documents(title) == [
         PAPER,
         "https://dserver.bundestag.de/btd/17/108/1710818.pdf",
