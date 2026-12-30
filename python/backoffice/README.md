@@ -315,12 +315,13 @@ Pour ajouter une source, écrivez un fournisseur qui produit des `PopulationReco
 
 ## Les événements
 
-Ce qui s'est passé, avec ses dates et ses lieux : épidémies, guerres, révolutions, traités, batailles, séismes et éruptions.
+Ce qui s'est passé, avec ses dates et ses lieux : épidémies, guerres, révolutions, traités, batailles, inventions, séismes et éruptions.
 
 | Import | Source | Conditions | Contenu |
 |---|---|---|---|
 | `marani-epidemics` | [Marani, Katul, Pan et Parolari, 2021](https://zenodo.org/records/4626111) | Sans compte ni clé ; CC BY 4.0 | 538 épidémies de 1500 à 2018 : maladie, années, lieu, nombre de morts quand il est connu, ouvrage cité |
 | `wikidata-events` | [Wikidata](https://www.wikidata.org/) | Sans compte ni clé ; CC0 | Fin 2026 : 903 guerres, 71 révolutions, 460 traités, et 10 700 batailles et sièges situés sur la carte |
+| `wikidata-inventions` | [Wikidata](https://www.wikidata.org/) | Sans compte ni clé ; CC0 | Fin 2026 : 621 inventions et découvertes, avec leurs auteurs |
 | `ucdp-conflicts` | [UCDP, université d'Uppsala](https://ucdp.uu.se/downloads/) | Sans compte ni clé ; CC BY 4.0 | Combats de 1989 à la fin du mois dernier : conflits armés, puis morts et lieux mois par mois |
 | `ucdp-cells` | Calculé | | Milieu des cases où ces combats sont comptés |
 | `earthquakes` | [NOAA](https://www.ngdc.noaa.gov/hazel/view/hazards/earthquake/search) et [USGS](https://earthquake.usgs.gov/fdsnws/event/1/) | Sans compte ni clé ; CC0 et domaine public | Fin 2026 : 9 700 séismes depuis l'an 1, avec leurs morts |

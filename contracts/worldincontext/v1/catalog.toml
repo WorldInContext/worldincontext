@@ -1245,6 +1245,107 @@ django_parliament_interest = ["id", "declaration_id", "kind", "organization"]
 django_parliament_declaration = ["id", "participant_id", "filed_on", "published_on"]
 
 [[query]]
+id = "heritage_kinds"
+version = 1
+sql = "../../heritage/v1/kinds.sql"
+order_by = ["position", "code"]
+max_rows = 1000
+timeout_ms = 5000
+output = { code = "text", name = "text", description = "text", first_day = "date" }
+[query.reads]
+django_heritage_kind = ["id", "code", "name", "description", "position"]
+django_heritage_site = ["kind_id", "source_id", "valid_from_earliest", "known_to"]
+django_heritage_source = ["id", "is_published"]
+
+[[query]]
+id = "heritage_sites"
+version = 1
+sql = "../../heritage/v1/sites.sql"
+parameters = [
+    { name = "valid_at", type = "date" },
+    { name = "kind", type = "text" },
+]
+order_by = ["renown desc", "id"]
+max_rows = 100000
+timeout_ms = 10000
+[query.output]
+id = "integer"
+name = "text"
+nature = "text"
+location = "text"
+latitude = "decimal"
+longitude = "decimal"
+certainly_valid = "boolean"
+[query.reads]
+django_heritage_site = [
+    "id", "kind_id", "source_id", "name", "nature", "location", "latitude", "longitude", "renown",
+    "valid_from_earliest", "valid_from_latest", "valid_from_precision",
+    "valid_to_earliest", "valid_to_latest", "valid_to_precision", "known_to",
+]
+django_heritage_kind = ["id", "code"]
+django_heritage_source = ["id", "is_published"]
+
+[[query]]
+id = "heritage_site"
+version = 1
+sql = "../../heritage/v1/site.sql"
+parameters = [
+    { name = "site_id", type = "integer" },
+    { name = "valid_at", type = "date" },
+]
+order_by = ["id"]
+max_rows = 1
+timeout_ms = 2000
+[query.output]
+id = "integer"
+kind = "text"
+name = "text"
+nature = "text"
+location = "text"
+starts_when = "text"
+built = "text"
+protections = "json"
+url = "text"
+valid_from_earliest = "date"
+valid_from_latest = "date"
+valid_from_precision = "text"
+valid_to_earliest = "date"
+valid_to_latest = "date"
+valid_to_precision = "text"
+certainly_valid = "boolean"
+source = "text"
+[query.reads]
+django_heritage_site = [
+    "id", "kind_id", "source_id", "name", "nature", "location", "starts_when", "built",
+    "protections", "url", "valid_from_earliest", "valid_from_latest", "valid_from_precision",
+    "valid_to_earliest", "valid_to_latest", "valid_to_precision", "known_to",
+]
+django_heritage_kind = ["id", "code"]
+django_heritage_source = ["id", "code", "is_published"]
+
+[[query]]
+id = "heritage_sources"
+version = 1
+sql = "../../heritage/v1/sources.sql"
+parameters = [{ name = "kind", type = "text" }]
+order_by = ["code"]
+max_rows = 1000
+timeout_ms = 5000
+[query.output]
+code = "text"
+name = "text"
+publisher = "text"
+url = "text"
+license = "text"
+note = "text"
+[query.reads]
+django_heritage_source = [
+    "id", "code", "name", "publisher", "url", "license", "note", "is_published",
+]
+django_heritage_site = ["kind_id", "source_id", "known_to"]
+django_heritage_kind = ["id", "code"]
+
+[[query]]
 id = "work_places"
 version = 1
 sql = "../../public-works/v1/places.sql"

@@ -59,7 +59,7 @@ class WikidataPlacesProvider(WikidataQueryProvider):
             if not place["label"]:
                 yield Rejection(item, "Wikidata has no name for it in the languages read.")
                 continue
-            latitude, longitude = _degrees(place["point"])
+            latitude, longitude = degrees(place["point"])
             yield Fact(
                 item,
                 PlaceFact(
@@ -74,7 +74,7 @@ class WikidataPlacesProvider(WikidataQueryProvider):
             )
 
 
-def _degrees(point):
+def degrees(point):
     """The latitude and the longitude of `Point(2.35 48.85)`, or nothing if it is elsewhere."""
     match = re.fullmatch(r"Point\((-?[\d.]+(?:E-?\d+)?) (-?[\d.]+(?:E-?\d+)?)\)", point or "")
     if match is None:

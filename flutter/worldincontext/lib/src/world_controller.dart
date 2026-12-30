@@ -10,6 +10,7 @@ import 'elections_controller.dart';
 import 'events_controller.dart';
 import 'front_controller.dart';
 import 'hemicycle_controller.dart';
+import 'heritage_controller.dart';
 import 'infrastructures_controller.dart';
 import 'links_controller.dart';
 import 'loaded.dart';
@@ -24,6 +25,7 @@ class WorldController extends LoadingController {
     works.addListener(notify);
     companies.addListener(notify);
     events.addListener(notify);
+    heritage.addListener(notify);
     infrastructures.addListener(notify);
     elections.addListener(notify);
     network.addListener(notify);
@@ -58,6 +60,9 @@ class WorldController extends LoadingController {
 
   /// The events, on the same day.
   late final events = EventsController(_api, day);
+
+  /// The world heritage and the monuments, on the same day.
+  late final heritage = HeritageController(_api.heritage, day);
 
   /// The roads, airports and others, on the same day.
   late final infrastructures = InfrastructuresController(
@@ -159,6 +164,7 @@ class WorldController extends LoadingController {
   void toggleWorks() {
     companies.hide();
     events.hide();
+    heritage.hide();
     infrastructures.hide();
     elections.hide();
     works.toggle();
@@ -167,6 +173,7 @@ class WorldController extends LoadingController {
   void toggleOrganizations(OrganizationKind kind) {
     if (works.shown) works.toggle();
     events.hide();
+    heritage.hide();
     infrastructures.hide();
     elections.hide();
     companies.toggle(kind, _drawn);
@@ -178,6 +185,7 @@ class WorldController extends LoadingController {
     companies.hide();
     events.hide();
     elections.hide();
+    heritage.hide();
     infrastructures.show(_drawn);
   }
 
@@ -186,6 +194,7 @@ class WorldController extends LoadingController {
     if (works.shown) works.toggle();
     companies.hide();
     events.hide();
+    heritage.hide();
     infrastructures.hide();
     elections.show();
   }
@@ -218,9 +227,20 @@ class WorldController extends LoadingController {
     if (events.shown) return events.hide();
     if (works.shown) works.toggle();
     companies.hide();
+    heritage.hide();
     infrastructures.hide();
     elections.hide();
     events.show();
+  }
+
+  void toggleHeritage() {
+    if (heritage.shown) return heritage.hide();
+    if (works.shown) works.toggle();
+    companies.hide();
+    events.hide();
+    elections.hide();
+    infrastructures.hide();
+    heritage.show();
   }
 
   /// Shows what was happening at the time of [event], on the map.
@@ -429,6 +449,7 @@ class WorldController extends LoadingController {
     works.goTo(known);
     companies.goTo(known);
     events.goTo(known);
+    heritage.goTo(known);
     infrastructures.goTo(known);
     network.goTo(known);
     hemicycle.goTo(known);
@@ -504,6 +525,7 @@ class WorldController extends LoadingController {
     works.clear();
     companies.clear();
     events.clear();
+    heritage.clear();
     infrastructures.clear();
     elections.clear();
     network.clear();
@@ -734,6 +756,7 @@ class WorldController extends LoadingController {
     works.dispose();
     companies.dispose();
     events.dispose();
+    heritage.dispose();
     infrastructures.dispose();
     elections.dispose();
     network.dispose();

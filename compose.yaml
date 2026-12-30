@@ -13,6 +13,7 @@ x-backoffice: &backoffice
     PGUSER: postgres
     PGPASSWORD: postgres
     PGDATABASE: worldincontext
+    DATA_BRIDGE_DIP_API_KEY: ${DATA_BRIDGE_DIP_API_KEY:-}  # for the German laws
   volumes:
     - ./python:/app/python
     - ./contracts:/app/contracts
