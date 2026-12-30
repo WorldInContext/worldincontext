@@ -82,6 +82,7 @@ abstract final class AppIcons {
   static IconData ofInfrastructure(String kind) => switch (kind) {
     'roads' => Icons.route,
     'railways' => Icons.train,
+    'stations' => Icons.subway,
     'ports' => Icons.anchor,
     'airports' => Icons.flight,
     'power-plants' => Icons.bolt,

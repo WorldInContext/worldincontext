@@ -77,7 +77,7 @@ class _BreakdownCard extends StatelessWidget {
             style: const TextStyle(fontWeight: FontWeight.w700),
           ),
           for (final part in parts)
-            _Part(
+            ShareBar(
               name: dimension.nameOf('${part.dimensions[dimension.code]}'),
               value:
                   '${formatNumber(roundNumber(part.value!, indicator.decimals))}'
@@ -99,8 +99,14 @@ class _BreakdownCard extends StatelessWidget {
   }
 }
 
-class _Part extends StatelessWidget {
-  const _Part({required this.name, required this.value, required this.share});
+/// A name, its figure, and a bar as long as its share.
+class ShareBar extends StatelessWidget {
+  const ShareBar({
+    super.key,
+    required this.name,
+    required this.value,
+    required this.share,
+  });
 
   final String name, value;
 

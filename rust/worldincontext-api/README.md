@@ -83,8 +83,9 @@ Les comptes sont ceux du back-office. Tous les comptes actifs lisent les mêmes 
 | `GET /v1/events?at` | Ce qui se passait dans le monde ce jour-là : épidémies, guerres, batailles, révolutions, traités et éruptions, avec leurs lieux et leurs sources ; et les séismes des 365 jours précédents |
 | `GET /v1/conflict-zones?at` | Où l'on se battait autour de ce jour, guerre par guerre, en GeoJSON |
 | `GET /v1/territories/{id}/events?at&perspective` | Les événements de toute l'histoire d'un territoire, dans ses frontières de ce jour |
-| `GET /v1/infrastructure-kinds` | Les types d'infrastructures : routes, voies ferrées, ports, aéroports, centrales |
+| `GET /v1/infrastructure-kinds` | Les types d'infrastructures : routes, voies ferrées, gares, ports, aéroports, centrales |
 | `GET /v1/infrastructures?at&kind&perspective&territory_id&limit` | Celles d'un type, un jour donné, dans le monde ou dans un territoire : des points, les plus grands d'abord, ou des tracés simplifiés, avec leurs sources |
+| `GET /v1/infrastructures/{record}/figures?at` | Ce qui est compté dans un aéroport ou une gare ce jour-là, avec sa source, et un total par an |
 | `GET /v1/elections` | Les élections et les référendums connus, avec leur résultat général et leurs sources |
 | `GET /v1/elections/{code}/map?at&perspective&within` | Qui est arrivé en tête dans chaque territoire d'une carte |
 | `GET /v1/elections/{code}/territories/{id}` | Le résultat complet dans un territoire |

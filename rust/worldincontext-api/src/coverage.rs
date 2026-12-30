@@ -10,6 +10,8 @@ use utoipa::ToSchema;
 
 /// The kind of subject that a territory is, in the coverage and in the indicators.
 pub const TERRITORY: &str = "territory";
+/// The kind of subject that an airport or a station is, in the same places.
+pub const INFRASTRUCTURE: &str = "infrastructure";
 /// The column of the queries on coverage that has the identifier of a territory.
 const KEY: &str = "subject_key";
 /// The capability needed to read a profile.
@@ -118,27 +120,28 @@ struct OpeningRow {
     last_day: Option<Date>,
 }
 
-/// The published indicators that open the profile of each of `territories`.
+/// The published indicators that open the profile of each subject of `kind` in `subjects`.
 /// The day is set when their figures all end before the day asked.
 pub async fn openings(
     snapshot: &mut Snapshot<'_>,
-    territories: &[String],
+    kind: &str,
+    subjects: &[String],
     day: &str,
     now: &str,
 ) -> Result<BTreeMap<String, BTreeMap<String, Option<Date>>>, Error> {
     let parameters = [
-        ("subject_kind", TERRITORY),
+        ("subject_kind", kind),
         ("day", day),
         ("at", now),
         ("capability", OPEN_PROFILE),
     ];
     let rows: Vec<OpeningRow> = snapshot
-        .fetch_among("openings", &parameters, KEY, territories)
+        .fetch_among("openings", &parameters, KEY, subjects)
         .await?;
     let mut found: BTreeMap<_, BTreeMap<_, _>> = BTreeMap::new();
     for row in rows {
-        let territory = found.entry(row.subject_key).or_default();
-        territory.insert(row.indicator, row.last_day);
+        let subject = found.entry(row.subject_key).or_default();
+        subject.insert(row.indicator, row.last_day);
     }
     Ok(found)
 }

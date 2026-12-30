@@ -40,6 +40,8 @@ pub struct Indicator {
     /// Whether one figure sums up a year, so that the countries can be ranked year after year with
     /// `/v1/race`. False for what comes in waves, such as an epidemic.
     is_yearly: bool,
+    #[serde(skip)]
+    is_on_maps: bool,
     /// What its figures can be broken down by. Often empty.
     dimensions: Vec<Dimension>,
 }
@@ -103,6 +105,7 @@ struct IndicatorRow {
     unit_name: String,
     unit_symbol: String,
     keeps_last: bool,
+    has_territories: bool,
 }
 
 #[derive(Deserialize)]
@@ -227,11 +230,18 @@ struct FigureRow {
 pub async fn indicators(State(bridge): State<Bridge>) -> Result<Json<Indicators>, ApiError> {
     let mut snapshot = bridge.engine().snapshot().await?;
     Ok(Json(Indicators {
-        indicators: published(&mut snapshot).await?,
+        indicators: on_maps(&mut snapshot).await?,
     }))
 }
 
-/// The published indicators, in the order to show them.
+/// The published indicators that some territory has, in the order to show them.
+pub async fn on_maps(snapshot: &mut Snapshot<'_>) -> Result<Vec<Indicator>, Error> {
+    let mut indicators = published(snapshot).await?;
+    indicators.retain(|indicator| indicator.is_on_maps);
+    Ok(indicators)
+}
+
+/// The published indicators, even those that only airports or stations have.
 pub async fn published(snapshot: &mut Snapshot<'_>) -> Result<Vec<Indicator>, Error> {
     let rows: Vec<IndicatorRow> = snapshot.fetch("indicators", &[]).await?;
     let mut dimensions = dimensions(snapshot).await?;
@@ -254,6 +264,7 @@ pub async fn published(snapshot: &mut Snapshot<'_>) -> Result<Vec<Indicator>, Er
             low: given(row.low_color),
         },
         is_yearly: row.keeps_last,
+        is_on_maps: row.has_territories,
     });
     Ok(indicators.collect())
 }
@@ -286,11 +297,7 @@ async fn dimensions(
 
 /// Refuses an indicator that is not published, as if it did not exist.
 pub async fn check_published(snapshot: &mut Snapshot<'_>, code: &str) -> Result<(), ApiError> {
-    if published(snapshot)
-        .await?
-        .iter()
-        .any(|one| one.code == code)
-    {
+    if on_maps(snapshot).await?.iter().any(|one| one.code == code) {
         return Ok(());
     }
     Err(ApiError::new(
@@ -300,24 +307,25 @@ pub async fn check_published(snapshot: &mut Snapshot<'_>, code: &str) -> Result<
     ))
 }
 
-/// By territory then by indicator, the reference first.
+/// By subject then by indicator, the reference first.
 pub type Figures = BTreeMap<String, BTreeMap<String, Vec<Figure>>>;
 
-/// The figures of the territory `key` on a day.
+/// The figures of the subject `key` of a kind, such as a territory, on a day.
 pub async fn figures(
     snapshot: &mut Snapshot<'_>,
+    kind: &str,
     key: &str,
     day: &str,
     now: &str,
 ) -> Result<Figures, Error> {
     let parameters = [
-        ("subject_kind", TERRITORY),
+        ("subject_kind", kind),
         ("subject_key", key),
         ("day", day),
         ("at", now),
         ("capability", OPEN_PROFILE),
     ];
-    Ok(by_territory(snapshot.fetch("figures", &parameters).await?))
+    Ok(by_subject(snapshot.fetch("figures", &parameters).await?))
 }
 
 /// The figures of `territories` that a map compares: totals in the unit of the indicator.
@@ -338,10 +346,10 @@ pub async fn map_figures(
     let rows = snapshot
         .fetch_among("figures", &parameters, "subject_key", territories)
         .await?;
-    Ok(by_territory(rows))
+    Ok(by_subject(rows))
 }
 
-fn by_territory(rows: Vec<FigureRow>) -> Figures {
+fn by_subject(rows: Vec<FigureRow>) -> Figures {
     let mut found: BTreeMap<String, BTreeMap<String, Vec<Figure>>> = BTreeMap::new();
     for mut row in rows {
         let subject = found

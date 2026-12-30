@@ -252,7 +252,7 @@ def test_the_territories_of_the_united_states_are_already_known(american_file):
 @pytest.fixture
 def french_file(tmp_path):
     """Every department is a column. Each municipality is a line of the one it is now in."""
-    codes = sorted({code for *_, codes, _ in ign_divisions._REGIONS for code in codes})
+    codes = sorted({code for *_, codes, _ in ign_divisions.REGIONS for code in codes})
     column = {code: west for west, code in enumerate(codes)}
     content = {
         ign_divisions._DEPARTEMENTS: [

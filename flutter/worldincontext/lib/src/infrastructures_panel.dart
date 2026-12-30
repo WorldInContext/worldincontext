@@ -6,6 +6,7 @@ import 'icons.dart';
 import 'infrastructures_api.dart';
 import 'infrastructures_controller.dart';
 import 'parts.dart';
+import 'traffic_section.dart';
 
 /// The infrastructure that is open, or what was built on the day.
 class InfrastructuresPanel extends StatelessWidget {
@@ -255,6 +256,14 @@ class _PointPanel extends StatelessWidget {
             Text('La source le connaissait au ${formatDay(seenOn)}.'),
           if (!period.certain)
             const Tag('Existence incertaine à cette date', tone: Tone.warning),
+          if (infrastructures.traffic.error case final error?)
+            Failure(error: error, onRetry: infrastructures.retry)
+          else if (infrastructures.traffic.loading)
+            const Waiting()
+          else
+            for (final traffic
+                in infrastructures.traffic.value ?? const <Traffic>[])
+              TrafficSection(traffic, day: infrastructures.day),
           if (point.evidence.isNotEmpty)
             SourceLink(point.evidence, label: 'En savoir plus'),
           for (final source

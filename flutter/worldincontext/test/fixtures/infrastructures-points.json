@@ -4,6 +4,7 @@
   "points": [
     {
       "id": 2,
+      "record": "00000000-0000-0000-0000-000000000002",
       "category": "nuclear",
       "code": "",
       "name": "Centrale du Fleuve",
@@ -31,6 +32,7 @@
     },
     {
       "id": 1,
+      "record": "00000000-0000-0000-0000-000000000001",
       "category": "hydro",
       "code": "",
       "name": "Barrage du Lac",
@@ -58,6 +60,7 @@
     },
     {
       "id": 3,
+      "record": "00000000-0000-0000-0000-000000000003",
       "category": "hydro",
       "code": "",
       "name": "Barrage de l'Est",

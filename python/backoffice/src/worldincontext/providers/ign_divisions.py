@@ -100,8 +100,8 @@ _FORMER_NAMES = {
 _REGIONS_SINCE = date(1982, 3, 2)
 _REGIONS_MERGED = date(2016, 1, 1)
 _RENAMED = date(2016, 9, 29)
-#: (code, first day, day after the last one, departments, names since a day).
-_REGIONS = tuple(
+#: Those of France: (code, first day, day after the last one, departments, names since a day).
+REGIONS = tuple(
     (code, start, end, tuple(departements.split()), names)
     for code, start, end, departements, names in (
         ("01", _REGIONS_SINCE, None, "971", "Guadeloupe"),
@@ -245,7 +245,7 @@ class IgnDivisionsProvider(DataProvider):
         history = _history({code: _shape(feature) for code, feature in today.items()}, pieces)
         for key, versions in sorted(history.items()):
             yield from _departement(key, versions, names)
-        for code, start, end, departements, named in _REGIONS:
+        for code, start, end, departements, named in REGIONS:
             yield from _region(code, start, end, [history[key] for key in departements], named)
         for code, since, regions in _OTHER_AUTHORITIES:
             yield from _authority(code, since, regions, authorities[code])
@@ -320,7 +320,7 @@ def _departement(key, versions, names):
     if former_name:
         said.append(Statement(start=SINCE, end=until, names={"fr": former_name}))
     said.append(Statement(start=SINCE, codes={"insee-departement": code}))
-    regions = [region for region in _REGIONS if key in region[3]]
+    regions = [region for region in REGIONS if key in region[3]]
     for region, start, end, _, _ in regions:
         said.append(Statement(start=start, end=end, part_of=(f"fr/region/{region}",)))
     for authority, since, _ in _OTHER_AUTHORITIES:
@@ -379,7 +379,7 @@ def _region(code, since, until, departements, names):
 
 def _authority(code, since, regions, feature):
     name = feature["properties"]["nom_officiel"]
-    spans = {region: (start, end) for region, start, end, _, _ in _REGIONS}
+    spans = {region: (start, end) for region, start, end, _, _ in REGIONS}
     yield from division_records(
         f"fr/authority/{code}",
         label=name,

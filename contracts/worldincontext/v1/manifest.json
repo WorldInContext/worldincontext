@@ -867,6 +867,10 @@
           "type": "smallint",
           "null": false
         },
+        "record_id": {
+          "type": "uuid",
+          "null": false
+        },
         "seen_on": {
           "type": "date",
           "null": true

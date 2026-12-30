@@ -1,0 +1,305 @@
+{
+  "at": "2025-03-10",
+  "indicators": [
+    {
+      "indicator": {
+        "code": "station-passengers",
+        "name": "Voyageurs des gares",
+        "definition": "Voyageurs montés et descendus dans les gares SNCF dans l'année, estimés par la SNCF. Un voyage compte dans la gare de départ et dans celle d'arrivée. Depuis 2025, la SNCF compte autrement : ne comparez pas avec les années d'avant.",
+        "theme": "Transports et réseaux",
+        "unit": {
+          "code": "traveller",
+          "name": "voyageurs",
+          "symbol": ""
+        },
+        "decimals": 0,
+        "scale": {
+          "limits": [
+            "1000000",
+            "5000000",
+            "20000000",
+            "50000000",
+            "100000000",
+            "500000000"
+          ],
+          "high": null,
+          "low": null
+        },
+        "is_yearly": true,
+        "dimensions": []
+      },
+      "last_day": null,
+      "figures": [
+        {
+          "value": "47278206",
+          "status": "reported",
+          "unit": {
+            "code": "traveller",
+            "name": "voyageurs",
+            "symbol": ""
+          },
+          "population": "Voyageurs, comptés comme depuis 2025",
+          "dimensions": {},
+          "period": {
+            "from": {
+              "earliest": "2025-01-01",
+              "latest": "2025-01-01",
+              "precision": "day"
+            },
+            "to": {
+              "earliest": "2026-01-01",
+              "latest": "2026-01-01",
+              "precision": "day"
+            },
+            "certainly_valid": true
+          },
+          "is_earlier": false,
+          "published_on": null,
+          "method": null,
+          "role": "reference",
+          "source": {
+            "code": "sncf-station-passengers-each-2025",
+            "name": "SNCF Gares & Connexions, Fréquentation en gares",
+            "publisher": "SNCF",
+            "url": "https://ressources.data.sncf.com/explore/dataset/frequentation-gares/",
+            "license": "ODbL 1.0",
+            "authority": "official"
+          }
+        }
+      ],
+      "years": [
+        {
+          "year": 2015,
+          "value": "32411748",
+          "status": "reported",
+          "source": "sncf-station-passengers-each"
+        },
+        {
+          "year": 2016,
+          "value": "32525629",
+          "status": "reported",
+          "source": "sncf-station-passengers-each"
+        },
+        {
+          "year": 2017,
+          "value": "34874317",
+          "status": "reported",
+          "source": "sncf-station-passengers-each"
+        },
+        {
+          "year": 2018,
+          "value": "32555240",
+          "status": "reported",
+          "source": "sncf-station-passengers-each"
+        },
+        {
+          "year": 2019,
+          "value": "32587523",
+          "status": "reported",
+          "source": "sncf-station-passengers-each"
+        },
+        {
+          "year": 2020,
+          "value": "19541666",
+          "status": "reported",
+          "source": "sncf-station-passengers-each"
+        },
+        {
+          "year": 2021,
+          "value": "26187679",
+          "status": "reported",
+          "source": "sncf-station-passengers-each"
+        },
+        {
+          "year": 2022,
+          "value": "36558465",
+          "status": "reported",
+          "source": "sncf-station-passengers-each"
+        },
+        {
+          "year": 2023,
+          "value": "40088689",
+          "status": "reported",
+          "source": "sncf-station-passengers-each"
+        },
+        {
+          "year": 2024,
+          "value": "42434779",
+          "status": "reported",
+          "source": "sncf-station-passengers-each"
+        },
+        {
+          "year": 2025,
+          "value": "47278206",
+          "status": "reported",
+          "source": "sncf-station-passengers-each-2025"
+        }
+      ]
+    },
+    {
+      "indicator": {
+        "code": "tgv-punctuality",
+        "name": "Ponctualité des TGV",
+        "definition": "Part des TGV à l'heure à leur arrivée dans le mois, vers chaque destination. Un train est en retard à partir de 5 minutes pour un trajet de moins d'une heure et demie, de 10 minutes jusqu'à trois heures, et de 15 minutes au-delà. Les trains supprimés ne comptent pas. Un même train dessert plusieurs villes : la source ne donne pas de total.",
+        "theme": "Transports et réseaux",
+        "unit": {
+          "code": "percent",
+          "name": "pour cent",
+          "symbol": "%"
+        },
+        "decimals": 1,
+        "scale": {
+          "limits": [
+            "70",
+            "75",
+            "80",
+            "85",
+            "90",
+            "95"
+          ],
+          "high": null,
+          "low": null
+        },
+        "is_yearly": true,
+        "dimensions": [
+          {
+            "code": "tgv-destination",
+            "name": "Destination",
+            "values": [
+              {
+                "code": "lille",
+                "name": "Lille"
+              },
+              {
+                "code": "marne-la-vallee",
+                "name": "Marne-la-Vallée"
+              },
+              {
+                "code": "rennes",
+                "name": "Rennes"
+              }
+            ]
+          }
+        ]
+      },
+      "last_day": null,
+      "figures": [
+        {
+          "value": "72.5",
+          "status": "reported",
+          "unit": {
+            "code": "percent",
+            "name": "pour cent",
+            "symbol": "%"
+          },
+          "population": "Trains arrivés, hors trains supprimés",
+          "dimensions": {
+            "tgv-destination": "marne-la-vallee"
+          },
+          "period": {
+            "from": {
+              "earliest": "2025-03-01",
+              "latest": "2025-03-01",
+              "precision": "day"
+            },
+            "to": {
+              "earliest": "2025-04-01",
+              "latest": "2025-04-01",
+              "precision": "day"
+            },
+            "certainly_valid": true
+          },
+          "is_earlier": false,
+          "published_on": null,
+          "method": null,
+          "role": "reference",
+          "source": {
+            "code": "sncf-tgv-punctuality",
+            "name": "SNCF, Régularité mensuelle TGV par liaisons (AQST)",
+            "publisher": "SNCF",
+            "url": "https://ressources.data.sncf.com/explore/dataset/regularite-mensuelle-tgv-aqst/",
+            "license": "ODbL 1.0",
+            "authority": "official"
+          }
+        },
+        {
+          "value": "74.3",
+          "status": "reported",
+          "unit": {
+            "code": "percent",
+            "name": "pour cent",
+            "symbol": "%"
+          },
+          "population": "Trains arrivés, hors trains supprimés",
+          "dimensions": {
+            "tgv-destination": "lille"
+          },
+          "period": {
+            "from": {
+              "earliest": "2025-03-01",
+              "latest": "2025-03-01",
+              "precision": "day"
+            },
+            "to": {
+              "earliest": "2025-04-01",
+              "latest": "2025-04-01",
+              "precision": "day"
+            },
+            "certainly_valid": true
+          },
+          "is_earlier": false,
+          "published_on": null,
+          "method": null,
+          "role": "reference",
+          "source": {
+            "code": "sncf-tgv-punctuality",
+            "name": "SNCF, Régularité mensuelle TGV par liaisons (AQST)",
+            "publisher": "SNCF",
+            "url": "https://ressources.data.sncf.com/explore/dataset/regularite-mensuelle-tgv-aqst/",
+            "license": "ODbL 1.0",
+            "authority": "official"
+          }
+        },
+        {
+          "value": "92.0",
+          "status": "reported",
+          "unit": {
+            "code": "percent",
+            "name": "pour cent",
+            "symbol": "%"
+          },
+          "population": "Trains arrivés, hors trains supprimés",
+          "dimensions": {
+            "tgv-destination": "rennes"
+          },
+          "period": {
+            "from": {
+              "earliest": "2025-03-01",
+              "latest": "2025-03-01",
+              "precision": "day"
+            },
+            "to": {
+              "earliest": "2025-04-01",
+              "latest": "2025-04-01",
+              "precision": "day"
+            },
+            "certainly_valid": true
+          },
+          "is_earlier": false,
+          "published_on": null,
+          "method": null,
+          "role": "reference",
+          "source": {
+            "code": "sncf-tgv-punctuality",
+            "name": "SNCF, Régularité mensuelle TGV par liaisons (AQST)",
+            "publisher": "SNCF",
+            "url": "https://ressources.data.sncf.com/explore/dataset/regularite-mensuelle-tgv-aqst/",
+            "license": "ODbL 1.0",
+            "authority": "official"
+          }
+        }
+      ],
+      "years": []
+    }
+  ]
+}

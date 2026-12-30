@@ -250,7 +250,7 @@ pub async fn map(
     let shown: Vec<_> = shown.iter().map(Uuid::to_string).collect();
     let others = other_names(&mut snapshot, &request.at, &request.language, &shown).await?;
     let now = now();
-    let open = openings(&mut snapshot, &shown, &request.at, &now).await?;
+    let open = openings(&mut snapshot, TERRITORY, &shown, &request.at, &now).await?;
     let rows: Vec<DomainRow> = snapshot
         .fetch_among(
             "open_domains",

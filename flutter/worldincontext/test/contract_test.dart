@@ -121,6 +121,7 @@ void main() {
     ('infrastructure-kinds', 'InfrastructureKinds'),
     ('infrastructures-points', 'Infrastructures'),
     ('infrastructures-lines', 'Infrastructures'),
+    ('infrastructure-figures', 'InfrastructureFigures'),
     ('elections', 'Elections'),
     ('election-map', 'ElectionMap'),
     ('election-result', 'ElectionResult'),
@@ -154,6 +155,7 @@ void main() {
     expect(required('/v1/queries/{id}'), {'id'});
     expect(required('/v1/infrastructure-kinds'), isEmpty);
     expect(required('/v1/infrastructures'), {'at', 'kind', 'perspective'});
+    expect(required('/v1/infrastructures/{record}/figures'), {'record', 'at'});
     expect(required('/v1/territories/{id}/ranks'), {'id', 'at', 'perspective'});
     expect(required('/v1/territories/{id}/parliament'), {'id', 'at'});
     expect(required('/v1/territories/{id}/emblems'), {'id', 'at'});

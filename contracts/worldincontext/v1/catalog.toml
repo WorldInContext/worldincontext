@@ -334,6 +334,7 @@ unit = "text"
 unit_name = "text"
 unit_symbol = "text"
 keeps_last = "boolean"
+has_territories = "boolean"
 [query.reads]
 django_indicators_indicatordisplay = [
     "indicator_id", "is_published", "position", "label", "unit_id", "decimals", "limits",
@@ -341,7 +342,7 @@ django_indicators_indicatordisplay = [
 ]
 django_indicators_indicatordefinition = ["id", "code", "name", "definition"]
 django_indicators_unit = ["id", "code", "name", "symbol"]
-django_data_coverage_coveragerecord = ["domain"]
+django_data_coverage_coveragerecord = ["domain", "subject_kind"]
 
 [[query]]
 id = "indicator_dimensions"
@@ -2008,6 +2009,7 @@ max_rows = 10000
 timeout_ms = 10000
 [query.output]
 id = "integer"
+record = "uuid"
 total = "integer"
 category = "text"
 code = "text"
@@ -2029,13 +2031,16 @@ evidence = "text"
 source = "text"
 [query.reads]
 django_infrastructures_infrastructure = [
-    "id", "source_id", "category_id", "code", "name", "place", "owner", "size", "rank", "shape",
+    "id", "record_id", "source_id", "category_id", "code", "name", "place", "owner", "size", "rank", "shape",
     "seen_on", "evidence", "valid_from_earliest", "valid_from_latest", "valid_from_precision",
     "valid_to_earliest", "valid_to_latest", "valid_to_precision", "published_on", "known_to",
 ]
 django_infrastructures_category = ["id", "kind_id", "code"]
 django_infrastructures_kind = ["id", "code", "is_line"]
 django_infrastructures_source = ["id", "code", "is_published"]
+django_data_coverage_coveragerecord = [
+    "subject_kind", "subject_key", "valid_from", "valid_to", "stage", "audience",
+]
 geography_perspective = ["id", "key"]
 geography_geometryversion = [
     "territory_id", "perspective_id", "geometry", "valid_from_earliest", "valid_to_latest",

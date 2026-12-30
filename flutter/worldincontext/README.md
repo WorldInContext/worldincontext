@@ -72,7 +72,7 @@ Le bouton **Lieux de pouvoir** montre de la même façon les parlements, les min
 
 ## Infrastructures
 
-Le bouton **Infrastructures** montre une seule sorte à la fois : routes, voies ferrées, ports, aéroports, centrales ou câbles sous-marins. Le monde entier n'a que les plus grands axes et les 10 000 éléments les plus importants ; un clic sur un territoire donne tous les siens.
+Le bouton **Infrastructures** montre une seule sorte à la fois : routes, voies ferrées, gares, ports, aéroports, centrales ou câbles sous-marins. La fiche d'un aéroport ou d'une gare montre aussi ses passagers, année après année, et la ponctualité des TGV qui en partent. Le monde entier n'a que les plus grands axes et les 10 000 éléments les plus importants ; un clic sur un territoire donne tous les siens.
 
 - Beaucoup de sources ne disent pas depuis quand une chose existe. Elle n'est alors montrée qu'à partir du jour où la source l'a vue, et un bouton mène à ce jour.
 - Une ligne en pointillés existait à la dernière édition de la source, mais rien ne dit qu'elle existe encore.

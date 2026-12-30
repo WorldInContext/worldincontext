@@ -7,8 +7,8 @@ use time::Date;
 use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
-use crate::coverage::{now, openings};
-use crate::indicators::{Figure, figures, published};
+use crate::coverage::{TERRITORY, now, openings};
+use crate::indicators::{Figure, figures, on_maps};
 use crate::map::parsed;
 use crate::names::{OtherName, other_names};
 
@@ -81,21 +81,27 @@ pub async fn profile(
     let key = id.to_string();
     let now = now();
     let mut snapshot = bridge.engine().snapshot().await?;
-    let mut open = openings(&mut snapshot, std::slice::from_ref(&key), &request.at, &now)
-        .await?
-        .remove(&key)
-        .ok_or_else(|| {
-            ApiError::new(
-                StatusCode::NOT_FOUND,
-                "profile_unavailable",
-                "This profile cannot be opened for this day.",
-            )
-        })?;
-    let mut found = figures(&mut snapshot, &key, &request.at, &now)
+    let mut open = openings(
+        &mut snapshot,
+        TERRITORY,
+        std::slice::from_ref(&key),
+        &request.at,
+        &now,
+    )
+    .await?
+    .remove(&key)
+    .ok_or_else(|| {
+        ApiError::new(
+            StatusCode::NOT_FOUND,
+            "profile_unavailable",
+            "This profile cannot be opened for this day.",
+        )
+    })?;
+    let mut found = figures(&mut snapshot, TERRITORY, &key, &request.at, &now)
         .await?
         .remove(&key)
         .unwrap_or_default();
-    let indicators = published(&mut snapshot).await?.into_iter();
+    let indicators = on_maps(&mut snapshot).await?.into_iter();
     let indicators = indicators.map(|indicator| IndicatorFigures {
         last_day: open.remove(&indicator.code).flatten(),
         figures: found.remove(&indicator.code).unwrap_or_default(),
