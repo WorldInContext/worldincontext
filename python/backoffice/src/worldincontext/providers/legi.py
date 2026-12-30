@@ -8,10 +8,10 @@ import tempfile
 import zipfile
 from datetime import date
 from pathlib import Path
-from xml.etree import ElementTree
 
 import requests
 from data_bridge import DataProvider, DownloadError
+from defusedxml import ElementTree
 from django_parliament.loading import Step, StepsFact
 from django_parliament.models import TextStep
 

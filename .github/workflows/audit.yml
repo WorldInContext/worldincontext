@@ -1,0 +1,31 @@
+name: audit
+
+on:
+  pull_request:
+    paths: &paths
+      - Makefile
+      - python/**
+      - .github/workflows/audit.yml
+  push:
+    branches: [main]
+    paths: *paths
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    name: Quality and security of the Python code
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt -r ../dev/requirements.txt
+        working-directory: python/backoffice
+      - run: make audit-python
+      - name: Report (never fails)
+        if: always()
+        run: |
+          { echo '```'; make report 2>&1; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"

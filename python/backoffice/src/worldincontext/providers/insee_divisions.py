@@ -1,8 +1,8 @@
 from datetime import date
 from decimal import Decimal, InvalidOperation
-from xml.etree import ElementTree
 
 from data_bridge import Rejection
+from defusedxml import ElementTree
 
 from worldincontext.population.records import PopulationRecord, on_first_day
 

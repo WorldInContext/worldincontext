@@ -2,9 +2,9 @@
 
 import re
 import zipfile
-from xml.etree import ElementTree
 
 from data_bridge import DataProvider, Rejection
+from defusedxml import ElementTree
 from django_parliament.loading import Passage, Person, ReportFact
 
 from .bundestag import CHAMBER, PAUSE, BundestagProvider, list_reports
