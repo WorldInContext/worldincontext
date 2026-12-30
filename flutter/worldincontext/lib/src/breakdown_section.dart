@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'api.dart';
 import 'format.dart';
+import 'parts.dart';
 
 /// What the total of an indicator is made of, such as the functions of the public spending: one
 /// card for each [Dimension]. Nothing when no source gives it that day.
@@ -25,11 +26,26 @@ List<Figure> _partsOf(List<Figure> figures, Dimension dimension) {
       one.source.name == parts.first.source.name &&
       one.population == parts.first.population &&
       one.unit.label == parts.first.unit.label;
-  return parts.where(same).toList()
-    ..sort((a, b) => _number(b).compareTo(_number(a)));
+  return largestFirst(parts.where(same));
 }
 
 double _number(Figure figure) => double.parse(figure.value!);
+
+List<Figure> largestFirst(Iterable<Figure> figures) =>
+    figures.toList()..sort((a, b) => _number(b).compareTo(_number(a)));
+
+/// A bar for each of [parts], that are sorted.
+List<Widget> shareBars(List<Figure> parts, Dimension dimension, int? decimals) {
+  final widest = _number(parts.first);
+  return [
+    for (final part in parts)
+      ShareBar(
+        name: dimension.nameOf('${part.dimensions[dimension.code]}'),
+        value: formatFigure(part.value!, part.unit, decimals),
+        share: widest > 0 ? (_number(part) / widest).clamp(0.0, 1.0) : 0.0,
+      ),
+  ];
+}
 
 class _BreakdownCard extends StatelessWidget {
   const _BreakdownCard(
@@ -63,36 +79,20 @@ class _BreakdownCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = ThemeTokens.of(context).palette;
-    final muted = TextStyle(fontSize: 12, color: palette.mutedText);
     final first = parts.first;
-    final widest = _number(first);
     return Surface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 10,
         children: [
-          Text(
-            'Répartition, ${formatPeriod(first.period)}',
-            style: const TextStyle(fontWeight: FontWeight.w700),
-          ),
-          for (final part in parts)
-            ShareBar(
-              name: dimension.nameOf('${part.dimensions[dimension.code]}'),
-              value:
-                  '${formatNumber(roundNumber(part.value!, indicator.decimals))}'
-                  '\u00A0${part.unit.label}',
-              share: widest > 0
-                  ? (_number(part) / widest).clamp(0.0, 1.0)
-                  : 0.0,
-            ),
-          Text(
+          Text('Répartition, ${formatPeriod(first.period)}', style: bold),
+          ...shareBars(parts, dimension, indicator.decimals),
+          Muted(
             _isPartial
                 ? 'La source ne détaille pas tout : la somme est inférieure au total.'
                 : 'Chaque chiffre est arrondi : la somme peut différer un peu du total.',
-            style: muted,
           ),
-          Text('Source : ${first.source.publisher}', style: muted),
+          Muted('Source : ${first.source.publisher}'),
         ],
       ),
     );

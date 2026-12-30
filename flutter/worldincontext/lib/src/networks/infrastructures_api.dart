@@ -2,6 +2,7 @@ import 'package:flutter_api_sdk/flutter_api_sdk.dart';
 import 'package:flutter_geo_workspace/flutter_geo_workspace.dart';
 
 import '../api.dart';
+import '../json.dart';
 
 /// What is built: roads, railways, ports, airports, power stations…
 class InfrastructuresApi {
@@ -13,7 +14,7 @@ class InfrastructuresApi {
   Future<List<InfrastructureKind>> kinds({Cancellation? cancellation}) =>
       _client.get(
         ['v1', 'infrastructure-kinds'],
-        decode: (json) => _list(json['kinds'], InfrastructureKind.fromJson),
+        decode: (json) => readList(json['kinds'], InfrastructureKind.fromJson),
         cancellation: cancellation,
       );
 
@@ -45,7 +46,7 @@ class InfrastructuresApi {
   }) => _client.get(
     ['v1', 'infrastructures', record, 'figures'],
     query: {'at': isoDay(day)},
-    decode: (json) => _list(json['indicators'], Traffic.fromJson),
+    decode: (json) => readList(json['indicators'], Traffic.fromJson),
     cancellation: cancellation,
   );
 }
@@ -54,12 +55,9 @@ class InfrastructuresApi {
 class Traffic {
   Traffic.fromJson(Json json)
     : indicator = Indicator.fromJson(json['indicator']! as Json),
-      lastDay = switch (json['last_day']) {
-        final String day => DateTime.parse('${day}T00:00:00Z'),
-        _ => null,
-      },
-      figures = _list(json['figures'], Figure.fromJson),
-      years = _list(json['years'], TrafficYear.fromJson);
+      lastDay = readDay(json['last_day']),
+      figures = readList(json['figures'], Figure.fromJson),
+      years = readList(json['years'], TrafficYear.fromJson);
 
   final Indicator indicator;
 
@@ -96,7 +94,7 @@ class InfrastructureKind {
       isLine = json['is_line']! as bool,
       unit = json['unit']! as String,
       categories = {
-        for (final category in _list(json['categories'], (json) => json))
+        for (final category in readList(json['categories'], (json) => json))
           category['code']! as String: category['name']! as String,
       };
 
@@ -115,9 +113,9 @@ class InfrastructureKind {
 class Infrastructures {
   Infrastructures.fromJson(Json json)
     : total = json['total']! as int,
-      points = _list(json['points'], InfrastructurePoint.fromJson),
-      lines = _list(json['lines'], InfrastructureLines.fromJson),
-      sources = _list(json['sources'], InfrastructureSource.fromJson);
+      points = readList(json['points'], InfrastructurePoint.fromJson),
+      lines = readList(json['lines'], InfrastructureLines.fromJson),
+      sources = readList(json['sources'], Source.fromJson);
 
   /// More than [points] when the list was cut.
   final int total;
@@ -128,7 +126,7 @@ class Infrastructures {
   final List<InfrastructureLines> lines;
 
   /// Some licences require to show them.
-  final List<InfrastructureSource> sources;
+  final List<Source> sources;
 }
 
 class InfrastructurePoint {
@@ -142,10 +140,7 @@ class InfrastructurePoint {
       owner = json['owner']! as String,
       size = json['size'] as String?,
       period = Period.fromJson(json['period']! as Json),
-      seenOn = switch (json['seen_on']) {
-        final String day => DateTime.parse('${day}T00:00:00Z'),
-        _ => null,
-      },
+      seenOn = readDay(json['seen_on']),
       evidence = json['evidence']! as String,
       source = json['source']! as String,
       point = LatLng(
@@ -189,26 +184,3 @@ class InfrastructureLines {
 
   final GeoShape shape;
 }
-
-class InfrastructureSource extends Source {
-  InfrastructureSource.fromJson(super.json)
-    : code = json['code']! as String,
-      note = json['note']! as String,
-      firstDay = switch (json['first_day']) {
-        final String day => DateTime.parse('${day}T00:00:00Z'),
-        _ => null,
-      },
-      super.fromJson();
-
-  final String code;
-
-  /// What a reader must know. Can be empty.
-  final String note;
-
-  /// Before it, there is nothing to show.
-  final DateTime? firstDay;
-}
-
-List<T> _list<T>(Object? json, T Function(Json) decode) => [
-  for (final item in json! as List<Object?>) decode(item! as Json),
-];

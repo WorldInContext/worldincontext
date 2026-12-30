@@ -97,7 +97,7 @@ class _ListPanelState extends State<_ListPanel> {
     return [
       Text(
         formatCount(found.sites.length, 'site connu', 'sites connus'),
-        style: const TextStyle(fontWeight: FontWeight.w700),
+        style: bold,
       ),
       if (found.sites.length > _rows)
         InputField(
@@ -129,7 +129,7 @@ class _ListPanelState extends State<_ListPanel> {
           '$_rows sites affichés sur ${formatNumber('${sites.length}')}, '
           'les plus connus.',
         ),
-      for (final source in found.sources) NotedSourceCard(source),
+      for (final source in found.sources) SourceCard(source),
     ];
   }
 }
@@ -147,12 +147,9 @@ class _SitePanel extends StatelessWidget {
       title: site.name,
       scrollable: true,
       actions: [
-        ActionButton(
-          label: 'Revenir à la liste',
-          icon: Icons.close,
-          iconOnly: true,
-          variant: Variant.plain,
-          tone: Tone.neutral,
+        IconAction(
+          Icons.close,
+          'Revenir à la liste',
           onPressed: heritage.close,
         ),
       ],
@@ -176,8 +173,8 @@ class _SitePanel extends StatelessWidget {
           ] else
             const Waiting(),
           for (final source
-              in heritage.sites.value?.sources ?? const <EventSource>[])
-            NotedSourceCard(source),
+              in heritage.sites.value?.sources ?? const <Source>[])
+            SourceCard(source),
         ],
       ),
     );
@@ -202,7 +199,7 @@ class _DatesCard extends StatelessWidget {
             before
                 ? 'Date de construction ou d’origine inconnue'
                 : 'Construction ou origine : ${known.built}',
-            style: const TextStyle(fontWeight: FontWeight.w700),
+            style: bold,
           ),
           if (!known.startsWhenBuilt)
             const Text(
@@ -233,10 +230,7 @@ class _ProtectionsCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 6,
       children: [
-        const Text(
-          'Protections actuelles',
-          style: TextStyle(fontWeight: FontWeight.w700),
-        ),
+        const Text('Protections actuelles', style: bold),
         for (final (:name, :since) in known.protections)
           Text(
             since.isEmpty

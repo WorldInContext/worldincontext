@@ -148,7 +148,7 @@ class FrontView extends StatelessWidget {
                   ? 'Les motions de censure du dernier mois.'
                   : 'Les votes sur le même texte, retrouvés par son titre. Il '
                         'peut en manquer.',
-              style: _small(context),
+              style: mutedStyle(context, 13),
             ),
           ],
         ),
@@ -209,7 +209,7 @@ class FrontView extends StatelessWidget {
                   'censure, puis un scrutin solennel, puis le texte qui a réuni '
                   'le plus de votants.',
           ].join(' '),
-          style: _small(context),
+          style: mutedStyle(context, 13),
         ),
       ],
     );
@@ -250,7 +250,7 @@ class FrontView extends StatelessWidget {
               Text(
                 '${indicator.name}, en ${figure.unit.name}, '
                 '${formatPeriod(figure.period)}',
-                style: _small(context),
+                style: mutedStyle(context, 13),
               ),
             ],
           ),
@@ -280,7 +280,7 @@ class FrontView extends StatelessWidget {
           Row(
             children: [
               Expanded(child: Text('${_from(was)} ${_to(became)}')),
-              Text('$people', style: _bold),
+              Text('$people', style: bold),
             ],
           ),
       ],
@@ -300,11 +300,7 @@ String _to(String position) => switch (position) {
   _ => 'à abstention',
 };
 
-const _bold = TextStyle(fontWeight: FontWeight.w700);
 const _heading = TextStyle(fontSize: 18, fontWeight: FontWeight.w700);
-
-TextStyle _small(BuildContext context) =>
-    TextStyle(fontSize: 13, color: ThemeTokens.of(context).palette.mutedText);
 
 /// `Adoption : proposition de loi relative à…`. The title of the chamber stays in its words.
 String formatHeadline(FrontBallot ballot) => switch (ballot.outcome) {
@@ -410,7 +406,7 @@ class _Headline extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     spacing: 12,
     children: [
-      Text(above, style: _small(context)),
+      Muted(above, size: 13),
       Semantics(
         header: true,
         child: Text(
@@ -567,7 +563,7 @@ class _Legend extends StatelessWidget {
           spacing: 6,
           children: [
             Container(width: 12, height: 12, color: voteColours[position]),
-            Text(name, style: _small(context)),
+            Muted(name, size: 13),
           ],
         ),
     ],
@@ -649,8 +645,8 @@ class _Line extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: 4,
               children: [
-                Text(title, style: _bold),
-                Text(detail, style: _small(context)),
+                Text(title, style: bold),
+                Muted(detail, size: 13),
                 ?bar,
               ],
             ),

@@ -10,8 +10,6 @@ import 'politics_view.dart';
 /// How many laws are listed before all of them are asked.
 const _few = 5;
 
-const _bold = TextStyle(fontWeight: FontWeight.w700);
-
 /// The last laws of a territory, and the texts that its chambers examine. Nothing without any.
 class LawsSection extends StatelessWidget {
   LawsSection({required this.api, required this.territoryId, required this.day})
@@ -136,7 +134,7 @@ class TextView extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 12,
       children: [
-        Text(sentence(text.title), style: _bold),
+        Text(sentence(text.title), style: bold),
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -150,7 +148,7 @@ class TextView extends StatelessWidget {
         if (text.summary.isEmpty)
           const Text('La source ne publie pas de résumé de ce texte.')
         else ...[
-          const Text('Ce que dit le résumé officiel', style: _bold),
+          const Text('Ce que dit le résumé officiel', style: bold),
           Text(text.summary),
         ],
         if (text.documentUrl.isNotEmpty)
@@ -161,10 +159,10 @@ class TextView extends StatelessWidget {
             message:
                 'La source ne donne pas la date d’application de cette loi.',
           ),
-        if (text.steps.isNotEmpty) const Text('Son parcours', style: _bold),
+        if (text.steps.isNotEmpty) const Text('Son parcours', style: bold),
         for (final step in text.steps) _StepRow(step, after: day),
         if (text.ballots.isNotEmpty)
-          Text('Ses scrutins (${text.ballots.length})', style: _bold),
+          Text('Ses scrutins (${text.ballots.length})', style: bold),
         for (final ballot in text.ballots)
           ListRow(
             label: ballot.title,
@@ -200,7 +198,6 @@ class _StepRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final muted = ThemeTokens.of(context).palette.mutedText;
     final about = [
       if (step.body.isNotEmpty && !step.title.contains(step.body)) step.body,
       if (step.stage.isNotEmpty) step.stage,
@@ -216,13 +213,9 @@ class _StepRow extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: 2,
             children: [
-              Text(
-                formatDay(step.happenedOn),
-                style: TextStyle(fontSize: 12, color: muted),
-              ),
+              Text(formatDay(step.happenedOn), style: mutedStyle(context)),
               Text(step.title),
-              if (about.isNotEmpty)
-                Text(about, style: TextStyle(fontSize: 12, color: muted)),
+              if (about.isNotEmpty) Text(about, style: mutedStyle(context)),
               if (step.detail.isNotEmpty) Text(step.detail),
               if (step.url.isNotEmpty) SourceLink(step.url),
             ],

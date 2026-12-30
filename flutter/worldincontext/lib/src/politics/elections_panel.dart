@@ -44,21 +44,15 @@ class _ElectionsPanelState extends State<ElectionsPanel> {
       scrollable: true,
       actions: [
         if (open)
-          ActionButton(
-            label: 'Fermer ce territoire',
-            icon: Icons.close,
-            iconOnly: true,
-            variant: Variant.plain,
-            tone: Tone.neutral,
+          IconAction(
+            Icons.close,
+            'Fermer ce territoire',
             onPressed: world.close,
           )
         else if (world.inside != null)
-          ActionButton(
-            label: 'Revenir à la carte précédente',
-            icon: Icons.arrow_back,
-            iconOnly: true,
-            variant: Variant.plain,
-            tone: Tone.neutral,
+          IconAction(
+            Icons.arrow_back,
+            'Revenir à la carte précédente',
             onPressed: world.leave,
           ),
       ],
@@ -114,13 +108,10 @@ class _ElectionsPanelState extends State<ElectionsPanel> {
         ..._result(elections),
         if (election.note.isNotEmpty)
           Notice(icon: Icons.info_outline, message: election.note),
-        if (all.sourceOf(election) case final source?) _SourceCard(source),
+        if (all.sourceOf(election) case final source?) SourceCard(source),
       ],
       const Divider(),
-      const Text(
-        'Toutes les élections',
-        style: TextStyle(fontWeight: FontWeight.w700),
-      ),
+      const Text('Toutes les élections', style: bold),
       Column(
         children: [
           for (final one in others.take(_rows))
@@ -229,11 +220,7 @@ class _Choice extends StatelessWidget {
                 style: const TextStyle(fontWeight: FontWeight.w600),
               ),
             ),
-            if (share != null)
-              Text(
-                formatVoteShare(share),
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
+            if (share != null) Text(formatVoteShare(share), style: bold),
           ],
         ),
         if (share != null)
@@ -259,7 +246,7 @@ class _Choice extends StatelessWidget {
             if (votes.affiliation != votes.name) ?votes.affiliation,
             '${formatNumber('${votes.votes}')} voix',
           ].join(' · '),
-          style: TextStyle(fontSize: 12, color: palette.mutedText),
+          style: mutedStyle(context),
         ),
       ],
     );
@@ -293,37 +280,6 @@ class _Line extends StatelessWidget {
       ],
     ),
   );
-}
-
-class _SourceCard extends StatelessWidget {
-  const _SourceCard(this.source);
-
-  final ElectionSource source;
-
-  @override
-  Widget build(BuildContext context) {
-    final muted = ThemeTokens.of(context).palette.mutedText;
-    Widget detail(String text) =>
-        Text(text, style: TextStyle(fontSize: 12, color: muted));
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 6,
-      children: [
-        Text(
-          'Source : ${source.publisher}',
-          style: const TextStyle(fontWeight: FontWeight.w700),
-        ),
-        detail(source.name),
-        if (source.note.isNotEmpty) Text(source.note),
-        detail(
-          source.license.isEmpty
-              ? 'Licence non renseignée'
-              : 'Licence : ${source.license}',
-        ),
-        if (source.url.isNotEmpty) SourceLink(source.url),
-      ],
-    );
-  }
 }
 
 /// The last elections of a territory, in its profile. Empty if none is known.

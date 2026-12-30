@@ -167,7 +167,7 @@ class _PlacesPanelState extends State<_PlacesPanel> {
         Text(
           '${formatCount(found.count, texts.one, texts.many)} dans '
           '${formatCount(found.places.length, 'lieu', 'lieux')}',
-          style: const TextStyle(fontWeight: FontWeight.w700),
+          style: bold,
         ),
         if (found.withoutPlace > 0)
           Text(
@@ -224,13 +224,13 @@ class _PlacesPanelState extends State<_PlacesPanel> {
           '$_rows lieux affichés sur ${formatNumber('${places.length}')}, ceux qui ont '
           'le plus de ${texts.many}.',
         ),
-      for (final source in found.sources) _SourceCard(source),
+      for (final source in found.sources) SourceCard(source),
     ];
   }
 
   /// The day of [source] closest to the one shown. Null if it covers it.
-  DateTime? _nearest(WorkSource source) {
-    final WorkSource(:firstDay, :lastDay) = source;
+  DateTime? _nearest(Source source) {
+    final Source(:firstDay, :lastDay) = source;
     final day = widget.works.day;
     if (firstDay != null && day.isBefore(firstDay)) return firstDay;
     if (lastDay != null && day.isAfter(lastDay)) return lastDay;
@@ -262,14 +262,7 @@ class _PlacePanelState extends State<_PlacePanel> {
       title: formatPlace(place),
       scrollable: true,
       actions: [
-        ActionButton(
-          label: 'Revenir à la liste',
-          icon: Icons.close,
-          iconOnly: true,
-          variant: Variant.plain,
-          tone: Tone.neutral,
-          onPressed: works.close,
-        ),
+        IconAction(Icons.close, 'Revenir à la liste', onPressed: works.close),
       ],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -332,8 +325,8 @@ class _PlacePanelState extends State<_PlacePanel> {
           'Les ${formatNumber('${found.works.length}')} montants les plus élevés sur '
           '${formatNumber('${found.total}')} ${texts.many}.',
         ),
-      for (final source in works.places.value?.sources ?? const <WorkSource>[])
-        if (codes.contains(source.code)) _SourceCard(source),
+      for (final source in works.places.value?.sources ?? const <Source>[])
+        if (codes.contains(source.code)) SourceCard(source),
     ];
   }
 }
@@ -378,9 +371,6 @@ class _WorkCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final muted = ThemeTokens.of(context).palette.mutedText;
-    Widget detail(String text) =>
-        Text(text, style: TextStyle(fontSize: 12, color: muted));
     final amounts = {for (final amount in work.amounts) amount.kind: amount};
     final texts = WorkTexts.of(nature);
     final isGrant = nature == WorkNature.grants;
@@ -392,7 +382,7 @@ class _WorkCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 6,
         children: [
-          Text(work.title, style: const TextStyle(fontWeight: FontWeight.w700)),
+          Text(work.title, style: bold),
           if (!hasCost && !isGrant)
             const Tag('Coût non communiqué', tone: Tone.warning),
           for (final kind in kinds)
@@ -417,52 +407,20 @@ class _WorkCard extends StatelessWidget {
                 ),
               ),
           if (work.owner.isNotEmpty)
-            detail(
+            Muted(
               isGrant ? 'Payeur : ${work.owner}' : 'Porté par ${work.owner}',
             ),
           if (work.contractors.isNotEmpty)
-            detail(
+            Muted(
               '${work.contractors.length > 1 ? texts.holders : texts.holder} : '
               '${work.contractors.map(contractorLabel).join(', ')}',
             ),
-          if (work.program.isNotEmpty) detail('Programme : ${work.program}'),
-          detail('Période : ${formatPeriod(work.period)}'),
+          if (work.program.isNotEmpty) Muted('Programme : ${work.program}'),
+          Muted('Période : ${formatPeriod(work.period)}'),
           if (!work.period.certain)
             const Tag('Période incertaine à cette date', tone: Tone.warning),
         ],
       ),
-    );
-  }
-}
-
-class _SourceCard extends StatelessWidget {
-  const _SourceCard(this.source);
-
-  final WorkSource source;
-
-  @override
-  Widget build(BuildContext context) {
-    final muted = ThemeTokens.of(context).palette.mutedText;
-    Widget detail(String text) =>
-        Text(text, style: TextStyle(fontSize: 12, color: muted));
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 6,
-      children: [
-        const Divider(),
-        Text(
-          'Source : ${source.publisher}',
-          style: const TextStyle(fontWeight: FontWeight.w700),
-        ),
-        detail(source.name),
-        if (source.note.isNotEmpty) Text(source.note),
-        detail(
-          source.license.isEmpty
-              ? 'Licence non renseignée'
-              : 'Licence : ${source.license}',
-        ),
-        SourceLink(source.url),
-      ],
     );
   }
 }

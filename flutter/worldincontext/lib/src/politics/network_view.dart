@@ -565,20 +565,10 @@ class _NetworkPanel extends StatelessWidget {
       scrollable: true,
       actions: [
         if (open != null) ...[
-          ActionButton(
-            label: 'Retour',
-            icon: Icons.arrow_back,
-            iconOnly: true,
-            variant: Variant.plain,
-            tone: Tone.neutral,
-            onPressed: network.back,
-          ),
-          ActionButton(
-            label: 'Tout le réseau',
-            icon: Icons.hub_outlined,
-            iconOnly: true,
-            variant: Variant.plain,
-            tone: Tone.neutral,
+          IconAction(Icons.arrow_back, 'Retour', onPressed: network.back),
+          IconAction(
+            Icons.hub_outlined,
+            'Tout le réseau',
             onPressed: network.lookAtAll,
           ),
         ],
@@ -675,15 +665,13 @@ class _OverviewState extends State<_Overview> {
             'Et ${found.length - _rows} de plus : cherchez-les par leur nom.',
           ),
         if (!drawn && search.isEmpty) ...[
-          const Text('Groupes', style: _bold),
+          const Text('Groupes', style: bold),
           _Groups(part: part, network: network),
         ],
       ],
     );
   }
 }
-
-const _bold = TextStyle(fontWeight: FontWeight.w700);
 
 class _Row extends StatelessWidget {
   const _Row({
@@ -864,7 +852,7 @@ class _Sources extends StatelessWidget {
         'peuvent en faire deux, et deux homonymes une seule.',
       ),
       for (final source in network.sources) ...[
-        Text('Source : ${source.publisher}', style: _bold),
+        Text('Source : ${source.publisher}', style: bold),
         if (source.license.isNotEmpty) Text('Licence : ${source.license}'),
         SourceLink(source.url),
       ],

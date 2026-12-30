@@ -1,6 +1,7 @@
 import 'package:flutter_api_sdk/flutter_api_sdk.dart';
 
 import 'api.dart';
+import 'json.dart';
 
 /// What is known of each country, topic by topic, and how recent it is.
 class ProgressApi {
@@ -26,7 +27,7 @@ class ProgressApi {
   }) => _client.get(
     ['v1', 'territories', territoryId, 'progress'],
     decode: (json) => {
-      for (final topic in _list(json['topics'], KnownTopic.fromJson))
+      for (final topic in readList(json['topics'], KnownTopic.fromJson))
         topic.code: topic,
     },
     cancellation: cancellation,
@@ -35,13 +36,13 @@ class ProgressApi {
 
 class Progress {
   Progress.fromJson(Json json)
-    : at = _day(json['at'])!,
-      topics = _list(json['topics'], ProgressTopic.fromJson),
+    : at = readDay(json['at'])!,
+      topics = readList(json['topics'], ProgressTopic.fromJson),
       sources = {
-        for (final source in _list(json['sources'], ProgressSource.fromJson))
+        for (final source in readList(json['sources'], ProgressSource.fromJson))
           source.code: source,
       },
-      countries = _list(json['countries'], ProgressCountry.fromJson);
+      countries = readList(json['countries'], ProgressCountry.fromJson);
 
   final DateTime at;
 
@@ -107,8 +108,8 @@ class ProgressTopic {
       recentDays = json['recent_days'] as int?,
       countries = json['countries']! as int,
       recent = json['recent']! as int,
-      lastDay = _day(json['last_day']),
-      sources = (json['sources']! as List<Object?>).cast<String>();
+      lastDay = readDay(json['last_day']),
+      sources = readStrings(json['sources']);
 
   final String code, name, sector;
 
@@ -127,21 +128,15 @@ class ProgressTopic {
   final List<String> sources;
 }
 
-class ProgressSource {
-  ProgressSource.fromJson(Json json)
-    : code = json['code']! as String,
-      name = json['name']! as String,
-      publisher = json['publisher']! as String,
-      url = json['url']! as String,
-      license = json['license']! as String,
-      readAt = switch (json['read_at']) {
+class ProgressSource extends Source {
+  ProgressSource.fromJson(super.json)
+    : readAt = switch (json['read_at']) {
         final String instant => DateTime.parse(instant).toLocal(),
         _ => null,
       },
       refreshDays = json['refresh_days'] as int?,
-      isLate = json['is_late']! as bool;
-
-  final String code, name, publisher, url, license;
+      isLate = json['is_late']! as bool,
+      super.fromJson();
 
   /// The last time that it was read with success.
   final DateTime? readAt;
@@ -170,14 +165,14 @@ class KnownTopic {
   KnownTopic.fromJson(Json json)
     : code = json['code']! as String,
       isRecent = json['is_recent']! as bool,
-      firstDay = _day(json['first_day']),
-      lastDay = _day(json['last_day']),
-      levels = _list(
+      firstDay = readDay(json['first_day']),
+      lastDay = readDay(json['last_day']),
+      levels = readList(
         json['levels'],
         (level) =>
             (level: level['level']! as String, items: level['items'] as int?),
       ),
-      sources = (json['sources']! as List<Object?>).cast<String>();
+      sources = readStrings(json['sources']);
 
   final String code;
   final bool isRecent;
@@ -190,12 +185,3 @@ class KnownTopic {
 
   final List<String> sources;
 }
-
-List<T> _list<T>(Object? json, T Function(Json json) decode) => [
-  for (final item in json! as List<Object?>) decode(item! as Json),
-];
-
-DateTime? _day(Object? json) => switch (json) {
-  final String day => DateTime.parse('${day}T00:00:00Z'),
-  _ => null,
-};

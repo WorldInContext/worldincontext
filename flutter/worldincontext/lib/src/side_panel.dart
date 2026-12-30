@@ -58,12 +58,9 @@ class SidePanel extends StatelessWidget {
       padding: const EdgeInsets.all(8),
       actions: [
         if (inside != null)
-          ActionButton(
-            label: 'Revenir à la carte précédente',
-            icon: Icons.arrow_back,
-            iconOnly: true,
-            variant: Variant.plain,
-            tone: Tone.neutral,
+          IconAction(
+            Icons.arrow_back,
+            'Revenir à la carte précédente',
             onPressed: world.leave,
           ),
       ],
@@ -323,14 +320,7 @@ class _ProfilePanel extends StatelessWidget {
       title: formatNames(world.openNames),
       scrollable: true,
       actions: [
-        ActionButton(
-          label: 'Revenir à la liste',
-          icon: Icons.close,
-          iconOnly: true,
-          variant: Variant.plain,
-          tone: Tone.neutral,
-          onPressed: world.close,
-        ),
+        IconAction(Icons.close, 'Revenir à la liste', onPressed: world.close),
       ],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -524,7 +514,7 @@ class _OtherIndicator extends StatelessWidget {
       child: Text(
         _written(indicator, figure),
         textAlign: TextAlign.end,
-        style: const TextStyle(fontWeight: FontWeight.w700),
+        style: bold,
       ),
     ),
     onTap: onTap,
@@ -548,10 +538,7 @@ class _FigureCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final muted = ThemeTokens.of(context).palette.mutedText;
     final Figure(:value, :source, :period) = figure;
-    Widget detail(String text) =>
-        Text(text, style: TextStyle(fontSize: 12, color: muted));
     return Surface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -567,7 +554,7 @@ class _FigureCard extends StatelessWidget {
             style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
           ),
           if (value != null && roundNumber(value, indicator.decimals) != value)
-            detail('Valeur publiée : ${formatNumber(value)}'),
+            Muted('Valeur publiée : ${formatNumber(value)}'),
           if (value != null && figure.status != 'reported')
             Tag(figureStatusLabel(figure.status), tone: Tone.warning),
           if (!period.certain && !figure.isEarlier)
@@ -578,19 +565,12 @@ class _FigureCard extends StatelessWidget {
                 : figure.population,
           ),
           const Divider(),
-          Text(
-            'Source : ${source.publisher}',
-            style: const TextStyle(fontWeight: FontWeight.w700),
-          ),
-          detail(source.name),
+          Text('Source : ${source.publisher}', style: bold),
+          Muted(source.name),
           if (figure.publishedOn case final day?)
-            detail('Publié le ${formatDay(day)}'),
-          if (figure.method case final method?) detail('Méthode : $method'),
-          detail(
-            source.license.isEmpty
-                ? 'Licence non renseignée'
-                : 'Licence : ${source.license}',
-          ),
+            Muted('Publié le ${formatDay(day)}'),
+          if (figure.method case final method?) Muted('Méthode : $method'),
+          Muted(licenseLabel(source.license)),
           SourceLink(source.url),
         ],
       ),

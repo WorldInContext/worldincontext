@@ -59,23 +59,13 @@ class EventsPanel extends StatelessWidget {
     ];
     return [
       if (place != null)
-        Align(
-          alignment: Alignment.centerLeft,
-          child: ActionButton(
-            label: '${place.name} : revenir au monde',
-            icon: Icons.public,
-            size: ControlSize.small,
-            variant: Variant.outlined,
-            tone: Tone.neutral,
-            onPressed: () => events.lookIn(null),
-          ),
-        ),
+        BackToWorld(place.name, onPressed: () => events.lookIn(null)),
       if (shown.isEmpty && (place != null || all.isEmpty))
         const Empty('Aucun événement connu à cette date.')
       else if (shown.isNotEmpty)
         Text(
           formatCount(shown.length, 'événement connu', 'événements connus'),
-          style: const TextStyle(fontWeight: FontWeight.w700),
+          style: bold,
         ),
       const Notice(
         icon: Icons.info_outline,
@@ -102,7 +92,7 @@ class EventsPanel extends StatelessWidget {
         if ((place == null ? all : shown).any(
           (event) => event.source == source.code,
         ))
-          NotedSourceCard(source),
+          SourceCard(source),
     ];
   }
 }
@@ -133,10 +123,7 @@ class _Natural extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          '$title : ${latest.length}',
-          style: const TextStyle(fontWeight: FontWeight.w700),
-        ),
+        Text('$title : ${latest.length}', style: bold),
         for (final event in latest.take(_most))
           ListRow(
             label: event.title,
@@ -201,7 +188,7 @@ class _Zones extends StatelessWidget {
       children: [
         Text(
           formatCount(zones.length, 'zone de conflit', 'zones de conflit'),
-          style: const TextStyle(fontWeight: FontWeight.w700),
+          style: bold,
         ),
         for (final zone in zones.take(_most))
           ListRow(label: zone.title, detail: formatFights(zone)),
@@ -214,10 +201,7 @@ class _Zones extends StatelessWidget {
           '150 km autour d’une bataille, ou 75 km depuis 1989, où chaque mois est connu. '
           'Ce n’est pas une ligne de front. '
           'Source : ${[for (final source in events.zones.value!.used) '${source.publisher} (${source.license})'].join(' ; ')}',
-          style: TextStyle(
-            fontSize: 12,
-            color: ThemeTokens.of(context).palette.mutedText,
-          ),
+          style: mutedStyle(context),
         ),
       ],
     );
@@ -232,8 +216,6 @@ class _EventCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final muted = ThemeTokens.of(context).palette.mutedText;
-    Widget detail(String text) =>
-        Text(text, style: TextStyle(fontSize: 12, color: muted));
     final places = [
       for (final place in event.places)
         // A battle has its own point, with its own name.
@@ -266,9 +248,7 @@ class _EventCard extends StatelessWidget {
           if (event.tellsDeaths)
             Text(
               toBeginningOfSentenceCase(formatDeaths(event)),
-              style: event.deaths == null
-                  ? null
-                  : const TextStyle(fontWeight: FontWeight.w700),
+              style: event.deaths == null ? null : bold,
             ),
           if (places.isNotEmpty)
             Text(
@@ -279,10 +259,10 @@ class _EventCard extends StatelessWidget {
           if (event.hasUnknownDays)
             const Tag('Jours exacts inconnus', tone: Tone.warning),
           if (event.location.isNotEmpty)
-            detail('Lieu dans les mots de la source : ${event.location}'),
+            Muted('Lieu dans les mots de la source : ${event.location}'),
           if (event.note.isNotEmpty)
-            detail('Remarque de la source : ${event.note}'),
-          if (event.citation.isNotEmpty) detail('D’après : ${event.citation}'),
+            Muted('Remarque de la source : ${event.note}'),
+          if (event.citation.isNotEmpty) Muted('D’après : ${event.citation}'),
         ],
       ),
     );
@@ -310,18 +290,10 @@ class EventsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (history.error != null) {
-      return Notice(
-        icon: Icons.error_outline,
-        tone: Tone.danger,
+      return RetryNotice(
         title: 'Événements non chargés',
         message: 'Les événements de ce territoire n’ont pas pu être lus.',
-        action: ActionButton(
-          label: 'Réessayer',
-          variant: Variant.outlined,
-          tone: Tone.danger,
-          size: ControlSize.small,
-          onPressed: onRetry,
-        ),
+        onRetry: onRetry,
       );
     }
     final found = history.value;
@@ -351,10 +323,7 @@ class EventsSection extends StatelessWidget {
         Text(
           'Les morts sont ceux de tout l’événement, souvent plus large que ce territoire. '
           'Source : ${[for (final source in found.used) '${source.publisher} (${source.license})'].join(' ; ')}',
-          style: TextStyle(
-            fontSize: 12,
-            color: ThemeTokens.of(context).palette.mutedText,
-          ),
+          style: mutedStyle(context),
         ),
       ],
     );
@@ -403,7 +372,7 @@ class _HistoryState extends State<_History> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(widget.title, style: const TextStyle(fontWeight: FontWeight.w700)),
+        Text(widget.title, style: bold),
         for (final event in events)
           if (closest.contains(event))
             ListRow(

@@ -2,6 +2,7 @@ import 'package:flutter_api_sdk/flutter_api_sdk.dart';
 import 'package:flutter_geo_workspace/flutter_geo_workspace.dart';
 
 import '../api.dart';
+import '../json.dart';
 
 /// The world heritage and the monuments.
 class HeritageApi {
@@ -36,9 +37,9 @@ class HeritageApi {
 class HeritageSites {
   HeritageSites.fromJson(Json json)
     : kind = json['kind']! as String,
-      kinds = _list(json['kinds'], HeritageKind.fromJson),
-      sites = _list(json['sites'], HeritageSite.fromJson),
-      sources = _list(json['sources'], EventSource.fromJson);
+      kinds = readList(json['kinds'], HeritageKind.fromJson),
+      sites = readList(json['sites'], HeritageSite.fromJson),
+      sources = readList(json['sources'], Source.fromJson);
 
   /// The code of the one that is given. Empty if there is none.
   final String kind;
@@ -49,7 +50,7 @@ class HeritageSites {
   /// The best known first.
   final List<HeritageSite> sites;
 
-  final List<EventSource> sources;
+  final List<Source> sources;
 }
 
 class HeritageKind {
@@ -57,10 +58,7 @@ class HeritageKind {
     : code = json['code']! as String,
       name = json['name']! as String,
       description = json['description']! as String,
-      firstDay = switch (json['first_day']) {
-        final String day => DateTime.parse('${day}T00:00:00Z'),
-        _ => null,
-      };
+      firstDay = readDay(json['first_day']);
 
   final String code, name, description;
 
@@ -74,13 +72,7 @@ class HeritageSite {
       name = json['name']! as String,
       nature = json['nature']! as String,
       location = json['location']! as String,
-      point = switch (json['point']) {
-        [final num longitude, final num latitude] => LatLng(
-          latitude.toDouble(),
-          longitude.toDouble(),
-        ),
-        _ => null,
-      },
+      point = readPoint(json['point']),
       certain = json['certainly_valid']! as bool;
 
   final int id;
@@ -121,7 +113,3 @@ class SiteDetail {
   /// Its page in the source, or empty.
   final String url;
 }
-
-List<T> _list<T>(Object? json, T Function(Json json) decode) => [
-  for (final item in json! as List<Object?>) decode(item! as Json),
-];

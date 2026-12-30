@@ -58,7 +58,7 @@ class HemicycleView extends StatelessWidget {
                         if (hemicycle.chamber case final chamber?)
                           Text(
                             'Scrutins du ${formatDay(chamber.day)}',
-                            style: _bold,
+                            style: bold,
                           ),
                         ballots,
                       ],
@@ -87,8 +87,6 @@ class HemicycleView extends StatelessWidget {
     },
   );
 }
-
-const _bold = TextStyle(fontWeight: FontWeight.w700);
 
 class _Choices extends StatelessWidget {
   const _Choices({required this.hemicycle});
@@ -567,7 +565,7 @@ class _Who extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 6,
         children: [
-          Text(title, style: _bold),
+          Text(title, style: bold),
           Text(detail),
           if (followed != null)
             Wrap(

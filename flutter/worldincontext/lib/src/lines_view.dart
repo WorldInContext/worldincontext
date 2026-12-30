@@ -161,12 +161,9 @@ class _LinePanelState extends State<LinePanel> {
       scrollable: true,
       padding: const EdgeInsets.all(8),
       actions: [
-        ActionButton(
-          label: 'Voir les territoires',
-          icon: Icons.close,
-          iconOnly: true,
-          variant: Variant.plain,
-          tone: Tone.neutral,
+        IconAction(
+          Icons.close,
+          'Voir les territoires',
           onPressed: () => world.openMenu(null),
         ),
       ],

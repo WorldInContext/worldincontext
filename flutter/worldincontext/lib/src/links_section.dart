@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'format.dart';
 import 'icons.dart';
+import 'api.dart' show Source;
 import 'links_api.dart';
 import 'links_controller.dart';
 import 'parts.dart';
@@ -21,18 +22,10 @@ class LinksSection extends StatelessWidget {
     final party = links.party;
     final shown = party == null ? links.links : links.members;
     if (shown.error != null) {
-      return Notice(
-        icon: Icons.error_outline,
-        tone: Tone.danger,
+      return RetryNotice(
         title: 'Liens non chargés',
         message: 'Les liens avec les autres pays n’ont pas pu être lus.',
-        action: ActionButton(
-          label: 'Réessayer',
-          variant: Variant.outlined,
-          tone: Tone.danger,
-          size: ControlSize.small,
-          onPressed: links.retry,
-        ),
+        onRetry: links.retry,
       );
     }
     final found = shown.value;
@@ -98,14 +91,11 @@ class LinksSection extends StatelessWidget {
 class _SourceCard extends StatelessWidget {
   const _SourceCard(this.source);
 
-  final LinkSource source;
+  final Source source;
 
   @override
   Widget build(BuildContext context) {
-    final small = TextStyle(
-      fontSize: 12,
-      color: ThemeTokens.of(context).palette.mutedText,
-    );
+    final small = mutedStyle(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 4,
@@ -134,7 +124,7 @@ class _GroupCard extends StatefulWidget {
   });
 
   final LinkGroup group;
-  final LinkSource? source;
+  final Source? source;
   final bool drawn;
   final VoidCallback onDraw;
   final VoidCallback? Function(Party partner) onPartner;
@@ -153,15 +143,14 @@ class _GroupCardState extends State<_GroupCard> {
   Widget build(BuildContext context) {
     final LinkGroup(:name, :links, :total, :period, :unit, :description) =
         widget.group;
-    final muted = ThemeTokens.of(context).palette.mutedText;
-    final small = TextStyle(fontSize: 12, color: muted);
+    final small = mutedStyle(context);
     final source = widget.source;
     return Surface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 6,
         children: [
-          Text(name, style: const TextStyle(fontWeight: FontWeight.w700)),
+          Text(name, style: bold),
           if (total != null)
             Text(
               '${formatLinkValue(total, unit)} · ${formatPeriod(period!)}',

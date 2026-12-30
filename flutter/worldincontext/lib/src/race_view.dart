@@ -164,7 +164,6 @@ class RaceView extends StatelessWidget {
   }
 }
 
-const _bold = TextStyle(fontWeight: FontWeight.w700);
 const _title = TextStyle(fontSize: 18, fontWeight: FontWeight.w700);
 
 TextStyle _laneStyle(BuildContext context) => DefaultTextStyle.of(context).style
@@ -368,7 +367,7 @@ class _Lane extends StatelessWidget {
                     // The end of a long name matters: « République populaire de Chine ».
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w700),
+                    style: bold,
                   ),
                 ),
                 Expanded(
@@ -577,7 +576,7 @@ class _Story extends StatelessWidget {
           ),
           Text(
             formatRaceValue(runner.valueIn(year)!, race.indicator!),
-            style: _bold,
+            style: bold,
           ),
           if (runner.projected.contains(year))
             const Align(
@@ -586,7 +585,7 @@ class _Story extends StatelessWidget {
             ),
         ],
         if (runner.ranks.length > 1) ...[
-          Text('Son rang de $first à $last', style: _bold),
+          Text('Son rang de $first à $last', style: bold),
           _RankLine(race: race, runner: runner),
           Text(rankStory(runner)),
         ],
@@ -816,7 +815,7 @@ class _Notes extends StatelessWidget {
             children: [
               Text(
                 'Source : ${source.publisher}, ${source.name}. '
-                '${source.license.isEmpty ? 'Licence non renseignée' : 'Licence : ${source.license}'}.',
+                '${licenseLabel(source.license)}.',
               ),
               SourceLink(source.url),
             ],

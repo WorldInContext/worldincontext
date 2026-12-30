@@ -1,8 +1,8 @@
 import 'package:flutter_workspace_kit/flutter_workspace_kit.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'api.dart' show Json;
 import 'icons.dart';
+import 'json.dart';
 
 /// The lines of the application: what a reader enters first. The API says what each one has.
 ///

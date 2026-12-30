@@ -102,16 +102,9 @@ class _ListPanelState extends State<_ListPanel> {
         spacing: 12,
         children: [
           if (companies.territory case final territory?)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: ActionButton(
-                label: '${formatNames(territory.names)} : revenir au monde',
-                icon: Icons.public,
-                size: ControlSize.small,
-                variant: Variant.outlined,
-                tone: Tone.neutral,
-                onPressed: () => companies.lookIn(null),
-              ),
+            BackToWorld(
+              formatNames(territory.names),
+              onPressed: () => companies.lookIn(null),
             )
           else
             Text(
@@ -149,7 +142,7 @@ class _ListPanelState extends State<_ListPanel> {
           '${texts.one} ${texts.known}',
           '${texts.many} ${texts.known}s',
         ),
-        style: const TextStyle(fontWeight: FontWeight.w700),
+        style: bold,
       ),
       if (found.total > found.companies.length)
         Text(
@@ -185,7 +178,8 @@ class _ListPanelState extends State<_ListPanel> {
           'Affichage de $_rows ${texts.many} sur '
           '${formatNumber('${companies.length}')}, ${texts.order}.',
         ),
-      for (final source in found.sources) SourceCard(source),
+      for (final source in found.sources)
+        SourceCard(source, showsAuthority: true),
     ];
   }
 }
@@ -207,12 +201,9 @@ class _CompanyPanel extends StatelessWidget {
       title: formatCompany(company),
       scrollable: true,
       actions: [
-        ActionButton(
-          label: 'Revenir à la liste',
-          icon: Icons.close,
-          iconOnly: true,
-          variant: Variant.plain,
-          tone: Tone.neutral,
+        IconAction(
+          Icons.close,
+          'Revenir à la liste',
           onPressed: companies.close,
         ),
       ],
@@ -253,7 +244,8 @@ class _CompanyPanel extends StatelessWidget {
               ? OrganizationTexts.of(companies.kind).activity
               : companyFactLabel(kind),
         ),
-      for (final source in sources.values) SourceCard(source),
+      for (final source in sources.values)
+        SourceCard(source, showsAuthority: true),
     ];
   }
 }
@@ -267,13 +259,12 @@ class _FactsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final muted = ThemeTokens.of(context).palette.mutedText;
     return Surface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 8,
         children: [
-          Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+          Text(title, style: bold),
           for (final fact in facts)
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -287,7 +278,7 @@ class _FactsCard extends StatelessWidget {
                     if (fact.isApproximate ?? false) 'repère approximatif',
                     fact.source.publisher,
                   ].join(' · '),
-                  style: TextStyle(fontSize: 12, color: muted),
+                  style: mutedStyle(context),
                 ),
               ],
             ),
