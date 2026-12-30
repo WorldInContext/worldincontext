@@ -43,6 +43,21 @@ class PoliticsApi {
     cancellation: cancellation,
   );
 
+  /// The last laws until [day], and the texts under way then.
+  Future<Laws> laws(String territoryId, {required DateTime day}) => _client.get(
+    ['v1', 'territories', territoryId, 'laws'],
+    query: {'at': isoDay(day)},
+    decode: Laws.fromJson,
+  );
+
+  Future<LawText> text(String chamber, String code) => _client.get([
+    'v1',
+    'chambers',
+    chamber,
+    'texts',
+    code,
+  ], decode: LawText.fromJson);
+
   /// The last declaration of interests that was public on [day].
   Future<Declaration> declaration(Person person, {required DateTime day}) =>
       _client.get(
@@ -305,6 +320,8 @@ class Ballot {
       kind = json['kind']! as String,
       detail = json['detail']! as String,
       required = json['required'] as int?,
+      textChamber = json['text_chamber'] as String?,
+      textCode = json['text_code'] as String?,
       url = json['url']! as String,
       publisher = json['source_publisher']! as String,
       license = json['source_license']! as String,
@@ -319,8 +336,112 @@ class Ballot {
 
   final String kind, url, publisher, license;
   final int? required;
+
+  /// What [PoliticsApi.text] needs. Null if the text is not known.
+  final String? textChamber, textCode;
   final List<GroupResult> groups;
   final List<Vote> votes;
+}
+
+class Laws {
+  Laws.fromJson(Json json)
+    : laws = _list(json['laws'], Law.fromJson),
+      moving = _list(json['moving'], MovingText.fromJson);
+
+  /// The latest first.
+  final List<Law> laws;
+
+  /// Those under way, the one that moved last first.
+  final List<MovingText> moving;
+}
+
+class Law {
+  Law.fromJson(Json json)
+    : chamber = json['chamber']! as String,
+      code = json['code']! as String,
+      title = json['title']! as String,
+      number = json['law_number']! as String,
+      enactedOn = _day(json['enacted_on'])!,
+      inForceOn = _day(json['in_force_on']);
+
+  final String chamber, code, title, number;
+  final DateTime enactedOn;
+
+  /// Null if the source does not say.
+  final DateTime? inForceOn;
+}
+
+class MovingText {
+  MovingText.fromJson(Json json)
+    : chamber = json['chamber']! as String,
+      code = json['code']! as String,
+      title = json['title']! as String,
+      movedOn = _day(json['moved_on'])!,
+      step = json['step']! as String,
+      body = json['body']! as String;
+
+  final String chamber, code, title, step, body;
+  final DateTime movedOn;
+}
+
+/// A text, with what every chamber did of it. Any of its words can be empty.
+class LawText {
+  LawText.fromJson(Json json)
+    : title = json['title']! as String,
+      kind = json['kind']! as String,
+      status = json['status']! as String,
+      number = json['law_number']! as String,
+      summary = json['summary']! as String,
+      documentUrl = json['document_url']! as String,
+      publisher = json['source_publisher']! as String,
+      license = json['source_license']! as String,
+      pages = _list(
+        json['pages'],
+        (page) => (
+          chamberName: page['chamber_name']! as String,
+          url: page['url']! as String,
+        ),
+      ),
+      steps = _list(json['steps'], TextStep.fromJson),
+      ballots = _list(json['ballots'], TextBallot.fromJson);
+
+  final String title, kind, status, number, summary, documentUrl;
+  final String publisher, license;
+  final List<({String chamberName, String url})> pages;
+  final List<TextStep> steps;
+
+  /// The last one first.
+  final List<TextBallot> ballots;
+}
+
+class TextStep {
+  TextStep.fromJson(Json json)
+    : happenedOn = _day(json['happened_on'])!,
+      kind = json['kind']! as String,
+      title = json['title']! as String,
+      body = json['body']! as String,
+      stage = json['stage']! as String,
+      detail = json['detail']! as String,
+      url = json['url']! as String;
+
+  final DateTime happenedOn;
+  final String kind, title, body, stage, detail, url;
+}
+
+class TextBallot {
+  TextBallot.fromJson(Json json)
+    : id = json['id']! as String,
+      chamberName = json['chamber_name']! as String,
+      heldOn = _day(json['held_on'])!,
+      number = json['number'] as int?,
+      title = json['title']! as String,
+      outcome = json['outcome']! as String,
+      tally = Tally.fromJson(json);
+
+  final String id, chamberName, title, outcome;
+  final int? number;
+  final DateTime heldOn;
+  final Tally tally;
 }
 
 class GroupResult {

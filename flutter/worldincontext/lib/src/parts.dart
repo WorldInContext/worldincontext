@@ -8,9 +8,9 @@ import 'format.dart';
 
 /// Opens the page of a source. Nothing if it is not a web page: the address comes from data.
 class SourceLink extends StatelessWidget {
-  const SourceLink(this.url, {super.key});
+  const SourceLink(this.url, {super.key, this.label = 'Voir la source'});
 
-  final String url;
+  final String url, label;
 
   @override
   Widget build(BuildContext context) {
@@ -19,7 +19,7 @@ class SourceLink extends StatelessWidget {
       return const SizedBox.shrink();
     }
     return ActionButton(
-      label: 'Voir la source',
+      label: label,
       icon: Icons.open_in_new,
       variant: Variant.tonal,
       size: ControlSize.small,

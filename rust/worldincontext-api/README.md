@@ -70,6 +70,8 @@ Les comptes sont ceux du back-office. Tous les comptes actifs lisent les mêmes 
 | `GET /v1/territories/{id}/emblems?at` | Les drapeaux et blasons de ce jour, avec l'image, son auteur et sa licence |
 | `GET /v1/territories/{id}/parliament?at` | Les assemblées du territoire : derniers scrutins et séances autour de ce jour |
 | `GET /v1/ballots/{id}` | Un scrutin : résultat, position des groupes et vote de chacun |
+| `GET /v1/territories/{id}/laws?at` | Les 50 dernières lois à cette date, et les textes en cours d'examen qui ont bougé depuis six mois |
+| `GET /v1/chambers/{chamber}/texts/{code}` | Un texte : statut, résumé, étapes de son parcours et scrutins des deux chambres |
 | `GET /v1/people/{scheme}/{code}/votes?until` | Les 100 derniers votes d'une personne |
 | `GET /v1/people/{scheme}/{code}/career?at` | Les fonctions et les études d'une personne, avec leurs dates. Rien d'autre sur elle |
 | `GET /v1/chambers/{chamber}/sittings/{sitting}/report?after` | Le compte rendu d'une séance, par pages |

@@ -4,12 +4,13 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'format.dart';
+import 'laws_view.dart';
 import 'parts.dart';
 import 'politics_api.dart';
 
 /// Shows what [load] gives, and lets the user try again.
-class _Loader<T> extends StatefulWidget {
-  const _Loader({
+class PoliticsLoader<T> extends StatefulWidget {
+  const PoliticsLoader({
     super.key,
     required this.load,
     required this.builder,
@@ -23,10 +24,10 @@ class _Loader<T> extends StatefulWidget {
   final String? absent;
 
   @override
-  State<_Loader<T>> createState() => _LoaderState<T>();
+  State<PoliticsLoader<T>> createState() => _PoliticsLoaderState<T>();
 }
 
-class _LoaderState<T> extends State<_Loader<T>> {
+class _PoliticsLoaderState<T> extends State<PoliticsLoader<T>> {
   late Future<T> _answer = widget.load();
 
   @override
@@ -83,7 +84,7 @@ class PoliticsSection extends StatelessWidget {
   final ValueChanged<DateTime> onDay;
 
   @override
-  Widget build(BuildContext context) => _Loader(
+  Widget build(BuildContext context) => PoliticsLoader(
     load: () => api.chambers(territoryId, day: day),
     absent: 'profile_unavailable',
     builder: (context, chambers) => Column(
@@ -213,17 +214,12 @@ class _ChamberCard extends StatelessWidget {
               label: ballot.title,
               detail: tallyLabel(ballot.tally),
               trailing: OutcomeTag(ballot.outcome),
-              onTap: () => showModal<void>(
+              onTap: () => openBallot(
                 context,
-                title: ballot.number == null
-                    ? 'Scrutin'
-                    : 'Scrutin n° ${ballot.number}',
-                maxWidth: 720,
-                builder: (_) => _Loader(
-                  load: () => api.ballot(ballot.id),
-                  builder: (_, ballot) =>
-                      BallotView(api: api, ballot: ballot, day: day),
-                ),
+                api,
+                ballot.id,
+                day,
+                number: ballot.number,
               ),
             ),
         ],
@@ -231,6 +227,22 @@ class _ChamberCard extends StatelessWidget {
     );
   }
 }
+
+void openBallot(
+  BuildContext context,
+  PoliticsApi api,
+  String id,
+  DateTime day, {
+  int? number,
+}) => showModal<void>(
+  context,
+  title: number == null ? 'Scrutin' : 'Scrutin n° $number',
+  maxWidth: 720,
+  builder: (_) => PoliticsLoader(
+    load: () => api.ballot(id),
+    builder: (_, ballot) => BallotView(api: api, ballot: ballot, day: day),
+  ),
+);
 
 /// What is known of a ballot, down to the vote of each person.
 class BallotView extends StatelessWidget {
@@ -262,6 +274,17 @@ class BallotView extends StatelessWidget {
           ],
         ),
         Text(tallyLabel(ballot.summary.tally)),
+        if ((ballot.textChamber, ballot.textCode) case (
+          final chamber?,
+          final code?,
+        ))
+          ListRow(
+            label: 'Le texte voté',
+            detail: 'Son résumé, son parcours et ses autres scrutins',
+            leading: const Icon(Icons.article_outlined),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => openText(context, api, chamber, code, day),
+          ),
         if (ballot.required case final votes?)
           Text('Voix nécessaires pour adopter : $votes'),
         if (ballot.detail != 'full')
@@ -311,13 +334,13 @@ class PersonPolitics extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     spacing: 8,
     children: [
-      _Loader(
+      PoliticsLoader(
         load: () => api.career(person, day: day),
         builder: (context, roles) => roles.isEmpty
             ? const SizedBox.shrink()
             : _CareerSummary(person: person, roles: roles, day: day),
       ),
-      _Loader(
+      PoliticsLoader(
         load: () => api.declaration(person, day: day),
         absent: 'declaration_not_found',
         builder: (context, declaration) => ListRow(
@@ -338,7 +361,7 @@ class PersonPolitics extends StatelessWidget {
     ],
   );
 
-  Widget _votes() => _Loader(
+  Widget _votes() => PoliticsLoader(
     load: () => api.votes(person, until: day),
     // Most leaders never voted in a chamber that is known here.
     builder: (_, votes) => votes.isEmpty
@@ -709,7 +732,7 @@ class _SittingViewState extends State<_SittingView> {
           const Text('Le compte rendu n’est pas encore publié ou importé.'),
         if (sitting.hasReport)
           for (final after in _parts)
-            _Loader(
+            PoliticsLoader(
               key: ValueKey(after),
               load: () => api.report(chamber.code, sitting.code, after: after),
               builder: (_, report) => Column(

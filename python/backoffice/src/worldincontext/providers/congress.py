@@ -23,9 +23,9 @@ from django_parliament.loading import (
 )
 from django_parliament.models import Ballot, Position
 
+from .congress_bills import HOUSE, SENATE, find_text
 from .files import download_all, download_text
 
-HOUSE, SENATE = "us-house", "us-senate"
 #: So many votes are asked again each time: both chambers correct some of them in the next days.
 _LATEST = 20
 _POSITIONS = {
@@ -124,8 +124,11 @@ class _CongressProvider(DataProvider):
         yield from groups.values()
         yield from ballots
 
-    def _build(self, code, cast, people, groups, **values):
-        """The fact of a vote, from the identifier, name, party and choice of each member."""
+    def _build(self, code, cast, people, groups, about, **values):
+        """The fact of a vote, from the identifier, name, party and choice of each member.
+
+        ``about`` is the name of a text, or something else.
+        """
         tallies, votes = defaultdict(Counter), {}
         for member, name, party, choice in cast:
             position = _POSITIONS[choice.strip().lower()]
@@ -145,8 +148,11 @@ class _CongressProvider(DataProvider):
             votes[member] = self.to_vote(
                 person=self.person(self.scheme, member), position=position, group=group
             )
+        text_chamber, text = find_text(self.congress, about)
         return BallotFact(
             chamber=self.chamber,
+            text_chamber=text_chamber,
+            text=text,
             legislature=str(self.congress),
             code=code,
             detail=Ballot.Detail.FULL,
@@ -218,6 +224,7 @@ class HouseProvider(_CongressProvider):
             cast,
             people,
             groups,
+            text,
             number=int(number),
             held_on=datetime.strptime(about.findtext("action-date"), "%d-%b-%Y").date(),
             title=" · ".join(filter(None, subject)),
@@ -290,6 +297,8 @@ class SenateProvider(_CongressProvider):
             cast,
             people,
             groups,
+            vote.findtext("document/document_name")
+            or vote.findtext("amendment/amendment_to_document_number"),
             number=int(number),
             held_on=datetime.strptime(" ".join(day.split()), "%B %d %Y").date(),
             title=" ".join(title.split()),
