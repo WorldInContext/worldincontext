@@ -31,7 +31,7 @@ use crate::links::{self, EmailOptions, Emails};
 use crate::second_factor::{self, Challenge, SecondFactor};
 use crate::sign_up::{self, SignUp};
 use crate::social::{self, Social};
-use crate::{change, password};
+use crate::{change, password, preferences};
 
 /// The API cannot sign users in. Nothing was served.
 #[derive(Debug, thiserror::Error)]
@@ -116,6 +116,8 @@ pub(crate) struct Statements {
     /// The account signed in with an access token.
     pub owner: String,
     pub change_password: String,
+    pub appearance: String,
+    pub save_appearance: String,
     /// The accounts with this verified address. None without django-allauth.
     by_email: Option<String>,
 }
@@ -123,6 +125,7 @@ pub(crate) struct Statements {
 impl Statements {
     fn new(names: &Accounts) -> Self {
         let (user, session) = (quote(&names.user_table), quote(&names.session_table));
+        let preferences = quote(&names.preferences_table);
         let id = quote(&names.user_columns.id);
         let username = quote(&names.user_columns.username);
         let password = quote(&names.user_columns.password);
@@ -173,6 +176,15 @@ impl Statements {
             change_password: format!(
                 "UPDATE {user} AS u SET {password} = $3
                  WHERE u.{id}::text = $1 AND u.{password} = $2"
+            ),
+            appearance: format!(
+                "SELECT appearance::text FROM {preferences} WHERE user_id::text = $1"
+            ),
+            save_appearance: format!(
+                "INSERT INTO {preferences} (user_id, appearance, updated_at)
+                 SELECT u.{id}, $2::jsonb, now() FROM {user} AS u WHERE u.{id}::text = $1
+                 ON CONFLICT (user_id) DO UPDATE
+                 SET appearance = EXCLUDED.appearance, updated_at = EXCLUDED.updated_at"
             ),
             by_email: names.social.as_ref().map(|tables| {
                 format!(
@@ -710,6 +722,7 @@ fn routes(auth: Auth) -> Router<Bridge> {
         .merge(social::routes())
         .merge(links::routes())
         .merge(second_factor::routes())
+        .merge(preferences::routes())
         .layer(DefaultBodyLimit::max(16 * 1024))
         .with_state(auth)
 }

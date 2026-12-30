@@ -8,7 +8,7 @@ from django.contrib.auth.hashers import check_password
 from django.urls import reverse
 from django.utils import timezone
 
-from django_rust_bridge.models import Session
+from django_rust_bridge.models import Preferences, Session
 
 FIXTURES = Path(__file__).parents[3] / "contracts/django-rust-bridge/v1/passwords.json"
 
@@ -71,3 +71,33 @@ def test_allauth_agrees_with_the_shared_codes(monkeypatch):
         stored = Authenticator(data={"seed": case["seed"], "used_mask": 1})
         assert RecoveryCodes(stored).generate_codes() == case["codes"]
         assert RecoveryCodes(stored).get_unused_codes() == case["codes"][1:]
+
+
+def test_preferences_are_on_the_page_of_the_account_and_can_be_reset(admin_client, admin_user):
+    url = reverse("admin:auth_user_change", args=[admin_user.pk])
+    assert admin_client.get(url).status_code == 200  # an account without preferences
+    preferences = Preferences.objects.create(
+        user=admin_user, appearance={"theme": "sepia"}, updated_at=timezone.now()
+    )
+    page = admin_client.get(url)
+    assert "sepia" in page.text
+    # Seen, but not written: the API could be writing it at the same time.
+    assert 'name="preferences-0-appearance"' not in page.text
+
+    form = {
+        "username": "admin",
+        "is_active": "on",
+        "is_staff": "on",
+        "is_superuser": "on",
+        "date_joined_0": "2026-01-01",
+        "date_joined_1": "00:00:00",
+        "preferences-TOTAL_FORMS": 1,
+        "preferences-INITIAL_FORMS": 1,
+        "preferences-0-id": preferences.pk,
+        "preferences-0-user": admin_user.pk,
+        "preferences-0-appearance": "{}",
+    }
+    assert admin_client.post(url, form).status_code == 302
+    assert Preferences.objects.get().appearance == {"theme": "sepia"}
+    assert admin_client.post(url, {**form, "preferences-0-DELETE": "on"}).status_code == 302
+    assert not Preferences.objects.exists()

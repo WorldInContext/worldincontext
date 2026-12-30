@@ -21,7 +21,7 @@ def write(path, reads):
 
 def test_only_what_the_queries_read_is_in_the_manifest():
     manifest = build_manifest(CATALOG)
-    assert (manifest["manifest_version"], manifest["database"]) == (5, connection.vendor)
+    assert (manifest["manifest_version"], manifest["database"]) == (6, connection.vendor)
     part, supplier = manifest["tables"]["stock_part"], manifest["tables"]["stock_supplier"]
     assert part["model"] == "stock.Part"
     assert set(part["columns"]) == {"code", "quantity", "supplier_id"}
@@ -40,7 +40,8 @@ def test_signing_in_is_described_apart():
         "is_active": "is_active",
     }
     assert set(auth["tables"]["auth_user"]["columns"]) == set(auth["user_columns"].values())
-    assert {auth["session_table"], auth["email_link_table"]} < auth["tables"].keys()
+    written = {auth["session_table"], auth["email_link_table"], auth["preferences_table"]}
+    assert written < auth["tables"].keys()
     assert not auth["tables"].keys() & manifest["tables"].keys()
 
 
@@ -76,6 +77,7 @@ def test_allauth_is_optional(settings):
         "auth_user",
         "django_rust_bridge_session",
         "django_rust_bridge_emaillink",
+        "django_rust_bridge_preferences",
     }
 
 

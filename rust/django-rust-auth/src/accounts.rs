@@ -16,6 +16,8 @@ pub struct Accounts {
     pub(crate) session_table: String,
     /// The links that Django sends by e-mail.
     pub(crate) email_link_table: String,
+    /// What the users chose in the application.
+    pub(crate) preferences_table: String,
     /// Absent without the social accounts of django-allauth.
     pub(crate) social: Option<SocialTables>,
     /// Absent if django-allauth does not manage the second factors.
@@ -132,7 +134,7 @@ impl Accounts {
 
     /// The tables where any row can be written.
     fn written(&self) -> Vec<&str> {
-        let mut written = vec![self.session_table.as_str()];
+        let mut written = vec![self.session_table.as_str(), &self.preferences_table];
         if let Some(factor) = &self.second_factor {
             written.extend([factor.authenticator_table.as_str(), &factor.challenge_table]);
         }

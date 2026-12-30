@@ -1055,3 +1055,42 @@ async fn emails_are_checked_at_startup() {
         assert!(error.contains(expected), "{error}");
     }
 }
+
+#[tokio::test]
+async fn the_appearance_follows_the_account() {
+    let mut test = start("preferences", true).await;
+    let (_, ada) = test.sign_up("ada", "correct horse").await;
+    let (_, eve) = test.sign_up("eve", "correct horse").await;
+    let route = "/v1/auth/preferences";
+    let nothing = (200, json!({"appearance": null}));
+    assert_eq!(test.get(route, &ada).await, nothing);
+
+    for mode in ["dark", "light"] {
+        let chosen = json!({"appearance": {"theme": "sepia", "mode": mode, "primary": 4280250290u32,
+                                           "radius": 2.5}});
+        let (status, _) = test.post("preferences", &ada, chosen.clone()).await;
+        assert_eq!(status, 204);
+        assert_eq!(test.get(route, &ada).await, (200, chosen));
+    }
+    assert_eq!(test.get(route, &eve).await, nothing);
+    let kept = test.value("SELECT count(*) AS rows FROM django_rust_bridge_preferences");
+    assert_eq!(kept.await, json!({"rows": 1}));
+
+    let null = json!({"appearance": {"theme": "\0"}});
+    let answer = test.post("preferences", &ada, null).await;
+    assert_eq!(code(&answer), (422, "invalid_appearance"));
+    let answer = test
+        .post("preferences", &ada, json!({"appearance": 3}))
+        .await;
+    assert_eq!(code(&answer), (422, "invalid_body"));
+
+    // Without an account, the choice stays on the device.
+    let anonymous = Value::Null;
+    assert_eq!(
+        code(&test.get(route, &anonymous).await),
+        (401, "unauthenticated")
+    );
+    let body = json!({"appearance": {}});
+    let answer = test.post("preferences", &anonymous, body).await;
+    assert_eq!(code(&answer), (401, "unauthenticated"));
+}

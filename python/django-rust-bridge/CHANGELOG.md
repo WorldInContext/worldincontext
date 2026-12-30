@@ -4,6 +4,7 @@ Ce projet suit le [versionnage sémantique](https://semver.org/lang/fr/). Le for
 
 ## 0.1.0 (non publiée)
 
+- Modèle `Preferences` : l'apparence choisie par chaque utilisateur, montrée sur la fiche de son compte. Le manifeste passe à la version 6.
 - Modèle `SignInChallenge` et réglages de la double authentification d'allauth. Le manifeste passe à la version 5.
 - E-mails demandés par l'API : modèle `EmailLink`, adresse interne et envoi avec Pymissive. Le manifeste passe à la version 4.
 - Le manifeste passe à la version 3 : tables de django-allauth, s'il est installé, et ce qu'il faut pour créer un compte.

@@ -1,6 +1,7 @@
 from django.contrib import admin
+from django.contrib.auth import get_user_model
 
-from .models import EmailLink, Session
+from .models import EmailLink, Preferences, Session
 
 
 class ReadOnlyAdmin(admin.ModelAdmin):
@@ -30,3 +31,22 @@ class EmailLinkAdmin(ReadOnlyAdmin):
     list_display = ("email", "kind", "user", "created_at", "expires_at", "used_at")
     list_filter = ["kind"]
     fields = list_display
+
+
+class PreferencesInline(admin.StackedInline):
+    """What the user chose, on the page of the account. Delete it to go back to the defaults."""
+
+    model = Preferences
+    fields = ("appearance", "updated_at")
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+
+# The page of the accounts stays that of the project: this only adds a section to it.
+if admin.site.is_registered(get_user_model()):
+    accounts = admin.site.get_model_admin(get_user_model())
+    accounts.inlines = [*accounts.inlines, PreferencesInline]  # type: ignore[misc]

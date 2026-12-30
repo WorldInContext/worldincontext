@@ -7,6 +7,7 @@ import 'package:flutter_workspace_kit/flutter_workspace_kit.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'src/account_appearance.dart';
 import 'src/api.dart';
 import 'src/app.dart';
 import 'src/config.dart';
@@ -33,6 +34,7 @@ Future<void> main() async {
   final url = Uri.parse(apiUrl);
   final session = ApiSession(ApiClient(url), store: deviceTokenStore());
   await session.restore();
+  AccountAppearance(session, themeController);
   final providers = kIsWeb ? _providers(session, preferences) : null;
   await providers?.comeBack(Uri.base);
   final world = WorldController(WorldApi(ApiClient(url, session: session)));

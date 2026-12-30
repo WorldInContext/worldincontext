@@ -29,6 +29,8 @@ axum::serve(listener, app.into_make_service_with_connect_info::<SocketAddr>()).a
 | `POST /v1/auth/providers/{id}/authorize`, puis `login` | Voir [Services externes](#services-externes) | L'adresse à ouvrir, puis comme `login` |
 | `/v1/auth/email-links` et `/v1/auth/email` | Voir [Liens par e-mail](#liens-par-e-mail) | |
 | `/v1/auth/second-factor` | Voir [Double authentification](#double-authentification) | |
+| `GET /v1/auth/preferences` | | `{"appearance": …}`, nul si le compte n'a rien choisi |
+| `POST /v1/auth/preferences` | `{"appearance": {…}}` | 204 ; remplace le choix précédent. L'API garde cet objet tel quel, sans en connaître le sens |
 
 Les autres requêtes portent `Authorization: Bearer <access_token>`.
 
@@ -145,7 +147,7 @@ Réglages d'allauth pris en compte : `server_url`, `token_auth_method`, `uid_fie
 
 Donnez à cette bibliothèque son propre compte, différent de celui des requêtes :
 
-- `Accounts::grants("role")` : lire les comptes et les services, changer un mot de passe, écrire les sessions et les seconds facteurs.
+- `Accounts::grants("role")` : lire les comptes et les services, changer un mot de passe, écrire les sessions, les préférences et les seconds facteurs.
 - `Accounts::sign_up_grants("role")` : créer des comptes. Ce SQL donne aussi leur valeur par défaut aux colonnes de la table des comptes.
 - `Accounts::email_grants("role")` : utiliser les liens reçus par e-mail et ajouter une adresse vérifiée.
 

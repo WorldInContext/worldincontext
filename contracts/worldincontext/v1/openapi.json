@@ -584,6 +584,84 @@
         ]
       }
     },
+    "/v1/auth/preferences": {
+      "get": {
+        "tags": [],
+        "summary": "What the user chose in the application.",
+        "operationId": "preferences",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Preferences"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [],
+        "summary": "Replace what the user chose in the application.",
+        "operationId": "save_preferences",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewPreferences"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Saved"
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`invalid_appearance`: a text holds a null character",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/v1/auth/providers/{id}/authorize": {
       "post": {
         "tags": [],
@@ -7853,6 +7931,18 @@
           }
         }
       },
+      "NewPreferences": {
+        "type": "object",
+        "required": [
+          "appearance"
+        ],
+        "properties": {
+          "appearance": {
+            "type": "object",
+            "description": "Kept as it is: only the application knows what it means."
+          }
+        }
+      },
       "Office": {
         "type": "object",
         "required": [
@@ -8217,6 +8307,18 @@
               "$ref": "#/components/schemas/Work"
             },
             "description": "The 1000 with the largest amounts at most, from the largest. Several can describe the same\nworks, such as two phases or two grants: never add them."
+          }
+        }
+      },
+      "Preferences": {
+        "type": "object",
+        "properties": {
+          "appearance": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Null as long as the user has not chosen anything: use the default values."
           }
         }
       },
