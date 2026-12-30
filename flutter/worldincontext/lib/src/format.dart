@@ -287,12 +287,7 @@ String formatCompany(CompanyPoint company) =>
 
 /// `depuis le 1er mars 1962`, `de 1950 à 1985`, or what is known of it.
 String formatSpan(Bound from, Bound to) {
-  final start = _date(from);
-  // The end is not included: the last day is the one before.
-  final last = to.precision == 'day'
-      ? to.earliest!.subtract(const Duration(days: 1))
-      : null;
-  final end = last == null ? _date(to) : formatDay(last);
+  final (start, end) = (_date(from), _end(to));
   if (from.precision == 'day' && to.precision == 'day') {
     final first = from.earliest!;
     if (first == DateTime.utc(first.year) &&
@@ -309,6 +304,25 @@ String formatSpan(Bound from, Bound to) {
     (null, null) => 'dates inconnues',
   };
 }
+
+/// Some sources write a name as in the middle of a sentence.
+String sentence(String text) =>
+    text.isEmpty ? text : '${text[0].toUpperCase()}${text.substring(1)}';
+
+/// The dates of studies, or null. Sources rarely say when they ended: a missing end means nothing.
+String? formatStudyDates(Bound from, Bound to) {
+  final (start, end) = (_date(from), _end(to));
+  if (start == null && end == null) return null;
+  return [
+    if (start != null) 'début : $start',
+    if (end != null) 'fin : $end',
+  ].join(', ');
+}
+
+/// The end is not included: the last day is the one before.
+String? _end(Bound to) => to.precision == 'day'
+    ? formatDay(to.earliest!.subtract(const Duration(days: 1)))
+    : _date(to);
 
 /// A day, a month, a year or a decade. Null if there is no date.
 String? _date(Bound bound) {

@@ -929,7 +929,7 @@ django_organizationatlas_organizationatlasreference = ["id", "code"]
 django_organizationatlas_organizationatlasreferencecategory = ["id", "name"]
 django_organizationatlas_organizationatlasdatatype = ["id", "data_type", "category_id"]
 django_organizationatlas_organizationatlasdata = [
-    "content_type_id", "object_id", "data_type_id", "value",
+    "content_type_id", "object_id", "data_type_id", "source", "value",
 ]
 django_organizationatlas_organizationatlaspartyrole = [
     "id", "source", "role_id", "is_main", "title", "metadata",

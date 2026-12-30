@@ -13,8 +13,12 @@ from django_data_bridge.models import RecordedFact
 from django_data_coverage.models import Dataset
 
 from worldincontext.providers.assemblee_persons import AssembleePersonsProvider
+from worldincontext.providers.senat import CHAMBER as SENATE
+from worldincontext.providers.senat_persons import SenatPersonsProvider
+from worldincontext.providers.wikidata_persons import WikidataPersonsProvider
 
-from .loading import PersonFact, PersonLoader, ensure_roles
+from .loading import CodeFact, CodeLoader, PersonFact, PersonLoader, ensure_roles
+from .registers import known_codes, recognise
 
 
 class PeoplePipeline(Pipeline):
@@ -37,7 +41,7 @@ class PeoplePipeline(Pipeline):
             key = f"{record.source}/{record.code}"
             if record.in_office == self.in_office or key in followed:
                 yield Fact(
-                    key, PersonFact(record.source, record.code, record.known_as, record.digest)
+                    key, PersonFact(record.source, record.code, record.digest, record.known_as)
                 )
 
     def prepare(self):
@@ -47,16 +51,7 @@ class PeoplePipeline(Pipeline):
         return PersonLoader()
 
     def finish(self, dataset):
-        # The credit to show with the roles.
-        Dataset.objects.update_or_create(
-            code=self.provider.source,
-            defaults={
-                "name": dataset.citation[:200],
-                "source": dataset.publisher,
-                "url": self.provider.site_url,
-                "license": dataset.license,
-            },
-        )
+        _credit(self.provider, dataset)
 
 
 class FrancePeople(PeoplePipeline):
@@ -73,3 +68,66 @@ class FrancePeoplePast(PeoplePipeline):
     name = "Anciens députés, sénateurs et ministres depuis 1997 : identité et carrière"
     provider = AssembleePersonsProvider()
     in_office = False
+
+
+class FranceSenators(Pipeline):
+    """Leads from the votes of the Senate to the careers, which come from the Assembly."""
+
+    code = "france-senators"
+    name = "Codes des sénateurs, pour relier leurs votes à leur carrière"
+    provider = SenatPersonsProvider()
+    after = (FrancePeople.code, FrancePeoplePast.code)
+    refresh_every = timedelta(days=1)
+    keep_files = 1
+
+    def facts(self, records, dataset):
+        for code, person in recognise(records).items():
+            yield Fact(code, CodeFact(person, SENATE, code))
+
+    def get_sink(self):
+        return CodeLoader()
+
+
+class PeopleStudies(Pipeline):
+    """Reads in Wikidata those whose studies it knows, among the persons already here."""
+
+    code = "people-studies"
+    name = "Études des personnes (Wikidata)"
+    provider = WikidataPersonsProvider()
+    after = (FrancePeople.code, FrancePeoplePast.code, FranceSenators.code)
+    refresh_every = timedelta(days=7)
+    keep_files = 1
+    # Wikidata wants a pause between two questions, and there are four for each person.
+    max_duration = timedelta(hours=6)
+
+    def fetch(self, dataset, path):
+        return self.provider.fetch(dataset, path, codes=known_codes(self.provider.registers))
+
+    def facts(self, records, dataset):
+        for record in records:
+            yield Fact(
+                f"{record.source}/{record.code}",
+                PersonFact(record.source, record.code, record.digest),
+            )
+
+    def prepare(self):
+        ensure_roles()
+
+    def get_sink(self):
+        return PersonLoader()
+
+    def finish(self, dataset):
+        _credit(self.provider, dataset)
+
+
+def _credit(provider, dataset):
+    """What to show with the roles of a source."""
+    Dataset.objects.update_or_create(
+        code=provider.source,
+        defaults={
+            "name": dataset.citation[:200],
+            "source": dataset.publisher,
+            "url": provider.site_url,
+            "license": dataset.license,
+        },
+    )

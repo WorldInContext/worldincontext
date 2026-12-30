@@ -366,7 +366,7 @@ class PersonPolitics extends StatelessWidget {
   );
 }
 
-/// The main roles of the day, and a way to all the others.
+/// The main roles of the day, the studies, and a way to all the others.
 class _CareerSummary extends StatelessWidget {
   const _CareerSummary({
     required this.person,
@@ -389,6 +389,7 @@ class _CareerSummary extends StatelessWidget {
               (role.role == 'member') == isMember)
             role,
     ];
+    final studies = roles.where((role) => role.isStudy).toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 8,
@@ -397,9 +398,17 @@ class _CareerSummary extends StatelessWidget {
           Text('Fonctions au ${formatDay(day)}', style: _bold),
           for (final role in held) _RoleRow(role),
         ],
+        if (studies.isNotEmpty) ...[
+          const Text('Études', style: _bold),
+          for (final study in studies) _StudyRow(study),
+        ],
         ListRow(
           label: 'Toute la carrière',
-          detail: formatCount(roles.length, 'fonction', 'fonctions'),
+          detail: [
+            formatCount(roles.length - studies.length, 'fonction', 'fonctions'),
+            if (studies.isNotEmpty)
+              formatCount(studies.length, 'étude', 'études'),
+          ].join(' · '),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => showModal<void>(
             context,
@@ -420,6 +429,7 @@ class _CareerView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final studies = roles.where((role) => role.isStudy).toList();
     // Several roles come from the same source.
     final sources = {for (final role in roles) role.source.name: role.source};
     return Column(
@@ -430,11 +440,17 @@ class _CareerView extends StatelessWidget {
           ('Fonctions principales', true),
           ('Commissions, groupes et autres fonctions', false),
         ])
-          if (roles.where((role) => role.isMain == isMain).toList()
+          if (roles
+                  .where((role) => role.isMain == isMain && !role.isStudy)
+                  .toList()
               case final some when some.isNotEmpty) ...[
             Text('$title (${some.length})', style: _bold),
             for (final role in some) _RoleRow(role),
           ],
+        if (studies.isNotEmpty) ...[
+          Text('Études (${studies.length})', style: _bold),
+          for (final study in studies) _StudyRow(study),
+        ],
         const Divider(),
         for (final source in sources.values) ...[
           Text('Source : ${source.name}', style: _bold),
@@ -442,6 +458,27 @@ class _CareerView extends StatelessWidget {
           SourceLink(source.url),
         ],
       ],
+    );
+  }
+}
+
+class _StudyRow extends StatelessWidget {
+  const _StudyRow(this.study);
+
+  final CareerRole study;
+
+  @override
+  Widget build(BuildContext context) {
+    final details = [
+      if (study.title.isNotEmpty) sentence(study.title),
+      if (study.body.isNotEmpty) study.body,
+      ?formatStudyDates(study.from, study.to),
+    ];
+    return ListRow(
+      label: study.organization.isEmpty
+          ? 'École non précisée'
+          : sentence(study.organization),
+      detail: details.isEmpty ? null : details.join(' · '),
     );
   }
 }

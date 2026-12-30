@@ -267,7 +267,15 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Mayor'), findsNothing);
+    // The studies too, without a word on what the source does not say.
+    expect(find.text('Demo school'), findsOneWidget);
+    expect(
+      find.text('Master, law · Class of 1994 · fin : 1994'),
+      findsOneWidget,
+    );
+    expect(find.text('3 fonctions · 1 étude'), findsOneWidget);
     await tap(find.widgetWithText(ListRow, 'Toute la carrière'));
+    expect(find.text('Études (1)'), findsOneWidget);
     expect(find.text('Fonctions principales (2)'), findsOneWidget);
     expect(
       find.text('Demo town · début : mars 2001, fin : 2008'),

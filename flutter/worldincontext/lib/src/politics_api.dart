@@ -399,6 +399,9 @@ class CareerRole {
   /// What [title] means, such as `minister`. `member` is the vaguest.
   final String role;
 
+  /// Studies are not an office: [organization] is the school, [title] the degree.
+  bool get isStudy => role == 'student';
+
   /// False for a committee, a study group and the like.
   final bool isMain;
 

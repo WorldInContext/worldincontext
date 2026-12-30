@@ -1,4 +1,4 @@
-//! The offices that a person held. Nothing else of the person is read: see `person_career.sql`.
+//! The offices that a person held, and the studies. Nothing else of the person is read: see `person_career.sql`.
 
 use axum::Json;
 use axum::extract::State;
@@ -31,13 +31,14 @@ struct CareerRole {
     /// In the words of the source. Can be empty.
     title: String,
     /// What the title means, such as `member_of_parliament` or `mayor`. Others may come later.
+    /// `student` is for studies: the title is then the degree, and few of them have dates.
     #[schema(example = "member_of_parliament")]
     role: String,
-    /// False for a committee, a study group and the like.
+    /// False for a committee, a study group, studies and the like.
     is_main: bool,
     /// Empty if it is not known.
     organization: String,
-    /// Part of the organization, when the source says it. Can be empty.
+    /// Part of the organization, when the source says it, or the class of a student. Can be empty.
     body: String,
     /// Number of the legislature, or empty.
     #[schema(example = "17")]
@@ -82,8 +83,9 @@ struct RoleRow {
     source_license: String,
 }
 
-/// The dated roles of someone who votes or speaks.
+/// The dated roles of someone who votes or speaks, studies included.
 ///
+/// A second source only adds the studies, and the offices that it describes with their end.
 /// Each one keeps its real end, even after the day consulted.
 #[utoipa::path(
     get,
