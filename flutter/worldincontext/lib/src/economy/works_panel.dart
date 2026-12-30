@@ -93,11 +93,6 @@ class _PlacesPanelState extends State<_PlacesPanel> {
   late String _search = widget.works.search;
   String _name = '';
 
-  void _choose(WorkNature nature) {
-    setState(() => _search = '');
-    widget.works.choose(nature);
-  }
-
   void _find(String search) {
     setState(() => _search = search);
     widget.works.searchFor(search.trim());
@@ -113,14 +108,6 @@ class _PlacesPanelState extends State<_PlacesPanel> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 12,
         children: [
-          _Choices(
-            choices: [
-              for (final nature in WorkNature.values)
-                (label: WorkTexts.of(nature).choice, value: nature),
-            ],
-            chosen: works.nature,
-            onChosen: _choose,
-          ),
           InputField(
             label: 'Chercher dans les titres',
             hint: workSearches[works.nature]!.first.search.split(',').first,

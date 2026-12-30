@@ -9,21 +9,33 @@ import '../icons.dart';
 import '../loaded.dart';
 import '../parts.dart';
 
-/// The events of the day, or those of the place chosen on the map.
+/// The events of a category on the day, or those of the place chosen on the map.
 class EventsPanel extends StatelessWidget {
-  const EventsPanel({super.key, required this.events});
+  const EventsPanel({
+    super.key,
+    required this.events,
+    required this.kind,
+    required this.title,
+  });
 
   final EventsController events;
 
+  /// The code of the category, and its name.
+  final String kind, title;
+
+  /// Whether the areas of the conflicts say where it happened.
+  static bool hasZones(String kind) =>
+      const {'fight', 'war', 'conflict'}.contains(kind);
+
   @override
   Widget build(BuildContext context) => Panel(
-    title: 'Événements au ${formatDay(events.day)}',
+    title: '$title au ${formatDay(events.day)}',
     scrollable: true,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 12,
       children: [
-        if (events.place == null) _Zones(events: events),
+        if (events.place == null && hasZones(kind)) _Zones(events: events),
         if (events.events.error case final error?)
           Failure(error: error, onRetry: events.retry)
         else if (events.events.value case final found?)
@@ -36,8 +48,9 @@ class EventsPanel extends StatelessWidget {
 
   List<Widget> _found(Events found) {
     final place = events.place;
+    final all = found.events.where((event) => event.kind == kind);
     final shown = [
-      for (final event in found.events)
+      for (final event in all)
         // Dozens of them on any day: the world only lists them in short.
         if (place == null
             ? !event.isNatural
@@ -57,7 +70,7 @@ class EventsPanel extends StatelessWidget {
             onPressed: () => events.lookIn(null),
           ),
         ),
-      if (shown.isEmpty && (place != null || found.events.isEmpty))
+      if (shown.isEmpty && (place != null || all.isEmpty))
         const Empty('Aucun événement connu à cette date.')
       else if (shown.isNotEmpty)
         Text(
@@ -71,14 +84,12 @@ class EventsPanel extends StatelessWidget {
       if (place == null) ...[
         _Natural(
           title: 'Volcans actifs',
-          events: found.events.where(
-            (event) => event.isNatural && !event.isEarthquake,
-          ),
+          events: all.where((event) => event.isNatural && !event.isEarthquake),
           onOpen: events.lookIn,
         ),
         _Natural(
           title: 'Séismes depuis un an',
-          events: found.events.where((event) => event.isEarthquake),
+          events: all.where((event) => event.isEarthquake),
           onOpen: events.lookIn,
         ),
       ],
@@ -87,8 +98,11 @@ class EventsPanel extends StatelessWidget {
         if (event.isNews) _EventCard(event),
       for (final event in shown)
         if (!event.isNews) _EventCard(event),
-      for (final source in place == null ? found.sources : found.used)
-        NotedSourceCard(source),
+      for (final source in found.sources)
+        if ((place == null ? all : shown).any(
+          (event) => event.source == source.code,
+        ))
+          NotedSourceCard(source),
     ];
   }
 }

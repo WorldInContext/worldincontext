@@ -50,25 +50,13 @@ class _ListPanelState extends State<_ListPanel> {
     final heritage = widget.heritage;
     final kind = heritage.kind;
     return Panel(
-      title: 'Patrimoine au ${formatDay(heritage.day)}',
+      title:
+          '${heritage.kind?.name ?? 'Patrimoine'} au ${formatDay(heritage.day)}',
       scrollable: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 12,
         children: [
-          if (heritage.kinds.length > 1)
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final one in heritage.kinds)
-                  ShownButton(
-                    label: one.name,
-                    shown: one.code == kind?.code,
-                    onPressed: () => heritage.choose(one),
-                  ),
-              ],
-            ),
           if (kind != null && kind.description.isNotEmpty)
             Text(kind.description),
           if (heritage.sites.error case final error?)

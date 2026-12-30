@@ -4,22 +4,20 @@ import 'package:material_ui/material_ui.dart';
 
 import 'api.dart';
 import 'breakdown_section.dart';
-import 'economy/companies_panel.dart';
 import 'politics/elections_panel.dart';
 import 'geography/emblems_section.dart';
 import 'history/events_panel.dart';
 import 'format.dart';
 import 'politics/government_section.dart';
-import 'culture/heritage_panel.dart';
+import 'lines.dart';
+import 'lines_view.dart';
 import 'links_section.dart';
 import 'parts.dart';
-import 'networks/infrastructures_panel.dart';
 import 'politics/laws_view.dart';
 import 'politics/politics_view.dart';
-import 'economy/works_panel.dart';
 import 'world_controller.dart';
 
-/// The public works, the companies, the events, the infrastructures, the heritage or the elections if they are shown, the profile that is open, or the list of territories.
+/// The subjects of a line, the subject that was chosen, the profile that is open, or the list of territories.
 class SidePanel extends StatelessWidget {
   const SidePanel({super.key, required this.world});
 
@@ -27,26 +25,25 @@ class SidePanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (world.works.shown) {
-      return WorksPanel(works: world.works, onDay: world.goTo);
+    if (world.menu case final line?) {
+      return LinePanel(key: ValueKey(line), world: world, line: line);
     }
-    if (world.companies.shown) {
-      return CompaniesPanel(companies: world.companies);
+    final subject = world.subject;
+    if (subject == null) return _territories();
+    final Widget panel;
+    if (world.focus case final layer?) {
+      panel = layer.panel(onDay: world.goTo);
+      // Before that, the panel asks for a perspective.
+    } else if (world.elections.shown && world.perspective != null) {
+      panel = ElectionsPanel(world: world);
+    } else {
+      panel = _territories();
     }
-    if (world.events.shown) return EventsPanel(events: world.events);
-    if (world.heritage.shown) {
-      return HeritagePanel(heritage: world.heritage, onDay: world.goTo);
-    }
-    if (world.infrastructures.shown) {
-      return InfrastructuresPanel(
-        infrastructures: world.infrastructures,
-        onDay: world.goTo,
-      );
-    }
-    // Before that, the panel asks for a perspective.
-    if (world.elections.shown && world.perspective != null) {
-      return ElectionsPanel(world: world);
-    }
+    return _Focused(world: world, line: subject.line, child: panel);
+  }
+
+  /// The profile that is open, or the list of territories.
+  Widget _territories() {
     if (world.openId != null) return _ProfilePanel(world: world);
     final perspectives = world.perspectives;
     if (world.perspective == null && perspectives.value != null) {
@@ -92,6 +89,38 @@ class SidePanel extends StatelessWidget {
       },
     );
   }
+}
+
+/// A subject, under the way back to those of its line.
+class _Focused extends StatelessWidget {
+  const _Focused({
+    required this.world,
+    required this.line,
+    required this.child,
+  });
+
+  final WorldController world;
+  final Line line;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: 4,
+    children: [
+      ActionButton(
+        label: line.title,
+        icon: Icons.arrow_back,
+        size: ControlSize.small,
+        variant: Variant.plain,
+        tone: Tone.neutral,
+        onPressed: () => world.openMenu(line),
+      ),
+      Expanded(
+        child: Align(alignment: Alignment.topCenter, child: child),
+      ),
+    ],
+  );
 }
 
 /// The day has not come yet.

@@ -53,7 +53,8 @@ class _ListPanelState extends State<_ListPanel> {
     final InfrastructuresController(:kinds, :kind, :found, :territory) =
         infrastructures;
     return Panel(
-      title: 'Infrastructures au ${formatDay(infrastructures.day)}',
+      title:
+          '${kind?.name ?? 'Infrastructures'} au ${formatDay(infrastructures.day)}',
       scrollable: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -61,27 +62,11 @@ class _ListPanelState extends State<_ListPanel> {
         children: [
           if (kinds.error ?? found.error case final error?)
             Failure(error: error, onRetry: infrastructures.retry)
-          else if (kinds.value?.isEmpty ?? false)
+          else if (kinds.value != null && kind == null)
             const Empty('Aucune infrastructure n’est publiée.')
           else if (kind == null)
             const Waiting()
           else ...[
-            ChoiceField<String>(
-              label: 'Montrer',
-              buttons: true,
-              value: kind.code,
-              options: [
-                for (final kind in kinds.value!)
-                  Option(
-                    kind.code,
-                    kind.name,
-                    icon: AppIcons.ofInfrastructure(kind.code),
-                  ),
-              ],
-              onChanged: (code) => infrastructures.choose(
-                kinds.value!.firstWhere((kind) => kind.code == code),
-              ),
-            ),
             if (kind.categories.length > 1)
               SelectField<String>(
                 label: 'Seulement',

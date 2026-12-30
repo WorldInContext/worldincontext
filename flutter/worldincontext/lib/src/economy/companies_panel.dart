@@ -93,7 +93,7 @@ class _ListPanelState extends State<_ListPanel> {
   @override
   Widget build(BuildContext context) {
     final companies = widget.companies;
-    final texts = OrganizationTexts.of(companies.kind!);
+    final texts = OrganizationTexts.of(companies.kind);
     return Panel(
       title: '${texts.title} au ${formatDay(companies.day)}',
       scrollable: true,
@@ -250,7 +250,7 @@ class _CompanyPanel extends StatelessWidget {
           kind,
           kinds[kind]!,
           title: kind == 'activity'
-              ? OrganizationTexts.of(companies.kind!).activity
+              ? OrganizationTexts.of(companies.kind).activity
               : companyFactLabel(kind),
         ),
       for (final source in sources.values) SourceCard(source),

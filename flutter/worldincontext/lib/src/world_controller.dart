@@ -3,31 +3,25 @@ import 'dart:async';
 import 'package:flutter_api_sdk/flutter_api_sdk.dart';
 
 import 'api.dart';
-import 'economy/companies_controller.dart';
+import 'lines.dart';
+import 'layers.dart';
 import 'config.dart';
 import 'politics/elections_api.dart';
 import 'politics/elections_controller.dart';
 import 'history/events_controller.dart';
 import 'culture/front_controller.dart';
 import 'politics/hemicycle_controller.dart';
-import 'culture/heritage_controller.dart';
-import 'networks/infrastructures_controller.dart';
 import 'links_controller.dart';
 import 'loaded.dart';
 import 'politics/network_controller.dart';
 import 'politics/politics_api.dart';
 import 'progress_controller.dart';
 import 'race_controller.dart';
-import 'economy/works_controller.dart';
 
 /// What the screen shows: a day, the map of that day, and the territory that is open.
 class WorldController extends LoadingController {
   WorldController(this._api, {DateTime? today}) : today = today ?? _today() {
-    works.addListener(notify);
-    companies.addListener(notify);
     events.addListener(notify);
-    heritage.addListener(notify);
-    infrastructures.addListener(notify);
     elections.addListener(notify);
     network.addListener(notify);
     hemicycle.addListener(notify);
@@ -54,23 +48,8 @@ class WorldController extends LoadingController {
 
   Timeline? _timeline;
 
-  /// The public works, on the same day.
-  late final works = WorksController(_api, day);
-
-  /// The companies or the institutions, on the same day.
-  late final companies = CompaniesController(_api, day);
-
   /// The events, on the same day.
   late final events = EventsController(_api, day);
-
-  /// The world heritage and the monuments, on the same day.
-  late final heritage = HeritageController(_api.heritage, day);
-
-  /// The roads, airports and others, on the same day.
-  late final infrastructures = InfrastructuresController(
-    _api.infrastructures,
-    day,
-  );
 
   /// The last election of the map.
   late final elections = ElectionsController(_api.elections);
@@ -173,49 +152,13 @@ class WorldController extends LoadingController {
     };
   }
 
-  /// One subject is shown at a time: the panel is about it.
-  void toggleWorks() {
-    companies.hide();
-    events.hide();
-    heritage.hide();
-    infrastructures.hide();
-    elections.hide();
-    works.toggle();
-  }
-
-  void toggleOrganizations(OrganizationKind kind) {
-    if (works.shown) works.toggle();
-    events.hide();
-    heritage.hide();
-    infrastructures.hide();
-    elections.hide();
-    companies.toggle(kind, _drawn);
-  }
-
-  void toggleInfrastructures() {
-    if (infrastructures.shown) return infrastructures.hide();
-    if (works.shown) works.toggle();
-    companies.hide();
-    events.hide();
-    elections.hide();
-    heritage.hide();
-    infrastructures.show(_drawn);
-  }
-
-  void toggleElections() {
-    if (elections.shown) return elections.hide();
-    if (works.shown) works.toggle();
-    companies.hide();
-    events.hide();
-    heritage.hide();
-    infrastructures.hide();
-    elections.show();
-  }
-
   /// Shows this election on the map of its day.
   void openElection(String code, DateTime heldOn) {
     elections.choose(code);
-    if (!elections.shown) toggleElections();
+    if (!elections.shown) {
+      _colourBy('elections');
+      _reveal('elections');
+    }
     goTo(heldOn);
   }
 
@@ -236,26 +179,6 @@ class WorldController extends LoadingController {
   /// Only projections are known for this day.
   bool get isFuture => day.isAfter(today);
 
-  void toggleEvents() {
-    if (events.shown) return events.hide();
-    if (works.shown) works.toggle();
-    companies.hide();
-    heritage.hide();
-    infrastructures.hide();
-    elections.hide();
-    events.show();
-  }
-
-  void toggleHeritage() {
-    if (heritage.shown) return heritage.hide();
-    if (works.shown) works.toggle();
-    companies.hide();
-    events.hide();
-    elections.hide();
-    infrastructures.hide();
-    heritage.show();
-  }
-
   /// Shows what was happening at the time of [event], on the map.
   void openEvent(WorldEvent event) {
     final Bound(:earliest, :precision) = event.period.from;
@@ -263,7 +186,17 @@ class WorldController extends LoadingController {
       // In the middle of the year when only the year is known.
       goTo(precision == 'day' ? earliest : DateTime.utc(earliest.year, 7));
     }
-    if (!events.shown) toggleEvents();
+    final topic =
+        topicOf('event:${event.kind}') ??
+        Topic(
+          code: 'event:${event.kind}',
+          name: event.category,
+          sector: '',
+          line: Line.history,
+        );
+    _addLayer(topic);
+    _reveal(topic.code);
+    notify();
   }
 
   /// The days that can be chosen, both included. Null until known, or without any border.
@@ -383,6 +316,257 @@ class WorldController extends LoadingController {
   Loaded<List<PastResult>> get past => _past;
   Cancellation? _pastRequest;
 
+  /// The subjects of the lines. Loaded apart: the map does not wait for them.
+  Loaded<List<Topic>> _topics = const Loaded.nothing();
+  Loaded<List<Topic>> get topics => _topics;
+  Cancellation? _topicsRequest;
+
+  /// Those that can be looked at. An indicator is only there if it is published, and one that no
+  /// import has counted yet is there too.
+  List<Topic> get offered {
+    final indicators = _indicators.value ?? const <Indicator>[];
+    final all = _topics.value ?? const <Topic>[];
+    final codes = {for (final one in all) one.code};
+    final lines = {for (final one in all) one.sector: one.line};
+    return [
+      for (final one in all)
+        if (one.family != 'indicator' || indicatorOf(one.key) != null) one,
+      for (final one in indicators)
+        if (!codes.contains('indicator:${one.code}'))
+          Topic(
+            code: 'indicator:${one.code}',
+            name: one.name,
+            sector: one.theme.isEmpty ? 'Autres chiffres' : one.theme,
+            line: lines[one.theme] ?? Line.society,
+          ),
+    ];
+  }
+
+  Topic? topicOf(String? code) =>
+      offered.where((topic) => topic.code == code).firstOrNull;
+
+  /// What the territories are coloured by: the code of a topic, or null for their borders alone.
+  String? _colour;
+  Topic? get colour =>
+      topicOf(_colour) ??
+      (elections.shown
+          ? const Topic(
+              code: 'elections',
+              name: 'Élections',
+              sector: '',
+              line: Line.politics,
+            )
+          : null);
+
+  /// Whether the colours are those of [indicator].
+  bool get showsIndicator =>
+      _indicator != null && _colour == 'indicator:${_indicator!.code}';
+
+  final _layers = <Layer>[];
+
+  /// What is above the colours, the first one that was added first.
+  List<Layer> get layers => List.unmodifiable(_layers);
+
+  Layer? layerFor(String? code) =>
+      _layers.where((layer) => layer.topic.code == code).firstOrNull;
+
+  /// The line whose subjects are listed. Null when the panel is about something else.
+  Line? _menu;
+  Line? get menu => _menu;
+
+  /// The code of the subject that the panel is about. Null for the territories.
+  String? _focus;
+  Topic? get subject => _menu != null || _focus == null
+      ? null
+      : active.where((topic) => topic.code == _focus).firstOrNull;
+
+  /// The layer of [subject]. Null if it is a colour.
+  Layer? get focus => layerFor(subject?.code);
+
+  bool isActive(Topic topic) =>
+      topic.code == _colour || layerFor(topic.code) != null;
+
+  /// The subjects on the map: the colour first.
+  List<Topic> get active => [?colour, for (final layer in _layers) layer.topic];
+
+  bool hasActive(Line line) => active.any((topic) => topic.line == line);
+
+  /// Whether subjects can be put on the map: it needs a perspective.
+  bool get canDraw => _perspective != null;
+
+  /// Shows [line] alone, with its main subject if none of them is there.
+  void enterLine(Line line) {
+    showMap();
+    for (final topic in active) {
+      if (topic.line != line) _remove(topic.code);
+    }
+    openMenu(line);
+    _addFavourite(line);
+  }
+
+  /// Adds the main subject of [line] to those of the map, and takes none of them off.
+  void crossLine(Line line) {
+    showMap();
+    openMenu(line);
+    _addFavourite(line, above: _colour != null);
+  }
+
+  /// Takes all the subjects of [line] off the map.
+  void leaveLine(Line line) {
+    for (final topic in active) {
+      if (topic.line == line) _remove(topic.code);
+    }
+    if (_menu == line) _menu = null;
+    notify();
+  }
+
+  void openMenu(Line? line) {
+    _menu = line;
+    notify();
+  }
+
+  /// Only one that is drawn [above] the colours, to keep those of the map.
+  void _addFavourite(Line line, {bool above = false}) {
+    if (!canDraw || hasActive(line)) return;
+    final all = [
+      for (final topic in offered)
+        if (topic.line == line &&
+            (topic.kind == TopicKind.layer ||
+                topic.kind == TopicKind.colour && !above))
+          topic,
+    ];
+    final favourites = [
+      for (final code in line.favourites)
+        ...all.where((topic) => topic.code == code),
+    ];
+    final found =
+        favourites.where((topic) => topic.isKnown).firstOrNull ??
+        favourites.firstOrNull ??
+        all.firstOrNull;
+    if (found != null) add(found);
+  }
+
+  /// Shows [topic], or takes it off the map.
+  void toggle(Topic topic) {
+    switch (topic.kind) {
+      case TopicKind.page:
+        switch (topic.family) {
+          case 'ballots':
+            showHemicycle();
+          case 'declarations':
+            showNetwork();
+          default:
+            showFront();
+        }
+      case TopicKind.profile:
+        reveal(null);
+      default:
+        isActive(topic) ? remove(topic.code) : add(topic);
+    }
+  }
+
+  void add(Topic topic) {
+    if (!canDraw) return;
+    topic.kind == TopicKind.colour ? _colourBy(topic.code) : _addLayer(topic);
+    notify();
+  }
+
+  void _addLayer(Topic topic) {
+    if (layerFor(topic.code) != null) return;
+    final layer = layerOf(
+      topic,
+      api: _api,
+      events: events,
+      day: _known,
+      perspective: _drawn,
+    );
+    if (layer == null) return;
+    _layers.add(layer);
+    // The events already tell it.
+    if (layer.controller != events) layer.controller.addListener(notify);
+  }
+
+  /// One colour at a time: it takes the place of the other one.
+  void _colourBy(String? code) {
+    if (code == 'borders') {
+      // It says so in the menu, and it is what is left without any other colour.
+      _hideColour();
+      _colour = code;
+      return;
+    }
+    final family = code?.split(':').first;
+    if (family == 'indicator') {
+      if (indicatorOf(code!.substring('indicator:'.length))
+          case final indicator?) {
+        chooseIndicator(indicator);
+      }
+      return;
+    }
+    _hideColour();
+    _colour = code;
+    if (code != null) elections.show(referendums: family == 'referendums');
+  }
+
+  void _hideColour() {
+    elections.hide();
+    _colour = null;
+  }
+
+  void remove(String code) {
+    _remove(code);
+    notify();
+  }
+
+  void _remove(String code) {
+    if (_focus == code) _focus = null;
+    if (code == _colour) return _hideColour();
+    if (layerFor(code) case final layer?) {
+      _layers.remove(layer);
+      layer.dispose();
+    }
+  }
+
+  /// Leaves only the borders.
+  void removeAll() {
+    for (final topic in active) {
+      _remove(topic.code);
+    }
+    notify();
+  }
+
+  /// The panel is about this subject, or about the territories if null.
+  void reveal(String? code) {
+    showMap();
+    _reveal(code);
+    notify();
+  }
+
+  void _reveal(String? code) {
+    _menu = null;
+    _focus = code;
+  }
+
+  /// A territory of the map was chosen: the subject of the panel keeps only its own, or else its
+  /// profile opens.
+  void touch(Territory territory) {
+    if (focus case final layer? when layer.byTerritory) {
+      return layer.lookIn(territory);
+    }
+    _reveal(elections.shown ? _colour : null);
+    open(territory);
+  }
+
+  void _loadTopics() {
+    _topicsRequest?.cancel();
+    final request = _topicsRequest = Cancellation();
+    _topics = Loaded.loading(_topics.value);
+    follow(request, _api.topics(), (result) {
+      _topics = result;
+      // It was entered before its subjects were known.
+      if (_menu case final line?) _addFavourite(line);
+    });
+  }
+
   Loaded<List<Indicator>> _indicators = const Loaded.nothing();
   Loaded<List<Indicator>> get indicators => _indicators;
 
@@ -397,6 +581,7 @@ class WorldController extends LoadingController {
   Future<void> start() async {
     _perspectives = const Loaded.loading();
     _indicators = const Loaded.loading();
+    if (_topics.value == null) _loadTopics();
     notify();
     try {
       final (all, indicators) = await (
@@ -410,7 +595,14 @@ class WorldController extends LoadingController {
       _perspectives = Loaded.value(found);
       _indicators = Loaded.value(indicators);
       // The one chosen before may be gone.
-      _indicator = indicatorOf(_indicator?.code) ?? indicators.firstOrNull;
+      final before = _indicator?.code;
+      _indicator = indicatorOf(before) ?? indicators.firstOrNull;
+      if (before == null || _colour == 'indicator:$before') {
+        _colour = switch (_indicator) {
+          final one? => 'indicator:${one.code}',
+          null => null,
+        };
+      }
       final only = found.length == 1 ? found.single : _perspective;
       if (only != null) return choosePerspective(only);
     } on ParallelWaitError<
@@ -435,12 +627,16 @@ class WorldController extends LoadingController {
     _timeline = null;
     _map = const Loaded.nothing();
     _loadTimeline();
+    // It was entered before anything could be drawn.
+    if (_menu case final line?) _addFavourite(line);
     notify();
   }
 
-  /// Compares something else on the same day.
+  /// Colours the map by [indicator], on the same day.
   void chooseIndicator(Indicator indicator) {
-    if (indicator.code == _indicator?.code) return;
+    elections.hide();
+    _colour = 'indicator:${indicator.code}';
+    if (indicator.code == _indicator?.code) return notify();
     _indicator = indicator;
     if (_perspective != null) _loadTimeline();
     notify();
@@ -457,13 +653,14 @@ class WorldController extends LoadingController {
   }
 
   /// Nobody knows the works, companies, infrastructures, events or votes of the future: they stay on today.
+  DateTime get _known => isFuture ? today : day;
+
   void _followDay() {
-    final known = isFuture ? today : day;
-    works.goTo(known);
-    companies.goTo(known);
+    final known = _known;
+    for (final layer in _layers) {
+      layer.goTo(known);
+    }
     events.goTo(known);
-    heritage.goTo(known);
-    infrastructures.goTo(known);
     network.goTo(known);
     hemicycle.goTo(known);
     front.goTo(known);
@@ -513,6 +710,7 @@ class WorldController extends LoadingController {
   /// Forgets everything but the day, when the user leaves.
   void clear() {
     _mapRequest?.cancel();
+    _topicsRequest?.cancel();
     _timelineLoading = false;
     _profileRequest?.cancel();
     _ranksRequest?.cancel();
@@ -523,6 +721,11 @@ class WorldController extends LoadingController {
     _perspectives = const Loaded.nothing();
     _perspective = null;
     _entered.clear();
+    _clearLayers();
+    _topics = const Loaded.nothing();
+    _colour = null;
+    _menu = null;
+    _focus = null;
     _indicators = const Loaded.nothing();
     _indicator = null;
     _timeline = null;
@@ -535,11 +738,7 @@ class WorldController extends LoadingController {
     _emblems = const Loaded.nothing();
     _history = const Loaded.nothing();
     _past = const Loaded.nothing();
-    works.clear();
-    companies.clear();
     events.clear();
-    heritage.clear();
-    infrastructures.clear();
     elections.clear();
     network.clear();
     hemicycle.clear();
@@ -550,8 +749,16 @@ class WorldController extends LoadingController {
     notify();
   }
 
+  void _clearLayers() {
+    for (final layer in _layers) {
+      layer.dispose();
+    }
+    _layers.clear();
+  }
+
   /// Asks again for what failed.
   void retry() {
+    if (_topics.error != null) _loadTopics();
     final gone = switch (_map.error) {
       ApiErrorResponse(code: 'unknown_indicator') => true,
       _ => false,
@@ -762,17 +969,15 @@ class WorldController extends LoadingController {
   @override
   void dispose() {
     _mapRequest?.cancel();
+    _topicsRequest?.cancel();
+    _clearLayers();
     _profileRequest?.cancel();
     _ranksRequest?.cancel();
     _governmentRequest?.cancel();
     _emblemsRequest?.cancel();
     _historyRequest?.cancel();
     _pastRequest?.cancel();
-    works.dispose();
-    companies.dispose();
     events.dispose();
-    heritage.dispose();
-    infrastructures.dispose();
     elections.dispose();
     network.dispose();
     hemicycle.dispose();

@@ -12,8 +12,9 @@ class EventsController extends LoadingController {
   DateTime _day;
   DateTime get day => _day;
 
-  bool _shown = false;
-  bool get shown => _shown;
+  /// The categories that are shown. The answer has all of them.
+  final _kinds = <String>{};
+  bool get shown => _kinds.isNotEmpty;
 
   Loaded<Events> _events = const Loaded.nothing();
   Loaded<Events> get events => _events;
@@ -27,17 +28,17 @@ class EventsController extends LoadingController {
   EventPlace? _place;
   EventPlace? get place => _place;
 
-  void show() {
-    if (_shown) return;
-    _shown = true;
-    _load();
+  void show(String kind) {
+    final first = _kinds.isEmpty;
+    _kinds.add(kind);
+    if (first) _load();
     notify();
   }
 
-  void hide() {
-    if (!_shown) return;
-    _shown = false;
-    _request?.cancel();
+  void hide(String kind) {
+    _kinds.remove(kind);
+    _place = null;
+    if (_kinds.isEmpty) _request?.cancel();
     notify();
   }
 
@@ -46,7 +47,7 @@ class EventsController extends LoadingController {
     _day = day;
     // Nothing says that something was happening there on another day.
     _place = null;
-    if (_shown) _load();
+    if (shown) _load();
   }
 
   /// Keeps only the events of [place], or shows them all again.
@@ -57,7 +58,7 @@ class EventsController extends LoadingController {
 
   void clear() {
     _request?.cancel();
-    _shown = false;
+    _kinds.clear();
     _place = null;
     _events = const Loaded.nothing();
     _zones = const Loaded.nothing();

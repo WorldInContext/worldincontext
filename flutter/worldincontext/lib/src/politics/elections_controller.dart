@@ -68,9 +68,13 @@ class ElectionsController extends LoadingController {
       _localId == null || _localId == _election?.territoryId ? _whole : _local;
   Cancellation? _localRequest;
 
-  void show() {
-    if (_shown) return;
+  /// Whether only the referendums are offered.
+  bool _referendums = false;
+
+  void show({bool referendums = false}) {
+    if (_shown && referendums == _referendums) return;
     _shown = true;
+    _referendums = referendums;
     if (_all.value == null) {
       _loadAll();
     } else {
@@ -170,13 +174,18 @@ class ElectionsController extends LoadingController {
   /// The territories entered or open.
   Set<String> get _near => {...?_place?.entered, ?_openId};
 
+  Iterable<Election> get _offered =>
+      (_all.value?.elections ?? const <Election>[]).where(
+        (one) => !_referendums || one.kind == 'referendum',
+      );
+
   /// The latest first: those of the territories entered or open, and else of every country. Those of
   /// the parts of a country are never all there, since there are hundreds of them.
   List<Election> get listed {
     final near = _near;
     final elsewhere = near.intersection(_countries).isEmpty;
     return [
-      for (final one in _all.value?.elections ?? const <Election>[])
+      for (final one in _offered)
         if (near.contains(one.territoryId) ||
             one.code == _election?.code ||
             elsewhere &&
@@ -190,8 +199,8 @@ class ElectionsController extends LoadingController {
   /// country has results in its parts, so it comes before that of a part.
   Election? _find() {
     final place = _place;
-    final all = _all.value?.elections;
-    if (place == null || all == null) return null;
+    final all = _offered;
+    if (place == null) return null;
     final chosen = all.where((one) => one.code == _chosen).firstOrNull;
     final near = _near.intersection(_countries);
     if (chosen != null &&

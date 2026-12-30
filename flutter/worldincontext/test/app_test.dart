@@ -15,6 +15,9 @@ import 'package:worldincontext/src/format.dart';
 import 'package:worldincontext/src/culture/front_controller.dart';
 import 'package:worldincontext/src/culture/front_view.dart';
 import 'package:worldincontext/src/icons.dart';
+import 'package:worldincontext/src/layers.dart';
+import 'package:worldincontext/src/lines.dart';
+import 'package:worldincontext/src/lines_view.dart';
 import 'package:worldincontext/src/parts.dart';
 import 'package:worldincontext/src/politics/politics_api.dart';
 import 'package:worldincontext/src/race_controller.dart';
@@ -252,6 +255,43 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// Enters the line of a subject, and shows this subject alone, with its panel.
+  Future<void> showTopic(WidgetTester tester, String name) async {
+    Future<void> tap(Finder finder) async {
+      await tester.ensureVisible(finder);
+      await tester.pumpAndSettle();
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    final topic = world.offered.firstWhere((topic) => topic.name == name);
+    await tap(
+      find.descendant(
+        of: find.byType(LinesBar),
+        matching: find.text(topic.line.title),
+      ),
+    );
+    final row = find.widgetWithText(ListRow, name);
+    if (row.evaluate().isEmpty) {
+      await tap(find.widgetWithText(ListRow, topic.sector));
+    }
+    if (!world.isActive(topic)) await tap(row);
+    if (topic.kind == TopicKind.page) return;
+    for (final other in world.active) {
+      if (other.code != topic.code) world.remove(other.code);
+    }
+    await tester.pumpAndSettle();
+    await tap(find.bySemanticsLabel('Détailler $name'));
+  }
+
+  /// Takes a subject off the map, from its label above the map.
+  Future<void> removeTopic(WidgetTester tester, String name) async {
+    await tester.ensureVisible(find.bySemanticsLabel('Retirer $name'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Retirer $name'));
+    await tester.pumpAndSettle();
+  }
+
   Future<void> openFrance(WidgetTester tester) async {
     await tester.tap(find.widgetWithText(ListRow, 'France'));
     await tester.pumpAndSettle();
@@ -398,7 +438,7 @@ void main() {
 
       // A partner opens, and nothing of the first country stays on the map.
       await tap(tester, find.text('Voir sur la carte').first);
-      await tester.tap(find.byIcon(Icons.close));
+      await tester.tap(find.bySemanticsLabel('Revenir à la liste'));
       await tester.pumpAndSettle();
       expect(fill(tester, 'France'), before);
     });
@@ -722,10 +762,7 @@ void main() {
           .firstWhere((feature) => feature.label == label)
           .color;
       final before = fill('France');
-      await tester.tap(find.widgetWithText(ActionButton, 'Population'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(ListRow, 'Espérance de vie (ans)'));
-      await tester.pumpAndSettle();
+      await showTopic(tester, 'Espérance de vie');
       expect(client.requests.last, 'map 2020-01-01 life');
       expect(world.day, DateTime.utc(2020));
 
@@ -760,20 +797,186 @@ void main() {
     },
   );
 
-  testWidgets('the indicators are found by theme', (tester) async {
+  testWidgets('the indicators are in their line, by sector', (tester) async {
     addLifeExpectancy(client);
     await start(tester);
-    await tester.tap(find.widgetWithText(ActionButton, 'Population'));
+    // The progress does not count life expectancy yet: it is there all the same.
+    await showTopic(tester, 'Espérance de vie');
+    expect(world.indicator!.code, 'life');
+    expect(find.text('Espérance de vie (ans)'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ActionButton, 'Société'));
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(ThemeTitle, 'Population'), findsOneWidget);
-    expect(find.widgetWithText(ThemeTitle, 'Santé'), findsOneWidget);
+    expect(find.widgetWithText(ListRow, 'Population'), findsOneWidget);
     expect(
       find.descendant(
-        of: find.widgetWithText(ThemeTitle, 'Santé'),
+        of: find.widgetWithText(ListRow, 'Santé'),
         matching: find.byIcon(AppIcons.health),
       ),
       findsOneWidget,
     );
+  });
+
+  group('the lines', () {
+    List<MapMark> marks(WidgetTester tester) =>
+        tester.widget<GeoMap>(find.byType(GeoMap)).marks;
+    Finder line(Line line) => find.descendant(
+      of: find.byType(LinesBar),
+      matching: find.text(line.title),
+    );
+
+    testWidgets('a name shows one line alone', (tester) async {
+      await start(tester);
+      expect(
+        [for (final one in world.active) one.code],
+        ['indicator:population'],
+      );
+      await tester.tap(line(Line.culture));
+      await tester.pumpAndSettle();
+      expect(
+        [for (final one in world.active) one.code],
+        ['heritage:world-heritage'],
+      );
+      expect(find.byType(LinePanel), findsOneWidget);
+      // The figures of the other line no longer colour the map.
+      expect(find.textContaining('Chiffres :'), findsNothing);
+      await tester.tap(line(Line.geography));
+      await tester.pumpAndSettle();
+      expect(world.layers, isEmpty);
+      expect(world.colour!.code, 'borders');
+      expect(
+        find.widgetWithText(ListRow, 'Régions et départements'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a plus crosses several of them on the same map', (
+      tester,
+    ) async {
+      await start(tester);
+      for (final line in [Line.politics, Line.culture, Line.networks]) {
+        await tester.tap(
+          find.bySemanticsLabel('Ajouter ${line.title} à la carte'),
+        );
+        await tester.pumpAndSettle();
+      }
+      // The colour of the first one stays under the marks of the others.
+      expect(
+        [for (final one in world.active) one.code],
+        [
+          'indicator:population',
+          'institutions',
+          'heritage:world-heritage',
+          'infrastructure:power-plants',
+        ],
+      );
+      expect(find.textContaining('Chiffres :'), findsOneWidget);
+      expect(find.textContaining('réunit plusieurs sujets'), findsOneWidget);
+      expect(
+        {for (final mark in marks(tester)) mark.color},
+        {Line.politics.color, Line.culture.color, Line.networks.color},
+      );
+
+      // A mark opens what it is about, whatever the panel shows.
+      final site = marks(tester)
+          .firstWhere((mark) => mark.id.startsWith('heritage'));
+      tester.widget<GeoMap>(find.byType(GeoMap)).onMarkSelected!(site.id);
+      await tester.pumpAndSettle();
+      expect(world.focus!.topic.code, 'heritage:world-heritage');
+      expect(find.text(site.label), findsWidgets);
+
+      // All of them follow the day.
+      client.requests.clear();
+      world.goTo(DateTime.utc(1980));
+      await tester.pumpAndSettle();
+      expect(
+        client.requests,
+        containsAll([
+          'institutions 1980-01-01',
+          'heritage 1980-01-01 world-heritage',
+          'infrastructures 1980-01-01 power-plants',
+        ]),
+      );
+
+      await tester.tap(find.bySemanticsLabel('Retirer Politique de la carte'));
+      await tester.pumpAndSettle();
+      expect(world.layerFor('institutions'), isNull);
+      expect(world.layers, hasLength(2));
+      await tester.tap(find.text('Tout effacer'));
+      await tester.pumpAndSettle();
+      expect(world.active, isEmpty);
+      expect(marks(tester), isEmpty);
+    });
+
+    testWidgets('several subjects of a line are together', (tester) async {
+      await start(tester);
+      await tester.tap(line(Line.networks));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ListRow, 'Transports et réseaux'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ListRow, 'Routes'));
+      await tester.pumpAndSettle();
+      expect(world.layers, hasLength(2));
+      expect(marks(tester), isNotEmpty);
+      expect(tester.widget<GeoMap>(find.byType(GeoMap)).lines, isNotEmpty);
+      await tester.tap(find.widgetWithText(ListRow, 'Routes'));
+      await tester.pumpAndSettle();
+      expect(world.layers, hasLength(1));
+    });
+
+    testWidgets('a territory of the map opens beside the subjects', (
+      tester,
+    ) async {
+      await start(tester);
+      await tester.tap(line(Line.culture));
+      await tester.pumpAndSettle();
+      final france = world.map.value!.territories.first;
+      tester.widget<GeoMap>(find.byType(GeoMap)).onSelected(france.id);
+      await tester.pumpAndSettle();
+      expect(world.openId, france.id);
+      expect(world.menu, isNull);
+      expect(world.layers, hasLength(1));
+    });
+
+    testWidgets('a subject is found by its name in any line', (tester) async {
+      await start(tester);
+      await tester.tap(line(Line.history));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(
+          TextField,
+          'Trouver un sujet dans toutes les lignes',
+        ),
+        'monument',
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ListRow, 'Monuments'));
+      await tester.pumpAndSettle();
+      expect(world.layerFor('heritage:monument'), isNotNull);
+      // What was there stays.
+      expect(world.hasActive(Line.history), isTrue);
+    });
+
+    testWidgets('they wait for their subjects, and can be asked again', (
+      tester,
+    ) async {
+      client.missing.add('topics');
+      await start(tester);
+      await tester.tap(line(Line.culture));
+      await tester.pumpAndSettle();
+      expect(find.text('Chargement impossible'), findsOneWidget);
+      client.missing.clear();
+      await tester.tap(find.text('Réessayer'));
+      await tester.pumpAndSettle();
+      expect(world.layerFor('heritage:world-heritage'), isNotNull);
+    });
+
+    testWidgets('they fit a phone', (tester) async {
+      await start(tester, size: const Size(390, 844));
+      await tester.tap(line(Line.history));
+      await tester.pumpAndSettle();
+      expect(find.byType(LinePanel), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   });
 
   testWidgets('a profile says where the territory stands', (tester) async {
@@ -928,6 +1131,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(world.openId, isNull);
     expect(client.requests, [
+      'topics',
       'queries',
       'indicators',
       'timeline  population',
@@ -1158,7 +1362,10 @@ void main() {
     world.open(world.map.value!.territories.first);
     await tester.pumpAndSettle();
     expect(client.requests.where((one) => one.startsWith('gov')), isEmpty);
-    expect(world.works.day, world.today);
+    world.add(world.topicOf('public-works')!);
+    final works = world.layerFor('public-works')! as WorksLayer;
+    expect(works.controller.day, world.today);
+    world.removeAll();
 
     // A measure stands for a year at most: it does not open the future.
     client.overrides['timeline'] = {
@@ -1226,10 +1433,11 @@ void main() {
       'rows': [row('A'), row('B'), row('Inside')],
     };
     await start(tester);
-    expect(client.requests, ['queries', 'indicators']);
+    expect(client.requests, ['topics', 'queries', 'indicators']);
     await tester.tap(find.text('B'));
     await tester.pumpAndSettle();
     expect(client.requests, [
+      'topics',
       'queries',
       'indicators',
       'timeline  population',
@@ -1251,10 +1459,7 @@ void main() {
   group('elections', () {
     Future<void> show(WidgetTester tester, {Size? size}) async {
       await start(tester, size: size ?? const Size(1280, 1400));
-      await tester.ensureVisible(find.text('Élections'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Élections'));
-      await tester.pumpAndSettle();
+      await showTopic(tester, 'Élections');
     }
 
     Color? colourOf(WidgetTester tester, String name) => tester
@@ -1266,8 +1471,7 @@ void main() {
     testWidgets('are only asked when they are shown', (tester) async {
       await start(tester);
       expect(client.requests, isNot(contains(startsWith('election'))));
-      await tester.tap(find.text('Élections'));
-      await tester.pumpAndSettle();
+      await showTopic(tester, 'Élections');
       // The last one before the day of the map.
       expect(find.text('Référendum de 2018'), findsWidgets);
     });
@@ -1398,17 +1602,29 @@ void main() {
       expect(find.text('160,00\u00A0%'), findsNothing);
     });
 
-    testWidgets('one subject is shown at a time', (tester) async {
+    testWidgets('colour the map under the marks, in place of another colour', (
+      tester,
+    ) async {
       await show(tester);
-      await tester.tap(find.text('Travaux et subventions'));
+      world.add(world.topicOf('public-works')!);
+      await tester.pumpAndSettle();
+      expect(world.elections.shown, isTrue);
+      expect(find.textContaining('Résultats : Nobody'), findsOneWidget);
+      expect(find.textContaining('nombre de projets'), findsOneWidget);
+      world.add(world.topicOf('indicator:population')!);
       await tester.pumpAndSettle();
       expect(world.elections.shown, isFalse);
-      await tester.tap(find.text('Élections'));
-      await tester.pumpAndSettle();
-      expect(world.works.shown, isFalse);
-      await tester.tap(find.text('Élections'));
-      await tester.pumpAndSettle();
-      expect(find.widgetWithText(ListRow, 'France'), findsOneWidget);
+      expect(world.layers, hasLength(1));
+    });
+
+    testWidgets('the referendums can be looked at alone', (tester) async {
+      await start(tester);
+      await showTopic(tester, 'Référendums');
+      expect(find.text('Référendum de 2018'), findsWidgets);
+      expect(
+        world.elections.listed.every((one) => one.kind == 'referendum'),
+        isTrue,
+      );
     });
 
     testWidgets('fit a phone', (tester) async {
@@ -1421,8 +1637,7 @@ void main() {
   group('public works', () {
     Future<void> show(WidgetTester tester, {Size? size}) async {
       await start(tester, size: size ?? const Size(1280, 900));
-      await tester.tap(find.text('Travaux et subventions'));
-      await tester.pumpAndSettle();
+      await showTopic(tester, 'Travaux publics');
     }
 
     Future<void> openTown(WidgetTester tester) async {
@@ -1433,18 +1648,19 @@ void main() {
     testWidgets('are only asked when they are shown', (tester) async {
       await start(tester);
       expect(client.requests, isNot(contains(startsWith('works'))));
-      await tester.tap(find.text('Travaux et subventions'));
-      await tester.pumpAndSettle();
+      await showTopic(tester, 'Travaux publics');
       expect(client.requests.last, 'works 2020-01-01');
       expect(find.text('4 projets dans 2 lieux'), findsOneWidget);
       expect(find.textContaining('1 projet n’a pas de lieu'), findsOneWidget);
       expect(find.textContaining('Pas de repère sur la carte'), findsOneWidget);
-      expect(find.textContaining('Repères : Sample points'), findsOneWidget);
+      expect(
+        find.textContaining('Travaux publics : Sample points'),
+        findsOneWidget,
+      );
 
-      await tester.tap(find.text('Travaux et subventions'));
-      await tester.pumpAndSettle();
+      await removeTopic(tester, 'Travaux publics');
       expect(find.widgetWithText(ListRow, 'France'), findsOneWidget);
-      expect(find.textContaining('Repères'), findsNothing);
+      expect(find.textContaining('Sample points'), findsNothing);
     });
 
     testWidgets('a mark opens its place, with exact costs and the source', (
@@ -1507,14 +1723,18 @@ void main() {
       );
       await tester.tap(find.bySemanticsLabel('Revenir à la liste'));
       await tester.pumpAndSettle();
-      expect(world.works.search, workSearches[WorkNature.works]!.first.search);
+      final works = world.layerFor('public-works')! as WorksLayer;
+      expect(
+        works.controller.search,
+        workSearches[WorkNature.works]!.first.search,
+      );
       expect(
         find.text(workSearches[WorkNature.works]!.first.search),
         findsOneWidget,
       );
     });
 
-    testWidgets('the grants replace the works', (tester) async {
+    testWidgets('the grants have their own words', (tester) async {
       final json = fixture('works-town-2020');
       final work = (json['works']! as List<Object?>).first! as Json;
       json['works'] = [
@@ -1529,8 +1749,7 @@ void main() {
       await show(tester);
       await tester.tap(find.text('Ronds-points'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Subventions'));
-      await tester.pumpAndSettle();
+      await showTopic(tester, 'Subventions');
       // What was searched for in the works is forgotten.
       expect(client.requests.last, 'works 2020-01-01 grants');
       expect(find.text('Ronds-points'), findsNothing);
@@ -1555,10 +1774,8 @@ void main() {
         'works_without_place': 0,
       };
       await start(tester);
-      world
-        ..goTo(DateTime.utc(2026))
-        ..works.toggle();
-      await tester.pumpAndSettle();
+      world.goTo(DateTime.utc(2026));
+      await showTopic(tester, 'Travaux publics');
       expect(find.text('Aucun travail à cette date.'), findsOneWidget);
       await tester.tap(find.text('Aller en 2021'));
       await tester.pumpAndSettle();
@@ -1589,8 +1806,7 @@ void main() {
     testWidgets('a failure can be retried', (tester) async {
       await start(tester);
       client.failure = const ApiUnreachable('test');
-      await tester.tap(find.text('Travaux et subventions'));
-      await tester.pumpAndSettle();
+      await showTopic(tester, 'Travaux publics');
       expect(find.text('Le serveur ne répond pas.'), findsOneWidget);
       client.failure = null;
       await tester.tap(find.text('Réessayer'));
@@ -1602,31 +1818,25 @@ void main() {
   group('infrastructures', () {
     testWidgets('fit a phone', (tester) async {
       await start(tester, size: const Size(390, 844));
-      world.toggleInfrastructures();
-      await tester.pumpAndSettle();
-      expect(find.text('Centrales électriques'), findsOneWidget);
+      await showTopic(tester, 'Centrales électriques');
+      expect(find.text('Centrales électriques : 3'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
     Future<void> show(WidgetTester tester) async {
       await start(tester);
-      await tester.tap(find.text('Infrastructures'));
-      await tester.pumpAndSettle();
+      await showTopic(tester, 'Centrales électriques');
     }
 
     GeoMap map(WidgetTester tester) => tester.widget(find.byType(GeoMap));
 
-    testWidgets('the first kind is on the map, with its source', (
-      tester,
-    ) async {
+    testWidgets('a kind is on the map, with its source', (tester) async {
       await start(tester);
       expect(client.requests, isNot(contains(startsWith('infra'))));
-      await tester.tap(find.text('Sociétés'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Infrastructures'));
-      await tester.pumpAndSettle();
+      await showTopic(tester, 'Grandes sociétés');
+      await showTopic(tester, 'Centrales électriques');
       expect(client.requests.last, 'infrastructures 2020-01-01 power-plants');
-      expect(world.companies.shown, isFalse);
+      expect(world.layerFor('companies'), isNull);
       expect(map(tester).marks, hasLength(3));
       expect(find.text('Centrales électriques : 3'), findsOneWidget);
       expect(find.text('120\u00A0MW'), findsOneWidget);
@@ -1644,8 +1854,7 @@ void main() {
       await tester.tap(find.bySemanticsLabel('Revenir à la liste'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Infrastructures'));
-      await tester.pumpAndSettle();
+      await removeTopic(tester, 'Centrales électriques');
       expect(find.widgetWithText(ListRow, 'France'), findsOneWidget);
       expect(map(tester).marks, isEmpty);
     });
@@ -1706,9 +1915,8 @@ void main() {
           {...major, 'category': 'secondary', 'certainly_valid': true},
         ],
       };
-      await show(tester);
-      await tester.tap(find.text('Routes'));
-      await tester.pumpAndSettle();
+      await start(tester);
+      await showTopic(tester, 'Routes');
       expect(client.requests.last, 'infrastructures 2020-01-01 roads');
       expect(map(tester).marks, isEmpty);
       // The major ones are the last, above the others.
@@ -1768,8 +1976,7 @@ void main() {
     testWidgets('a failure can be retried', (tester) async {
       await start(tester);
       client.failure = const ApiUnreachable('test');
-      await tester.tap(find.text('Infrastructures'));
-      await tester.pumpAndSettle();
+      await showTopic(tester, 'Centrales électriques');
       expect(find.text('Le serveur ne répond pas.'), findsOneWidget);
       client.failure = null;
       await tester.tap(find.text('Réessayer'));
@@ -1781,28 +1988,26 @@ void main() {
   group('companies', () {
     Future<void> show(WidgetTester tester) async {
       await start(tester);
-      await tester.tap(find.text('Sociétés'));
-      await tester.pumpAndSettle();
+      await showTopic(tester, 'Grandes sociétés');
     }
 
-    testWidgets('replace the works, with their number and their sources', (
+    testWidgets('are listed with their number and their sources', (
       tester,
     ) async {
       await start(tester);
       expect(client.requests, isNot(contains(startsWith('compan'))));
-      await tester.tap(find.text('Travaux et subventions'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Sociétés'));
-      await tester.pumpAndSettle();
+      await showTopic(tester, 'Travaux publics');
+      await showTopic(tester, 'Grandes sociétés');
       expect(client.requests.last, 'companies 2020-01-01');
-      expect(world.works.shown, isFalse);
       expect(find.text('2 sociétés connues'), findsOneWidget);
       expect(find.textContaining('zone vide'), findsOneWidget);
-      expect(find.textContaining('Repères : Invented'), findsOneWidget);
+      expect(
+        find.textContaining('Grandes sociétés : Invented'),
+        findsOneWidget,
+      );
       expect(find.text('Source : Demonstration'), findsOneWidget);
 
-      await tester.tap(find.text('Sociétés'));
-      await tester.pumpAndSettle();
+      await removeTopic(tester, 'Grandes sociétés');
       expect(find.widgetWithText(ListRow, 'France'), findsOneWidget);
     });
 
@@ -1858,10 +2063,9 @@ void main() {
       expect(client.requests.last, 'companies 2020-01-01');
     });
 
-    testWidgets('the seats of power replace them', (tester) async {
+    testWidgets('the seats of power have their own list', (tester) async {
       await show(tester);
-      await tester.tap(find.text('Lieux de pouvoir'));
-      await tester.pumpAndSettle();
+      await showTopic(tester, 'Lieux de pouvoir');
       expect(client.requests.last, 'institutions 2020-01-01');
       expect(find.text('2 sociétés connues'), findsNothing);
       expect(find.text('1 lieu connu'), findsOneWidget);
@@ -1869,14 +2073,6 @@ void main() {
         find.text('Ancien palais · parlement · date non confirmée'),
         findsOneWidget,
       );
-
-      // One kind never opens over the other.
-      await tester.tap(find.widgetWithText(ListRow, 'Demonstration council'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Sociétés'));
-      await tester.pumpAndSettle();
-      expect(world.companies.open, isNull);
-      expect(find.text('2 sociétés connues'), findsOneWidget);
     });
 
     testWidgets('a list that was cut is announced', (tester) async {
@@ -1892,8 +2088,7 @@ void main() {
     testWidgets('a failure can be retried', (tester) async {
       await start(tester);
       client.failure = const ApiUnreachable('test');
-      await tester.tap(find.text('Sociétés'));
-      await tester.pumpAndSettle();
+      await showTopic(tester, 'Grandes sociétés');
       client.failure = null;
       await tester.tap(find.text('Réessayer'));
       await tester.pumpAndSettle();
@@ -1904,27 +2099,23 @@ void main() {
   group('the heritage', () {
     Future<void> show(WidgetTester tester) async {
       await start(tester);
-      await tester.tap(find.text('Patrimoine'));
-      await tester.pumpAndSettle();
+      await showTopic(tester, 'Patrimoine mondial');
     }
 
     testWidgets('is only asked when it is shown, kind by kind', (tester) async {
       await start(tester);
       expect(client.requests, isNot(contains(startsWith('heritage'))));
-      await tester.tap(find.text('Patrimoine'));
-      await tester.pumpAndSettle();
-      expect(client.requests.last, 'heritage 2020-01-01');
+      await showTopic(tester, 'Patrimoine mondial');
+      expect(client.requests.last, 'heritage 2020-01-01 world-heritage');
       expect(find.text('2 sites connus'), findsOneWidget);
       expect(find.textContaining('pas de repère sur la carte'), findsOneWidget);
-      expect(find.textContaining('Repères : Inventaire'), findsOneWidget);
+      expect(
+        find.textContaining('Patrimoine mondial : Inventaire'),
+        findsOneWidget,
+      );
 
-      await tester.tap(find.text('Monuments'));
-      await tester.pumpAndSettle();
+      await showTopic(tester, 'Monuments');
       expect(client.requests.last, 'heritage 2020-01-01 monument');
-
-      await tester.tap(find.text('Événements'));
-      await tester.pumpAndSettle();
-      expect(world.heritage.shown, isFalse);
     });
 
     testWidgets('a mark opens its site, with its dates in words', (
@@ -1987,37 +2178,46 @@ void main() {
   group('the events', () {
     Future<void> show(WidgetTester tester) async {
       await start(tester);
-      await tester.tap(find.text('Événements'));
-      await tester.pumpAndSettle();
+      await showTopic(tester, 'Épidémie');
     }
 
-    testWidgets('replace the works, and say what is not known', (tester) async {
+    testWidgets('are listed by category, and say what is not known', (
+      tester,
+    ) async {
       await start(tester);
-      await tester.tap(find.text('Travaux et subventions'));
-      await tester.pumpAndSettle();
+      await showTopic(tester, 'Travaux publics');
       expect(client.requests, isNot(contains(startsWith('events'))));
-      await tester.tap(find.text('Événements'));
-      await tester.pumpAndSettle();
+      await showTopic(tester, 'Épidémie');
       expect(client.requests, contains('events 2020-01-01'));
       expect(find.textContaining('projets dans'), findsNothing);
-      expect(find.text('3 événements connus'), findsOneWidget);
+      expect(find.text('2 événements connus'), findsOneWidget);
       expect(find.text('Épidémie, de 1979 à 1981'), findsOneWidget);
       expect(find.text('12\u00A0000 morts'), findsOneWidget);
       expect(find.text('Moins de 10\u00A0000 morts'), findsOneWidget);
-      // Nobody expects a number of deaths for a treaty.
-      expect(find.text('Nombre de morts inconnu'), findsNothing);
-      expect(find.textContaining('Sans lieu précis'), findsOneWidget);
       expect(find.text('D’après : Dupont, 1999'), findsOneWidget);
       expect(find.text("Source : Archives d'exemple"), findsOneWidget);
       expect(find.textContaining('le nombre de lieux touchés'), findsOneWidget);
 
-      await tester.tap(find.text('Événements'));
+      // The other categories come from the same answer.
+      client.requests.clear();
+      world.add(world.topicOf('event:treaty')!);
+      world.reveal('event:treaty');
       await tester.pumpAndSettle();
+      expect(client.requests, isEmpty);
+      expect(find.text('1 événement connu'), findsOneWidget);
+      // Nobody expects a number of deaths for a treaty.
+      expect(find.text('Nombre de morts inconnu'), findsNothing);
+      expect(find.textContaining('Sans lieu précis'), findsOneWidget);
+
+      await removeTopic(tester, 'Traité');
+      await removeTopic(tester, 'Épidémie');
+      expect(world.events.shown, isFalse);
       expect(find.widgetWithText(ListRow, 'France'), findsOneWidget);
     });
 
     testWidgets('show where the fighting was', (tester) async {
-      await show(tester);
+      await start(tester);
+      await showTopic(tester, 'Bataille');
       expect(client.requests, contains('conflict-zones 2020-01-01'));
       expect(find.text('1 zone de conflit'), findsOneWidget);
       expect(find.text('Guerre d\'Exemple'), findsOneWidget);
@@ -2078,13 +2278,13 @@ void main() {
       expect(find.text('Grippe'), findsOneWidget);
       await tester.tap(find.text('Continent : revenir au monde'));
       await tester.pumpAndSettle();
-      expect(find.text('3 événements connus'), findsOneWidget);
+      expect(find.text('2 événements connus'), findsOneWidget);
 
       world.events.lookIn(world.events.events.value!.events.first.places.first);
       world.goTo(DateTime.utc(1980, 6));
       await tester.pumpAndSettle();
       expect(client.requests, contains('events 1980-06-01'));
-      expect(find.text('3 événements connus'), findsOneWidget);
+      expect(find.text('2 événements connus'), findsOneWidget);
     });
 
     testWidgets('those of a territory lead to their time', (tester) async {
@@ -2179,21 +2379,23 @@ void main() {
           ...natures,
         ],
       };
-      await show(tester);
-      // The others keep their count.
-      expect(find.text('3 événements connus'), findsOneWidget);
+      await start(tester);
+      await showTopic(tester, 'Éruption volcanique');
       expect(find.text('Volcans actifs : 1'), findsOneWidget);
+      // Deaths that nobody counted are not announced.
+      expect(find.text('Éruption volcanique, 11 mars 2019'), findsOneWidget);
+      await showTopic(tester, 'Séisme');
       expect(find.text('Séismes depuis un an : 10'), findsOneWidget);
       expect(find.text('Et 2 autres sur la carte.'), findsOneWidget);
       expect(
         find.text('Séisme, 11 mars 2019 · 18\u00A0423 morts'),
         findsOneWidget,
       );
-      // Deaths that nobody counted are not announced.
-      expect(find.text('Éruption volcanique, 11 mars 2019'), findsOneWidget);
 
       final map = tester.widget<GeoMap>(find.byType(GeoMap));
-      final mark = map.marks.singleWhere((mark) => mark.id == '110');
+      final mark = map.marks.singleWhere(
+        (mark) => mark.id == 'event:earthquake/110',
+      );
       expect(mark.label, 'Japon, magnitude 9,1');
       expect(mark.icon, AppIcons.earthquake);
       await tester.ensureVisible(find.text('Japon, magnitude 9,1'));
@@ -2203,16 +2405,14 @@ void main() {
       expect(find.text('Lieu : Lieu 110'), findsOneWidget);
       expect(find.text('Jours exacts inconnus'), findsNothing);
 
-      // Without any other event, nothing says that there is none.
-      client.overrides['events'] = {...json, 'events': natures};
+      // Those of a list in short are not said to be missing.
       world.goTo(DateTime.utc(2019, 6));
       await tester.pumpAndSettle();
-      expect(find.text('Volcans actifs : 1'), findsOneWidget);
+      expect(find.text('Séismes depuis un an : 10'), findsOneWidget);
       expect(find.textContaining('Aucun événement connu'), findsNothing);
 
       world.goTo(DateTime.utc(2020));
-      await tester.tap(find.text('Événements'));
-      await tester.pumpAndSettle();
+      await removeTopic(tester, 'Séisme');
       await tester.tap(find.widgetWithText(ListRow, 'France'));
       await tester.pumpAndSettle();
       expect(find.text('Événements de son histoire'), findsOneWidget);
@@ -2224,13 +2424,12 @@ void main() {
     testWidgets('a failure can be retried', (tester) async {
       await start(tester);
       client.failure = const ApiUnreachable('test');
-      await tester.tap(find.text('Événements'));
-      await tester.pumpAndSettle();
+      await showTopic(tester, 'Épidémie');
       expect(find.text('Le serveur ne répond pas.'), findsOneWidget);
       client.failure = null;
       await tester.tap(find.text('Réessayer'));
       await tester.pumpAndSettle();
-      expect(find.text('3 événements connus'), findsOneWidget);
+      expect(find.text('2 événements connus'), findsOneWidget);
     });
   });
 
@@ -2551,7 +2750,7 @@ void main() {
     ) async {
       await start(tester);
       expect(client.requests, isNot(contains(startsWith('front'))));
-      await tap(tester, find.text('Une'));
+      await showTopic(tester, 'Actualité');
       expect(
         client.requests,
         containsAll(['front 2020-01-01', 'events 2020-01-01']),
@@ -2591,7 +2790,7 @@ void main() {
       ((front['lead']! as Json)['ballot']! as Json)['id'] = amendment;
       client.overrides['front'] = front;
       await start(tester);
-      await tap(tester, find.text('Une'));
+      await showTopic(tester, 'Actualité');
       await tap(tester, button('Voir le vote siège par siège'));
       expect((world.front.shown, world.hemicycle.shown), (false, true));
       expect(world.day, DateTime.utc(2020, 3, 10));
@@ -2636,7 +2835,7 @@ void main() {
         ],
       };
       await start(tester);
-      await tap(tester, find.text('Une'));
+      await showTopic(tester, 'Actualité');
       expect(find.text('L’actualité de la semaine'), findsOneWidget);
       expect(find.text('Un pont ouvre'), findsOneWidget);
       expect(find.text('Un séisme'), findsOneWidget);
@@ -2666,7 +2865,7 @@ void main() {
         'sources': <Object?>[],
       };
       await start(tester);
-      await tap(tester, find.text('Une'));
+      await showTopic(tester, 'Actualité');
       expect(find.text('Dans le monde, en cours'), findsOneWidget);
       expect(find.text('Peste'), findsOneWidget);
       expect(find.text('Aussi à cette date'), findsOneWidget);
@@ -2693,7 +2892,7 @@ void main() {
     ) async {
       await start(tester);
       client.failure = const ApiUnreachable('down');
-      await tap(tester, find.text('Une'));
+      await showTopic(tester, 'Actualité');
       expect(find.text('Chargement impossible'), findsOneWidget);
       client.failure = null;
       await tap(tester, button('Réessayer'));
@@ -2765,7 +2964,7 @@ void main() {
     testWidgets('takes the place of the map, only when asked', (tester) async {
       await start(tester);
       expect(client.requests, isNot(contains(startsWith('network'))));
-      await tap(tester, find.text('Réseau'));
+      await showTopic(tester, 'Intérêts déclarés par les élus');
       expect(client.requests, contains('network 2020-01-01'));
       expect(find.byType(GeoMap), findsNothing);
       expect(find.textContaining('2 déclarations lues'), findsOneWidget);
@@ -2779,7 +2978,7 @@ void main() {
       tester,
     ) async {
       await start(tester);
-      await tap(tester, find.text('Réseau'));
+      await showTopic(tester, 'Intérêts déclarés par les élus');
       await tap(tester, find.widgetWithText(ListRow, 'Demo Bank'));
       expect(
         find.text('2 personnes déclarent cette organisation.'),
@@ -2813,7 +3012,7 @@ void main() {
       });
       client.overrides['network'] = network;
       await start(tester);
-      await tap(tester, find.text('Réseau'));
+      await showTopic(tester, 'Intérêts déclarés par les élus');
       final club = find.widgetWithText(ListRow, 'Demo Club');
       expect(club, findsNothing);
       await tap(tester, find.text('Tous les intérêts'));
@@ -2829,7 +3028,7 @@ void main() {
       tester,
     ) async {
       await start(tester);
-      await tap(tester, find.text('Réseau'));
+      await showTopic(tester, 'Intérêts déclarés par les élus');
       await tap(tester, find.widgetWithText(ListRow, 'Demo Bank'));
       final late = client.hold['1980-06-01'] = Completer();
       world.goTo(DateTime.utc(1980, 6));
@@ -2848,7 +3047,7 @@ void main() {
       client.overrides['perspectives'] = perspectives;
       await start(tester);
       expect(find.byType(TimeCursor), findsNothing);
-      await tap(tester, find.text('Réseau'));
+      await showTopic(tester, 'Intérêts déclarés par les élus');
       expect(find.byType(TimeCursor), findsOneWidget);
       world.goTo(DateTime.utc(2019, 3, 2));
       await tester.pumpAndSettle();
@@ -2857,7 +3056,7 @@ void main() {
 
     testWidgets('a person is found by their name', (tester) async {
       await start(tester);
-      await tap(tester, find.text('Réseau'));
+      await showTopic(tester, 'Intérêts déclarés par les élus');
       expect(find.widgetWithText(ListRow, 'Ben'), findsNothing);
       await tester.enterText(find.byType(InputField), 'bén');
       await tester.pumpAndSettle();
@@ -2868,7 +3067,7 @@ void main() {
     testWidgets('a failure can be retried', (tester) async {
       await start(tester);
       client.failure = const ApiUnreachable('test');
-      await tap(tester, find.text('Réseau'));
+      await showTopic(tester, 'Intérêts déclarés par les élus');
       expect(find.text('Le serveur ne répond pas.'), findsOneWidget);
       client.failure = null;
       await tap(tester, find.text('Réessayer'));
@@ -2895,7 +3094,7 @@ void main() {
     testWidgets('shows the ballot with published votes first', (tester) async {
       await start(tester);
       expect(client.requests, isNot(contains(startsWith('chambers'))));
-      await tap(tester, find.text('Hémicycle'));
+      await showTopic(tester, 'Votes au parlement');
       expect(client.requests, contains('chambers 2020-01-01'));
       expect(client.requests.last, 'ballots');
       expect(find.byType(GeoMap), findsNothing);
@@ -2910,7 +3109,7 @@ void main() {
       expect(find.text('Reds (2)'), findsOneWidget);
 
       // One subject takes the place of another.
-      await tap(tester, find.text('Réseau'));
+      await showTopic(tester, 'Intérêts déclarés par les élus');
       expect(find.text('Par groupe'), findsNothing);
       await tap(tester, find.text('Carte'));
       expect(find.byType(GeoMap), findsOneWidget);
@@ -2918,7 +3117,7 @@ void main() {
 
     testWidgets('someone is followed from their seat', (tester) async {
       await start(tester);
-      await tap(tester, find.text('Hémicycle'));
+      await showTopic(tester, 'Votes au parlement');
       await tapFirstSeat(tester);
       expect(find.text('Cleo'), findsOneWidget);
       expect(find.text('Blues · Contre'), findsOneWidget);
@@ -2941,7 +3140,7 @@ void main() {
     ) async {
       client.overrides['chambers'] = {'at': '', 'chambers': <Object?>[]};
       await start(tester);
-      await tap(tester, find.text('Hémicycle'));
+      await showTopic(tester, 'Votes au parlement');
       expect(find.text('Aucun scrutin connu à cette date.'), findsOneWidget);
 
       client.failure = const ApiUnreachable('test');
@@ -2994,10 +3193,7 @@ void main() {
           await check();
           await openFrance(tester);
           await check();
-          await tester.ensureVisible(find.text('Travaux et subventions'));
-          await tester.pumpAndSettle();
-          await tester.tap(find.text('Travaux et subventions'));
-          await tester.pumpAndSettle();
+          await showTopic(tester, 'Travaux publics');
           await check();
           final town = find.widgetWithText(ListRow, 'Ville-Exemple');
           await tester.ensureVisible(town);
@@ -3005,10 +3201,7 @@ void main() {
           await tester.tap(town);
           await tester.pumpAndSettle();
           await check();
-          await tester.ensureVisible(find.text('Sociétés'));
-          await tester.pumpAndSettle();
-          await tester.tap(find.text('Sociétés'));
-          await tester.pumpAndSettle();
+          await showTopic(tester, 'Grandes sociétés');
           await check();
           final company = find.widgetWithText(ListRow, 'Moulins Durand');
           await tester.ensureVisible(company);
@@ -3016,13 +3209,9 @@ void main() {
           await tester.tap(company);
           await tester.pumpAndSettle();
           await check();
-          await tester.ensureVisible(find.text('Lieux de pouvoir'));
-          await tester.pumpAndSettle();
-          await tester.tap(find.text('Lieux de pouvoir'));
-          await tester.pumpAndSettle();
+          await showTopic(tester, 'Lieux de pouvoir');
           await check();
-          await tester.tap(find.text('Réseau'));
-          await tester.pumpAndSettle();
+          await showTopic(tester, 'Intérêts déclarés par les élus');
           await check();
           final bank = find.widgetWithText(ListRow, 'Demo Bank');
           await tester.ensureVisible(bank);
@@ -3033,10 +3222,7 @@ void main() {
           world.network.lookAt(world.network.part!.shared.keys.first);
           await tester.pumpAndSettle();
           await check();
-          await tester.ensureVisible(find.text('Hémicycle'));
-          await tester.pumpAndSettle();
-          await tester.tap(find.text('Hémicycle'));
-          await tester.pumpAndSettle();
+          await showTopic(tester, 'Votes au parlement');
           await check();
           world.hemicycle
             ..colour(byGroup: true)
@@ -3054,10 +3240,7 @@ void main() {
             ..followCountry(world.race.race.value!.runners.last.id);
           await tester.pumpAndSettle();
           await check();
-          await tester.ensureVisible(find.text('Une'));
-          await tester.pumpAndSettle();
-          await tester.tap(find.text('Une'));
-          await tester.pumpAndSettle();
+          await showTopic(tester, 'Actualité');
           await check();
           semantics.dispose();
         });
