@@ -8,7 +8,8 @@
 -- $6 text: capability needed to see the figures.
 --
 -- For each indicator and subject, the rows come from the most to the least trusted source, by
--- the rules of contracts/data-coverage/v1/source_rules.sql: the first one is the reference.
+-- the rules of contracts/data-coverage/v1/source_rules.sql: the first one is the reference. For
+-- each source, the totals come before their parts.
 --
 -- Which day: when all the data of a subject ends before the day consulted, its last day is
 -- used, as openings.sql says. A map leaves the subject out instead if the indicator does not keep
@@ -83,6 +84,7 @@ SELECT
     unit.symbol AS unit_symbol,
     series.population,
     series.dimensions,
+    series.dimensions <> '{}' AS is_part,
     method.code AS method,
     method.version AS method_version,
     source.code AS source,

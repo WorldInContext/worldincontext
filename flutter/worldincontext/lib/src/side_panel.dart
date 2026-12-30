@@ -3,6 +3,7 @@ import 'package:flutter_workspace_kit/flutter_workspace_kit.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'api.dart';
+import 'breakdown_section.dart';
 import 'companies_panel.dart';
 import 'emblems_section.dart';
 import 'events_panel.dart';
@@ -345,7 +346,7 @@ class _ProfilePanel extends StatelessWidget {
         // One published since the start of the application has no name here yet.
         if (world.indicatorOf(one.indicator) case final indicator?
             when one.indicator != chosen)
-          indicator: one.figures.firstOrNull,
+          indicator: one.totals.firstOrNull,
     };
     final known = figures.keys.where((one) => figures[one] != null);
     final gaps = figures.length - known.length;
@@ -384,7 +385,7 @@ class _ProfilePanel extends StatelessWidget {
   }
 
   List<Widget> _detailed(IndicatorFigures found) {
-    final figures = found.figures;
+    final figures = found.totals;
     final indicator = world.indicator!;
     return [
       Text(
@@ -422,7 +423,10 @@ class _ProfilePanel extends StatelessWidget {
               'Ces chiffres viennent de séries différentes. Ils ne mesurent pas toujours '
               'la même chose : ne les additionnez pas.',
         ),
-      for (final figure in figures) _FigureCard(indicator, figure),
+      if (figures.firstOrNull case final reference?)
+        _FigureCard(indicator, reference),
+      ...breakdownSection(indicator, found.figures),
+      for (final figure in figures.skip(1)) _FigureCard(indicator, figure),
     ];
   }
 }
@@ -511,8 +515,6 @@ class _FigureCard extends StatelessWidget {
                 ? 'La source ne précise pas ce qui est compté.'
                 : figure.population,
           ),
-          for (final MapEntry(:key, :value) in figure.dimensions.entries)
-            detail('$key : $value'),
           const Divider(),
           Text(
             'Source : ${source.publisher}',

@@ -5,6 +5,7 @@ from django.db import migrations
 THEMES = {
     "Population": ["population"],
     "Économie et niveau de vie": ["gdp"],
+    "Argent public": ["public-spending", "taxes"],
     "Climat": [
         "temperature", "precipitation", "relative-humidity", "wind-speed", "hot-days",
         "frost-days", "heaviest-rain", "longest-dry-spell", "projected-sea-level",
