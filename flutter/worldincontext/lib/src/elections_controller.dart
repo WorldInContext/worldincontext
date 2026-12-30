@@ -101,7 +101,12 @@ class ElectionsController extends LoadingController {
   void openPlace(String? territoryId) {
     if (territoryId == _openId) return;
     _openId = territoryId;
-    if (_shown) _loadLocal();
+    if (_shown) {
+      final before = _election?.code;
+      _follow();
+      // Another election already asked for it.
+      if (before == _election?.code) _loadLocal();
+    }
     notify();
   }
 
@@ -162,10 +167,13 @@ class ElectionsController extends LoadingController {
   /// The territories that vote for more than their own assembly: the countries.
   Set<String> _countries = const {};
 
+  /// The territories entered or open.
+  Set<String> get _near => {...?_place?.entered, ?_openId};
+
   /// The latest first: those of the territories entered or open, and else of every country. Those of
   /// the parts of a country are never all there, since there are hundreds of them.
   List<Election> get listed {
-    final near = {...?_place?.entered, ?_openId};
+    final near = _near;
     final elsewhere = near.intersection(_countries).isEmpty;
     return [
       for (final one in _all.value?.elections ?? const <Election>[])
@@ -178,14 +186,21 @@ class ElectionsController extends LoadingController {
     ];
   }
 
-  /// The one to show: the last one of the territories entered, or of those on the map. That of a
+  /// The one to show: the last one of the territories entered, open, or on the map, in this order. That of a
   /// country has results in its parts, so it comes before that of a part.
   Election? _find() {
     final place = _place;
     final all = _all.value?.elections;
     if (place == null || all == null) return null;
     final chosen = all.where((one) => one.code == _chosen).firstOrNull;
-    if (chosen != null && chosen.heldOn == place.day) return chosen;
+    final near = _near.intersection(_countries);
+    if (chosen != null &&
+        chosen.heldOn == place.day &&
+        (near.isEmpty ||
+            near.contains(chosen.territoryId) ||
+            !_countries.contains(chosen.territoryId))) {
+      return chosen;
+    }
     Election? last(Set<String> territories) => all
         .where(
           (one) =>
@@ -194,6 +209,7 @@ class ElectionsController extends LoadingController {
         )
         .firstOrNull;
     return last(place.entered.intersection(_countries)) ??
+        last(near) ??
         last(place.drawn.intersection(_countries)) ??
         last(place.entered) ??
         last(place.drawn);

@@ -482,10 +482,13 @@ Pour ajouter une source ou un pays, écrivez un fournisseur qui produit des `Off
 | `german-parliament-elections` | [Directrice fédérale des élections](https://www.bundeswahlleiterin.de/bundestagswahlen.html) | Sans compte ni clé ; Datenlizenz Deutschland 2.0, avec mention de la source | Bundestag depuis 1949, par parti |
 | `german-european-elections` | [La même](https://www.bundeswahlleiterin.de/europawahlen.html) | La même | Européennes depuis 1979, par parti |
 | `german-regional-elections` | [La même](https://www.bundeswahlleiterin.de/service/landtagswahlen.html), un PDF | Réutilisation permise avec la source | Parlements des Länder depuis 1946, par parti |
+| `united-states-presidential-elections` | [MIT Election Data and Science Lab](https://electionlab.mit.edu/data) ([États](https://doi.org/10.7910/DVN/42MVDX), [comtés](https://doi.org/10.7910/DVN/VOQCHQ)) | Sans compte ni clé ; CC0 1.0 | Présidentielles depuis 1976, par candidat |
 
 En France, tous vont du pays à la commune : 1,6 million de résultats, environ 1,2 Go dans la base. Comptez une à trois minutes et jusqu'à 3 Go de mémoire par import.
 
 En Allemagne : 40 000 résultats, environ 50 Mo, et moins d'une minute par import. Le Bundestag et les européennes vont du pays au Land, et jusqu'au Kreis et à la commune depuis 2013 et 2014. Les parlements des Länder n'ont que le résultat du Land entier.
+
+Aux États-Unis : 22 000 résultats, par État depuis 1976 et par comté depuis 2000, en moins d'une minute.
 
 L'API les donne avec `/v1/elections`. Importez d'abord les contours des régions, des départements et des communes : un résultat va au territoire qui portait ce code ce jour-là.
 
@@ -514,6 +517,17 @@ En Allemagne, à savoir :
 - **Une nouvelle élection** au Bundestag ou au Parlement européen demande sa date dans `providers/german_elections.py`. Celles des Länder ont la leur dans la source.
 - **Un parti inconnu** garde ses voix, sans couleur : ajoutez-le dans `providers/german_parties.py`.
 - **Lignes mises de côté.** Kruft en 2025, qui a plus de votants que d'inscrits, et Langelsheim en 2021, dont le code n'existait pas encore ce jour-là.
+
+Aux États-Unis, à savoir :
+
+- **Pas de participation.** La source ne donne ni les inscrits ni les votants. Les votes blancs et nuls, que seuls certains États publient, sont retirés des exprimés.
+- **Petits candidats.** Moins d'un vote sur mille dans le pays, et le candidat rejoint « Autres candidats ». Quelques États ne nomment pas les petits candidats : le total national de ceux-ci est donc un peu trop bas, comme celui de Ross Perot en 1996.
+- **Par comté**, seuls les principaux candidats sont séparés. La somme des comtés est proche du résultat de l'État, mais pas toujours égale : dans l'État de New York, il manque une partie des voix démocrates en 2004, 2008 et 2012, et 7 % des voix du Maine manquent en 2004.
+- **Alaska.** Il compte par district électoral : ses comtés n'ont pas de résultat.
+- **Connecticut en 2024.** La source garde les anciens comtés, remplacés par neuf régions en 2022 : ils sont mis de côté.
+- **Kansas City** compte à part. Ses voix sont ajoutées au comté de Jackson, le seul que son bureau électoral couvre.
+- **Avant 1990**, les contours des États manquent : leurs résultats sont dans l'API, mais pas sur la carte.
+- **Un nouveau candidat** prend le nom de la source, sans couleur : ajoutez-le dans `providers/us_elections.py`.
 
 Pour ajouter une source ou un pays, écrivez un fournisseur qui produit des `ElectionRecord` et des `ResultRecord`, puis un import de quelques lignes dans `elections/pipelines.py`. Voir [`django-elections`](../django-elections/README.md).
 

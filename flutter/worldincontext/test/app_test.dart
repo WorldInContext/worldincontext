@@ -1311,8 +1311,14 @@ void main() {
       client.overrides['elections'] = json;
       await show(tester);
       expect(find.text('Élections du voisin'), findsOneWidget);
-      world.elections.openPlace(world.elections.election!.territoryId);
+      final country = world.elections.election!.territoryId;
+      // The one of the country that is open is shown, even if another is more recent.
+      world.elections.openPlace('abroad');
       await tester.pumpAndSettle();
+      expect(world.elections.election?.code, 'abroad');
+      world.elections.openPlace(country);
+      await tester.pumpAndSettle();
+      expect(world.elections.election?.territoryId, country);
       expect(find.text('Élections du voisin'), findsNothing);
       expect(world.elections.listed, isNotEmpty);
     });
