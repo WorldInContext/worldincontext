@@ -483,7 +483,7 @@ Pour ajouter une source ou un pays, écrivez un fournisseur qui produit des `Off
 | `german-parliament-elections` | [Directrice fédérale des élections](https://www.bundeswahlleiterin.de/bundestagswahlen.html) | Sans compte ni clé ; Datenlizenz Deutschland 2.0, avec mention de la source | Bundestag depuis 1949, par parti |
 | `german-european-elections` | [La même](https://www.bundeswahlleiterin.de/europawahlen.html) | La même | Européennes depuis 1979, par parti |
 | `german-regional-elections` | [La même](https://www.bundeswahlleiterin.de/service/landtagswahlen.html), un PDF | Réutilisation permise avec la source | Parlements des Länder depuis 1946, par parti |
-| `united-states-presidential-elections` | [MIT Election Data and Science Lab](https://electionlab.mit.edu/data) ([États](https://doi.org/10.7910/DVN/42MVDX), [comtés](https://doi.org/10.7910/DVN/VOQCHQ)) | Sans compte ni clé ; CC0 1.0 | Présidentielles depuis 1976, par candidat |
+| `united-states-presidential-elections` | [MIT Election Data and Science Lab](https://electionlab.mit.edu/data) ([États](https://doi.org/10.7910/DVN/42MVDX), [comtés](https://doi.org/10.7910/DVN/VOQCHQ)) | CC0 1.0 ; fichier fourni avec le code | Présidentielles depuis 1976, par candidat |
 
 En France, tous vont du pays à la commune : 1,6 million de résultats, environ 1,2 Go dans la base. Comptez une à trois minutes et jusqu'à 3 Go de mémoire par import.
 
@@ -521,6 +521,7 @@ En Allemagne, à savoir :
 
 Aux États-Unis, à savoir :
 
+- **Fichier fourni.** Le MIT demande de remplir un formulaire avant chaque téléchargement : l'import lit donc `providers/data/us_presidential_elections.zip`. Après une élection, téléchargez les deux tableaux, remplacez-les dans cette archive et changez `dataset_version` dans `providers/us_elections.py`.
 - **Pas de participation.** La source ne donne ni les inscrits ni les votants. Les votes blancs et nuls, que seuls certains États publient, sont retirés des exprimés.
 - **Petits candidats.** Moins d'un vote sur mille dans le pays, et le candidat rejoint « Autres candidats ». Quelques États ne nomment pas les petits candidats : le total national de ceux-ci est donc un peu trop bas, comme celui de Ross Perot en 1996.
 - **Par comté**, seuls les principaux candidats sont séparés. La somme des comtés est proche du résultat de l'État, mais pas toujours égale : dans l'État de New York, il manque une partie des voix démocrates en 2004, 2008 et 2012, et 7 % des voix du Maine manquent en 2004.

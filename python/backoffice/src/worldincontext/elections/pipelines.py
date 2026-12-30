@@ -246,8 +246,6 @@ class UnitedStatesPresidentialElections(ElectionPipeline):
     name = "Élections présidentielles américaines depuis 1976 (MIT Election Lab)"
     provider = UsElectionsProvider()
     needs = ("census-united-states-divisions",)
-    refresh_every = timedelta(days=90)
-    keep_files = 2
     page = provider.site_url
     note = (
         "Par État depuis 1976, par comté depuis 2000. La source ne donne ni les inscrits ni les "

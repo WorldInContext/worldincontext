@@ -36,14 +36,14 @@ def download_all(urls, path, *, compress=False, texts=(), pause=0, former=None, 
             if name in known:
                 archive.writestr(zipfile.ZipInfo(name, _NO_DATE), former.read(name), method)
                 continue
-            download_gently(url, file, pause)
+            _download_gently(url, file, pause)
             archive.writestr(zipfile.ZipInfo(name, _NO_DATE), file.read_bytes(), method)
         for name, text in dict(texts).items():
             archive.writestr(zipfile.ZipInfo(name, _NO_DATE), text, method)
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def download_gently(url, file, pause):
+def _download_gently(url, file, pause):
     """After too many requests, some sites refuse the next ones or answer with an empty file.
 
     With a ``pause``, wait longer and longer before asking again.
@@ -90,5 +90,5 @@ def download_text(url, *, pause=0):
     """The content of a page, such as a list of files. ``pause`` is the same as above."""
     with tempfile.TemporaryDirectory() as folder:
         file = Path(folder) / "page"
-        download_gently(url, file, pause)
+        _download_gently(url, file, pause)
         return file.read_text(encoding="utf-8", errors="replace")

@@ -128,18 +128,19 @@ def test_the_day_is_the_tuesday_after_the_first_monday(year, day):
     assert election_day(year) == date(year, 11, day)
 
 
-def test_only_the_tables_are_kept_from_the_datasets(tmp_path, monkeypatch):
-    asked = []
-
-    def download(url, file, pause):
-        asked.append(url)
-        with zipfile.ZipFile(file, "w") as archive:
-            archive.writestr("MANIFEST.TXT", "changes each time")
-            archive.writestr(STATES if "42MVDX" in url else COUNTIES, "year\n")
-
-    monkeypatch.setattr(us_elections, "download_gently", download)
+def test_the_file_of_the_package_has_every_election(tmp_path):
     provider = UsElectionsProvider()
     path = tmp_path / "file"
     provider.fetch(SimpleNamespace(url=provider.dataset_url), path)
-    assert zipfile.ZipFile(path).namelist() == [STATES, COUNTIES]
-    assert all(url.startswith("https://dataverse.harvard.edu/api/access/dataset/") for url in asked)
+    records = list(provider.read(path))
+    elections = [one for one in records if isinstance(one, ElectionRecord)]
+    assert [one.held_on.year for one in elections] == list(range(1976, 2025, 4))
+    # Each candidate has a party: a new one must be added to the provider.
+    assert all(choice.affiliation for one in elections for choice in one.choices)
+    [country] = [
+        one for one in records
+        if getattr(one, "election", "") == "us-presidential-2024" and one.place == "USA"
+    ]  # fmt: skip
+    assert country.votes["trump"] == 77302580
+    counties = [one for one in records if len(one.place) == 5]
+    assert len(counties) > 7 * 3000

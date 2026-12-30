@@ -5,9 +5,10 @@ county since 2000. Neither gives the number of voters.
 """
 
 import csv
+import hashlib
 import io
 import re
-import tempfile
+import shutil
 import zipfile
 from collections import Counter, defaultdict
 from datetime import date, timedelta
@@ -19,22 +20,13 @@ from django_elections.loading import AffiliationRef, ChoiceFact
 from worldincontext.elections.records import ElectionRecord, ResultRecord, add_up
 from worldincontext.population.records import ISO
 
-from .files import download_gently, write_archive
-
 REGISTER = "us-fips"
 _COUNTRY = "USA"
-_DATAVERSE = "https://dataverse.harvard.edu"
-#: By dataset, the address of all its files as they were published, in the latest version, and the
-#: name of the table to read, with the last year that it has: by state, then by county.
-_FILES = tuple(
-    (f"/api/access/dataset/:persistentId/?persistentId=doi:{doi}&format=original", re.compile(name))
-    for doi, name in (
-        ("10.7910/DVN/42MVDX", r"(^|/)1976-\d{4}-president\.csv$"),
-        ("10.7910/DVN/VOQCHQ", r"(^|/)countypres_2000-\d{4}\.csv$"),
-    )
-)
-#: Seconds between two requests: the site refuses those who ask too much.
-_PAUSE = 5
+#: The two tables as the source gives them, in the public domain. It asks each person who downloads
+#: them to fill in a form, so they cannot be fetched from here. For a new election, download them
+#: from the addresses of ``citation``, put them in this archive and change ``dataset_version``.
+_ARCHIVE = Path(__file__).parent / "data" / "us_presidential_elections.zip"
+_STATES, _COUNTIES = "1976-2024-president.csv", "countypres_2000-2024.csv"
 
 #: Code of the choice that has the votes of all those who are not named.
 OTHERS = "others"
@@ -143,8 +135,8 @@ class UsElectionsProvider(DataProvider):
     publisher = "MIT Election Data and Science Lab"
     license = "CC0 1.0"
     license_url = "https://creativecommons.org/publicdomain/zero/1.0/"
-    dataset_version = "latest"
-    dataset_url = _DATAVERSE
+    dataset_version = "1976-2024"
+    dataset_url = documentation_url
     citation = (
         "MIT Election Data and Science Lab, U.S. President 1976–2024, "
         "https://doi.org/10.7910/DVN/42MVDX ; County Presidential Election Returns 2000–2024, "
@@ -152,19 +144,12 @@ class UsElectionsProvider(DataProvider):
     )
 
     def fetch(self, dataset, path):
-        tables = {}
-        with tempfile.TemporaryDirectory() as folder:
-            file = Path(folder) / "files.zip"
-            for address, wanted in _FILES:
-                download_gently(f"{dataset.url}{address}", file, _PAUSE)
-                with zipfile.ZipFile(file) as archive:
-                    name = _find(archive, wanted)
-                    tables[Path(name).name] = archive.read(name)
-        return write_archive(tables, path)
+        shutil.copyfile(_ARCHIVE, path)
+        return hashlib.sha256(path.read_bytes()).hexdigest()
 
     def read(self, path):
         with zipfile.ZipFile(path) as archive:
-            states, counties = (_by_year(archive, wanted) for _, wanted in _FILES)
+            states, counties = (_by_year(archive, name) for name in (_STATES, _COUNTIES))
         for year, rows in sorted(states.items()):
             yield from _Election(year, rows).read(rows, counties.get(year, []))
 
@@ -175,13 +160,8 @@ def election_day(year):
     return first + timedelta(days=(0 - first.weekday()) % 7 + 1)
 
 
-def _find(archive, wanted):
-    [name] = filter(wanted.search, archive.namelist())
-    return name
-
-
-def _by_year(archive, wanted):
-    text = archive.read(_find(archive, wanted)).decode("utf-8-sig")
+def _by_year(archive, name):
+    text = archive.read(name).decode("utf-8-sig")
     years = defaultdict(list)
     # The same row is there twice for some counties.
     for row in dict.fromkeys(tuple(row.items()) for row in csv.DictReader(io.StringIO(text))):
@@ -200,7 +180,7 @@ class _Election:
         self.year = year
         self.code = f"us-presidential-{year}"
         last_names = {row["candidate"].partition(",")[0] for row in rows if "," in row["candidate"]}
-        self.names = sorted(filter(None, last_names), key=len, reverse=True)
+        self.names = sorted(filter(None, last_names), key=lambda name: (-len(name), name))
         votes = Counter()
         for row in rows:
             votes[self._who(row["candidate"])] += _number(row["candidatevotes"])
