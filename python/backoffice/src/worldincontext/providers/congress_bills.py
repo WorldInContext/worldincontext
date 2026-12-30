@@ -7,9 +7,9 @@ import re
 import zipfile
 from datetime import date
 from io import BytesIO
-from xml.etree import ElementTree
 
 from data_bridge import DataProvider, DownloadError, Rejection
+from defusedxml import ElementTree
 from django_parliament.loading import Step, TextFact
 from django_parliament.models import Text, TextStep
 

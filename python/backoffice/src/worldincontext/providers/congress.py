@@ -9,9 +9,9 @@ import zipfile
 from collections import Counter, defaultdict
 from datetime import date, datetime
 from functools import cache
-from xml.etree import ElementTree
 
 from data_bridge import DataProvider, DownloadError, Rejection
+from defusedxml import ElementTree
 from django_parliament.loading import (
     BallotFact,
     CastVote,

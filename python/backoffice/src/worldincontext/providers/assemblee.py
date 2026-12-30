@@ -12,9 +12,9 @@ from functools import cache
 from io import BytesIO
 from itertools import chain
 from statistics import median
-from xml.etree import ElementTree
 
 from data_bridge import DataProvider, Rejection
+from defusedxml import ElementTree
 from django_parliament.loading import (
     BallotFact,
     CastVote,

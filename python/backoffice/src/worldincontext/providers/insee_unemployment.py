@@ -1,9 +1,9 @@
 import re
 from datetime import date
 from decimal import Decimal, InvalidOperation
-from xml.etree import ElementTree
 
 from data_bridge import Rejection
+from defusedxml import ElementTree
 from django_temporal_core import TemporalRange
 
 from worldincontext.population.records import PopulationRecord
