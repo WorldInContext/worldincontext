@@ -53,7 +53,7 @@ class _EmblemRow extends StatelessWidget {
       return 'Dates inconnues : il peut être d’une autre époque.';
     }
     final term = formatTerm(emblem.period);
-    final written = '${term[0].toUpperCase()}${term.substring(1)}';
+    final written = sentence(term);
     return certain ? written : '$written · date incertaine';
   }
 

@@ -822,17 +822,27 @@ async fn a_territory_leads_to_ballots_votes_and_debates() {
     assert_eq!(status, 200, "{body}");
     let roles = body["roles"].as_array().unwrap();
     let titles: Vec<_> = roles.iter().map(|role| &role["title"]).collect();
-    assert_eq!(titles, ["Councillor", "Mayor", "Member"]);
+    assert_eq!(titles, ["Councillor", "Mayor", "Member", "Master, law"]);
     assert_eq!(roles[0]["constituency"], "Demo valley");
     assert_eq!(roles[0]["period"]["to"]["precision"], "open");
     assert_eq!(roles[0]["source"]["license"], "CC0 1.0");
     assert_eq!(roles[1]["period"]["from"]["precision"], "month");
     // The last day is included in the back office, and excluded here.
     assert_eq!(roles[2]["period"]["to"]["earliest"], "2020-02-01");
+    let study = &roles[3];
+    assert_eq!(
+        (&study["role"], &study["organization"], &study["body"]),
+        (
+            &json!("student"),
+            &json!("Demo school"),
+            &json!("Class of 1994")
+        )
+    );
+    assert_eq!(study["period"]["to"]["precision"], "year");
     // What is private stays in the back office.
     assert!(!body.to_string().contains("1970"), "{body}");
     let (_, before) = get(&app, &format!("{career}=2018-06-01")).await;
-    assert_eq!(before["roles"].as_array().unwrap().len(), 1);
+    assert_eq!(before["roles"].as_array().unwrap().len(), 2);
     let (status, nobody) = get(&app, "/v1/people/demo/2/career?at=2020-06-01").await;
     assert_eq!((status, nobody), (200, json!({"roles": []})));
 

@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from django.core.exceptions import ValidationError
 from django.db import DatabaseError
 from django_organizationatlas.managers.party_role import PARTY_ROLE_CATEGORY
-from django_organizationatlas.models import OrganizationAtlasReference
+from django_organizationatlas.models import OrganizationAtlasPerson, OrganizationAtlasReference
 from django_organizationatlas.services.person_matches import add_person_code
 from django_organizationatlas.services.person_sources import UnknownPerson, import_person
 from django_organizationatlas.services.reference import import_library_fixture, resolve_fixture
@@ -22,11 +22,11 @@ _ROLES, _SUFFIX = "autres/party_role_ref.csv", "_ref.csv"
 class PersonFact:
     source: str
     code: str
-    #: Who gives a code to this person in the rest of the project, and which one. It leads from a
-    #: vote to a career.
-    known_as: tuple[str, str]
     #: Says when to read the person again.
     digest: str
+    #: Who gives a code to this person in the rest of the project, and which one. It leads from a
+    #: vote to a career.
+    known_as: tuple[str, str] | None = None
 
 
 class PersonLoader:
@@ -47,7 +47,8 @@ class PersonLoader:
                     continue
                 try:
                     result = import_person(fact.source, fact.code, follow=False)
-                    _name(result.person, *fact.known_as)
+                    if fact.known_as:
+                        _name(result.person, *fact.known_as)
                 except ValidationError as error:
                     failures[key] = " ".join(error.messages)
                 except (DatabaseError, UnknownPerson) as error:
@@ -57,8 +58,8 @@ class PersonLoader:
                     silent += 1
                 else:
                     silent = 0
-                    if result.errors and not result.person.roles.exists():
-                        # No career at all: the next run asks again.
+                    if result.unanswered:
+                        # What it gave is recorded. The next run asks for the rest.
                         failures[key] = "; ".join(result.errors)
                         continue
                     if result.errors:
@@ -66,6 +67,29 @@ class PersonLoader:
                         failures[f"{key}/incomplete"] = "; ".join(result.errors)
                     written[key] = f"atlas-person:{result.person.pk}"
         return written, failures
+
+
+@dataclass(frozen=True)
+class CodeFact:
+    """The code that someone else gives to a person of the back office."""
+
+    person: int
+    scheme: str
+    code: str
+
+
+class CodeLoader:
+    """A sink that adds codes to persons. One that is no longer given stays."""
+
+    def apply(self, changes, targets):
+        """See ``Sink`` in django-data-bridge."""
+        written = {}
+        for facts in (changes.updated, changes.created):
+            people = OrganizationAtlasPerson.objects.in_bulk({f.person for f in facts.values()})
+            for key, fact in facts.items():
+                _name(people[fact.person], fact.scheme, fact.code)
+                written[key] = f"atlas-person:{fact.person}"
+        return written, {}
 
 
 def _name(person, scheme, code):

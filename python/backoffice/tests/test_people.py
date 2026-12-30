@@ -5,6 +5,7 @@ import zipfile
 from datetime import date
 
 import pytest
+from data_bridge import Changes
 from django.core.management import call_command
 from django_data_bridge.models import Issue, Run
 from django_data_coverage.models import Dataset
@@ -13,15 +14,20 @@ from django_organizationatlas.models import OrganizationAtlasPerson as Person
 from django_organizationatlas.models import OrganizationAtlasReference as Reference
 from django_organizationatlas.partial_dates import PartialDate
 from django_organizationatlas.services.person_matches import person_codes
-from organizationatlas.providers.europe.france.assemblee_nationale import (
-    AssembleeNationaleProvider,
-)
+from django_organizationatlas.services.person_sources import PersonImport
+from organizationatlas.providers.europe.france import assemblee_nationale
+from providerkit.api import ApiError
 
+from worldincontext.people import loading, registers
+from worldincontext.people.loading import PersonFact, PersonLoader
 from worldincontext.providers.assemblee_persons import AssembleePersonsProvider
+from worldincontext.providers.senat_persons import SenatorRecord, SenatPersonsProvider
+from worldincontext.providers.wikidata_persons import WikidataPersonsProvider
 
 BODIES = {
     "PO1": ("ASSEMBLEE", "17e législature"),
     "PO2": ("MINISTERE", "Ministère des essais"),
+    "PO3": ("SENAT", "Sénat"),
 }
 
 
@@ -73,7 +79,7 @@ def source(monkeypatch, tmp_path):
 
     monkeypatch.setenv("ORGANIZATIONATLAS_CACHE_DIR", str(tmp_path))
     monkeypatch.setattr(AssembleePersonsProvider, "fetch", fetch)
-    monkeypatch.setattr(AssembleeNationaleProvider, "fetch", lambda provider, path: write(path))
+    monkeypatch.setattr(assemblee_nationale, "_download", write)
     return people
 
 
@@ -146,3 +152,100 @@ def test_the_meaning_of_the_roles_is_loaded_once(source):
     call_command("run_pipeline", "france-people-past")
     mayor.refresh_from_db()
     assert mayor.variant_list == ["maire", "édile"]
+
+
+def senator(code, given, family, birth="1970-12-07"):
+    return SenatorRecord(code, given, family, date.fromisoformat(birth))
+
+
+@pytest.mark.django_db
+def test_a_senator_is_recognised_by_name_and_birth_date_and_never_by_name_alone(
+    source, monkeypatch
+):
+    seat = mandate("PM5", "SENAT", "PO3", "2020-10-01")
+    source["5"] = actor("5", "Élise", "Le Témoin", seat)
+    call_command("run_pipeline", "france-people")
+    elise = Person.objects.get(code="5")
+    listed = [
+        senator("11111A", "Elise", "LE TEMOIN"),
+        senator("22222B", "Élise", "Le Témoin", "1950-01-01"),
+        # She was never a senator.
+        senator("33333C", "Anne", "Exemple"),
+    ]
+    assert registers.recognise(listed) == {"11111A": elise.pk}
+    # Two senators answer to that: nobody chooses.
+    assert not registers.recognise([*listed, senator("44444D", "Élise", "Le Témoin")])
+
+    def fetch(provider, dataset, path):
+        path.touch()
+        return "1"
+
+    monkeypatch.setattr(SenatPersonsProvider, "fetch", fetch)
+    monkeypatch.setattr(SenatPersonsProvider, "read", lambda *_: iter(listed))
+    call_command("run_pipeline", "france-senators")
+    assert ("senat", "11111A") in person_codes(elise)
+    assert registers.known_codes(["assemblee_nationale", "senat"]) == {
+        "assemblee_nationale": {"1", "5"},
+        "senat": {"11111A"},
+    }
+
+
+def test_the_list_of_the_senate_is_read(tmp_path):
+    file = tmp_path / "senators.csv"
+    head = "% Requête\nMatricule,Nom usuel,Prénom usuel,Date naissance\n"
+    row = "83008P,Abadie,François,1930-06-19 00:00:00.0\n000001,Ancien,Paul,\n"
+    file.write_text(head + row, encoding="cp1252")
+    assert list(SenatPersonsProvider().read(file)) == [
+        senator("83008P", "François", "Abadie", "1930-06-19")
+    ]
+
+
+@pytest.mark.django_db
+def test_only_the_persons_here_whose_studies_changed_are_read(source, monkeypatch):
+    call_command("run_pipeline", "france-people")
+    statement = {"person": "Q1", "s": "statement/Q1-1", "p": "P69", "o": "Q5"}
+    asked, read = [], []
+
+    def ask(provider, session, query):
+        asked.append(query)
+        if "?code" not in query:
+            return [statement]
+        # Q2 is not among the persons of the back office.
+        return [{"person": "Q1", "code": "1"}, {"person": "Q2", "code": "2"}]
+
+    def apply(loader, changes, targets):
+        facts = {**changes.updated, **changes.created}
+        read.extend(facts.values())
+        return dict.fromkeys(facts, "atlas-person:1"), {}
+
+    monkeypatch.setattr(WikidataPersonsProvider, "_ask", ask)
+    monkeypatch.setattr(PersonLoader, "apply", apply)
+    call_command("run_pipeline", "people-studies")
+    call_command("run_pipeline", "people-studies")
+    assert [(fact.source, fact.code) for fact in read] == [("wikidata", "Q1")]
+    assert "wd:Q1 }" in asked[2]
+    assert Dataset.objects.get(code="wikidata").license == "CC0 1.0"
+    statement["o"] = "Q6"
+    call_command("run_pipeline", "people-studies")
+    assert len(read) == 2 and isinstance(read[1], PersonFact)
+
+
+def test_a_source_that_does_not_answer_is_asked_again_later(monkeypatch):
+    """Every person is asked for once, until too many in a row stay without an answer."""
+    asked = []
+
+    def read(source, code, follow):
+        asked.append(code)
+        if code == "0":
+            return PersonImport(Person(pk=1), errors=["Roles: down"], unanswered=["roles"])
+        if code == "1":
+            return PersonImport(Person(pk=2))
+        raise ApiError("down")
+
+    monkeypatch.setattr(loading, "import_person", read)
+    facts = {code: PersonFact("wikidata", code, "") for code in "0123456789"}
+    written, failures = PersonLoader().apply(Changes(created=facts), {})
+    assert written == {"1": "atlas-person:2"}
+    assert failures["0"] == "Roles: down"
+    assert "".join(asked) == "0123456"
+    assert set(failures) == set(facts) - {"1"}

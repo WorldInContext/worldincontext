@@ -1007,8 +1007,8 @@
         "tags": [
           "career"
         ],
-        "summary": "The dated roles of someone who votes or speaks.",
-        "description": "Each one keeps its real end, even after the day consulted.",
+        "summary": "The dated roles of someone who votes or speaks, studies included.",
+        "description": "A second source only adds the studies, and the offices that it describes with their end.\nEach one keeps its real end, even after the day consulted.",
         "operationId": "career",
         "parameters": [
           {
@@ -2405,7 +2405,7 @@
         "properties": {
           "body": {
             "type": "string",
-            "description": "Part of the organization, when the source says it. Can be empty."
+            "description": "Part of the organization, when the source says it, or the class of a student. Can be empty."
           },
           "constituency": {
             "type": "string",
@@ -2416,7 +2416,7 @@
           },
           "is_main": {
             "type": "boolean",
-            "description": "False for a committee, a study group and the like."
+            "description": "False for a committee, a study group, studies and the like."
           },
           "legislature": {
             "type": "string",
@@ -2432,7 +2432,7 @@
           },
           "role": {
             "type": "string",
-            "description": "What the title means, such as `member_of_parliament` or `mayor`. Others may come later.",
+            "description": "What the title means, such as `member_of_parliament` or `mayor`. Others may come later.\n`student` is for studies: the title is then the degree, and few of them have dates.",
             "example": "member_of_parliament"
           },
           "source": {

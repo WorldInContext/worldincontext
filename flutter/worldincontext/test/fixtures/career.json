@@ -86,6 +86,35 @@
         "url": "https://example.org/careers",
         "license": "CC0 1.0"
       }
+    },
+    {
+      "title": "Master, law",
+      "role": "student",
+      "is_main": false,
+      "organization": "Demo school",
+      "body": "Class of 1994",
+      "legislature": "",
+      "constituency": "",
+      "constituency_number": "",
+      "period": {
+        "from": {
+          "earliest": null,
+          "latest": null,
+          "precision": "unknown"
+        },
+        "to": {
+          "earliest": "1994-01-01",
+          "latest": "1994-12-31",
+          "precision": "year"
+        }
+      },
+      "source": {
+        "code": "demo-encyclopedia",
+        "name": "demo-encyclopedia",
+        "publisher": "",
+        "url": "",
+        "license": ""
+      }
     }
   ]
 }

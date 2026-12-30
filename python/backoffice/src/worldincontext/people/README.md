@@ -3,6 +3,8 @@
 ```sh
 python manage.py run_pipeline france-people        # députés, sénateurs et ministres en fonction
 python manage.py run_pipeline france-people-past   # les anciens, depuis 1997, une seule fois
+python manage.py run_pipeline france-senators      # le code des sénateurs, pour relier leurs votes
+python manage.py run_pipeline people-studies       # les études connues de Wikidata
 python manage.py run_pipeline world-leaders        # chefs d'État et de gouvernement en fonction
 python manage.py run_pipeline world-leaders-past   # les anciens, depuis 1945
 ```
@@ -35,17 +37,26 @@ Wikidata connaît des personnes de tous les pays, avec leurs mandats locaux et l
 
 ## Données personnelles
 
-Ces fiches contiennent la date et le lieu de naissance, le genre, la profession et les coordonnées que publie l'Assemblée. **Elles restent dans l'administration** : l'API n'en lit que les fonctions et leurs dates, avec [`person_career.sql`](../../../../../contracts/worldincontext/v1/person_career.sql).
+Ces fiches contiennent la date et le lieu de naissance, le genre, la profession, les coordonnées et les comptes sur les réseaux sociaux que publie l'Assemblée. **Elles restent dans l'administration** : l'API n'en lit que les fonctions, les études et leurs dates, avec [`person_career.sql`](../../../../../contracts/worldincontext/v1/person_career.sql).
 
 Les autres imports ne lisent toujours pas ces informations.
 
+## Les études
+
+Une étude est une fonction de la personne dans une école, avec la référence `student`. Le titre donne le diplôme et la matière. Elle se saisit aussi à la main.
+
+- **La source** est Wikidata. Ni l'Assemblée ni le Sénat ne publient les études dans leurs données ouvertes.
+- **Qui est lu.** Seulement les personnes déjà ici dont Wikidata connaît une étude. Toute leur fiche Wikidata est alors importée et reliée à la leur.
+- **Ce qui manque.** En décembre 2026, Wikidata connaît une étude pour 305 des 963 personnes en fonction : 526 études, dont 115 ont une date et 79 un diplôme ou une matière. L'import a duré 23 minutes. Une date de fin absente ne veut pas dire que les études continuent.
+- **Une école peut en dire long**, par exemple sur une religion. Pour ne pas montrer une étude, supprimez cette fonction de la fiche. Elle ne revient que si Wikidata change les études de cette personne.
+
 ## Dans l'application
 
-La fiche d'une personne qui vote montre ses fonctions du jour, puis **Toute la carrière** : les fonctions principales d'abord, les commissions et les groupes ensuite.
+La fiche d'une personne qui vote montre ses fonctions du jour, puis **Toute la carrière** : les fonctions principales d'abord, les commissions et les groupes ensuite. Ses études y sont aussi.
 
 - **Comment la fiche est retrouvée.** Chaque import donne à la personne le code qu'elle a dans les votes, comme `assemblee-nationale` et `PA123`. Vous pouvez l'ajouter à la main : c'est une donnée de la catégorie Identifier.
-- **Les sénateurs** n'ont pas encore ce lien : le Sénat et l'Assemblée leur donnent des codes différents, et un nom ne suffit pas à reconnaître quelqu'un.
-- **Plusieurs sources.** Si deux fiches de la même personne sont reliées, une fonction donnée deux fois n'apparaît qu'une fois.
+- **Les sénateurs** ont un code à l'Assemblée et un autre au Sénat. `france-senators` les relie quand les deux listes officielles donnent le même nom complet et la même date de naissance exacte, et une seule personne de chaque côté. Un nom seul ne suffit jamais.
+- **Plusieurs sources.** Si deux fiches de la même personne sont reliées, une fonction donnée deux fois n'apparaît qu'une fois. Une autre source que celle du lien ajoute les études, et les fonctions décrites en entier : un titre, une organisation et une fin. Sans fin, Wikidata a souvent oublié que la fonction est terminée. Le reste est dans l'administration.
 
 ## Les dirigeants d'un pays
 

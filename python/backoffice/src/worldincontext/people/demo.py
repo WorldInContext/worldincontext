@@ -32,9 +32,9 @@ def load_people():
         )
         for source in (_SOURCE, _OTHER)
     )
-    council, committee, town = (
+    council, committee, town, school = (
         OrganizationAtlasOrganization.objects.create(denomination=name, code=name, source=_SOURCE)
-        for name in ("Demo council", "Demo budget committee", "Demo town")
+        for name in ("Demo council", "Demo budget committee", "Demo town", "Demo school")
     )
     seat = {"legislature": "1", "constituency_department": "Demo valley"}
     held = [
@@ -43,6 +43,16 @@ def load_people():
         # The first source says it too, with more details: only that one is shown.
         (again, council, "councillor", "council member", "2019", "", True, {}),
         (again, town, "mayor", "Mayor", "2001-03", "2008", True, {}),
+        (
+            again,
+            school,
+            "student",
+            "Master, law",
+            "",
+            "1994",
+            False,
+            {"class_name": "Class of 1994"},
+        ),
     ]
     for person, organization, role, title, start, end, is_main, details in held:
         row = OrganizationAtlasPartyRole(
@@ -54,7 +64,8 @@ def load_people():
             source=person.source,
             metadata=details,
         )
-        row.start = PartialDate.parse(start)
+        if start:
+            row.start = PartialDate.parse(start)
         if end:
             row.end = PartialDate.parse(end)
         row.save()
