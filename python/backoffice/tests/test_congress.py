@@ -64,6 +64,8 @@ BILLS = {
         ("2025-01-05", "H11100", "Referred to a committee.", 2),
         ("2025-01-08", "8000", "Passed House.", 9),
         ("2025-01-09", "18000", "Failed in Senate.", 9),
+        # The source writes them in this order, on a same day.
+        ("2025-01-20", "28000", "Presented to President.", 9),
         ("2025-01-20", "17000", "Passed Senate.", 9),
         ("2025-02-01", "36000", "Signed by President.", 9),
         ("2025-02-01", "36000", "Became Public Law No: 119-1.", 9),
@@ -188,6 +190,7 @@ def test_the_laws_of_a_congress_and_the_votes_of_both_chambers(sites, world_load
         ("adopted", "Chambre des représentants", "Passed House."),
         ("rejected", "Sénat", "Failed in Senate."),
         ("adopted", "Sénat", "Passed Senate."),
+        ("other", "", "Presented to President."),
     ]
     signed = law.steps.get(kind="enacted")
     assert signed.happened_on == date(2025, 2, 1) and "dès ce jour" in signed.detail

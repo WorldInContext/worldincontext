@@ -54,6 +54,8 @@ _STEPS = {
     "35000": (TextStep.Kind.REJECTED, "Veto maintenu", _IN_SENATE),
 }
 _BECAME_LAW = {"36000", "41000"}
+# Hours are often missing: on a same day, these come after the votes, in this order.
+_AFTER_VOTES = ["28000", "31000", "32000", "33000", "34000", "35000", *sorted(_BECAME_LAW)]
 _IN_FORCE_RULE = "Sauf si elle fixe une autre date, une loi fédérale s'applique dès ce jour."
 _PACKAGE = re.compile(r"/pkg/([^/]+)/")
 
@@ -176,8 +178,8 @@ def _read_steps(bill, law_number):
         else:
             continue
         # The files start with the last action.
-        moment = day, action.findtext("actionTime") or "", step.kind == TextStep.Kind.ENACTED
-        steps.setdefault(step, (moment, -len(steps)))
+        late = _AFTER_VOTES.index(code) if code in _AFTER_VOTES else -1
+        steps.setdefault(step, (day, late, action.findtext("actionTime") or "", -len(steps)))
     return tuple(sorted(steps, key=steps.get))
 
 

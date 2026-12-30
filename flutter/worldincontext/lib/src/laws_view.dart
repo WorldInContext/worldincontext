@@ -77,7 +77,7 @@ class LawsSection extends StatelessWidget {
   Widget _law(BuildContext context, Law law) => ListRow(
     label: sentence(law.title),
     detail: [
-      if (law.number.isNotEmpty) 'Loi n° ${law.number}',
+      if (law.number.isNotEmpty) _number(law.number),
       'signée le ${formatDay(law.enactedOn)}',
       if (law.inForceOn case final day?) 'appliquée dès le ${formatDay(day)}',
     ].join(' · '),
@@ -90,7 +90,8 @@ class LawsSection extends StatelessWidget {
     detail: [
       formatDay(text.movedOn),
       text.step,
-      if (text.body.isNotEmpty) text.body,
+      // Often said by the step already.
+      if (text.body.isNotEmpty && !text.step.contains(text.body)) text.body,
     ].join(' · '),
     trailing: const Icon(Icons.chevron_right),
     onTap: () => openText(context, api, text.chamber, text.code, day),
@@ -141,7 +142,7 @@ class TextView extends StatelessWidget {
           children: [
             if (_status(text.status) case final status?)
               Tag(status, tone: _tone(text.status)),
-            if (text.number.isNotEmpty) Tag('Loi n° ${text.number}'),
+            if (text.number.isNotEmpty) Tag(_number(text.number)),
             if (text.kind.isNotEmpty) Tag(text.kind),
           ],
         ),
@@ -200,7 +201,7 @@ class _StepRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final muted = ThemeTokens.of(context).palette.mutedText;
     final about = [
-      if (step.body.isNotEmpty) step.body,
+      if (step.body.isNotEmpty && !step.title.contains(step.body)) step.body,
       if (step.stage.isNotEmpty) step.stage,
       if (step.happenedOn.isAfter(after)) 'après la date affichée',
     ].join(' · ');
@@ -230,6 +231,10 @@ class _StepRow extends StatelessWidget {
     );
   }
 }
+
+/// Some countries give a number, others a name such as `Public Law 119-27`.
+String _number(String number) =>
+    number.startsWith(RegExp('[0-9]')) ? 'Loi n° $number' : number;
 
 IconData _icon(String kind) => switch (kind) {
   'introduced' => Icons.note_add_outlined,
