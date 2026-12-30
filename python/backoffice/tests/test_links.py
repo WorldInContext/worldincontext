@@ -343,7 +343,7 @@ def test_migrants_are_counted_on_the_first_of_july(tmp_path):
     sheet.append(["World", 900, "World", 900, 1000, 1000, 500, 500])
     sheet.append(["France*", 250, "Mali", 466, 0, 80, 0, 50])
     sheet.append(["France*", 250, "Channel Islands", 830, 3, 3, 1, 1])
-    path = tmp_path / "book.xlsx"
+    path = tmp_path / "book"
     book.save(path)
     link, issue = UnitedNationsMigrantsProvider().read(path)
     assert (link.origin.code, link.destination.code, link.value) == ("MLI", "FRA", 80)

@@ -3,7 +3,7 @@
 from datetime import date, timedelta
 
 import openpyxl
-from data_bridge import DataProvider, Rejection
+from data_bridge import DataProvider, Rejection, download
 from django_temporal_core import TemporalRange
 
 from worldincontext.links.records import LinkRecord, Partner
@@ -18,6 +18,8 @@ _DESTINATION, _DESTINATION_CODE, _ORIGIN, _ORIGIN_CODE = (
     "Region, development group, country or area of origin",
     "Location code of origin",
 )
+#: The site refuses the default name of Python clients.
+_USER_AGENT = "worldincontext-import/1.0"
 #: From this code on, it is a group of countries, or an unknown origin.
 _GROUPS = 900
 
@@ -41,9 +43,15 @@ class UnitedNationsMigrantsProvider(DataProvider):
         "International Migrant Stock 2024"
     )
 
+    def fetch(self, dataset, path, **query):
+        return download(dataset.url, path, sha256=dataset.sha256, user_agent=_USER_AGENT)
+
     def read(self, path):
-        book = openpyxl.load_workbook(path, read_only=True)
-        rows = book[_SHEET].iter_rows(values_only=True)
+        with path.open("rb") as file:  # The path has no extension.
+            yield from self._links(openpyxl.load_workbook(file, read_only=True)[_SHEET])
+
+    def _links(self, sheet):
+        rows = sheet.iter_rows(values_only=True)
         header = next(row for row in rows if _DESTINATION_CODE in row)
         names = [_DESTINATION, _DESTINATION_CODE, _ORIGIN, _ORIGIN_CODE]
         places = [header.index(name) for name in names]
