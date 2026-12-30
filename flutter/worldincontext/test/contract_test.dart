@@ -105,6 +105,8 @@ void main() {
     ('government-1980', 'Government'),
     ('government-2020', 'Government'),
     ('emblems', 'Emblems'),
+    ('links', 'Links'),
+    ('members', 'Links'),
     ('works-2020', 'WorkPlaces'),
     ('works-town-2020', 'PlaceWorks'),
     ('companies-1980', 'Companies'),
@@ -142,6 +144,12 @@ void main() {
     expect(required('/v1/queries/{id}'), {'id'});
     expect(required('/v1/territories/{id}/parliament'), {'id', 'at'});
     expect(required('/v1/territories/{id}/emblems'), {'id', 'at'});
+    expect(required('/v1/links/{kind}/{key}'), {
+      'kind',
+      'key',
+      'at',
+      'language',
+    });
     expect(required('/v1/ballots/{id}'), {'id'});
     expect(required('/v1/people/{scheme}/{code}/career'), {
       'scheme',

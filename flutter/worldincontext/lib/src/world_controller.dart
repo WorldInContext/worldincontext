@@ -8,6 +8,7 @@ import 'config.dart';
 import 'events_controller.dart';
 import 'front_controller.dart';
 import 'hemicycle_controller.dart';
+import 'links_controller.dart';
 import 'loaded.dart';
 import 'network_controller.dart';
 import 'politics_api.dart';
@@ -24,6 +25,7 @@ class WorldController extends LoadingController {
     hemicycle.addListener(notify);
     race.addListener(notify);
     front.addListener(notify);
+    links.addListener(notify);
   }
 
   final WorldApi _api;
@@ -63,6 +65,9 @@ class WorldController extends LoadingController {
 
   /// The front page of the same day. It takes the place of the map too.
   late final front = FrontController(_api, day);
+
+  /// What ties the territory that is open to the others.
+  late final links = LinksController(_api.links);
 
   void showMap() {
     network.hide();
@@ -406,6 +411,7 @@ class WorldController extends LoadingController {
     _emblemsRequest?.cancel();
     _historyRequest?.cancel();
     _openId = null;
+    links.close();
     notify();
   }
 
@@ -437,6 +443,7 @@ class WorldController extends LoadingController {
     hemicycle.clear();
     race.clear();
     front.clear();
+    links.close();
     notify();
   }
 
@@ -455,6 +462,7 @@ class WorldController extends LoadingController {
     if (_openId != null && _government.error != null) _loadGovernment();
     if (_openId != null && _emblems.error != null) _loadEmblems();
     if (_openId != null && _history.error != null) _loadHistory();
+    if (links.links.error != null) links.retry();
     notify();
   }
 
@@ -526,6 +534,8 @@ class WorldController extends LoadingController {
     _loadGovernment();
     _loadEmblems();
     _loadHistory();
+    // Nobody knows the links of the future.
+    isFuture ? links.close() : links.open(_openId!, day);
   }
 
   void _loadHistory() {
@@ -607,6 +617,7 @@ class WorldController extends LoadingController {
     hemicycle.dispose();
     race.dispose();
     front.dispose();
+    links.dispose();
     super.dispose();
   }
 }

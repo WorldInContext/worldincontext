@@ -214,6 +214,10 @@ Territoire que couvrirait une crue ou une submersion rare, et ses projections : 
 
 Pour ajouter une série de la Banque mondiale, écrivez un fournisseur de quelques lignes dans `providers/world_bank.py` et un import dans `economy/pipelines.py`.
 
+## Les liens entre pays
+
+Alliances, organisations et aide au développement : voir [`links`](src/worldincontext/links/README.md).
+
 ## Les maladies
 
 Des totaux par territoire, jamais des données sur des personnes. Chaque chiffre est rapporté à la population : un nombre de cas montrerait surtout où vivent les gens.

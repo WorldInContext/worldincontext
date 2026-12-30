@@ -381,3 +381,25 @@ String companyFactLabel(String kind) => switch (kind) {
   'code' => 'Identifiants',
   _ => kind,
 };
+
+/// `620 Md $ US`, `1,2 M de personnes`.
+String formatLinkValue(int value, String unit) => switch (unit) {
+  'USD' => '${formatLarge(value)}\u00A0\$\u00A0US',
+  'person' =>
+    value.abs() >= 1000000
+        ? '${formatLarge(value)} de personnes'
+        : formatCount(value, 'personne', 'personnes'),
+  final other => '${formatLarge(value)}\u00A0$other',
+};
+
+/// `12 %`, `moins de 1 %`.
+String formatShare(double share) => share < 0.01
+    ? 'moins de 1\u00A0%'
+    : '${(share * 100).round()}\u00A0% du total';
+
+/// `depuis le 4 avril 1949`, or what is known of it.
+String formatMembership(Period period) =>
+    // Without a date of entry, the bounds only say when it was possible.
+    period.from.precision == 'approximate'
+    ? 'date d’entrée non indiquée par la source'
+    : formatTerm(period);

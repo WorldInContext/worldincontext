@@ -20,6 +20,7 @@ from worldincontext.providers.wikidata_memberships import (
     MILITARY,
     WikidataMembershipsProvider,
 )
+from worldincontext.providers.world_bank_aid import AID, WorldBankAidProvider
 
 
 @dataclass(frozen=True)
@@ -147,3 +148,27 @@ class Memberships(LinkPipeline):
                     continue
                 seen.add(link)
             yield fact
+
+
+class Aid(LinkPipeline):
+    code = "world-bank-aid"
+    name = "Aide au développement entre pays (Banque mondiale)"
+    provider = WorldBankAidProvider()
+    refresh_every = timedelta(days=30)
+    keep_files = 1
+    kinds = (
+        LinkKind(
+            AID,
+            "Argent",
+            "Aide donnée",
+            "Aide reçue",
+            "Dons et prêts avantageux pour le développement, moins les remboursements de l'année.",
+            30,
+            "USD",
+        ),
+    )
+    note = (
+        "En dollars de l'année. Seuls les pays donateurs du comité d'aide de l'OCDE sont comptés : "
+        "ni la Chine, ni la Turquie, ni les pays du Golfe. L'aide versée à la Banque mondiale ou à "
+        "l'ONU n'y est pas. Un chiffre négatif veut dire que les remboursements ont dépassé l'aide."
+    )
