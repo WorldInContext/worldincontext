@@ -3114,6 +3114,50 @@
           }
         }
       },
+      "Dimension": {
+        "type": "object",
+        "description": "An axis along which a total is broken down, such as the function of the public spending.",
+        "required": [
+          "code",
+          "name",
+          "values"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "The key of `dimensions` in a figure.",
+            "example": "public-function"
+          },
+          "name": {
+            "type": "string",
+            "example": "Fonction"
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DimensionValue"
+            }
+          }
+        }
+      },
+      "DimensionValue": {
+        "type": "object",
+        "required": [
+          "code",
+          "name"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "The value of `dimensions` in a figure.",
+            "example": "health"
+          },
+          "name": {
+            "type": "string",
+            "example": "Santé"
+          }
+        }
+      },
       "Division": {
         "type": "object",
         "description": "The parts of a territory, from one viewpoint.",
@@ -3519,7 +3563,7 @@
         "properties": {
           "dimensions": {
             "type": "object",
-            "description": "Dimension code to value code. Empty for the total."
+            "description": "Dimension code to value code, named by `/v1/indicators`. Empty for the total. The totals of\na source come before their parts."
           },
           "is_earlier": {
             "type": "boolean",
@@ -3930,7 +3974,8 @@
           "definition",
           "unit",
           "scale",
-          "is_yearly"
+          "is_yearly",
+          "dimensions"
         ],
         "properties": {
           "code": {
@@ -3948,6 +3993,13 @@
           "definition": {
             "type": "string",
             "description": "Empty if it is not given."
+          },
+          "dimensions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Dimension"
+            },
+            "description": "What its figures can be broken down by. Often empty."
           },
           "is_yearly": {
             "type": "boolean",

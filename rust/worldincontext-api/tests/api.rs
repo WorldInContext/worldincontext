@@ -216,6 +216,55 @@ async fn add_indicator(database: &mut PgConnection, code: &str, display: &str) {
 }
 
 #[tokio::test]
+async fn a_total_comes_before_its_parts() {
+    let (app, mut database) = start("breakdown").await;
+    // The parts are recorded first.
+    for sql in [
+        "INSERT INTO django_indicators_dimension (code, name) VALUES ('sex', 'Sexe')",
+        "INSERT INTO django_indicators_dimensionvalue (dimension_id, code, name)
+         SELECT id, added.code, added.name FROM django_indicators_dimension,
+             (VALUES ('M', 'Hommes'), ('F', 'Femmes')) AS added (code, name)
+         WHERE django_indicators_dimension.code = 'sex'",
+        "CREATE TEMP TABLE total AS SELECT * FROM django_indicators_series
+         WHERE source_id = (SELECT id FROM django_indicators_source WHERE code LIKE 'insee%')",
+        "INSERT INTO django_indicators_indicatordefinition_dimensions
+             (indicatordefinition_id, dimension_id)
+         SELECT indicator_id, dimension.id FROM total, django_indicators_dimension AS dimension
+         WHERE dimension.code = 'sex'",
+        "UPDATE django_indicators_series SET dimensions = '{\"sex\": \"F\"}', dimensions_key = 'F'
+         WHERE id = (SELECT id FROM total)",
+        "INSERT INTO django_indicators_series (indicator_id, subject_id, source_id, unit_id,
+             population, dimensions, dimensions_key)
+         SELECT indicator_id, subject_id, source_id, unit_id, population, dimensions,
+             dimensions_key FROM total",
+        "INSERT INTO django_indicators_observation (series_id, value, value_decimals, status,
+             record_id, known_from, valid_from_earliest, valid_from_latest, valid_from_precision,
+             valid_to_earliest, valid_to_latest, valid_to_precision)
+         SELECT max(added.id), 60000000, 0, 'reported', gen_random_uuid(), now(),
+             '2020-01-01', '2020-01-01', 'day', '2020-01-02', '2020-01-02', 'day'
+         FROM django_indicators_series AS added, total
+         WHERE added.source_id = total.source_id AND added.dimensions = '{}'",
+    ] {
+        database.execute(sql).await.unwrap();
+    }
+    let (_, body) = get(&app, "/v1/indicators").await;
+    assert_eq!(
+        body["indicators"][0]["dimensions"],
+        json!([{
+            "code": "sex", "name": "Sexe",
+            "values": [{"code": "F", "name": "Femmes"}, {"code": "M", "name": "Hommes"}]
+        }])
+    );
+    let id = territory(&app, "2020-01-01", "France").await;
+    let (_, body) = profile(&app, &id, "2020-01-01").await;
+    let figures = &body["indicators"][0]["figures"];
+    assert_eq!(figures[0]["value"], "60000000");
+    assert_eq!(figures[0]["dimensions"], json!({}));
+    assert_eq!(figures[1]["dimensions"], json!({"sex": "F"}));
+    assert_eq!(figures[1]["role"], "reference");
+}
+
+#[tokio::test]
 async fn an_indicator_added_by_an_administrator_is_shown_without_code() {
     let (app, mut database) = start("indicators").await;
     let (_, before) = get(&app, "/v1/indicators").await;
@@ -246,7 +295,7 @@ async fn an_indicator_added_by_an_administrator_is_shown_without_code() {
             "code": "life", "name": "Life", "definition": "What it means",
             "unit": {"code": "life", "name": "years", "symbol": "y"}, "decimals": 1,
             "scale": {"limits": ["60", "70.5"], "high": "#2E9E5B", "low": null},
-            "is_yearly": true
+            "is_yearly": true, "dimensions": []
         })
     );
     let (_, body) = get(&app, map).await;
