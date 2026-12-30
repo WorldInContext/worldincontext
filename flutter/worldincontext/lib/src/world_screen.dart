@@ -370,7 +370,8 @@ class _MapArea extends StatelessWidget {
                               world.indicators.value!.length > 1)
                         ActionButton(
                           label: chosen.name,
-                          icon: Icons.bar_chart,
+                          icon:
+                              AppIcons.ofTheme(chosen.theme) ?? Icons.bar_chart,
                           variant: Variant.glass,
                           tone: Tone.neutral,
                           onPressed: () => showModal<void>(
