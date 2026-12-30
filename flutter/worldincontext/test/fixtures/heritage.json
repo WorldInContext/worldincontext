@@ -1,0 +1,49 @@
+{
+  "at": "1990-06-01",
+  "kind": "world-heritage",
+  "kinds": [
+    {
+      "code": "world-heritage",
+      "name": "Patrimoine mondial",
+      "description": "Une liste d'exemple.",
+      "first_day": "1979-01-01"
+    },
+    {
+      "code": "monument",
+      "name": "Monuments",
+      "description": "",
+      "first_day": "1101-01-01"
+    }
+  ],
+  "sites": [
+    {
+      "id": 1,
+      "name": "Vieille ville d'Exemple",
+      "nature": "Culturel",
+      "location": "Pays-Exemple",
+      "point": [
+        2.5,
+        46.5
+      ],
+      "certainly_valid": true
+    },
+    {
+      "id": 2,
+      "name": "Vallée retirée",
+      "nature": "Naturel",
+      "location": "",
+      "point": null,
+      "certainly_valid": true
+    }
+  ],
+  "sources": [
+    {
+      "code": "sample-heritage",
+      "name": "Inventaire d'exemple",
+      "publisher": "Musée d'exemple",
+      "url": "",
+      "license": "CC0 1.0",
+      "note": "Sites inventés."
+    }
+  ]
+}

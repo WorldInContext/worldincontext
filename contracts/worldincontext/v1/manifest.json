@@ -504,6 +504,153 @@
         }
       }
     },
+    "django_heritage_kind": {
+      "model": "django_heritage.Kind",
+      "columns": {
+        "code": {
+          "type": "varchar(100)",
+          "null": false
+        },
+        "description": {
+          "type": "text",
+          "null": false
+        },
+        "id": {
+          "type": "bigint",
+          "null": false
+        },
+        "name": {
+          "type": "varchar(200)",
+          "null": false
+        },
+        "position": {
+          "type": "smallint",
+          "null": false
+        }
+      }
+    },
+    "django_heritage_site": {
+      "model": "django_heritage.Site",
+      "columns": {
+        "built": {
+          "type": "varchar(200)",
+          "null": false
+        },
+        "id": {
+          "type": "bigint",
+          "null": false
+        },
+        "kind_id": {
+          "type": "bigint",
+          "null": false
+        },
+        "known_to": {
+          "type": "timestamp with time zone",
+          "null": true
+        },
+        "latitude": {
+          "type": "numeric(8, 6)",
+          "null": true
+        },
+        "location": {
+          "type": "varchar(300)",
+          "null": false
+        },
+        "longitude": {
+          "type": "numeric(9, 6)",
+          "null": true
+        },
+        "name": {
+          "type": "varchar(300)",
+          "null": false
+        },
+        "nature": {
+          "type": "varchar(200)",
+          "null": false
+        },
+        "protections": {
+          "type": "jsonb",
+          "null": false
+        },
+        "renown": {
+          "type": "integer",
+          "null": false
+        },
+        "source_id": {
+          "type": "bigint",
+          "null": false
+        },
+        "starts_when": {
+          "type": "varchar(10)",
+          "null": false
+        },
+        "url": {
+          "type": "varchar(500)",
+          "null": false
+        },
+        "valid_from_earliest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_from_latest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_from_precision": {
+          "type": "varchar(16)",
+          "null": false
+        },
+        "valid_to_earliest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_to_latest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_to_precision": {
+          "type": "varchar(16)",
+          "null": false
+        }
+      }
+    },
+    "django_heritage_source": {
+      "model": "django_heritage.Source",
+      "columns": {
+        "code": {
+          "type": "varchar(100)",
+          "null": false
+        },
+        "id": {
+          "type": "bigint",
+          "null": false
+        },
+        "is_published": {
+          "type": "boolean",
+          "null": false
+        },
+        "license": {
+          "type": "varchar(200)",
+          "null": false
+        },
+        "name": {
+          "type": "varchar(300)",
+          "null": false
+        },
+        "note": {
+          "type": "text",
+          "null": false
+        },
+        "publisher": {
+          "type": "varchar(200)",
+          "null": false
+        },
+        "url": {
+          "type": "varchar(500)",
+          "null": false
+        }
+      }
+    },
     "django_indicators_dimension": {
       "model": "django_indicators.Dimension",
       "columns": {

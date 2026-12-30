@@ -1,0 +1,24 @@
+name: django-heritage
+
+on:
+  pull_request:
+    paths: &paths
+      - python/django-heritage/**
+      - python/django-temporal-core/**
+      - python/dev/**
+      - contracts/heritage/**
+      - .github/workflows/django-heritage.yml
+      - .github/workflows/django-package.yml
+  push:
+    branches: [main]
+    paths: *paths
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    uses: ./.github/workflows/django-package.yml
+    with:
+      package: django-heritage
+      local-dependencies: django-temporal-core
