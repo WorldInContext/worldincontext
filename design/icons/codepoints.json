@@ -2,6 +2,7 @@
   "battle": "E001",
   "company": "E002",
   "conflict": "E003",
+  "earthquake": "E013",
   "elections": "E004",
   "environment": "E005",
   "epidemic": "E006",
@@ -16,5 +17,6 @@
   "revolution": "E00F",
   "society": "E010",
   "treaty": "E011",
+  "volcano": "E014",
   "works": "E012"
 }

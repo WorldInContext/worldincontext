@@ -1,6 +1,6 @@
-"""What happened, when and where: epidemics, wars, revolutions, treaties.
+"""What happened, when and where: epidemics, wars, revolutions, treaties, earthquakes, eruptions.
 
-To add disasters, write a provider that yields ``Fact`` with an ``EventFact``,
+To add others, write a provider that yields ``Fact`` with an ``EventFact``,
 then an ``EventPipeline`` with its categories. The model, the API and the application do not change.
 """
 
@@ -13,8 +13,20 @@ from django_data_bridge import Pipeline
 from django_events.loading import EventLoader, PlaceFact, PlaceLoader
 from django_events.models import Category, Place, Source
 
+from worldincontext.providers.earthquakes import (
+    EARTHQUAKE,
+    EPICENTRE,
+    EarthquakesProvider,
+    point_of,
+)
 from worldincontext.providers.epidemics import EPIDEMIC, WIKIDATA, EpidemicsProvider
 from worldincontext.providers.ucdp import CELLS, CONFLICT, FIGHTING, UcdpProvider, middle_of
+from worldincontext.providers.volcanoes import (
+    ACCIDENT,
+    ERUPTION,
+    EruptionsProvider,
+    VolcanoesProvider,
+)
 from worldincontext.providers.wikidata_events import (
     FIGHT,
     REVOLUTION,
@@ -145,6 +157,90 @@ class ConflictCells(Pipeline):
                     citation="PRIO-GRID, https://grid.prio.org/",
                 ),
             )
+
+    def get_sink(self):
+        return PlaceLoader()
+
+
+class Earthquakes(EventPipeline):
+    code = "earthquakes"
+    name = "Séismes depuis l'an 1 (NOAA et USGS)"
+    provider = EarthquakesProvider()
+    refresh_every = timedelta(days=7)
+    keep_files = 1
+    followed_by = ("earthquake-epicentres",)
+    categories = ((EARTHQUAKE, "Séisme", "Un tremblement de terre, à son épicentre."),)
+    note = (
+        "La NOAA retient les séismes qui ont tué, fait de gros dégâts, provoqué un tsunami, ou "
+        "dépassé une magnitude de 7,5. L'USGS y ajoute tous ceux de magnitude 6,5 ou plus depuis "
+        "1900. Avant, seuls ceux que des textes racontent sont connus. Le jour est en temps "
+        "universel. Les morts comptent aussi ceux du tsunami."
+    )
+
+
+class Epicentres(Pipeline):
+    """The points of the earthquakes."""
+
+    code = "earthquake-epicentres"
+    name = "Épicentres des séismes (calculés)"
+    needs = ("earthquakes",)
+
+    def facts(self, records, dataset):
+        epicentres = Place.objects.filter(scheme=EPICENTRE).order_by("code")
+        for code in epicentres.values_list("code", flat=True):
+            latitude, longitude = point_of(code)
+            yield Fact(
+                code,
+                PlaceFact(
+                    scheme=EPICENTRE,
+                    code=code,
+                    name=f"Épicentre {_degrees(latitude, 'N', 'S')} "
+                    f"{_degrees(longitude, 'E', 'O')}",
+                    latitude=latitude,
+                    longitude=longitude,
+                    citation=Earthquakes.provider.citation,
+                ),
+            )
+
+    def get_sink(self):
+        return PlaceLoader()
+
+
+def _degrees(angle, positive, negative):
+    return f"{abs(angle):.2f}° {positive if angle >= 0 else negative}".replace(".", ",")
+
+
+class Eruptions(EventPipeline):
+    code = "volcanic-eruptions"
+    name = "Éruptions volcaniques depuis l'an 1 (Smithsonian et NOAA)"
+    provider = EruptionsProvider()
+    refresh_every = timedelta(days=7)
+    keep_files = 1
+    followed_by = ("volcanoes",)
+    categories = (
+        (ERUPTION, "Éruption volcanique", "Une éruption confirmée, du premier au dernier jour."),
+        (
+            ACCIDENT,
+            "Accident volcanique",
+            "Des morts sur un volcan sans éruption confirmée ce jour-là : gaz, coulée de boue, "
+            "effondrement.",
+        ),
+    )
+    note = (
+        "Les éruptions confirmées par la Smithsonian Institution, avec les morts comptés par la "
+        "NOAA. Celles dont l'année n'est pas connue à dix ans près n'y sont pas. Plus on remonte "
+        "dans le temps, plus il en manque. Quand la fin n'est pas connue, l'éruption est montrée "
+        "comme possible jusqu'à la fin de l'année."
+    )
+
+
+class Volcanoes(Pipeline):
+    code = "volcanoes"
+    name = "Volcans des éruptions (Smithsonian)"
+    provider = VolcanoesProvider()
+    after = ("volcanic-eruptions",)
+    refresh_every = timedelta(days=30)
+    keep_files = 1
 
     def get_sink(self):
         return PlaceLoader()

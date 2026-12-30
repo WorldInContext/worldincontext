@@ -15,6 +15,8 @@ abstract final class AppIcons {
   static const flood = IconData(0xe007, fontFamily: _family);
   static const power = IconData(0xe00b, fontFamily: _family);
   static const works = IconData(0xe012, fontFamily: _family);
+  static const earthquake = IconData(0xe013, fontFamily: _family);
+  static const volcano = IconData(0xe014, fontFamily: _family);
   static const company = IconData(0xe002, fontFamily: _family);
 
   // The themes.
@@ -37,6 +39,8 @@ abstract final class AppIcons {
     'treaty' => treaty,
     'revolution' => revolution,
     'epidemic' => epidemic,
+    'earthquake' => earthquake,
+    'eruption' || 'volcanic-accident' => volcano,
     _ => null,
   };
 }
