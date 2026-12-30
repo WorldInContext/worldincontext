@@ -50,9 +50,9 @@ pub struct Events {
 #[derive(Serialize, ToSchema)]
 struct Event {
     id: i64,
-    /// What kind of event it is: `epidemic`, `war`, `revolution`, `treaty`, `conflict` for an
-    /// armed conflict since 1989, or `fight` for a battle or a siege. New ones can appear: show `category_name` for those that you do not
-    /// know.
+    /// What kind of event it is: `epidemic`, `war`, `revolution`, `treaty`, `invention`,
+    /// `conflict` for an armed conflict since 1989, or `fight` for a battle or a siege. New ones
+    /// can appear: show `category_name` for those that you do not know.
     #[schema(example = "epidemic")]
     category: String,
     /// In French.
@@ -135,7 +135,8 @@ struct EventRow {
     source: String,
 }
 
-/// What was happening in the world on a day: epidemics, wars, battles, revolutions, treaties.
+/// What was happening in the world on a day: epidemics, wars, battles, revolutions, treaties,
+/// inventions.
 ///
 /// An empty area does not mean that nothing happened there.
 #[utoipa::path(

@@ -10,6 +10,7 @@ import 'companies_controller.dart';
 import 'companies_panel.dart';
 import 'events_controller.dart';
 import 'format.dart';
+import 'heritage_controller.dart';
 import 'icons.dart';
 import 'front_view.dart';
 import 'hemicycle_view.dart';
@@ -255,8 +256,9 @@ class _MapArea extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final territories = world.map.value?.territories ?? const <Territory>[];
-    final WorldController(:works, :companies, :events) = world;
-    final marked = works.shown || companies.shown || events.shown;
+    final WorldController(:works, :companies, :events, :heritage) = world;
+    final marked =
+        works.shown || companies.shown || events.shown || heritage.shown;
     // Those of the map that is shown, until the one of another indicator arrives.
     final indicator = world.indicatorOf(world.map.value?.indicator);
     // Its partners take the place of the figures of the indicator.
@@ -280,7 +282,7 @@ class _MapArea extends StatelessWidget {
                 ),
                 place: world.map.value?.within,
                 // The panel is about the works: the territories are only a background.
-                selectedId: works.shown || events.shown
+                selectedId: works.shown || events.shown || heritage.shown
                     ? null
                     : companies.shown
                     ? companies.territory?.id
@@ -292,14 +294,24 @@ class _MapArea extends StatelessWidget {
                     ? _companyMarks(companies)
                     : events.shown
                     ? _eventMarks(events)
+                    : heritage.shown
+                    ? _heritageMarks(heritage)
                     : const [],
                 selectedMarkId: works.shown
                     ? works.open?.id.toString()
                     : events.shown
                     ? events.place?.id.toString()
+                    : heritage.shown
+                    ? heritage.open?.id.toString()
                     : companies.open?.id,
                 onMarkSelected: (id) => events.shown
                     ? events.lookIn(_eventPlaces(events)[id])
+                    : heritage.shown
+                    ? heritage.openSite(
+                        heritage.sites.value!.sites.firstWhere(
+                          (site) => '${site.id}' == id,
+                        ),
+                      )
                     : works.shown
                     ? works.openPlace(
                         works.places.value!.places.firstWhere(
@@ -378,6 +390,12 @@ class _MapArea extends StatelessWidget {
                             () => world.toggleOrganizations(kind),
                           ),
                         (
+                          'Patrimoine',
+                          AppIcons.heritage,
+                          heritage.shown,
+                          world.toggleHeritage,
+                        ),
+                        (
                           'Événements',
                           Icons.history_edu,
                           events.shown,
@@ -412,6 +430,8 @@ class _MapArea extends StatelessWidget {
                         ? OrganizationTexts.of(companies.kind!).many
                         : events.shown
                         ? 'lieux touchés'
+                        : heritage.shown
+                        ? 'sites'
                         : null,
                     zones:
                         events.shown &&
@@ -427,12 +447,20 @@ class _MapArea extends StatelessWidget {
                           ]
                         : events.shown
                         ? events.events.value?.pointSources ?? const []
+                        : heritage.shown
+                        ? [
+                            for (final source
+                                in heritage.sites.value?.sources ??
+                                    const <EventSource>[])
+                              source.name,
+                          ]
                         : const [],
                   ),
                 ),
               if (world.map.loading ||
                   works.shown && works.places.loading ||
                   companies.shown && companies.companies.loading ||
+                  heritage.shown && heritage.sites.loading ||
                   events.shown &&
                       (events.events.loading || events.zones.loading))
                 const Positioned(
@@ -586,6 +614,23 @@ List<MapMark> _companyMarks(CompaniesController companies) {
         point: company.point,
         icon: OrganizationTexts.of(companies.kind!).icon,
       ),
+  ];
+}
+
+final _heritageMarksOf = Expando<List<MapMark>>();
+
+List<MapMark> _heritageMarks(HeritageController heritage) {
+  final found = heritage.sites.value;
+  if (found == null) return const [];
+  return _heritageMarksOf[found] ??= [
+    for (final site in found.sites)
+      if (site.point case final point?)
+        MapMark(
+          id: '${site.id}',
+          label: site.name,
+          point: point,
+          icon: AppIcons.heritage,
+        ),
   ];
 }
 

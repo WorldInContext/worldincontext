@@ -8,6 +8,7 @@ import 'config.dart';
 import 'events_controller.dart';
 import 'front_controller.dart';
 import 'hemicycle_controller.dart';
+import 'heritage_controller.dart';
 import 'links_controller.dart';
 import 'loaded.dart';
 import 'network_controller.dart';
@@ -21,6 +22,7 @@ class WorldController extends LoadingController {
     works.addListener(notify);
     companies.addListener(notify);
     events.addListener(notify);
+    heritage.addListener(notify);
     network.addListener(notify);
     hemicycle.addListener(notify);
     race.addListener(notify);
@@ -53,6 +55,9 @@ class WorldController extends LoadingController {
 
   /// The events, on the same day.
   late final events = EventsController(_api, day);
+
+  /// The world heritage and the monuments, on the same day.
+  late final heritage = HeritageController(_api.heritage, day);
 
   /// Who declares what, on the same day. It takes the place of the map.
   late final network = NetworkController(politics, day);
@@ -145,12 +150,14 @@ class WorldController extends LoadingController {
   void toggleWorks() {
     companies.hide();
     events.hide();
+    heritage.hide();
     works.toggle();
   }
 
   void toggleOrganizations(OrganizationKind kind) {
     if (works.shown) works.toggle();
     events.hide();
+    heritage.hide();
     companies.toggle(kind, _drawn);
   }
 
@@ -175,7 +182,16 @@ class WorldController extends LoadingController {
     if (events.shown) return events.hide();
     if (works.shown) works.toggle();
     companies.hide();
+    heritage.hide();
     events.show();
+  }
+
+  void toggleHeritage() {
+    if (heritage.shown) return heritage.hide();
+    if (works.shown) works.toggle();
+    companies.hide();
+    events.hide();
+    heritage.show();
   }
 
   /// Shows what was happening at the time of [event], on the map.
@@ -379,6 +395,7 @@ class WorldController extends LoadingController {
     works.goTo(known);
     companies.goTo(known);
     events.goTo(known);
+    heritage.goTo(known);
     network.goTo(known);
     hemicycle.goTo(known);
     front.goTo(known);
@@ -448,6 +465,7 @@ class WorldController extends LoadingController {
     works.clear();
     companies.clear();
     events.clear();
+    heritage.clear();
     network.clear();
     hemicycle.clear();
     race.clear();
@@ -642,6 +660,7 @@ class WorldController extends LoadingController {
     works.dispose();
     companies.dispose();
     events.dispose();
+    heritage.dispose();
     network.dispose();
     hemicycle.dispose();
     race.dispose();

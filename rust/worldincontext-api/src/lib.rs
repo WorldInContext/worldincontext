@@ -7,6 +7,7 @@ mod emblems;
 mod events;
 mod front;
 mod government;
+mod heritage;
 mod indicators;
 mod laws;
 mod links;
@@ -42,6 +43,7 @@ use utoipa::{Modify, OpenApi, ToSchema};
         login, refresh, logout, indicators::indicators, map::map, race::race, profile::profile, ranks::ranks, government::government, emblems::emblems, links::links, timeline::timeline,
         parliament::parliament, laws::laws, laws::text, parliament::ballot, parliament::votes, parliament::chambers, parliament::declaration, career::career, parliament::report,
         network::network, front::front,
+        heritage::sites, heritage::site,
         works::places, works::of_place, companies::companies, companies::company, companies::institutions, companies::institution,
         events::of_day, events::of_territory, events::conflict_zones, run_query
     ),
@@ -217,6 +219,8 @@ pub fn app(bridge: Bridge, access: Access, allowed_origins: Vec<HeaderValue>) ->
         .route("/v1/events", get(events::of_day))
         .route("/v1/territories/{id}/events", get(events::of_territory))
         .route("/v1/conflict-zones", get(events::conflict_zones))
+        .route("/v1/heritage", get(heritage::sites))
+        .route("/v1/heritage/{id}", get(heritage::site))
         .route("/v1/works", get(works::places))
         .route("/v1/works/places/{id}", get(works::of_place));
     let public = Router::new().route("/v1/openapi.json", get(async || Json(ApiDoc::openapi())));

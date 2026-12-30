@@ -17,6 +17,9 @@ abstract final class AppIcons {
   static const works = IconData(0xe012, fontFamily: _family);
   static const company = IconData(0xe002, fontFamily: _family);
 
+  static const heritage = Icons.castle_outlined;
+  static const invention = Icons.lightbulb_outline;
+
   // The themes.
   static const elections = IconData(0xe004, fontFamily: _family);
   static const laws = IconData(0xe008, fontFamily: _family);
@@ -37,6 +40,7 @@ abstract final class AppIcons {
     'treaty' => treaty,
     'revolution' => revolution,
     'epidemic' => epidemic,
+    'invention' => invention,
     _ => null,
   };
 }

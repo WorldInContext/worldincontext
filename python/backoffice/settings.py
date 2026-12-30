@@ -13,6 +13,7 @@ sys.path += [
     for name in (
         "django-events",
         "django-geography-core",
+        "django-heritage",
         "django-indicators",
         "django-links",
         "django-parliament",
@@ -25,6 +26,7 @@ INSTALLED_APPS = [
     "django.contrib.gis",
     "django_temporal_core",
     "django_geography_core",
+    "django_heritage",
     "django_indicators",
     "django_events",
     "django_links",

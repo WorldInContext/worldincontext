@@ -67,7 +67,7 @@ class EventsPanel extends StatelessWidget {
       ),
       for (final event in shown) _EventCard(event),
       for (final source in place == null ? found.sources : found.used)
-        _SourceCard(source),
+        NotedSourceCard(source),
     ];
   }
 }
@@ -172,7 +172,7 @@ class _EventCard extends StatelessWidget {
               ),
             ],
           ),
-          if (event.kind != 'treaty')
+          if (countsDeaths(event))
             Text(
               toBeginningOfSentenceCase(formatDeaths(event)),
               style: event.deaths == null
@@ -194,38 +194,6 @@ class _EventCard extends StatelessWidget {
           if (event.citation.isNotEmpty) detail('D’après : ${event.citation}'),
         ],
       ),
-    );
-  }
-}
-
-class _SourceCard extends StatelessWidget {
-  const _SourceCard(this.source);
-
-  final EventSource source;
-
-  @override
-  Widget build(BuildContext context) {
-    final muted = ThemeTokens.of(context).palette.mutedText;
-    Widget detail(String text) =>
-        Text(text, style: TextStyle(fontSize: 12, color: muted));
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 6,
-      children: [
-        const Divider(),
-        Text(
-          'Source : ${source.publisher}',
-          style: const TextStyle(fontWeight: FontWeight.w700),
-        ),
-        detail(source.name),
-        if (source.note.isNotEmpty) Text(source.note),
-        detail(
-          source.license.isEmpty
-              ? 'Licence non renseignée'
-              : 'Licence : ${source.license}',
-        ),
-        SourceLink(source.url),
-      ],
     );
   }
 }
@@ -303,7 +271,7 @@ class _EventsSectionState extends State<EventsSection> {
               label: event.title,
               detail:
                   '${event.category}, ${formatEventPeriod(event.period)}'
-                  '${event.kind == 'treaty' ? '' : ' · ${formatDeaths(event)}'}',
+                  '${countsDeaths(event) ? ' · ${formatDeaths(event)}' : ''}',
               trailing: const Icon(Icons.chevron_right),
               onTap: () => widget.onOpen(event),
             ),

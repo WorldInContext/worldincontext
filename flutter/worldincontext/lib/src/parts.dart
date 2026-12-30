@@ -64,6 +64,39 @@ class SourceCard extends StatelessWidget {
   }
 }
 
+/// The same for a source that says what a reader must know.
+class NotedSourceCard extends StatelessWidget {
+  const NotedSourceCard(this.source, {super.key});
+
+  final EventSource source;
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = ThemeTokens.of(context).palette.mutedText;
+    Widget detail(String text) =>
+        Text(text, style: TextStyle(fontSize: 12, color: muted));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 6,
+      children: [
+        const Divider(),
+        Text(
+          'Source : ${source.publisher}',
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+        detail(source.name),
+        if (source.note.isNotEmpty) Text(source.note),
+        detail(
+          source.license.isEmpty
+              ? 'Licence non renseignée'
+              : 'Licence : ${source.license}',
+        ),
+        SourceLink(source.url),
+      ],
+    );
+  }
+}
+
 class Failure extends StatelessWidget {
   const Failure({super.key, required this.error, required this.onRetry});
 

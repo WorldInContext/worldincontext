@@ -1267,6 +1267,70 @@ async fn works_are_counted_by_place_then_listed_with_their_amounts() {
     assert_eq!(hidden["works_without_place"], 0);
 }
 
+#[tokio::test]
+async fn heritage_is_listed_by_kind_then_described() {
+    let (app, mut database) = start("heritage").await;
+    let (status, body) = get(&app, "/v1/heritage?at=1990-06-01").await;
+    assert_eq!(status, 200, "{body}");
+    // Without a kind, the first one.
+    assert_eq!(body["kind"], "world-heritage");
+    assert_eq!(body["kinds"][1]["name"], "Monuments");
+    assert_eq!(body["kinds"][1]["first_day"], "1101-01-01");
+    let names = |body: &Value| -> Vec<Value> {
+        let sites = body["sites"].as_array().unwrap().iter();
+        sites
+            .map(|site| json!([site["name"], site["point"], site["certainly_valid"]]))
+            .collect()
+    };
+    assert_eq!(
+        names(&body),
+        [
+            json!(["Vieille ville d'Exemple", [2.5, 46.5], true]),
+            json!(["Vallée retirée", null, true]),
+        ]
+    );
+    let (_, body) = get(&app, "/v1/heritage?at=1150-06-01&kind=monument").await;
+    assert_eq!(
+        names(&body),
+        [json!(["Château d'Exemple", [2.4, 46.6], false])]
+    );
+    assert_eq!(body["sources"][0]["code"], "sample-heritage");
+
+    let castle = body["sites"][0]["id"].as_i64().unwrap();
+    let uri = format!("/v1/heritage/{castle}?at=1150-06-01");
+    let (status, body) = get(&app, &uri).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(
+        (&body["starts_when"], &body["built"]),
+        (&json!("built"), &json!("XIIe siècle"))
+    );
+    assert_eq!(
+        body["protections"],
+        json!([{"name": "Monument historique", "since": "1862"}])
+    );
+    assert_eq!(body["period"]["from"]["precision"], "century");
+
+    let (status, body) = get(&app, "/v1/heritage/999999?at=1150-06-01").await;
+    assert_eq!(status, 404);
+    assert_eq!(body["error"]["code"], "unknown_site");
+    for wrong in ["", "?at=soon"] {
+        assert_eq!(get(&app, &format!("/v1/heritage{wrong}")).await.0, 400);
+    }
+    let (status, _) = get(&app, "/v1/heritage?at=1990-06-01&kind=museum").await;
+    assert_eq!(status, 404);
+
+    database
+        .execute("UPDATE django_heritage_source SET is_published = false")
+        .await
+        .unwrap();
+    let (_, hidden) = get(&app, "/v1/heritage?at=1990-06-01").await;
+    assert_eq!(
+        (&hidden["kinds"], &hidden["sites"]),
+        (&json!([]), &json!([]))
+    );
+    assert_eq!(get(&app, &uri).await.0, 404);
+}
+
 /// Title, places and certainty of each event.
 fn events(body: &Value) -> Vec<Value> {
     let events = body["events"].as_array().unwrap().iter();
