@@ -1251,9 +1251,35 @@ async fn works_are_counted_by_place_then_listed_with_their_amounts() {
 
     let (_, empty) = get(&app, "/v1/works/places/999999?at=2020-06-01").await;
     assert_eq!(empty["works"], json!([]));
-    for wrong in ["", "?at=soon", "?at=2020-06-01&search=!"] {
+    for wrong in [
+        "",
+        "?at=soon",
+        "?at=2020-06-01&search=!",
+        "?at=2020-06-01&nature=all",
+    ] {
         assert_eq!(get(&app, &format!("/v1/works{wrong}")).await.0, 400);
     }
+
+    // The works are what is given if nothing is said. The rest is asked for by its name.
+    let (_, none) = get(&app, "/v1/works?at=2020-06-01&nature=grants").await;
+    assert_eq!(
+        (&none["places"], &none["sources"]),
+        (&json!([]), &json!([]))
+    );
+    database
+        .execute("UPDATE django_public_works_source SET nature = 'grants'")
+        .await
+        .unwrap();
+    let (_, grants) = get(&app, "/v1/works?at=2020-06-01&nature=grants").await;
+    assert_eq!(counted(&grants).len(), 2);
+    let paid = format!("/v1/works/places/{town}?at=2020-06-01&nature=grants");
+    assert_eq!(get(&app, &paid).await.1["total"], 2);
+    let (_, works) = get(&app, "/v1/works?at=2020-06-01").await;
+    assert_eq!(works["places"], json!([]));
+    database
+        .execute("UPDATE django_public_works_source SET nature = 'works'")
+        .await
+        .unwrap();
 
     database
         .execute("UPDATE django_public_works_source SET is_published = false")

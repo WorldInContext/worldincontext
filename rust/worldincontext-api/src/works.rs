@@ -24,13 +24,39 @@ pub struct WorksRequest {
     /// alternatives with commas.
     #[param(example = "rond-point, giratoire")]
     search: Option<String>,
+    /// What to show: public works if it is not said.
+    #[serde(default)]
+    #[param(inline)]
+    nature: Nature,
+}
+
+/// What public money pays for. The three are never added: a grant can pay for a contract.
+#[derive(Clone, Copy, Default, Deserialize, ToSchema)]
+#[serde(rename_all = "lowercase")]
+enum Nature {
+    #[default]
+    Works,
+    /// The other contracts: supplies and services.
+    Purchases,
+    /// Money given without anything in return, such as to an association.
+    Grants,
+}
+
+impl Nature {
+    const fn as_str(self) -> &'static str {
+        match self {
+            Self::Works => "works",
+            Self::Purchases => "purchases",
+            Self::Grants => "grants",
+        }
+    }
 }
 
 /// The places with public works on a day.
 #[derive(Serialize, ToSchema)]
 pub struct WorkPlaces {
     at: Date,
-    /// Every published source, even without works on that day. Always show those of the works:
+    /// Every published source of this nature, even without works on that day. Always show those of the works:
     /// some licences require it.
     sources: Vec<WorkSource>,
     /// Citations of the sources of the points. Always show them with the marks: some licences
@@ -97,8 +123,11 @@ pub struct PlaceWorks {
     at: Date,
     /// What the kinds of amounts mean, in the order to show them.
     amount_kinds: Vec<AmountKind>,
-    /// Several can describe the same works, such as two phases or two grants: never add them.
+    /// The 1000 with the largest amounts at most, from the largest. Several can describe the same
+    /// works, such as two phases or two grants: never add them.
     works: Vec<Work>,
+    /// How many there are, with those that are not given.
+    total: i64,
 }
 
 #[derive(Deserialize, Serialize, ToSchema)]
@@ -128,7 +157,8 @@ struct Work {
     /// Only what the source gives, one amount of each kind at most. When there is no cost, say
     /// so: never show 0.
     amounts: Vec<Amount>,
-    /// The companies chosen for the works. Empty if the source gives none.
+    /// The companies chosen for the works, or who receives the grant. Empty if the source gives
+    /// none.
     contractors: Vec<Contractor>,
     period: Period,
     published_on: Option<Date>,
@@ -187,6 +217,7 @@ struct WorkRow {
     certainly_valid: bool,
     published_on: Option<Date>,
     source: String,
+    total: i64,
 }
 
 /// Where there are public works on a day, and how many.
@@ -206,11 +237,12 @@ pub async fn places(
     ApiQuery(request): ApiQuery<WorksRequest>,
 ) -> Result<Json<WorkPlaces>, ApiError> {
     let search = wanted(request.search.as_deref())?;
-    let mut parameters = vec![("valid_at", &*request.at)];
+    let nature = ("nature", request.nature.as_str());
+    let mut parameters = vec![("valid_at", &*request.at), nature];
     parameters.extend(search.as_deref().map(|words| ("search", words)));
     let mut snapshot = bridge.engine().snapshot().await?;
     let rows: Vec<PlaceRow> = snapshot.fetch("work_places", &parameters).await?;
-    let sources = snapshot.fetch("work_sources", &[]).await?;
+    let sources = snapshot.fetch("work_sources", &[nature]).await?;
     let mut works_without_place = 0;
     let mut point_sources = BTreeSet::new();
     let mut places = Vec::with_capacity(rows.len());
@@ -264,7 +296,11 @@ pub async fn of_place(
 ) -> Result<Json<PlaceWorks>, ApiError> {
     let search = wanted(request.search.as_deref())?;
     let id = id.to_string();
-    let mut parameters = vec![("place_id", &*id), ("valid_at", &*request.at)];
+    let mut parameters = vec![
+        ("place_id", &*id),
+        ("valid_at", &*request.at),
+        ("nature", request.nature.as_str()),
+    ];
     parameters.extend(search.as_deref().map(|words| ("search", words)));
     let mut snapshot = bridge.engine().snapshot().await?;
     let rows: Vec<WorkRow> = snapshot.fetch("works_of_place", &parameters).await?;
@@ -272,6 +308,7 @@ pub async fn of_place(
     Ok(Json(PlaceWorks {
         at: parsed(&request.at)?,
         amount_kinds,
+        total: rows.first().map_or(0, |row| row.total),
         works: rows.into_iter().map(work).collect(),
     }))
 }

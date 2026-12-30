@@ -56,6 +56,8 @@ _COLUMNS = [
 ]
 _CONTRACTS, _REGISTERS = "contracts.parquet", "registers.json"
 _BATCH = 20_000
+#: In euros without taxes. Under it, publication is not compulsory, and few buyers do it.
+_THRESHOLD = 40_000
 _SIRET = r"\d{14}"
 #: Buyers whose works are all over an area, while many give the postal code of their office.
 _WIDE_BUYERS = {
@@ -79,15 +81,15 @@ _POSTAL_DISTRICTS = (
 )
 
 
-class DecpProvider(DataProvider):
-    """Public works contracts signed in France, one per lot, with their amount and companies.
+class ContractsProvider(DataProvider):
+    """Contracts signed by the public bodies of France, one per lot, with amount and companies.
 
     Buyers must publish them. Tens of platforms do it, each in its own files: this dataset brings
-    them together and removes the repetitions. Only the works are read, and a contractor is only
-    kept if the register of Insee says that it is a company and not a person.
+    them together and removes the repetitions. A contractor is only kept if the register of Insee
+    says that it is a company and not a person.
     """
 
-    name = "decp"
+    abstract = True
     display_name = "Données essentielles de la commande publique, fichier consolidé"
     site_url = "https://www.data.gouv.fr/datasets/608c055b35eb4e6ee20eb325"
     documentation_url = site_url
@@ -101,14 +103,23 @@ class DecpProvider(DataProvider):
         "entreprises : Insee, base Sirene ; communes : IGN, ADMIN EXPRESS"
     )
 
+    def is_wanted(self, codes):
+        """Which contracts to read, from their codes in the CPV vocabulary."""
+        raise NotImplementedError
+
+    def choose(self, contracts):
+        """The rows to keep, once all those of the wanted contracts are read."""
+        return contracts
+
     def fetch(self, dataset, path):
         resources = json.loads(download_text(dataset.url))["resources"]
         url = next((r["url"] for r in resources if r["title"] == _FILE), None)
         if not url:
             raise DownloadError(f"{dataset.url}: no file named {_FILE}.")
         contracts = pa.concat_tables(
-            tables_of(url, lambda rows: pc.starts_with(rows["codeCPV"], _WORKS), _COLUMNS)
+            tables_of(url, lambda rows: self.is_wanted(rows["codeCPV"]), _COLUMNS)
         )
+        contracts = self.choose(contracts)
         holders = contracts["titulaire_id"]
         sirens = pc.utf8_slice_codeunits(holders, 0, 9)
         wanted = pc.unique(sirens.filter(pc.match_substring_regex(holders, f"^{_SIRET}$")))
@@ -147,6 +158,29 @@ class DecpProvider(DataProvider):
             with archive.open(_CONTRACTS) as file:
                 for uid, rows in groupby(_rows(file), key=lambda row: row["uid"]):
                     yield _contract(uid, list(rows), towns, companies)
+
+
+class DecpProvider(ContractsProvider):
+    """Public works."""
+
+    name = "decp"
+
+    def is_wanted(self, codes):
+        return pc.starts_with(codes, _WORKS)
+
+
+class DecpPurchasesProvider(ContractsProvider):
+    """Everything else that public bodies buy, from the threshold where they must publish it."""
+
+    name = "decp_purchases"
+
+    def is_wanted(self, codes):
+        return pc.invert(pc.starts_with(codes, _WORKS))
+
+    def choose(self, contracts):
+        # A contract has several rows: all are kept if one of them reaches the threshold.
+        large = contracts["uid"].filter(pc.greater_equal(contracts["montant"], _THRESHOLD))
+        return contracts.filter(pc.is_in(contracts["uid"], pc.unique(large)))
 
 
 def _rows(file):

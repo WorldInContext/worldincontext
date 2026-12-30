@@ -1,5 +1,7 @@
 import 'package:flutter_workspace_kit/flutter_workspace_kit.dart';
 
+import 'api.dart';
+
 /// The address of the Rust API, chosen when the application is built:
 /// `--dart-define=API_URL=https://…`.
 const apiUrl = String.fromEnvironment(
@@ -21,9 +23,24 @@ final themes = [
   WorkspaceThemes.mono.copyWith(label: 'Contrasté'),
 ];
 
-/// Searches offered in the titles of the public works, with commas between alternatives.
-/// The titles are in the language of their country: French, German or English.
-const workSearches = [
+/// Searches offered in the titles of the works, contracts and grants, with commas between alternatives.
+/// The titles of the works are in the language of their country: French, German or English.
+const workSearches = {
+  WorkNature.works: _worksSearches,
+  WorkNature.purchases: [
+    (label: 'Cantines', search: 'restauration, denrées, repas'),
+    (label: 'Informatique', search: 'informatique, logiciel, numérique'),
+    (label: 'Déchets', search: 'déchets, ordures'),
+    (label: 'Conseil', search: 'conseil, assistance à maîtrise d’ouvrage'),
+  ],
+  WorkNature.grants: [
+    (label: 'Sport', search: 'sport, football, rugby, athlétisme'),
+    (label: 'Culture', search: 'culture, théâtre, musique, festival'),
+    (label: 'Hébergement', search: 'hébergement, logement'),
+    (label: 'Femmes', search: 'femme, violences conjugales'),
+  ],
+};
+const _worksSearches = [
   (
     label: 'Ronds-points',
     search: 'rond-point, giratoire, kreisverkehr, roundabout',

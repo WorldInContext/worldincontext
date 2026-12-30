@@ -4,6 +4,7 @@ Des travaux publics pour Django, avec toutes ses bases de données : ce qui est 
 
 - Un coût prévu, un marché signé, un coût final et une subvention restent distincts.
 - Ce que la source ne donne pas reste absent : ni zéro, ni estimation.
+- Les travaux, les autres achats publics et les subventions ne se mélangent pas : chaque source a sa `nature`.
 - Un lieu dit à quelle précision il est connu : une adresse, une commune, un département.
 - Un nouveau pays, un nouveau type de montant ou une nouvelle classification n'ajoute que des données : ni modèle, ni migration.
 

@@ -11,7 +11,7 @@ from django.core.management import call_command
 from django_public_works.models import Work
 
 from worldincontext.providers import decp, remote, sirene
-from worldincontext.providers.decp import DecpProvider
+from worldincontext.providers.decp import DecpProvider, DecpPurchasesProvider
 
 COMPANY, UNNAMED, PERSON, HIDDEN = "111111111", "222222222", "333333333", "444444444"
 TYPES = {
@@ -81,10 +81,10 @@ def read(tmp_path, monkeypatch, settings):
     monkeypatch.setattr(sirene, "_file_urls", lambda url: {"StockUniteLegale": str(units)})
     monkeypatch.setattr(remote, "RemoteFile", lambda path: open(path, "rb"))
 
-    def read(*rows):
+    def read(*rows, provider=DecpProvider):
         pq.write_table(pa.Table.from_pylist(list(rows), SCHEMA), source, row_group_size=2)
         path = tmp_path / "found.zip"
-        provider = DecpProvider()
+        provider = provider()
         provider.fetch(provider.describe(), path)
         read.content = path.read_bytes()
         return {item.key: item if isinstance(item, Rejection) else item.payload
@@ -226,3 +226,17 @@ def test_a_source_without_its_file_is_an_error(read):
     read.resources.pop()
     with pytest.raises(DownloadError):
         read(row())
+
+
+def test_the_other_contracts_are_read_apart_from_a_threshold(read):
+    rows = [
+        row("works"),
+        row("small", codeCPV="55524000", montant=39_999.0),
+        row("meals", codeCPV="55524000", montant=30_000.0),
+        row("meals", codeCPV="55524000", montant=52_000.0, modification_id=1),
+        row("unknown", codeCPV="55524000", montant=None),
+    ]
+    assert set(read(*rows)) == {"works"}
+    (meals,) = read(*rows, provider=DecpPurchasesProvider).values()
+    # The first version is kept, even under the threshold.
+    assert amounts(meals) == {"contract": "30000.00", "contract_revised": "52000.00"}

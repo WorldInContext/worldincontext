@@ -144,6 +144,7 @@ class FakeClient implements ApiClient {
       [
         kind,
         day,
+        if (query['nature'] case final nature? when nature != 'works') nature,
         ?query['search'],
         ?query['indicator'],
         ?query['territory_id'],
@@ -1072,7 +1073,7 @@ void main() {
   group('public works', () {
     Future<void> show(WidgetTester tester, {Size? size}) async {
       await start(tester, size: size ?? const Size(1280, 900));
-      await tester.tap(find.text('Travaux publics'));
+      await tester.tap(find.text('Travaux et subventions'));
       await tester.pumpAndSettle();
     }
 
@@ -1084,7 +1085,7 @@ void main() {
     testWidgets('are only asked when they are shown', (tester) async {
       await start(tester);
       expect(client.requests, isNot(contains(startsWith('works'))));
-      await tester.tap(find.text('Travaux publics'));
+      await tester.tap(find.text('Travaux et subventions'));
       await tester.pumpAndSettle();
       expect(client.requests.last, 'works 2020-01-01');
       expect(find.text('4 projets dans 2 lieux'), findsOneWidget);
@@ -1092,7 +1093,7 @@ void main() {
       expect(find.textContaining('Pas de repère sur la carte'), findsOneWidget);
       expect(find.textContaining('Repères : Sample points'), findsOneWidget);
 
-      await tester.tap(find.text('Travaux publics'));
+      await tester.tap(find.text('Travaux et subventions'));
       await tester.pumpAndSettle();
       expect(find.widgetWithText(ListRow, 'France'), findsOneWidget);
       expect(find.textContaining('Repères'), findsNothing);
@@ -1149,17 +1150,52 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         client.requests.last,
-        'works 2020-01-01 ${workSearches.first.search}',
+        'works 2020-01-01 ${workSearches[WorkNature.works]!.first.search}',
       );
       await openTown(tester);
       expect(
         client.requests.last,
-        'works-town 2020-01-01 ${workSearches.first.search}',
+        'works-town 2020-01-01 ${workSearches[WorkNature.works]!.first.search}',
       );
       await tester.tap(find.bySemanticsLabel('Revenir à la liste'));
       await tester.pumpAndSettle();
-      expect(world.works.search, workSearches.first.search);
-      expect(find.text(workSearches.first.search), findsOneWidget);
+      expect(world.works.search, workSearches[WorkNature.works]!.first.search);
+      expect(
+        find.text(workSearches[WorkNature.works]!.first.search),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('the grants replace the works', (tester) async {
+      final json = fixture('works-town-2020');
+      final work = (json['works']! as List<Object?>).first! as Json;
+      json['works'] = [
+        {
+          ...work,
+          'title': 'Club : sport',
+          'amounts': [(work['amounts']! as List<Object?>).last],
+        },
+      ];
+      json['total'] = 10216;
+      client.overrides['works-town-2020'] = json;
+      await show(tester);
+      await tester.tap(find.text('Ronds-points'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Subventions'));
+      await tester.pumpAndSettle();
+      // What was searched for in the works is forgotten.
+      expect(client.requests.last, 'works 2020-01-01 grants');
+      expect(find.text('Ronds-points'), findsNothing);
+      expect(find.text('4 versements dans 2 lieux'), findsOneWidget);
+      await openTown(tester);
+      expect(client.requests.last, 'works-town 2020-01-01 grants');
+      expect(
+        find.text('Association : Travaux Exemple (SIREN 000000000)'),
+        findsOneWidget,
+      );
+      // A grant is not a part of a cost that would be missing.
+      expect(find.text('Coût non communiqué'), findsNothing);
+      expect(find.textContaining('les plus élevés sur 10'), findsOneWidget);
     });
 
     testWidgets('a day without works leads to those of the source', (
@@ -1175,7 +1211,7 @@ void main() {
         ..goTo(DateTime.utc(2026))
         ..works.toggle();
       await tester.pumpAndSettle();
-      expect(find.text('Aucun travail trouvé à cette date.'), findsOneWidget);
+      expect(find.text('Aucun travail à cette date.'), findsOneWidget);
       await tester.tap(find.text('Aller en 2021'));
       await tester.pumpAndSettle();
       expect(world.day, DateTime.utc(2021, 12, 31));
@@ -1205,7 +1241,7 @@ void main() {
     testWidgets('a failure can be retried', (tester) async {
       await start(tester);
       client.failure = const ApiUnreachable('test');
-      await tester.tap(find.text('Travaux publics'));
+      await tester.tap(find.text('Travaux et subventions'));
       await tester.pumpAndSettle();
       expect(find.text('Le serveur ne répond pas.'), findsOneWidget);
       client.failure = null;
@@ -1227,7 +1263,7 @@ void main() {
     ) async {
       await start(tester);
       expect(client.requests, isNot(contains(startsWith('compan'))));
-      await tester.tap(find.text('Travaux publics'));
+      await tester.tap(find.text('Travaux et subventions'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Sociétés'));
       await tester.pumpAndSettle();
@@ -1347,7 +1383,7 @@ void main() {
 
     testWidgets('replace the works, and say what is not known', (tester) async {
       await start(tester);
-      await tester.tap(find.text('Travaux publics'));
+      await tester.tap(find.text('Travaux et subventions'));
       await tester.pumpAndSettle();
       expect(client.requests, isNot(contains(startsWith('events'))));
       await tester.tap(find.text('Événements'));
@@ -2074,9 +2110,9 @@ void main() {
           await check();
           await openFrance(tester);
           await check();
-          await tester.ensureVisible(find.text('Travaux publics'));
+          await tester.ensureVisible(find.text('Travaux et subventions'));
           await tester.pumpAndSettle();
-          await tester.tap(find.text('Travaux publics'));
+          await tester.tap(find.text('Travaux et subventions'));
           await tester.pumpAndSettle();
           await check();
           final town = find.widgetWithText(ListRow, 'Ville-Exemple');
