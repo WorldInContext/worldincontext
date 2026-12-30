@@ -120,7 +120,11 @@ class Link(VersionedRecord):
     class Meta(VersionedRecord.Meta):
         indexes = [
             *VersionedRecord.Meta.indexes,
-            models.Index(fields=["origin", "kind", "valid_from_earliest"], name="django_links_out"),
+            # Every new link is compared with those that have the same two ends.
+            models.Index(
+                fields=["origin", "destination", "kind", "valid_from_earliest"],
+                name="django_links_out",
+            ),
             models.Index(
                 fields=["destination", "kind", "valid_from_earliest"], name="django_links_in"
             ),

@@ -366,7 +366,7 @@ class Migration(migrations.Migration):
                 "indexes": [
                     models.Index(fields=["record_id"], name="django_link_record__a7d51e_idx"),
                     models.Index(
-                        fields=["origin", "kind", "valid_from_earliest"],
+                        fields=["origin", "destination", "kind", "valid_from_earliest"],
                         name="django_links_out",
                     ),
                     models.Index(
