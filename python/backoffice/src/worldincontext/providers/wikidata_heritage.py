@@ -270,7 +270,12 @@ def _fact(kind, code, item, name, known, labels, valid, starts_when, nature):
 
 def _listing(known):
     """The start and the end of its inscription on the world heritage list, if they are known."""
-    found = [given[1:] for given in known["protections"] if given[0] == _WORLD_HERITAGE]
+    found = [
+        # A date before the first list is a mistake: the inscription stays, without its date.
+        (start if start and start[0] >= _FIRST_LIST.isoformat() else None, end)
+        for given, start, end in known["protections"]
+        if given == _WORLD_HERITAGE
+    ]
     return min(
         found,
         key=lambda dates: (dates[0] is None, dates[1] is not None, str(dates)),

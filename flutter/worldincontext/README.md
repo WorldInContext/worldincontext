@@ -70,9 +70,15 @@ Le bouton **Sociétés** montre celles qui existaient à la date choisie, là o�
 
 Le bouton **Lieux de pouvoir** montre de la même façon les parlements, les ministères, les hautes cours et le siège des fonctions publiques. « Date non confirmée » veut dire que la source ne dit pas depuis quand l'institution est là.
 
+## Patrimoine
+
+Le bouton **Patrimoine** montre les sites du patrimoine mondial inscrits à la date choisie, ou les monuments aujourd'hui protégés qui étaient déjà construits. Le panneau cherche un nom, une ville ou un pays, et liste les plus connus d'abord. La fiche dit ce que veut dire la date : construction, inscription ou protection. « Date incertaine » veut dire que la source ne permet pas d'être sûr que le site était là, ou déjà inscrit, ce jour-là.
+
+Un nouveau genre de sites n'a rien à changer ici : l'API donne son nom et son explication.
+
 ## Événements
 
-Le bouton **Événements** montre ce qui se passait à la date choisie : épidémies, guerres, batailles, révolutions et traités, avec un repère par lieu touché. Les zones de conflit sont en rouge, plus foncé là où l'on se battait ce jour-là. Elles remplacent les repères des batailles et de leurs guerres. Un clic sur un repère ne garde que les événements de ce lieu. Ceux qui n'ont pas de lieu précis, comme la grippe espagnole, sont dans la liste. Un nombre de morts absent est écrit « Nombre de morts inconnu ».
+Le bouton **Événements** montre ce qui se passait à la date choisie : épidémies, guerres, batailles, révolutions, traités et inventions, avec un repère par lieu touché. Les zones de conflit sont en rouge, plus foncé là où l'on se battait ce jour-là. Elles remplacent les repères des batailles et de leurs guerres. Un clic sur un repère ne garde que les événements de ce lieu. Ceux qui n'ont pas de lieu précis, comme la grippe espagnole, sont dans la liste. Un nombre de morts absent est écrit « Nombre de morts inconnu ».
 
 La fiche d'un territoire donne les événements de toute son histoire ; un clic mène à leur époque sur la carte.
 

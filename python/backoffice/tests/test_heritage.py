@@ -80,7 +80,8 @@ PROTECTIONS = [
     {"item": "Q2", "protection": "Q9259", "start": f"1994-01-01{DAY}", "startp": "9"},
     {"item": "Q5", "protection": "Q9259", "start": f"2004-01-01{DAY}", "startp": "9",
      "end": f"2009-01-01{DAY}", "endp": "9"},
-    {"item": "Q4", "protection": "Q9259"},
+    # A mistake: the list did not exist yet.
+    {"item": "Q4", "protection": "Q9259", "start": f"1960-01-01{DAY}", "startp": "9"},
     {"item": "Q6", "protection": "Q200", "start": f"1862-01-01{DAY}", "startp": "9"},
     {"item": "Q7", "protection": "Q200", "start": f"1926-04-16{DAY}", "startp": "11"},
     {"item": "Q8", "protection": "Q200"},
@@ -139,7 +140,7 @@ def test_the_heritage_is_imported(answers):
     potala = sites["world-heritage", "707"]
     assert (potala.name, potala.nature) == ("Ensemble du Potala", "Site culturel")
     assert potala.valid_from_earliest == date(1994, 1, 1)
-    # Listed since a year that is not written: only possibly there, since the first list.
+    # Listed since a year that is not known: only possibly there, since the first list.
     taj = sites["world-heritage", "252"]
     assert (taj.valid_from_earliest, taj.valid_from_latest) == (
         date(1978, 1, 1), date(2004, 12, 31),
