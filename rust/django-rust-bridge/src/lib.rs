@@ -3,17 +3,13 @@
 //! Django owns the tables and writes them. It exports a manifest of the columns that the
 //! queries need; [`Bridge::connect`] refuses to start on a database that does not match it.
 //!
-//! [`Auth`] signs in the accounts of Django, without calling it.
+//! The crate `django-rust-auth` signs users in, and gives the [`Access`] that needs it.
 
-mod auth;
 mod bridge;
 mod http;
-mod limiter;
 mod manifest;
-mod password;
 
-pub use auth::{Access, Auth, AuthOptions};
 pub use bridge::{Bridge, StartError};
-pub use http::{ApiError, ApiPath, ApiQuery, ErrorBody, ErrorDetail};
-pub use manifest::{MANIFEST_VERSION, Manifest};
+pub use http::{Access, ApiError, ApiJson, ApiPath, ApiQuery, ErrorBody, ErrorDetail};
+pub use manifest::{MANIFEST_VERSION, Manifest, Tables, quote};
 pub use rust_query_engine as query_engine;

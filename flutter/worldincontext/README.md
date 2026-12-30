@@ -29,7 +29,7 @@ Pour une version web qui ne télécharge rien chez Google, ajoutez `--no-web-res
 
 ## Connexion
 
-L'application demande un compte seulement si l'API l'exige. Le jeton d'accès est renouvelé tout seul ; si la session est fermée côté serveur, l'écran de connexion revient.
+L'application demande un compte seulement si l'API l'exige. Le jeton d'accès est renouvelé tout seul ; si la session est fermée côté serveur, l'écran de connexion revient. Il propose de créer un compte si l'API le permet et, dans un navigateur, les services configurés dans l'administration, comme Google. Les versions de bureau et mobiles ne proposent pas encore ces services.
 
 - **Windows, macOS, Linux, Android et iOS :** la session est gardée dans le trousseau du système. Sans trousseau, elle dure jusqu'à la fermeture de l'application.
 - **Web :** la session reste en mémoire, donc recharger la page demande de se reconnecter. Un navigateur n'a pas d'endroit à l'abri des scripts, et deux onglets qui partagent un jeton fermeraient la session.

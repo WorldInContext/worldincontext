@@ -11,6 +11,7 @@ publish.workspace = true
 
 [dependencies]
 axum.workspace = true
+django-rust-auth = { version = "0.1.0", path = "../django-rust-auth" }
 django-rust-bridge = { version = "0.1.0", path = "../django-rust-bridge" }
 serde.workspace = true
 serde_json.workspace = true
@@ -23,6 +24,7 @@ utoipa = { version = "6", features = ["time", "uuid"] }
 uuid.workspace = true
 
 [dev-dependencies]
+base64 = "0.23.1"
 sqlx = { workspace = true, features = ["json"] }
 tower.workspace = true
 

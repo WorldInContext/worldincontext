@@ -5,3 +5,4 @@ library;
 export 'src/client.dart';
 export 'src/exceptions.dart';
 export 'src/session.dart';
+export 'src/sign_in.dart';

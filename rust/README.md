@@ -4,9 +4,10 @@
 |---|---|
 | [`rust-query-engine`](rust-query-engine/) | Exécute un catalogue de requêtes nommées, typées et bornées. Ne connaît pas Django |
 | [`django-rust-bridge`](django-rust-bridge/) | Vérifie la base d'un projet Django et sert des requêtes en HTTP |
+| [`django-rust-auth`](django-rust-auth/) | Connecte et crée les comptes d'un projet Django, sans l'appeler |
 | [`worldincontext-api`](worldincontext-api/) | L'API du produit : la carte et les fiches |
 
-Les deux premières sont réutilisables et ne dépendent jamais du produit.
+Les trois premières sont réutilisables et ne dépendent jamais du produit.
 
 ## Tests
 
@@ -20,4 +21,4 @@ export DATABASE_URL=postgres://postgres:postgres@localhost/postgres
 cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
 ```
 
-`prepare-databases.sh` supprime d'abord les bases `wic_empty` et `wic_demo`. Les tests travaillent sur des copies, nommées `wic_test_…` et `bridge_…`, et créent les rôles `wic_test_reader`, `wic_test_queries` et `wic_test_auth`. Utilisez un serveur de développement.
+`prepare-databases.sh` supprime d'abord les bases `wic_empty` et `wic_demo`. Les tests travaillent sur des copies, nommées `wic_test_…` et `bridge_…`, et créent des rôles `wic_test_…`. Utilisez un serveur de développement.

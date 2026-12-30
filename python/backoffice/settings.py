@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 from devproject.settings import *  # noqa: F403
-from devproject.settings import INSTALLED_APPS, postgres
+from devproject.settings import INSTALLED_APPS, MIDDLEWARE, postgres
 
 # The demo command reuses the sample data of the libraries.
 PYTHON = Path(__file__).resolve().parents[1]
@@ -41,6 +41,14 @@ INSTALLED_APPS = [
     "django_geoaddress",
     "simple_history",
     "django_organizationatlas",
+    # The accounts, and the services they can sign in with, that the API reads. No page of allauth
+    # is served here: see the README.
+    "allauth",
+    "allauth.account",
+    "allauth.socialaccount",
+    "allauth.socialaccount.providers.google",
+    "allauth.socialaccount.providers.openid_connect",
+    "allauth.mfa",
     "django_rust_bridge",
     "django_providerkit",
     "django_data_bridge",
@@ -49,6 +57,7 @@ INSTALLED_APPS = [
     "django_tasks_db",
     "worldincontext",
 ]
+MIDDLEWARE = [*MIDDLEWARE, "allauth.account.middleware.AccountMiddleware"]
 ROOT_URLCONF = "worldincontext.urls"
 DATABASES = postgres("worldincontext", engine="django.contrib.gis.db.backends.postgis")
 

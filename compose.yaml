@@ -83,6 +83,7 @@ services:
       target: api
     environment:
       AUTH: ${AUTH:-required}  # off-in-container removes the sign-in
+      SIGN_UP: ${SIGN_UP:-open}  # closed leaves the creation of accounts to the admin
       DATABASE_URL: postgres://wic_api:wic_api@db/worldincontext
       AUTH_DATABASE_URL: postgres://wic_auth:wic_auth@db/worldincontext
       LISTEN: 0.0.0.0:8080  # inside the container

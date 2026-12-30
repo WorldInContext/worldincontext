@@ -11,6 +11,7 @@ import 'package:worldincontext/src/api.dart';
 import 'package:worldincontext/src/app.dart';
 import 'package:worldincontext/src/config.dart';
 import 'package:worldincontext/src/login_screen.dart';
+import 'package:worldincontext/src/provider_sign_in.dart';
 import 'package:worldincontext/src/world_controller.dart';
 
 String fixture(String name) =>
@@ -22,13 +23,40 @@ class FakeApi {
   bool open = false;
   final routes = <String>[];
 
+  bool canSignUp = false;
+
+  /// The last body sent.
+  Object? sent;
+
   /// The answer to the next sign-in, instead of the normal one.
   http.Response? login;
 
   Future<http.Response> answer(http.Request request) async {
     final route = request.url.path;
     routes.add(route);
+    if (request.body.isNotEmpty) sent = jsonDecode(request.body);
     switch (route) {
+      case '/v1/auth/options':
+        return _ok(
+          jsonEncode({
+            'sign_up': canSignUp,
+            'providers': [
+              {'id': 'google', 'name': 'Google'},
+            ],
+          }),
+        );
+      case '/v1/auth/signup':
+        final body = jsonDecode(request.body) as Map<String, Object?>;
+        if (body['username'] == 'ada') return error(409, 'username_taken');
+        open = true;
+        return _ok(fixture('tokens'));
+      case '/v1/auth/providers/google/authorize':
+        return _ok(jsonEncode({'url': 'https://id.example/page'}));
+      case '/v1/auth/providers/google/login':
+        final body = jsonDecode(request.body) as Map<String, Object?>;
+        if (body['code'] != 'good') return error(403, 'no_account');
+        open = true;
+        return _ok(fixture('tokens'));
       case '/v1/auth/login':
         if (login case final answer?) return answer;
         final body = jsonDecode(request.body) as Map<String, Object?>;
@@ -89,6 +117,8 @@ void main() {
     WidgetTester tester, {
     Size size = const Size(1280, 900),
     ThemeSettings settings = const ThemeSettings(),
+    ProviderSignIn Function(ApiSession session)? browser,
+    Uri? address,
   }) async {
     tester.view
       ..physicalSize = size
@@ -101,6 +131,8 @@ void main() {
     );
     final session = ApiSession(client(), store: store);
     await session.restore();
+    final providers = browser?.call(session);
+    if (address != null) await providers?.comeBack(address);
     world = WorldController(
       WorldApi(client(session)),
       today: DateTime.utc(2026, 12, 27),
@@ -110,6 +142,7 @@ void main() {
         themes: ThemeController(themes: themes, settings: settings),
         session: session,
         world: world,
+        providers: providers,
       ),
     );
     await tester.pumpAndSettle();
@@ -137,7 +170,7 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Se déconnecter'));
     await tester.pumpAndSettle();
     expect(find.text('Connexion'), findsOneWidget);
-    expect(api.routes.last, '/v1/auth/logout');
+    expect(api.routes, contains('/v1/auth/logout'));
     expect(store.token, isNull);
     expect(world.map.value, isNull);
   });
@@ -169,6 +202,118 @@ void main() {
     await start(tester);
     await signIn(tester, 'right');
     expect(find.text("Trop d'essais. Réessayez dans 2 min."), findsOneWidget);
+  });
+
+  testWidgets('creates an account if the API allows it', (tester) async {
+    await start(tester);
+    expect(find.text('Créer un compte'), findsNothing);
+
+    api.canSignUp = true;
+    await tester.pumpWidget(const SizedBox());
+    await start(tester);
+    await tester.tap(find.text('Créer un compte'));
+    await tester.pumpAndSettle();
+    expect(find.text('Se connecter'), findsNothing);
+    Future<void> create(String name) async {
+      await tester.enterText(find.byType(EditableText).first, name);
+      await tester.enterText(find.byType(EditableText).last, 'correct horse');
+      await tester.tap(find.text('Créer le compte'));
+      await tester.pumpAndSettle();
+    }
+
+    await create('ada');
+    expect(find.text('Cet identifiant est déjà pris.'), findsOneWidget);
+    await create('grace');
+    expect(france, findsOneWidget);
+  });
+
+  group('with a provider', () {
+    String? kept;
+    Uri? opened;
+    ProviderSignIn browser(ApiSession session) => ProviderSignIn(
+      session: session,
+      read: () async => kept,
+      write: (value) async => kept = value,
+      open: (page) async => opened = page,
+    );
+    setUp(() => kept = opened = null);
+
+    /// Leaves for the page of Google. The state that it will send back.
+    Future<String> leave(WidgetTester tester) async {
+      await start(tester, browser: browser);
+      await tester.tap(find.text('Continuer avec Google'));
+      await tester.pumpAndSettle();
+      expect(opened, Uri.parse('https://id.example/page'));
+      final state = (api.sent! as Map<String, Object?>)['state']! as String;
+      await tester.pumpWidget(const SizedBox());
+      return state;
+    }
+
+    Uri back(Map<String, String> query) =>
+        Uri.http('localhost:8090', '/', query);
+
+    testWidgets('only a browser offers it', (tester) async {
+      await start(tester);
+      expect(find.text('Continuer avec Google'), findsNothing);
+    });
+
+    testWidgets('the map opens on the way back', (tester) async {
+      final state = await leave(tester);
+      final verifier = (jsonDecode(kept!) as Map<String, Object?>)['verifier'];
+      await start(
+        tester,
+        browser: browser,
+        address: back({'state': state, 'code': 'good'}),
+      );
+      expect(france, findsOneWidget);
+      expect(api.sent, containsPair('code_verifier', verifier));
+      expect(kept, isNull);
+    });
+
+    testWidgets('says why it failed', (tester) async {
+      final state = await leave(tester);
+      await start(
+        tester,
+        browser: browser,
+        address: back({'state': state, 'code': 'unknown'}),
+      );
+      expect(find.textContaining("Aucun compte n'est relié"), findsOneWidget);
+    });
+
+    testWidgets('the user can give up', (tester) async {
+      final state = await leave(tester);
+      await start(
+        tester,
+        browser: browser,
+        address: back({'state': state, 'error': 'access_denied'}),
+      );
+      expect(find.text("La connexion n'a pas abouti."), findsOneWidget);
+    });
+
+    testWidgets('a link made by someone else does nothing', (tester) async {
+      await leave(tester);
+      api.routes.clear();
+      await start(
+        tester,
+        browser: browser,
+        address: back({'state': 'forged', 'code': 'good'}),
+      );
+      expect(find.text('Connexion'), findsOneWidget);
+      expect(api.routes, isNot(contains('/v1/auth/providers/google/login')));
+    });
+
+    test('the address given to the provider has no query', () async {
+      final session = ApiSession(
+        ApiClient(
+          Uri.parse('http://localhost'),
+          httpClient: MockClient(api.answer),
+        ),
+      );
+      final provider = (await session.options()).providers.single;
+      final page = Uri.parse('http://localhost:8090/?code=old#/');
+      await browser(session).leaveFor(provider, page);
+      expect(api.sent, containsPair('redirect_uri', 'http://localhost:8090/'));
+    });
   });
 
   testWidgets('the session of the last time opens the map', (tester) async {

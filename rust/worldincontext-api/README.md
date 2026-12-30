@@ -1,6 +1,6 @@
 # worldincontext-api
 
-L'API que consomme le client Flutter : une carte à une date, et ce qu'on peut y ouvrir. Elle lit la base du [back-office Django](../../python/backoffice/) et n'y écrit jamais.
+L'API que consomme le client Flutter : une carte à une date, et ce qu'on peut y ouvrir. Elle lit la base du [back-office Django](../../python/backoffice/) et n'y écrit que les comptes et leurs connexions.
 
 ## Lancer
 
@@ -23,6 +23,7 @@ Dans un conteneur, l'API doit écouter sur `0.0.0.0`. Utilisez alors `AUTH=off-i
 | `DATABASE_URL` | Base à lire | obligatoire |
 | `AUTH_DATABASE_URL` | La même base, avec le compte qui connecte les utilisateurs | `DATABASE_URL` |
 | `AUTH` | `required`, ou `off` et `off-in-container` pour le développement local | `required` |
+| `SIGN_UP` | `open` laisse chacun créer un compte ; `closed` réserve cela à l'administration | `closed` |
 | `LISTEN` | Adresse d'écoute | `127.0.0.1:8080` |
 | `ALLOWED_ORIGINS` | Origines des clients web, séparées par des virgules | aucune |
 | `CLIENT_IP_HEADER` | En-tête où votre proxy écrit l'adresse du client, par exemple `x-real-ip` | aucun |
@@ -36,6 +37,7 @@ Dans un conteneur, l'API doit écouter sur `0.0.0.0`. Utilisez alors `AUTH=off-i
    ```sh
    cargo run --manifest-path rust/Cargo.toml -p worldincontext-api -- grants wic_lecture          # DATABASE_URL
    cargo run --manifest-path rust/Cargo.toml -p worldincontext-api -- auth-grants wic_connexion   # AUTH_DATABASE_URL
+   cargo run --manifest-path rust/Cargo.toml -p worldincontext-api -- sign-up-grants wic_connexion   # en plus, avec SIGN_UP=open
    ```
 
 2. Placez l'API derrière un proxy HTTPS : elle ne chiffre pas elle-même, et les mots de passe y transitent.
@@ -53,13 +55,18 @@ curl -H "Content-Type: application/json" -d '{"username": "admin", "password": "
 curl -H "Authorization: Bearer <access_token>" "http://127.0.0.1:8080/v1/queries/perspectives"
 ```
 
-Les comptes sont ceux du back-office. Tous les comptes actifs lisent les mêmes données. Le fonctionnement des jetons est décrit dans [`django-rust-bridge`](../django-rust-bridge/#connexion).
+Les comptes sont ceux du back-office. Tous les comptes actifs lisent les mêmes données. Le fonctionnement des jetons, l'ajout de Google et la création de compte sont décrits dans [`django-rust-auth`](../django-rust-auth/).
 
 ## Routes
 
 | Route | Contenu |
 |---|---|
 | `POST /v1/auth/login` | Connexion, avec `username` et `password` |
+| `GET /v1/auth/options` | Si l'on peut créer un compte, et les services proposés, comme Google |
+| `POST /v1/auth/signup` | Création d'un compte, avec `username` et `password` |
+| `POST /v1/auth/password` | Changement de mot de passe, avec `current_password` et `new_password` |
+| `POST /v1/auth/providers/{id}/authorize` | L'adresse du service à ouvrir |
+| `POST /v1/auth/providers/{id}/login` | Connexion au retour du service |
 | `POST /v1/auth/refresh` | Nouveaux jetons, avec `refresh_token` |
 | `POST /v1/auth/logout` | Déconnexion, avec `refresh_token` |
 | `GET /v1/indicators` | Les indicateurs publiés qui ont des chiffres, dans l'ordre : nom, thème, unité, décimales et couleurs |
@@ -100,7 +107,7 @@ Les comptes sont ceux du back-office. Tous les comptes actifs lisent les mêmes 
 | `GET /v1/openapi.json` | Le [contrat complet](../../contracts/worldincontext/v1/openapi.json) |
 | `GET /healthz` | L'état du service |
 
-Toutes les autres routes demandent un jeton, sauf `openapi.json` et `healthz`.
+Toutes les autres routes demandent un jeton, sauf `openapi.json`, `healthz` et celles de `/v1/auth`. Changer de mot de passe en demande un aussi.
 
 Pour le client :
 

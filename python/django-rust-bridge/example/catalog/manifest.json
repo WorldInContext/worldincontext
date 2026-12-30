@@ -1,5 +1,5 @@
 {
-  "manifest_version": 2,
+  "manifest_version": 3,
   "database": "postgresql",
   "tables": {
     "stock_part": {
@@ -42,6 +42,26 @@
       "is_active": "is_active"
     },
     "session_table": "django_rust_bridge_session",
+    "social": {
+      "app_table": "socialaccount_socialapp",
+      "account_table": "socialaccount_socialaccount",
+      "email_table": "account_emailaddress"
+    },
+    "authenticator_table": "mfa_authenticator",
+    "password_iterations": 1500000,
+    "sign_up": {
+      "email": "email",
+      "defaults": {
+        "is_superuser": false,
+        "first_name": "",
+        "last_name": "",
+        "is_staff": false,
+        "is_active": true,
+        "date_joined": {
+          "now": true
+        }
+      }
+    },
     "tables": {
       "auth_user": {
         "model": "auth.User",
@@ -103,6 +123,82 @@
             "type": "timestamp with time zone",
             "null": false
           },
+          "user_id": {
+            "type": "integer",
+            "null": false
+          }
+        }
+      },
+      "socialaccount_socialapp": {
+        "model": "socialaccount.SocialApp",
+        "columns": {
+          "client_id": {
+            "type": "varchar(191)",
+            "null": false
+          },
+          "id": {
+            "type": "integer",
+            "null": false
+          },
+          "name": {
+            "type": "varchar(40)",
+            "null": false
+          },
+          "provider": {
+            "type": "varchar(30)",
+            "null": false
+          },
+          "provider_id": {
+            "type": "varchar(200)",
+            "null": false
+          },
+          "secret": {
+            "type": "varchar(191)",
+            "null": false
+          },
+          "settings": {
+            "type": "jsonb",
+            "null": false
+          }
+        }
+      },
+      "socialaccount_socialaccount": {
+        "model": "socialaccount.SocialAccount",
+        "columns": {
+          "provider": {
+            "type": "varchar(200)",
+            "null": false
+          },
+          "uid": {
+            "type": "varchar(191)",
+            "null": false
+          },
+          "user_id": {
+            "type": "integer",
+            "null": false
+          }
+        }
+      },
+      "account_emailaddress": {
+        "model": "account.EmailAddress",
+        "columns": {
+          "email": {
+            "type": "varchar(254)",
+            "null": false
+          },
+          "user_id": {
+            "type": "integer",
+            "null": false
+          },
+          "verified": {
+            "type": "boolean",
+            "null": false
+          }
+        }
+      },
+      "mfa_authenticator": {
+        "model": "mfa.Authenticator",
+        "columns": {
           "user_id": {
             "type": "integer",
             "null": false

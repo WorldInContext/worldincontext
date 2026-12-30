@@ -3,10 +3,11 @@ use std::path::Path;
 
 use rust_query_engine::Catalog;
 use serde::Deserialize;
+use serde::de::DeserializeOwned;
 use sqlx::PgPool;
 
 /// Version of the manifest format read by this crate.
-pub const MANIFEST_VERSION: u32 = 2;
+pub const MANIFEST_VERSION: u32 = 3;
 
 /// What Django says of the tables and columns that the API may read.
 #[derive(Clone, Debug, Deserialize)]
@@ -14,29 +15,14 @@ pub const MANIFEST_VERSION: u32 = 2;
 pub struct Manifest {
     manifest_version: u32,
     database: String,
-    tables: BTreeMap<String, Table>,
-    pub(crate) auth: AuthTables,
+    tables: Tables,
+    /// For the crate that signs users in.
+    auth: serde_json::Value,
 }
 
-/// Where Django keeps the accounts, and where this crate keeps the sessions.
-#[derive(Clone, Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct AuthTables {
-    pub user_table: String,
-    pub user_columns: UserColumns,
-    pub session_table: String,
-    tables: BTreeMap<String, Table>,
-}
-
-#[derive(Clone, Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct UserColumns {
-    pub id: String,
-    pub username: String,
-    pub password: String,
-    /// Absent if Django considers every account active.
-    pub is_active: Option<String>,
-}
+/// Tables and their columns, by name.
+#[derive(Clone, Debug, Default, Deserialize)]
+pub struct Tables(BTreeMap<String, Table>);
 
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -81,6 +67,7 @@ impl Manifest {
                 for column in columns {
                     let known = self
                         .tables
+                        .0
                         .get(table)
                         .is_some_and(|table| table.columns.contains_key(column));
                     if !known {
@@ -98,83 +85,62 @@ impl Manifest {
 
     /// Compare with the actual database, and list every difference.
     pub(crate) async fn check_database(&self, pool: &PgPool) -> Result<Vec<String>, sqlx::Error> {
-        check_tables(&self.tables, pool).await
-    }
-
-    /// The same for the tables used to sign in, which the account must also be able to write.
-    pub(crate) async fn check_auth(&self, pool: &PgPool) -> Result<Vec<String>, sqlx::Error> {
-        let differences = check_tables(&self.auth.tables, pool).await?;
-        if !differences.is_empty() {
-            return Ok(differences);
-        }
-        let writable: bool = sqlx::query_scalar(
-            "SELECT bool_and(has_table_privilege(quote_ident($1), privilege))
-             FROM unnest(ARRAY['SELECT', 'INSERT', 'UPDATE', 'DELETE']) AS privilege",
-        )
-        .bind(&self.auth.session_table)
-        .fetch_one(pool)
-        .await?;
-        Ok(if writable {
-            vec![]
-        } else {
-            vec![format!(
-                "{} cannot be written by this account",
-                self.auth.session_table
-            )]
-        })
+        self.tables.check(pool).await
     }
 
     /// SQL that lets `role` read the columns of the manifest, and nothing else.
     pub fn grants(&self, role: &str) -> String {
-        grant_columns(&self.tables, role)
+        self.tables.grants(role)
     }
 
-    /// SQL that lets `role` sign users in: read the accounts, and write the sessions. Use another
-    /// role than the one of [`Manifest::grants`], so that no query can ever read a password.
-    pub fn auth_grants(&self, role: &str) -> String {
-        let (session, role_name) = (quote(&self.auth.session_table), quote(role));
-        let mut accounts = self.auth.tables.clone();
-        accounts.remove(&self.auth.session_table);
-        grant_columns(&accounts, role)
-            + &format!("GRANT SELECT, INSERT, UPDATE, DELETE ON {session} TO {role_name};\n")
+    /// What signing in needs, apart from the tables that queries may read.
+    pub fn auth<T: DeserializeOwned>(&self) -> Result<T, String> {
+        T::deserialize(&self.auth).map_err(|error| format!("auth in the manifest: {error}"))
     }
 }
 
 /// A name as a SQL identifier.
-pub(crate) fn quote(name: &str) -> String {
+pub fn quote(name: &str) -> String {
     format!("\"{}\"", name.replace('"', "\"\""))
 }
 
-fn grant_columns(tables: &BTreeMap<String, Table>, role: &str) -> String {
-    let mut sql = String::new();
-    for (name, table) in tables {
-        let columns: Vec<_> = table.columns.keys().map(|column| quote(column)).collect();
-        sql += &format!(
-            "-- {}\nGRANT SELECT ({}) ON {} TO {};\n",
-            table.model,
-            columns.join(", "),
-            quote(name),
-            quote(role)
-        );
+impl Tables {
+    /// The same, but for one table.
+    pub fn without(&self, table: &str) -> Self {
+        let mut tables = self.clone();
+        tables.0.remove(table);
+        tables
     }
-    sql
-}
 
-async fn check_tables(
-    described: &BTreeMap<String, Table>,
-    pool: &PgPool,
-) -> Result<Vec<String>, sqlx::Error> {
-    let (mut tables, mut columns, mut types, mut nulls) = (vec![], vec![], vec![], vec![]);
-    for (name, table) in described {
-        for (column, expected) in &table.columns {
-            tables.push(name.as_str());
-            columns.push(column.as_str());
-            types.push(expected.kind.as_str());
-            nulls.push(expected.null);
+    /// SQL that lets `role` read these columns, and nothing else.
+    pub fn grants(&self, role: &str) -> String {
+        let mut sql = String::new();
+        for (name, table) in &self.0 {
+            let columns: Vec<_> = table.columns.keys().map(|column| quote(column)).collect();
+            sql += &format!(
+                "-- {}\nGRANT SELECT ({}) ON {} TO {};\n",
+                table.model,
+                columns.join(", "),
+                quote(name),
+                quote(role)
+            );
         }
+        sql
     }
-    // The type is compared without its length or precision, which do not change its form.
-    sqlx::query_scalar(
+
+    /// Compare with the actual database, and list every difference.
+    pub async fn check(&self, pool: &PgPool) -> Result<Vec<String>, sqlx::Error> {
+        let (mut tables, mut columns, mut types, mut nulls) = (vec![], vec![], vec![], vec![]);
+        for (name, table) in &self.0 {
+            for (column, expected) in &table.columns {
+                tables.push(name.as_str());
+                columns.push(column.as_str());
+                types.push(expected.kind.as_str());
+                nulls.push(expected.null);
+            }
+        }
+        // The type is compared without its length or precision, which do not change its form.
+        sqlx::query_scalar(
             "SELECT expected.table_name || '.' || expected.column_name || ' ' || CASE
                  WHEN attribute.attnum IS NULL THEN 'does not exist'
                  WHEN attribute.atttypid IS DISTINCT FROM to_regtype(expected.type)
@@ -201,4 +167,5 @@ async fn check_tables(
         .bind(nulls)
         .fetch_all(pool)
         .await
+    }
 }

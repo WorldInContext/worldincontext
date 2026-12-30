@@ -34,7 +34,7 @@ Le format d'erreur attendu est `{"error": {"code": "…", "message": "…"}}`. U
 
 ## Session
 
-`ApiSession` parle aux routes `login`, `refresh` et `logout` de [`django-rust-bridge`](../../rust/django-rust-bridge/) :
+`ApiSession` parle aux routes de [`django-rust-auth`](../../rust/django-rust-auth/) :
 
 ```dart
 final session = ApiSession(ApiClient(url), store: monTrousseau);
@@ -42,7 +42,12 @@ final client = ApiClient(url, session: session);
 
 await session.restore();              // reprend la session gardée
 await session.signIn('ada', '…');     // échoue avec `invalid_credentials` ou `too_many_attempts`
+await session.signUp('ada', '…');     // crée un compte, si `(await session.options()).canSignUp`
 await session.signOut();
+
+final (page, pending) = await session.leaveFor('google', adresseDeRetour);
+// Gardez `pending`, ouvrez `page`, puis au retour, si `state` est celui de `pending` :
+await session.comeBack(pending, code);
 ```
 
 - Le jeton d'accès est ajouté à chaque requête et renouvelé avant sa fin, ou après un refus. La requête refusée est alors envoyée une seconde fois.

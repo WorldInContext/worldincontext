@@ -2,6 +2,8 @@ import json
 from pathlib import Path
 
 import pytest
+from django.contrib.auth import get_user_model
+from django.contrib.auth.hashers import PBKDF2PasswordHasher
 from django.core.management import CommandError, call_command
 from django.db import connection
 
@@ -19,7 +21,7 @@ def write(path, reads):
 
 def test_only_what_the_queries_read_is_in_the_manifest():
     manifest = build_manifest(CATALOG)
-    assert (manifest["manifest_version"], manifest["database"]) == (2, connection.vendor)
+    assert (manifest["manifest_version"], manifest["database"]) == (3, connection.vendor)
     part, supplier = manifest["tables"]["stock_part"], manifest["tables"]["stock_supplier"]
     assert part["model"] == "stock.Part"
     assert set(part["columns"]) == {"code", "quantity", "supplier_id"}
@@ -40,6 +42,58 @@ def test_signing_in_is_described_apart():
     assert set(auth["tables"]["auth_user"]["columns"]) == set(auth["user_columns"].values())
     assert auth["session_table"] in auth["tables"]
     assert not auth["tables"].keys() & manifest["tables"].keys()
+
+
+def test_allauth_is_described_with_what_signing_in_needs():
+    auth = build_manifest(CATALOG)["auth"]
+    assert auth["social"] == {
+        "app_table": "socialaccount_socialapp",
+        "account_table": "socialaccount_socialaccount",
+        "email_table": "account_emailaddress",
+    }
+    assert "secret" in auth["tables"]["socialaccount_socialapp"]["columns"]
+    # Neither the secrets of the second factor nor the profile given by the provider.
+    assert set(auth["tables"][auth["authenticator_table"]]["columns"]) == {"user_id"}
+    assert "extra_data" not in auth["tables"]["socialaccount_socialaccount"]["columns"]
+
+
+def test_allauth_is_optional(settings):
+    settings.INSTALLED_APPS = [
+        name for name in settings.INSTALLED_APPS if not name.startswith("allauth")
+    ]
+    auth = build_manifest(CATALOG)["auth"]
+    assert auth["social"] is None and auth["authenticator_table"] is None
+    assert set(auth["tables"]) == {"auth_user", "django_rust_bridge_session"}
+
+
+def test_the_api_creates_accounts_as_django_does(settings):
+    auth = build_manifest(CATALOG)["auth"]
+    assert auth["password_iterations"] == PBKDF2PasswordHasher.iterations
+    assert auth["sign_up"] == {
+        "email": "email",
+        "defaults": {
+            "is_superuser": False,
+            "is_staff": False,
+            "is_active": True,
+            "first_name": "",
+            "last_name": "",
+            "date_joined": {"now": True},
+        },
+    }
+    # The API cannot write the other formats.
+    settings.PASSWORD_HASHERS = ["django.contrib.auth.hashers.Argon2PasswordHasher"]
+    assert build_manifest(CATALOG)["auth"]["password_iterations"] is None
+
+
+def test_an_account_that_needs_an_answer_is_left_to_django(monkeypatch):
+    monkeypatch.setattr(get_user_model()._meta.get_field("last_name"), "blank", False)
+    assert build_manifest(CATALOG)["auth"]["sign_up"] is None
+
+
+def test_social_applications_of_several_sites_are_refused(settings):
+    settings.INSTALLED_APPS = [*settings.INSTALLED_APPS, "django.contrib.sites"]
+    with pytest.raises(ManifestError, match="django.contrib.sites"):
+        build_manifest(CATALOG)
 
 
 def test_reads_of_several_queries_are_merged(tmp_path):

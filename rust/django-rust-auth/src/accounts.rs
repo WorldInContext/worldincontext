@@ -1,0 +1,215 @@
+//! Where Django keeps the accounts, and the rights that this crate needs there.
+
+use std::collections::BTreeMap;
+use std::path::Path;
+
+use django_rust_bridge::{Manifest, Tables, quote};
+use serde::Deserialize;
+use sqlx::PgPool;
+
+/// Where Django keeps the accounts, and where this crate keeps the sessions.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Accounts {
+    pub(crate) user_table: String,
+    pub(crate) user_columns: UserColumns,
+    pub(crate) session_table: String,
+    /// Absent without the social accounts of django-allauth.
+    pub(crate) social: Option<SocialTables>,
+    /// The second factors of django-allauth. Absent if it does not manage them.
+    pub(crate) authenticator_table: Option<String>,
+    /// Of PBKDF2 with SHA-256. Absent if Django writes the passwords in another way.
+    pub(crate) password_iterations: Option<u32>,
+    /// Absent if only Django can create an account.
+    pub(crate) sign_up: Option<SignUpRules>,
+    tables: Tables,
+}
+
+/// What Django puts in a new account.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct SignUpRules {
+    pub email: Option<String>,
+    /// The other columns, which PostgreSQL must fill in.
+    defaults: BTreeMap<String, Initial>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(untagged)]
+enum Initial {
+    Boolean(bool),
+    Integer(i64),
+    Text(String),
+    /// The time of the creation.
+    Now {
+        #[serde(rename = "now")]
+        _now: bool,
+    },
+}
+
+impl Initial {
+    fn sql(&self) -> String {
+        match self {
+            Self::Boolean(value) => value.to_string(),
+            Self::Integer(value) => value.to_string(),
+            Self::Text(value) => format!("'{}'", value.replace('\'', "''")),
+            Self::Now { .. } => "now()".into(),
+        }
+    }
+}
+
+/// The columns always have the names given by django-allauth.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct SocialTables {
+    pub app_table: String,
+    pub account_table: String,
+    pub email_table: String,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct UserColumns {
+    pub id: String,
+    pub username: String,
+    pub password: String,
+    /// Absent if Django considers every account active.
+    pub is_active: Option<String>,
+}
+
+impl Accounts {
+    /// From the `manifest.json` that Django exported.
+    pub fn load(manifest: impl AsRef<Path>) -> Result<Self, String> {
+        Manifest::load(manifest)?.auth()
+    }
+
+    /// Compare with the actual database, and list every difference.
+    pub async fn check(&self, pool: &PgPool) -> Result<Vec<String>, sqlx::Error> {
+        let differences = self.tables.check(pool).await?;
+        if !differences.is_empty() {
+            return Ok(differences);
+        }
+        sqlx::query_scalar(
+            "SELECT $1 || ' cannot be written by this account' WHERE NOT (
+                 SELECT bool_and(has_table_privilege(quote_ident($1), privilege))
+                 FROM unnest(ARRAY['SELECT', 'INSERT', 'UPDATE', 'DELETE']) AS privilege)
+             UNION ALL SELECT $2 || '.' || $3 || ' cannot be written by this account'
+             WHERE $4 AND NOT has_column_privilege(quote_ident($2), $3, 'UPDATE')",
+        )
+        .bind(&self.session_table)
+        .bind(&self.user_table)
+        .bind(&self.user_columns.password)
+        .bind(self.password_iterations.is_some())
+        .fetch_all(pool)
+        .await
+    }
+
+    /// What is missing to create accounts, after [`Self::check`].
+    pub async fn check_sign_up(&self, pool: &PgPool) -> Result<Vec<String>, sqlx::Error> {
+        let Some(rules) = &self.sign_up else {
+            return Ok(vec![
+                "the manifest does not tell how to create an account: only Django can".into(),
+            ]);
+        };
+        let (mut tables, mut columns, mut filled) = (vec![], vec![], vec![]);
+        for (table, names) in self.written_at_sign_up(rules) {
+            for name in names {
+                tables.push(table);
+                columns.push(name);
+                filled.push(false);
+            }
+        }
+        for name in rules.defaults.keys() {
+            tables.push(&self.user_table);
+            columns.push(name);
+            filled.push(true);
+        }
+        sqlx::query_scalar(
+            "SELECT expected.table_name || '.' || expected.column_name || CASE
+                 WHEN filled THEN ' has no default value' ELSE ' cannot be written by this account'
+             END || ': run the SQL of sign_up_grants'
+             FROM unnest($1::text[], $2::text[], $3::boolean[])
+                 AS expected (table_name, column_name, filled)
+             LEFT JOIN pg_attribute AS attribute
+                 ON attribute.attrelid = to_regclass(quote_ident(expected.table_name))
+                 AND attribute.attname = expected.column_name
+             WHERE NOT coalesce(CASE
+                 WHEN filled THEN attribute.atthasdef
+                 ELSE has_column_privilege(attribute.attrelid, attribute.attnum, 'INSERT')
+             END, false)
+             ORDER BY 1",
+        )
+        .bind(tables)
+        .bind(columns)
+        .bind(filled)
+        .fetch_all(pool)
+        .await
+    }
+
+    fn written_at_sign_up<'a>(&'a self, rules: &'a SignUpRules) -> Vec<(&'a str, Vec<&'a str>)> {
+        let names = &self.user_columns;
+        let mut user = vec![names.username.as_str(), &names.password];
+        user.extend(rules.email.as_deref());
+        let mut written = vec![(self.user_table.as_str(), user)];
+        if let Some(social) = &self.social {
+            written.push((
+                &social.account_table,
+                vec![
+                    "user_id",
+                    "provider",
+                    "uid",
+                    "extra_data",
+                    "last_login",
+                    "date_joined",
+                ],
+            ));
+            written.push((
+                &social.email_table,
+                vec!["user_id", "email", "verified", "primary"],
+            ));
+        }
+        written
+    }
+
+    /// SQL to run after [`Self::grants`] so that `role` can also create accounts, but
+    /// never choose their rights: it cannot write the columns that make an administrator, whose
+    /// values PostgreSQL fills in. None if only Django can create an account.
+    pub fn sign_up_grants(&self, role: &str) -> Option<String> {
+        let rules = self.sign_up.as_ref()?;
+        let user = quote(&self.user_table);
+        let mut sql = String::new();
+        for (column, value) in &rules.defaults {
+            sql += &format!(
+                "ALTER TABLE {user} ALTER COLUMN {} SET DEFAULT {};\n",
+                quote(column),
+                value.sql()
+            );
+        }
+        for (table, columns) in self.written_at_sign_up(rules) {
+            let columns: Vec<_> = columns.into_iter().map(quote).collect();
+            sql += &format!(
+                "GRANT INSERT ({}) ON {} TO {};\n",
+                columns.join(", "),
+                quote(table),
+                quote(role)
+            );
+        }
+        Some(sql)
+    }
+
+    /// SQL that lets `role` sign users in: read the accounts and the secrets of the social
+    /// applications, change a password, and write the sessions. Use another role than the one of
+    /// [`Manifest::grants`], so that no query can ever do it.
+    pub fn grants(&self, role: &str) -> String {
+        let (session, role_name) = (quote(&self.session_table), quote(role));
+        let mut sql = self.tables.without(&self.session_table).grants(role);
+        if self.password_iterations.is_some() {
+            sql += &format!(
+                "GRANT UPDATE ({}) ON {} TO {role_name};\n",
+                quote(&self.user_columns.password),
+                quote(&self.user_table),
+            );
+        }
+        sql + &format!("GRANT SELECT, INSERT, UPDATE, DELETE ON {session} TO {role_name};\n")
+    }
+}
