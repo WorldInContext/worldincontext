@@ -6,6 +6,7 @@ from django.db.models import Count, Max, Min, Q
 from django.utils.text import slugify
 from django_links.models import Kind, Link, Source
 
+from worldincontext.press.records import OWNS, PUBLISHES
 from worldincontext.progress.collect import YEAR, TopicInfo, sources_of
 
 SECTOR = "Relations entre pays"
@@ -13,7 +14,8 @@ SECTOR = "Relations entre pays"
 
 def collect(world):
     topics, kinds = {}, {}
-    for kind in Kind.objects.order_by("position", "code"):
+    # The media have a topic of their own, in their package.
+    for kind in Kind.objects.exclude(code__in=(OWNS, PUBLISHES)).order_by("position", "code"):
         name = kind.theme or kind.name
         kinds[kind.code] = code = f"links:{slugify(name)}"
         # Links without a value, such as an alliance or sanctions, are not for every country.
@@ -29,11 +31,12 @@ def collect(world):
             )
     yield from topics.values()
     yield from sources_of(Source.objects.filter(is_published=True))
-    yield from world.entries(_rows(kinds))
+    yield from world.entries(rows_of(kinds))
 
 
-def _rows(kinds):
-    links = Link.objects.current().filter(source__is_published=True)
+def rows_of(kinds):
+    """The links of each territory, for ``World.entries``. ``kinds`` gives the topic of a kind."""
+    links = Link.objects.current().filter(source__is_published=True, kind__code__in=kinds)
     for end in ("origin", "destination"):
         rows = (
             links.filter(**{f"{end}__kind": "territory"})
