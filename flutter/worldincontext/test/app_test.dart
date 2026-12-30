@@ -1262,7 +1262,7 @@ void main() {
 
     testWidgets('one subject is shown at a time', (tester) async {
       await show(tester);
-      await tester.tap(find.text('Travaux publics'));
+      await tester.tap(find.text('Travaux et subventions'));
       await tester.pumpAndSettle();
       expect(world.elections.shown, isFalse);
       await tester.tap(find.text('Élections'));
