@@ -42,8 +42,9 @@ INSTALLED_APPS = [
     "django_geoaddress",
     "simple_history",
     "django_organizationatlas",
-    # The accounts, and the services they can sign in with, that the API reads. No page of allauth
-    # is served here: see the README.
+    "worldincontext.accounts",  # before allauth, whose templates it replaces
+    # The accounts, and the services they can sign in with, that the API reads. Here, allauth only
+    # serves the entrance of the admin: see src/worldincontext/accounts.
     "allauth",
     "allauth.account",
     "allauth.socialaccount",
@@ -60,7 +61,31 @@ INSTALLED_APPS = [
     "django_tasks_db",
     "worldincontext",
 ]
-MIDDLEWARE = [*MIDDLEWARE, "allauth.account.middleware.AccountMiddleware"]
+MIDDLEWARE = [
+    *MIDDLEWARE,
+    "allauth.account.middleware.AccountMiddleware",
+    "worldincontext.accounts.entrance.SecondFactorMiddleware",
+]
+
+# The entrance of the admin. See "L'entrée de l'administration" in the README.
+AUTHENTICATION_BACKENDS = ["worldincontext.accounts.entrance.StaffBackend"]
+LOGIN_URL = "account_login"
+LOGIN_REDIRECT_URL = "admin:index"
+ACCOUNT_LOGOUT_REDIRECT_URL = "account_login"
+ACCOUNT_ADAPTER = "worldincontext.accounts.entrance.AccountAdapter"
+ACCOUNT_EMAIL_VERIFICATION = "none"  # the API does it
+# Wrong passwords and codes, as in the API: 50 per address, and 5 per account, in 15 minutes.
+ACCOUNT_RATE_LIMITS = {"login_failed": "50/15m/ip,5/15m/key"}
+# They are counted in the cache: in the database, every process sees them and they survive a
+# restart. When it is full, entries are lost, so it must be larger than an attacker can fill.
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+        "LOCATION": "django_cache",
+        "OPTIONS": {"MAX_ENTRIES": 100_000},
+    }
+}
+
 # The same rules as the API, which cannot run this code: see rust/django-rust-auth.
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": f"django.contrib.auth.password_validation.{name}"}

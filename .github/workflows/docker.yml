@@ -47,7 +47,7 @@ jobs:
       - name: The application and the admin answer
         run: |
           curl --fail --silent --show-error http://localhost:8090 | grep WorldInContext
-          curl --fail --silent --show-error --output /dev/null http://localhost:8000/admin/login/
+          curl --fail --silent --show-error --location http://localhost:8000/admin/ | grep 'name="password"'
       - name: The account that runs the queries cannot read the passwords
         run: |
           read_passwords() {

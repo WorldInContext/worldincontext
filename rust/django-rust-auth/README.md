@@ -114,7 +114,7 @@ Toutes sauf la première demandent le jeton d'accès.
 - **Mot de passe oublié :** le lien reçu par e-mail le remplace, mais le code reste demandé.
 - **Compte sans mot de passe :** pour activer, il doit s'être connecté depuis moins de 10 minutes, sinon la réponse est `sign_in_again`.
 - **Compatible avec allauth :** les secrets sont enregistrés comme il le fait, donc en clair. Si le projet les chiffre avec son propre `MFA_ADAPTER`, l'API ne peut pas vérifier les codes et refuse ces comptes.
-- **Hors de l'API :** l'administration de Django ne demande pas de code par elle-même.
+- **Hors de l'API :** l'administration de Django ne demande pas de code par elle-même. Le [back-office](../../python/backoffice/README.md#lentrée-de-ladministration) montre comment l'ajouter avec allauth.
 
 ## Services externes
 
