@@ -77,7 +77,7 @@ jobs:
             sleep 2
           done
           send() {
-            docker compose exec -T admin python -c "
+            docker compose exec -T admin python manage.py shell -c "
           from worldincontext.mail.smtp import SmtpProvider
           print(SmtpProvider().send_email(
               subject='Test', body_text='Test', sender_email='$1', recipients=[{'email': 'a@example.test'}]))" 2>&1
