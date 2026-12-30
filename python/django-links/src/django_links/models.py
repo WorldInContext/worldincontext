@@ -4,28 +4,18 @@ from django.db.models import F, Q
 from django_temporal_core import OnePerPeriod
 from django_temporal_core.audit import AuditedModel
 from django_temporal_core.models import VersionedRecord
+from django_temporal_core.sources import SourceModel
 
 
-class Source(AuditedModel):
+class Source(SourceModel):
     """A published dataset, precise enough for a reader to find the links again."""
 
-    code = models.CharField(max_length=100, unique=True)
-    name = models.CharField(max_length=300)
-    publisher = models.CharField(max_length=200)
-    url = models.URLField(max_length=500, blank=True)
-    license = models.CharField(max_length=200, blank=True)
     note = models.TextField(
         blank=True, db_comment="What a reader must know about this source, such as its scope."
     )
     is_published = models.BooleanField(
         default=True, db_comment="Readers must never see the links of a source without it."
     )
-
-    class Meta:
-        ordering = ["code"]
-
-    def __str__(self):
-        return self.name
 
 
 class Kind(AuditedModel):

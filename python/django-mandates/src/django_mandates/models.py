@@ -7,6 +7,7 @@ from django.db.models.functions import Coalesce
 from django_temporal_core import NoCertainOverlap
 from django_temporal_core.audit import AuditedModel
 from django_temporal_core.models import VersionedRecord
+from django_temporal_core.sources import SourceModel
 
 
 class PersonQuerySet(models.QuerySet):
@@ -174,20 +175,8 @@ class Office(AuditedModel):
         return self.name or f"{self.role} ({self.subject_kind} {self.subject_key})"
 
 
-class Source(AuditedModel):
+class Source(SourceModel):
     """A published dataset, precise enough for a reader to check who held an office."""
-
-    code = models.CharField(max_length=100, unique=True)
-    name = models.CharField(max_length=300)
-    publisher = models.CharField(max_length=200)
-    url = models.URLField(max_length=500, blank=True)
-    license = models.CharField(max_length=200, blank=True)
-
-    class Meta:
-        ordering = ["code"]
-
-    def __str__(self):
-        return self.name
 
 
 class Term(VersionedRecord):

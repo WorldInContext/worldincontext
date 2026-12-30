@@ -1,6 +1,7 @@
 from django.contrib import admin
 from django_temporal_core.admin import (
     AuditedAdmin,
+    ReferenceAdmin,
     StateFilter,
     VersionedAdmin,
     related_list_link,
@@ -9,26 +10,20 @@ from django_temporal_core.admin import (
 from .models import IdentifierScheme, Office, Person, PersonCode, Role, Source, Term
 
 
-class ReferenceAdmin(AuditedAdmin):
-    """Labels can be edited; the identifiers other rows and programs rely on cannot."""
-
+class KeyAdmin(ReferenceAdmin):
     identity = ["key"]
     list_display = ["key", "name"]
     search_fields = ["key", "name"]
 
-    def get_readonly_fields(self, request, obj=None):
-        fields = super().get_readonly_fields(request, obj)
-        return [*self.identity, *fields] if obj else fields
-
 
 @admin.register(Role)
-class RoleAdmin(ReferenceAdmin):
+class RoleAdmin(KeyAdmin):
     list_display = ["key", "name", "position"]
     offices = related_list_link("Offices", "django_mandates.office", "role")
 
 
 @admin.register(IdentifierScheme)
-class IdentifierSchemeAdmin(ReferenceAdmin):
+class IdentifierSchemeAdmin(KeyAdmin):
     pass
 
 

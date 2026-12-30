@@ -143,7 +143,7 @@ Ces règles tiennent aussi quand plusieurs processus écrivent en même temps. L
 
 **Données personnelles.** L'historique ne s'efface pas. Seule la clé primaire de l'utilisateur est donc enregistrée, sans nom ni adresse. `DJANGO_BOOSTED_AUDIT_USER_FORMAT_FIELDS` permet d'en stocker davantage : ce sera définitif, et une suppression de compte ne l'effacera pas.
 
-Pour vos autres modèles, `django_temporal_core.audit.AuditedModel` donne les mêmes champs. Contrairement à `AuditMixin` utilisé directement, il produit des migrations qui ne dépendent pas des réglages du projet.
+Pour vos autres modèles, `django_temporal_core.audit.AuditedModel` donne les mêmes champs. Contrairement à `AuditMixin` utilisé directement, il produit des migrations qui ne dépendent pas des réglages du projet. `django_temporal_core.sources.SourceModel` y ajoute la description d'une source : code, nom, éditeur, adresse et licence.
 
 ## Administration
 
@@ -163,6 +163,7 @@ class PriceAdmin(VersionedAdmin):
 - Corriger ou changer demande les permissions Django « add » et « change » du modèle. Retirer demande « change ».
 - `revisions = ["correct", "retract"]` retire un bouton qui n'a pas de sens pour un modèle.
 - `AuditedAdmin` affiche les champs d'audit d'un modèle sans versions. `related_list_link(libellé, "app.modele", "champ")` ajoute un bouton vers les lignes liées.
+- `ReferenceAdmin` empêche en plus de modifier les champs de `identity` (`["code"]` par défaut) une fois la ligne créée.
 
 ## Erreurs
 
