@@ -13,7 +13,7 @@ from django_data_bridge import Pipeline
 from django_data_bridge.models import Snapshot
 from django_data_coverage.models import Authority
 from django_parliament.loading import BallotFact, GroupFact, ParliamentLoader, SittingFact, TextFact
-from django_parliament.models import Chamber, Group, Sitting, Source, Text
+from django_parliament.models import Chamber, Group, Sitting, Source, Text, TextStep
 
 from worldincontext.companies.pipelines import CompanyPipeline
 from worldincontext.politics.publication import publish_parliament
@@ -25,6 +25,7 @@ from worldincontext.providers.bundestag_reports import BundestagReportsProvider
 from worldincontext.providers.congress import HOUSE, HouseProvider, SenateProvider
 from worldincontext.providers.congress import SENATE as US_SENATE
 from worldincontext.providers.congress_bills import CongressBillsProvider
+from worldincontext.providers.dip import DipProvider, find_documents
 from worldincontext.providers.hatvp import HatvpProvider
 from worldincontext.providers.legi import LegiProvider
 from worldincontext.providers.senat import CHAMBER as SENATE
@@ -161,6 +162,14 @@ def _complete_sitting(sitting, texts):
             for item in sitting.agenda
         ),
     )
+
+
+def _link_ballot(record, texts):
+    """With the only text that its title names, if it is a ballot."""
+    if not isinstance(record, BallotFact):
+        return record
+    found = {texts[url] for url in find_documents(record.title) if url in texts}
+    return replace(record, text=found.pop()) if len(found) == 1 else record
 
 
 def _complete_ballot(ballot, texts, sittings, groups):
@@ -418,10 +427,64 @@ class SenatReports2004(SenatReportsPipeline):
     provider = SenatReportsProvider(date(2004, 3, 5), date(2008, 9, 30))
 
 
+class BundestagTextsPipeline(ParliamentPipeline):
+    """The votes are linked to the texts again each time that these change."""
+
+    house = BUNDESTAG
+    page = DipProvider.site_url
+    needs = ("natural-earth",)  # Germany
+    keep_files = 1
+
+
+class BundestagTexts(BundestagTextsPipeline):
+    code = "bundestag-texts"
+    name = "Bundestag et Bundesrat : lois et leur parcours"
+    provider = DipProvider(21)
+    followed_by = ("bundestag",)
+    refresh_every = timedelta(days=1)
+
+
+class BundestagTexts20(BundestagTextsPipeline):
+    code = "bundestag-texts-20"
+    name = "Bundestag et Bundesrat, 2021-2025 : lois et leur parcours"
+    provider = DipProvider(20)
+    followed_by = ("bundestag-20",)
+    refresh_every = timedelta(days=30)  # Treaties start to apply years later.
+
+
+class BundestagTexts19(BundestagTextsPipeline):
+    code = "bundestag-texts-19"
+    name = "Bundestag et Bundesrat, 2017-2021 : lois et leur parcours"
+    provider = DipProvider(19)
+    followed_by = ("bundestag-19",)
+
+
+class BundestagTexts18(BundestagTextsPipeline):
+    code = "bundestag-texts-18"
+    name = "Bundestag et Bundesrat, 2013-2017 : lois et leur parcours"
+    provider = DipProvider(18)
+    followed_by = ("bundestag-18",)
+
+
+class BundestagTexts17(BundestagTextsPipeline):
+    code = "bundestag-texts-17"
+    name = "Bundestag et Bundesrat, 2009-2013 : lois et leur parcours"
+    provider = DipProvider(17)
+    followed_by = ("bundestag-17",)
+
+
 class BundestagPipeline(ManyFilesPipeline):
     house = BUNDESTAG
     page = BundestagProvider.site_url
     needs = ("natural-earth",)  # Germany
+
+    def facts(self, records, dataset):
+        """The title of a vote names the documents: each bill and amendment has its own one."""
+        steps = TextStep.objects.filter(text__chamber__code=BUNDESTAG_CODE).exclude(url="")
+        # A committee can report on several texts at once.
+        steps = steps.exclude(kind=TextStep.Kind.COMMITTEE)
+        texts = dict(steps.values_list("url", "text__code"))
+        return super().facts((_link_ballot(record, texts) for record in records), dataset)
 
 
 class Bundestag(BundestagPipeline):
