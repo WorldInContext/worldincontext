@@ -15,9 +15,7 @@ from django_organizationatlas.models import OrganizationAtlasReference as Refere
 from django_organizationatlas.partial_dates import PartialDate
 from django_organizationatlas.services.person_matches import person_codes
 from django_organizationatlas.services.person_sources import PersonImport
-from organizationatlas.providers.europe.france.assemblee_nationale import (
-    AssembleeNationaleProvider,
-)
+from organizationatlas.providers.europe.france import assemblee_nationale
 from providerkit.api import ApiError
 
 from worldincontext.people import loading, registers
@@ -81,7 +79,7 @@ def source(monkeypatch, tmp_path):
 
     monkeypatch.setenv("ORGANIZATIONATLAS_CACHE_DIR", str(tmp_path))
     monkeypatch.setattr(AssembleePersonsProvider, "fetch", fetch)
-    monkeypatch.setattr(AssembleeNationaleProvider, "fetch", lambda provider, path: write(path))
+    monkeypatch.setattr(assemblee_nationale, "_download", write)
     return people
 
 
