@@ -1449,7 +1449,7 @@ async fn events_are_those_of_the_day_or_the_history_of_a_territory() {
 }
 
 #[tokio::test]
-async fn earthquakes_are_shown_for_a_year_and_belong_to_the_nearest_coast() {
+async fn earthquakes_are_shown_for_a_year_news_for_a_week_and_belong_to_the_nearest_coast() {
     let (app, mut database) = start("earthquakes").await;
     for statement in [
         "INSERT INTO django_events_category (code, name, description, position, created_at, updated_at)
@@ -1478,6 +1478,22 @@ async fn earthquakes_are_shown_for_a_year_and_belong_to_the_nearest_coast() {
         ("1961-03-13", 0),
     ] {
         assert_eq!(shown(day).await, count, "{day}");
+    }
+
+    // The news is only shown for a week.
+    for (statement, count) in [
+        (
+            "UPDATE django_events_category SET code = 'news' WHERE code = 'earthquake'",
+            0,
+        ),
+        (
+            "UPDATE django_events_category SET code = 'earthquake' WHERE code = 'news'",
+            1,
+        ),
+    ] {
+        database.execute(statement).await.unwrap();
+        assert_eq!(shown("1960-03-19").await, 1);
+        assert_eq!(shown("1960-03-20").await, count, "{statement}");
     }
 
     let france = territory(&app, "2020-06-01", "France").await;

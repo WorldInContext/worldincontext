@@ -472,6 +472,9 @@ class WorldEvent {
   final String kind;
   final String category, title;
 
+  /// Told by an encyclopedia the very day, among the news.
+  bool get isNews => kind == 'news';
+
   /// Where it happened, in the words of the source. Empty if it does not say.
   final String location;
 
@@ -499,9 +502,9 @@ class WorldEvent {
       isEarthquake || kind == 'eruption' || kind == 'volcanic-accident';
 
   /// Whether to say how many died, even if nobody knows. A treaty kills no one, and nearly all the
-  /// earthquakes and eruptions without a number did not either.
+  /// earthquakes and eruptions without a number did not either. The title of the news says it.
   bool get tellsDeaths =>
-      !const {'treaty', 'invention'}.contains(kind) &&
+      !const {'treaty', 'invention', 'news'}.contains(kind) &&
       (!isNatural || deaths != null || deathsBelow != null);
 
   /// An earthquake is shown long after its day: only its own date tells.

@@ -13,7 +13,7 @@ from django_geography_core.models import Territory
 from django_links.loading import End, LinkFact, LinkLoader
 from django_links.models import Kind, Source
 
-from worldincontext.links.records import ORGANIZATION
+from worldincontext.links.records import OFF_THE_MAP
 from worldincontext.population.pipelines import KIND, find_country
 from worldincontext.providers.cepii import ARMS, EXPORTS, BaciProvider
 from worldincontext.providers.eu_sanctions import SANCTIONS, EuSanctionsProvider
@@ -59,8 +59,8 @@ class LinkPipeline(Pipeline):
             for partner in (record.origin, record.destination):
                 if partner in ends:
                     continue
-                if partner.scheme == ORGANIZATION:
-                    ends[partner] = End(ORGANIZATION, partner.code, partner.label)
+                if partner.scheme in OFF_THE_MAP:
+                    ends[partner] = End(partner.scheme, partner.code, partner.label)
                     continue
                 found = find_country(partner.code, partner.scheme)
                 ends[partner] = _territory(found[0]) if len(found) == 1 else None

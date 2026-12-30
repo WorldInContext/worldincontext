@@ -1,17 +1,19 @@
-"""What happened, when and where: epidemics, wars, revolutions, treaties, earthquakes, eruptions.
+"""What happened, when and where: epidemics, wars, treaties, earthquakes, eruptions, the news.
 
 To add others, write a provider that yields ``Fact`` with an ``EventFact``,
 then an ``EventPipeline`` with its categories. The model, the API and the application do not change.
 """
 
+import zipfile
 from datetime import timedelta
 from decimal import Decimal
 from math import cos, radians
 
 from data_bridge import Fact
 from django_data_bridge import Pipeline
+from django_data_bridge.models import Snapshot
 from django_events.loading import EventLoader, PlaceFact, PlaceLoader
-from django_events.models import Category, Place, Source
+from django_events.models import Category, Event, Place, Source
 
 from worldincontext.providers.earthquakes import (
     EARTHQUAKE,
@@ -36,6 +38,7 @@ from worldincontext.providers.wikidata_events import (
 )
 from worldincontext.providers.wikidata_inventions import INVENTION, WikidataInventionsProvider
 from worldincontext.providers.wikidata_places import WikidataPlacesProvider
+from worldincontext.providers.wikipedia_news import NEWS, WikipediaNewsProvider
 
 
 class EventPipeline(Pipeline):
@@ -151,6 +154,32 @@ class Conflicts(EventPipeline):
         "contre des civils hors des combats n'y sont pas. Les morts sont la meilleure estimation "
         "de la source, souvent trop basse. L'année en cours est provisoire."
     )
+
+
+class News(EventPipeline):
+    code = "wikipedia-news"
+    name = "Actualité depuis 2020, jour par jour (Wikipédia)"
+    provider = WikipediaNewsProvider()
+    refresh_every = timedelta(days=1)
+    #: A run stops after its budget, and the next one goes on with the older months.
+    max_duration = timedelta(hours=1)
+    keep_files = 1
+    #: Volunteers write a sentence again, and move it, more often than a register does.
+    max_withdrawn_share = 0.3
+    followed_by = ("news-places",)
+    categories = ((NEWS, "Actualité", "Un fait marquant du jour, raconté par Wikipédia."),)
+    note = (
+        "Les faits marquants choisis et résumés par les bénévoles de Wikipédia, un ou deux par "
+        "jour. La France et l'Europe y sont plus présentes que le reste du monde. Une phrase peut "
+        "être corrigée ou retirée ensuite. Les lieux sont ceux que la phrase cite."
+    )
+
+    def fetch(self, dataset, path):
+        former = Snapshot.objects.filter(provider=self.provider.name).exclude(file="").first()
+        if former is None or not former.file.storage.exists(former.file.name):
+            return self.provider.fetch(dataset, path)
+        with former.file.open("rb") as file, zipfile.ZipFile(file) as archive:
+            return self.provider.fetch(dataset, path, archive)
 
 
 class ConflictCells(Pipeline):
@@ -283,3 +312,17 @@ class EventPlaces(Pipeline):
 
     def get_sink(self):
         return PlaceLoader()
+
+
+class NewsPlaces(EventPlaces):
+    """The places of the news alone: there are new ones every day."""
+
+    code = "news-places"
+    name = "Lieux de l'actualité (Wikidata)"
+    needs = ("wikipedia-news",)
+    after = ()
+
+    def fetch(self, dataset, path):
+        places = Event.objects.current().filter(source__code=News.code).values_list("places")
+        items = {place["code"] for (found,) in places for place in found}
+        return self.provider.fetch(dataset, path, items=items)

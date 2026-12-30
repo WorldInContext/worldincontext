@@ -221,7 +221,7 @@ Pour ajouter une série de la Banque mondiale, écrivez un fournisseur de quelqu
 
 ## Les liens entre pays
 
-Alliances, sanctions, aide, commerce, armes, migrants et réfugiés : voir [`links`](src/worldincontext/links/README.md).
+Alliances, sanctions, aide, commerce, armes, migrants et réfugiés : voir [`links`](src/worldincontext/links/README.md). Les propriétaires des médias en sont aussi : voir [`press`](src/worldincontext/press/README.md).
 
 ## Les infrastructures
 
@@ -315,7 +315,7 @@ Pour ajouter une source, écrivez un fournisseur qui produit des `PopulationReco
 
 ## Les événements
 
-Ce qui s'est passé, avec ses dates et ses lieux : épidémies, guerres, révolutions, traités, batailles, inventions, séismes et éruptions.
+Ce qui s'est passé, avec ses dates et ses lieux : épidémies, guerres, révolutions, traités, batailles, inventions, séismes, éruptions, et l'actualité de chaque jour.
 
 | Import | Source | Conditions | Contenu |
 |---|---|---|---|
@@ -328,6 +328,8 @@ Ce qui s'est passé, avec ses dates et ses lieux : épidémies, guerres, révolu
 | `earthquake-epicentres` | Calculé | | Point de chaque séisme |
 | `volcanic-eruptions` | [Smithsonian Institution](https://volcano.si.edu/) et [NOAA](https://www.ngdc.noaa.gov/hazel/view/hazards/volcano/event-search/) | Sans compte ni clé ; CC0 | Fin 2026 : 7 000 éruptions depuis l'an 1, avec leurs morts, et 90 accidents sans éruption confirmée |
 | `volcanoes` | [Smithsonian Institution](https://volcano.si.edu/) | Sans compte ni clé ; CC0 | Nom et point de ces volcans |
+| `wikipedia-news` | [Wikipédia en français](https://fr.wikipedia.org/wiki/Portail:Actualité), pages des mois | Sans compte ni clé ; CC BY-SA 4.0 : citer, et partager une copie modifiée sous la même licence | Fin 2026 : 4 000 faits marquants depuis janvier 2020, dont les trois quarts ont un lieu |
+| `news-places` | [Wikidata](https://www.wikidata.org/) | Sans compte ni clé ; CC0 | Nom, point et surface des lieux de l'actualité, chaque jour |
 | `event-places` | [Wikidata](https://www.wikidata.org/) | Sans compte ni clé ; CC0 | Nom, point et surface des lieux des événements |
 
 L'API les donne avec `/v1/events` et `/v1/territories/{id}/events`, et les zones de conflit avec `/v1/conflict-zones`.
@@ -376,6 +378,16 @@ L'API les donne avec `/v1/events` et `/v1/territories/{id}/events`, et les zones
 - **Fin.** Une éruption en cours n'a pas de fin. Quand la source ne la connaît pas, l'éruption est possible jusqu'à la fin de l'année de son début, et la remarque le dit.
 - **Morts.** Ils viennent de la NOAA, rapprochés par le volcan et la date. S'il y en a eu plusieurs fois pendant une même éruption, ils sont dans la remarque, sans total.
 - **Accidents.** Des morts sur un volcan sans éruption confirmée ce jour-là, comme au lac Nyos en 1986, ont leur propre catégorie.
+
+### L'actualité
+
+- **Choix.** Les bénévoles de Wikipédia retiennent et résument un ou deux faits par jour. La France et l'Europe y sont plus présentes que le reste du monde. Les décès de personnes connues ne sont pas importés.
+- **Citation.** Chaque fait cite sa page, puis les sites de presse sur lesquels elle s'appuie. Aucun article de presse n'est copié.
+- **Lieux.** Ce sont les lieux que la phrase cite d'un lien, d'après Wikidata. Une organisation n'en est pas un, même si son siège est connu. Un pays n'est pas gardé quand un lieu à l'intérieur l'est.
+- **Sur la carte et dans la « Une ».** `/v1/events` donne l'actualité des 7 jours précédents, avec sa vraie date.
+- **Chaque jour.** L'import relit les deux derniers mois, qui changent encore, et garde les autres.
+- **Premier chargement.** Wikipédia fait attendre les clients anonymes. L'import commence par le mois en cours, s'arrête au bout de 25 minutes et continue le lendemain avec les mois plus anciens. Pour tout avoir plus vite, présentez-vous avec `DATA_BRIDGE_WIKIDATA_USER_AGENT` et relancez-le.
+- **Mis de côté.** Une phrase sans jour.
 
 Pour ajouter une source ou un type d'événement, écrivez un fournisseur qui produit des `EventFact`, puis un `EventPipeline` avec ses catégories dans `events/pipelines.py`. Le modèle, l'API et l'application ne changent pas. Voir [`django-events`](../django-events/README.md).
 

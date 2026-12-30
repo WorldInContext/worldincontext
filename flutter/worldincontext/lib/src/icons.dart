@@ -42,6 +42,7 @@ abstract final class AppIcons {
   static const education = IconData(0xe018, fontFamily: _family);
   static const sanctions = IconData(0xe01c, fontFamily: _family);
   static const trade = IconData(0xe01e, fontFamily: _family);
+  static const news = Icons.newspaper;
 
   // The logo, in one colour.
   static const logo = IconData(0xe009, fontFamily: _family);
@@ -66,6 +67,7 @@ abstract final class AppIcons {
     'sanctions' => sanctions,
     'commerce' => trade,
     'migrations' => migrations,
+    'medias' => news,
     _ => null,
   };
 
@@ -90,6 +92,7 @@ abstract final class AppIcons {
     'treaty' => treaty,
     'revolution' => revolution,
     'epidemic' => epidemic,
+    'news' => news,
     'invention' => invention,
     'earthquake' => earthquake,
     'eruption' || 'volcanic-accident' => volcano,

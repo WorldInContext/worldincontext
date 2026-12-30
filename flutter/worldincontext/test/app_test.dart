@@ -353,10 +353,10 @@ void main() {
       await start(tester);
       await openFrance(tester);
       // Nothing is said when nothing is known.
-      expect(find.text('Liens avec les autres pays'), findsNothing);
+      expect(find.text('Liens de ce pays'), findsNothing);
       await tester.tap(find.text('1980'));
       await tester.pumpAndSettle();
-      expect(find.text('Liens avec les autres pays'), findsOneWidget);
+      expect(find.text('Liens de ce pays'), findsOneWidget);
     }
 
     Color? fill(WidgetTester tester, String label) => tester
@@ -410,6 +410,63 @@ void main() {
       expect(find.widgetWithText(ListRow, 'France'), findsOneWidget);
       await tap(tester, find.text('Revenir aux liens du pays'));
       expect(find.text('Vend à'), findsOneWidget);
+    });
+
+    testWidgets('a media leads to its owners, and back', (tester) async {
+      Json answer(List<(String, String, String, String)> links) => {
+        ...fixture('members'),
+        'groups': [
+          for (final (name, kind, partner, title) in links)
+            {
+              ...(fixture('members')['groups']! as List).first as Json,
+              'kind': name,
+              'theme': 'Médias',
+              'name': name,
+              'links': [
+                {
+                  ...((((fixture('members')['groups']! as List).first
+                                  as Json)['links']!
+                              as List)
+                          .last
+                      as Json),
+                  'partner': {
+                    'kind': kind,
+                    'key': partner.toLowerCase(),
+                    'name': partner,
+                  },
+                  'title': title,
+                },
+              ],
+            },
+        ],
+      };
+      client.overrides['links'] = answer([
+        ('Médias', 'media', 'Gazette', 'Quotidien'),
+      ]);
+      client.overrides['links media'] = answer([
+        ('Appartient à', 'person', 'Ann', '75 %'),
+        ('Pays', 'territory', 'France', 'Quotidien'),
+      ]);
+      client.overrides['links person'] = answer([
+        ('Possède', 'media', 'Gazette', '75 %'),
+      ]);
+      await openIn1980(tester);
+      await tap(tester, find.widgetWithText(ListRow, 'Gazette'));
+      expect(client.requests.last, 'links media 1980-01-01');
+      expect(find.text('Appartient à'), findsOneWidget);
+      expect(find.textContaining('75 %'), findsOneWidget);
+      // One country alone would say nothing on the map.
+      expect(world.links.drawn, isNull);
+      await tap(tester, find.widgetWithText(ListRow, 'Ann'));
+      expect(find.text('Possède'), findsOneWidget);
+      await tap(tester, find.text('Revenir à Gazette'));
+      expect(find.text('Appartient à'), findsOneWidget);
+      // Coming back to a media by its owner does not make the way back longer.
+      await tap(tester, find.widgetWithText(ListRow, 'Ann'));
+      await tap(tester, find.widgetWithText(ListRow, 'Gazette'));
+      await tap(tester, find.text('Revenir aux liens du pays'));
+      expect(world.links.party, isNull);
+      expect(find.widgetWithText(ListRow, 'Gazette'), findsOneWidget);
     });
 
     testWidgets('a failure can be retried', (tester) async {
@@ -2498,6 +2555,66 @@ void main() {
       expect((world.front.shown, world.hemicycle.shown), (false, true));
       expect(world.day, DateTime.utc(2020, 3, 10));
       expect(world.hemicycle.openId, amendment);
+    });
+
+    testWidgets('tells the news of the week apart from what was going on', (
+      tester,
+    ) async {
+      final events = fixture('events');
+      final first = (events['events']! as List).first as Json;
+      client.overrides['events'] = {
+        ...events,
+        'events': [
+          for (final (id, title) in [
+            (901, 'Un pont ouvre'),
+            (902, 'Un séisme'),
+          ])
+            {
+              ...first,
+              'id': id,
+              'category': 'news',
+              'category_name': 'Actualité',
+              'title': title,
+              'deaths': null,
+              'deaths_below': null,
+              'period': {
+                'from': {
+                  'earliest': '1980-05-28',
+                  'latest': '1980-05-28',
+                  'precision': 'day',
+                },
+                'to': {
+                  'earliest': '1980-05-29',
+                  'latest': '1980-05-29',
+                  'precision': 'day',
+                },
+                'certainly_valid': true,
+              },
+            },
+          ...events['events']! as List,
+        ],
+      };
+      await start(tester);
+      await tap(tester, find.text('Une'));
+      expect(find.text('L’actualité de la semaine'), findsOneWidget);
+      expect(find.text('Un pont ouvre'), findsOneWidget);
+      expect(find.text('Un séisme'), findsOneWidget);
+      expect(find.textContaining('Actualité : '), findsOneWidget);
+
+      // Without a ballot, the first one is the headline, and is not told twice.
+      client.overrides['front'] = {
+        ...fixture('front'),
+        'lead': null,
+        'others': <Object?>[],
+        'sources': <Object?>[],
+      };
+      world
+        ..goTo(DateTime.utc(1980, 6))
+        ..showFront();
+      await tester.pumpAndSettle();
+      expect(find.text('Un pont ouvre'), findsOneWidget);
+      expect(find.text('L’actualité de la semaine'), findsOneWidget);
+      expect(find.text('Dans le monde, cette semaine'), findsOneWidget);
     });
 
     testWidgets('leads with the world when no chamber voted', (tester) async {
