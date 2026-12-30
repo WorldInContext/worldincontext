@@ -19,6 +19,8 @@ const _signInKey = 'pending_sign_in';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Read first: the router of Flutter then cleans the address.
+  final link = EmailLink.parse(Uri.base);
   final preferences = SharedPreferencesAsync();
   final themeController = ThemeController(
     themes: themes,
@@ -40,6 +42,7 @@ Future<void> main() async {
       session: session,
       world: world,
       providers: providers,
+      link: link,
     ),
   );
 }

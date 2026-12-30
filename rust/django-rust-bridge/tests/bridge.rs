@@ -201,8 +201,8 @@ async fn refuses_a_manifest_it_cannot_trust() {
         (
             "version",
             "manifest.json",
-            r#""manifest_version": 3"#,
             r#""manifest_version": 4"#,
+            r#""manifest_version": 5"#,
             "not supported",
         ),
         (

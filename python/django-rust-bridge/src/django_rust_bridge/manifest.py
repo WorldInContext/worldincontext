@@ -10,7 +10,7 @@ from django.db import connections
 from django.utils import timezone
 
 from . import MANIFEST_VERSION
-from .models import Session
+from .models import EmailLink, Session
 
 
 class ManifestError(Exception):
@@ -84,16 +84,17 @@ def _describe_auth(connection, errors):
     except FieldDoesNotExist:
         names["is_active"] = None  # Django then considers every account active
     description, missing = _describe(user, set(names.values()) - {None}, connection)
-    session, _ = _describe(
-        Session, {field.column for field in Session._meta.concrete_fields}, connection
-    )
     errors += missing
     hasher = get_hasher()
-    tables = {user._meta.db_table: description, Session._meta.db_table: session}
+    tables = {user._meta.db_table: description}
+    for model in (Session, EmailLink):
+        columns = {field.column for field in model._meta.concrete_fields}
+        tables[model._meta.db_table], _ = _describe(model, columns, connection)
     return {
         "user_table": user._meta.db_table,
         "user_columns": names,
         "session_table": Session._meta.db_table,
+        "email_link_table": EmailLink._meta.db_table,
         **_describe_allauth(tables, connection, errors),
         # The API writes passwords in the default format of Django only.
         "password_iterations": hasher.iterations if hasher.algorithm == "pbkdf2_sha256" else None,
@@ -151,7 +152,7 @@ def _describe_allauth(tables, connection, errors):
                 {"id", "provider", "provider_id", "name", "client_id", "secret", "settings"},
             ),
             "account_table": add("socialaccount.SocialAccount", {"user_id", "provider", "uid"}),
-            "email_table": add("account.EmailAddress", {"user_id", "email", "verified"}),
+            "email_table": add("account.EmailAddress", {"user_id", "email", "verified", "primary"}),
         }
     if apps.is_installed("allauth.mfa"):
         authenticators = add("mfa.Authenticator", {"user_id"})

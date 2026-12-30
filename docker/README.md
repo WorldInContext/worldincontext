@@ -96,6 +96,20 @@ La première connexion crée un compte sans droits d'administration. Pour ouvrir
 
 Tout le monde peut créer un compte. Pour l'interdire, écrivez `SIGN_UP=closed` dans `.env`, puis relancez la commande de démarrage.
 
+## Envoyer de vrais e-mails
+
+L'application propose un lien de connexion et un mot de passe oublié. Au départ, aucun message ne part : ouvrez-le dans l'administration, dans les [*missives*](http://localhost:8000/admin/django_pymissive/missive/), et copiez son lien.
+
+Pour de vrais envois, il faut un compte chez Brevo ou Scaleway, les deux fournisseurs d'e-mails de Pymissive. Écrivez dans `.env`, puis relancez la commande de démarrage :
+
+```sh
+EMAIL_PROVIDER=brevo
+EMAIL_SENDER=bonjour@mon-domaine.org  # une adresse validée chez le fournisseur
+BREVO_EMAIL_API_KEY=…
+```
+
+Avec Scaleway, mettez `EMAIL_PROVIDER=scaleway`, `SCALEWAY_SECRET_ACCESS_KEY` et `SCALEWAY_PROJECT_ID`. Ne versionnez jamais ce fichier.
+
 ## Se passer de la connexion
 
 Sur le web, recharger la page déconnecte. Pour l'éviter pendant vos vérifications, écrivez `AUTH=off-in-container` dans un fichier `.env` à la racine, puis relancez la commande de démarrage. Les appels à l'API n'ont alors plus besoin de jeton.
@@ -109,5 +123,7 @@ Sur le web, recharger la page déconnecte. Pour l'éviter pendant vos vérificat
 ## Fonctionnement
 
 `migrate` crée la base, ses tables et le compte `admin`. `api-access` crée ensuite deux comptes PostgreSQL pour l'API : `wic_api`, qui lit seulement les colonnes du [manifeste](../contracts/worldincontext/README.md), et `wic_auth`, qui sert à la connexion et à la création de compte. L'application ne parle qu'à l'API.
+
+`emails` reçoit les demandes d'e-mails de l'API. Il n'a pas de port sur votre machine, et refuse tout appel sans le secret `EMAIL_API_SECRET`. `mailer` envoie ensuite les messages.
 
 `worker` exécute les imports, demandés dans l'administration ou par `scheduler`. Les fichiers téléchargés sont gardés dans `python/backoffice/media`.

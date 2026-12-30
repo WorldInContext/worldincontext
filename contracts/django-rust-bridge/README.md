@@ -35,11 +35,11 @@ stock_supplier = ["id", "name"]
 - **SQL :** une seule instruction `SELECT`, écrite pour PostgreSQL, sans point-virgule final.
 - **`exposed` :** une requête non exposée ne sert qu'au code Rust de l'application, qui applique ses propres règles autour.
 
-## `manifest.json`, version 3
+## `manifest.json`, version 4
 
 ```json
 {
-  "manifest_version": 3,
+  "manifest_version": 4,
   "database": "postgresql",
   "tables": {
     "stock_supplier": {
@@ -54,6 +54,7 @@ stock_supplier = ["id", "name"]
     "user_table": "auth_user",
     "user_columns": {"id": "id", "username": "username", "password": "password", "is_active": "is_active"},
     "session_table": "django_rust_bridge_session",
+    "email_link_table": "django_rust_bridge_emaillink",
     "social": {"app_table": "socialaccount_socialapp", "account_table": "socialaccount_socialaccount", "email_table": "account_emailaddress"},
     "authenticator_table": "mfa_authenticator",
     "password_iterations": 1500000,
@@ -67,11 +68,29 @@ stock_supplier = ["id", "name"]
 
 Pour les comptes :
 
+- `email_link_table` est la table des liens envoyés par e-mail. Django y ajoute les lignes, et l'API les marque comme utilisées.
 - `social` et `authenticator_table` donnent les tables de django-allauth. Ils sont nuls s'il n'est pas installé.
 - `password_iterations` est le nombre d'itérations de `pbkdf2_sha256`. Il est nul si Django écrit les nouveaux mots de passe dans un autre format : l'API n'en écrit alors aucun.
 - `sign_up` donne la colonne de l'e-mail et la valeur des autres colonnes d'un nouveau compte ; `{"now": true}` est l'heure de la création. Il est nul si seul Django peut créer un compte.
 
-La version 1 n'avait pas `auth`, et la version 2 n'avait que la connexion par mot de passe.
+La version 1 n'avait pas `auth`, la version 2 n'avait que la connexion par mot de passe, et la version 3 n'avait pas les liens envoyés par e-mail.
+
+## Demande d'e-mail
+
+C'est le seul appel de Rust à Django. L'adresse n'est pas publique, et le secret est le même des deux côtés.
+
+```http
+POST /emails/
+Authorization: Bearer <secret>
+
+{"kind": "sign_in", "email": "ada@example.org", "sign_up": true}
+```
+
+- `kind` vaut `sign_in`, `reset_password` ou `verify_email`.
+- `sign_up` dit si le lien de connexion peut créer un compte.
+- `user_id` est le compte qui ajoute l'adresse, seulement avec `verify_email`.
+
+La réponse n'a pas de corps : 202 si la demande est acceptée, 400 si elle est mal formée, 403 sans le bon secret. 202 ne dit pas si un message partira. Le lien envoyé finit par `#<kind>=<jeton>`, et la table ne garde que le SHA-256 du jeton, en hexadécimal.
 
 ## Mots de passe
 

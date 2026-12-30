@@ -1,5 +1,6 @@
 """Development settings of the product: the Django libraries together, on PostGIS."""
 
+import os
 import sys
 from pathlib import Path
 
@@ -51,6 +52,7 @@ INSTALLED_APPS = [
     "allauth.mfa",
     "django_rust_bridge",
     "django_providerkit",
+    "django_pymissive",
     "django_data_bridge",
     "worldincontext.configured",
     "worldincontext.progress",
@@ -65,7 +67,25 @@ DATABASES = postgres("worldincontext", engine="django.contrib.gis.db.backends.po
 MEDIA_ROOT = Path(__file__).resolve().parent / "media"
 
 # Imports wait in the database for a worker: python manage.py db_worker
-TASKS = {"default": {"BACKEND": "django_tasks_db.DatabaseBackend"}}
+# The e-mails have their own, as an import can take hours: db_worker --queue-name emails
+TASKS = {"default": {"BACKEND": "django_tasks_db.DatabaseBackend", "QUEUES": ["default", "emails"]}}
+
+# The links that the API asks to send. See "Les e-mails" in the README.
+RUST_BRIDGE_EMAILS = {
+    "SECRET": os.environ.get("EMAIL_API_SECRET"),
+    "APP_URL": os.environ.get("APP_URL", "http://localhost:8090/"),
+    "APP_NAME": "WorldInContext",
+    "QUEUE": "emails",
+}
+# "fake" sends nothing: the message is only in the admin.
+PYMISSIVE_DEFAULT_PROVIDER = os.environ.get("EMAIL_PROVIDER") or "fake"
+PYMISSIVE_ALLOW_FAKE_PROVIDER = True
+PYMISSIVE_DEFAULT_SENDER = {
+    "name": "WorldInContext",
+    "email": os.environ.get("EMAIL_SENDER") or "worldincontext@example.org",
+}
+PROVIDERKIT_PROVIDERS_CONFIG = {"fake": {"SLEEP_SECONDS": 0, "FAILURE_RATE": 0}}
+
 # Every import declared in the "pipelines" module of a package: nothing to add here.
 # The territories come first: the other imports look for them.
 DATA_BRIDGE_PIPELINES = ["worldincontext.geography.**.pipelines", "worldincontext.**.pipelines"]

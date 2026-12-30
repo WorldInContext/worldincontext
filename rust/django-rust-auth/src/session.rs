@@ -27,6 +27,7 @@ use unicode_normalization::UnicodeNormalization;
 
 use crate::accounts::Accounts;
 use crate::limiter::Limiter;
+use crate::links::{self, EmailOptions, Emails};
 use crate::sign_up::{self, SignUp};
 use crate::social::{self, Social};
 use crate::{change, password};
@@ -36,6 +37,8 @@ use crate::{change, password};
 pub enum StartError {
     #[error("{0}")]
     Manifest(String),
+    #[error("{0}")]
+    Options(String),
     /// Usually a migration or a right that is missing on this database.
     #[error("the database does not match the manifest:\n{}", .0.join("\n"))]
     Schema(Vec<String>),
@@ -59,6 +62,9 @@ pub struct AuthOptions {
     /// Whether anyone can create an account. The database account also needs the rights of
     /// [`Accounts::sign_up_grants`].
     pub sign_up: bool,
+    /// Lets users sign in and reset their password with a link sent by e-mail. The database
+    /// account also needs the rights of [`Accounts::email_grants`].
+    pub emails: Option<EmailOptions>,
 }
 
 impl Default for AuthOptions {
@@ -68,6 +74,7 @@ impl Default for AuthOptions {
             session_lifetime: Duration::from_secs(30 * 24 * 3600),
             client_ip_header: None,
             sign_up: false,
+            emails: None,
         }
     }
 }
@@ -88,6 +95,7 @@ struct Inner {
     sign_up: Option<SignUp>,
     /// Apart, so that new accounts do not keep the others out.
     sign_ups: Limiter,
+    emails: Option<Emails>,
     iterations: Option<u32>,
 }
 
@@ -106,6 +114,8 @@ pub(crate) struct Statements {
     /// The account signed in with an access token.
     pub owner: String,
     pub change_password: String,
+    /// The accounts with this verified address. None without django-allauth.
+    by_email: Option<String>,
 }
 
 impl Statements {
@@ -162,6 +172,15 @@ impl Statements {
                 "UPDATE {user} AS u SET {password} = $3
                  WHERE u.{id}::text = $1 AND u.{password} = $2"
             ),
+            by_email: names.social.as_ref().map(|tables| {
+                format!(
+                    "SELECT {}, u.{username} AS username
+                     FROM {user} AS u JOIN {} AS e ON e.user_id = u.{id}
+                     WHERE e.verified AND e.email = $1 LIMIT 2",
+                    account_columns(names),
+                    quote(&tables.email_table)
+                )
+            }),
             check: format!(
                 "SELECT EXISTS (
                      SELECT FROM {session} AS s JOIN {user} AS u ON u.{id} = s.user_id
@@ -279,6 +298,13 @@ impl Auth {
         if options.sign_up && differences.is_empty() {
             differences = accounts.check_sign_up(&pool).await?;
         }
+        let emails = match options.emails.clone() {
+            Some(emails) => Some(Emails::new(&accounts, emails).map_err(StartError::Options)?),
+            None => None,
+        };
+        if emails.is_some() && differences.is_empty() {
+            differences = accounts.check_emails(&pool).await?;
+        }
         if !differences.is_empty() {
             return Err(StartError::Schema(differences));
         }
@@ -287,6 +313,7 @@ impl Auth {
             pool,
             sign_up: SignUp::new(&accounts).filter(|_| options.sign_up),
             sign_ups: Limiter::default(),
+            emails,
             iterations: accounts.password_iterations,
             options,
             limiter: Limiter::default(),
@@ -302,6 +329,10 @@ impl Auth {
 
     pub(crate) fn social(&self) -> Option<&Social> {
         self.0.social.as_ref()
+    }
+
+    pub(crate) fn email_links(&self) -> Option<&Emails> {
+        self.0.emails.as_ref()
     }
 
     pub(crate) fn sql(&self) -> &Statements {
@@ -341,19 +372,40 @@ impl Auth {
 
     /// `name` is that of the account, or anything that is unique to this attempt.
     pub(crate) fn count_attempt(&self, client: IpAddr, name: &str) -> Result<(), ApiError> {
-        let attempt = self.0.limiter.attempt(client, name, Instant::now());
-        attempt.map_err(|wait| {
-            tracing::warn!(%client, "too many attempts to sign in");
-            too_many(wait)
-        })
+        self.count(&self.0.limiter, client, name, "sign in")
     }
 
     pub(crate) fn count_sign_up(&self, client: IpAddr, name: &str) -> Result<(), ApiError> {
-        let attempt = self.0.sign_ups.attempt(client, name, Instant::now());
-        attempt.map_err(|wait| {
-            tracing::warn!(%client, "too many attempts to create an account");
-            too_many(wait)
-        })
+        self.count(&self.0.sign_ups, client, name, "create an account")
+    }
+
+    pub(crate) fn count(
+        &self,
+        limiter: &Limiter,
+        client: IpAddr,
+        name: &str,
+        action: &str,
+    ) -> Result<(), ApiError> {
+        limiter
+            .attempt(client, name, Instant::now())
+            .map_err(|wait| {
+                tracing::warn!(%client, "too many attempts to {action}");
+                too_many(wait)
+            })
+    }
+
+    /// The only account with this verified address.
+    pub(crate) async fn owner_of(&self, email: &str) -> Result<Option<Owner>, ApiError> {
+        let Some(sql) = &self.0.sql.by_email else {
+            return Ok(None);
+        };
+        let mut owners: Vec<Owner> = sqlx::query_as(AssertSqlSafe(sql.as_str()))
+            .bind(email)
+            .fetch_all(self.pool())
+            .await
+            .map_err(failed)?;
+        // Never choose between two accounts.
+        Ok(owners.pop().filter(|_| owners.is_empty()))
     }
 
     pub(crate) fn forgive_attempt(&self, client: IpAddr, name: &str) {
@@ -606,6 +658,7 @@ fn routes(auth: Auth) -> Router<Bridge> {
         .route("/v1/auth/signup", post(sign_up::route))
         .route("/v1/auth/password", post(change::route))
         .merge(social::routes())
+        .merge(links::routes())
         .layer(DefaultBodyLimit::max(16 * 1024))
         .with_state(auth)
 }

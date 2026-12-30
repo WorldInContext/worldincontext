@@ -4,6 +4,7 @@ Ce projet suit le [versionnage sémantique](https://semver.org/lang/fr/). Le for
 
 ## 0.1.0 (non publiée)
 
+- E-mails demandés par l'API : modèle `EmailLink`, adresse interne et envoi avec Pymissive. Le manifeste passe à la version 4.
 - Le manifeste passe à la version 3 : tables de django-allauth, s'il est installé, et ce qu'il faut pour créer un compte.
 - Modèle `Session` et son administration, pour voir et fermer les connexions à l'API. Le manifeste passe à la version 2, avec les tables nécessaires à la connexion.
 - Première version : la commande `export_manifest`.

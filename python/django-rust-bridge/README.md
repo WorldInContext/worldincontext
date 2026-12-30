@@ -46,6 +46,33 @@ Le manifeste indique où se trouvent les comptes, y compris avec un modèle d'ut
 
 Si [django-allauth](https://docs.allauth.org/) est installé, le manifeste décrit aussi ses tables : l'API peut alors connecter les utilisateurs avec les services saisis dans l'administration. Il ne contient que des noms de colonnes, jamais les secrets. `django.contrib.sites` n'est pas pris en charge avec `allauth.socialaccount`.
 
+## E-mails
+
+L'API Rust peut demander un seul service à Django : envoyer un lien pour se connecter, remplacer un mot de passe ou confirmer une adresse. Il faut django-allauth et [Pymissive](https://pypi.org/project/django-pymissive/), installés avec `django-rust-bridge[emails]`.
+
+```python
+INSTALLED_APPS += ["django_geoaddress", "django_providerkit", "django_pymissive"]
+RUST_BRIDGE_EMAILS = {
+    "SECRET": os.environ["EMAIL_API_SECRET"],  # 32 caractères ou plus, le même que l'API
+    "APP_URL": "https://app.example.org/",  # l'application qui reçoit le lien
+    "APP_NAME": "Mon application",
+    "QUEUE": "emails",  # file des tâches, "default" sinon
+}
+```
+
+**Personne d'autre que l'API ne doit pouvoir l'appeler.** Deux protections se complètent :
+
+1. Chaque appel doit porter le secret. Sinon la réponse est 403, même pour un administrateur connecté.
+2. Servez `django_rust_bridge.urls` à part, avec un second processus sur un réseau privé, et ne l'ajoutez pas aux adresses du site. Le [back-office](../backoffice/internal_settings.py) montre comment.
+
+Django répond aussitôt 202, puis une tâche envoie le message. Il faut donc un [worker](https://docs.djangoproject.com/en/6.0/topics/tasks/) : avec le réglage par défaut de Django, l'envoi se fait pendant la requête, et sa durée pourrait trahir qu'une adresse est connue.
+
+- Les adresses de `django_pymissive.urls` doivent faire partie du site qui envoie : Pymissive en a besoin.
+- Le fournisseur (Brevo ou Scaleway) et l'expéditeur se règlent dans Pymissive, avec `PYMISSIVE_DEFAULT_PROVIDER` et `PYMISSIVE_DEFAULT_SENDER`. Pymissive ne propose pas de serveur SMTP.
+- Le texte du message est effacé après l'envoi, car il contient le lien. Avec `DEBUG = True`, il est gardé : on peut ainsi suivre un lien depuis l'administration, sans vraie messagerie.
+- Pour changer les textes, en français, remplacez les modèles `django_rust_bridge/link_subject.txt`, `link.txt` et `link.html`.
+- L'administration liste les liens envoyés, sans permettre de les ouvrir.
+
 ## API publique
 
 | Élément | Rôle |
@@ -53,6 +80,7 @@ Si [django-allauth](https://docs.allauth.org/) est installé, le manifeste décr
 | `export_manifest` | La commande ci-dessus. `--database` choisit une autre connexion |
 | `django_rust_bridge.manifest.build_manifest(catalog_path, using="default")` | Le même manifeste, sous forme de dictionnaire |
 | `django_rust_bridge.manifest.ManifestError` | Une table ou une colonne déclarée n'existe pas dans les modèles |
+| `django_rust_bridge.urls` | L'adresse que l'API appelle pour [les e-mails](#e-mails) |
 | `django_rust_bridge.MANIFEST_VERSION` | La version du format |
 
 ## Limites de cette version

@@ -14,6 +14,8 @@ pub struct Accounts {
     pub(crate) user_table: String,
     pub(crate) user_columns: UserColumns,
     pub(crate) session_table: String,
+    /// The links that Django sends by e-mail.
+    pub(crate) email_link_table: String,
     /// Absent without the social accounts of django-allauth.
     pub(crate) social: Option<SocialTables>,
     /// The second factors of django-allauth. Absent if it does not manage them.
@@ -144,6 +146,59 @@ impl Accounts {
         .bind(filled)
         .fetch_all(pool)
         .await
+    }
+
+    /// What is missing to use the links sent by e-mail, after [`Self::check`].
+    pub(crate) async fn check_emails(&self, pool: &PgPool) -> Result<Vec<String>, sqlx::Error> {
+        let (mut tables, mut columns, mut privileges) = (vec![], vec![], vec![]);
+        for (privilege, table, names) in self.written_with_emails() {
+            for name in names {
+                tables.push(table);
+                columns.push(*name);
+                privileges.push(privilege);
+            }
+        }
+        sqlx::query_scalar(
+            "SELECT expected.table_name || '.' || expected.column_name
+                 || ' cannot be written by this account: run the SQL of email_grants'
+             FROM unnest($1::text[], $2::text[], $3::text[])
+                 AS expected (table_name, column_name, privilege)
+             WHERE NOT has_column_privilege(quote_ident(table_name), column_name, privilege)
+             ORDER BY 1",
+        )
+        .bind(tables)
+        .bind(columns)
+        .bind(privileges)
+        .fetch_all(pool)
+        .await
+    }
+
+    /// The rights to give, with the table and its columns.
+    fn written_with_emails(&self) -> Vec<(&str, &str, &[&str])> {
+        let mut written: Vec<(&str, &str, &[&str])> =
+            vec![("UPDATE", &self.email_link_table, &["used_at"])];
+        if let Some(social) = &self.social {
+            let columns = &["user_id", "email", "verified", "primary"];
+            written.push(("INSERT", &social.email_table, columns));
+            written.push(("UPDATE", &social.email_table, &["verified"]));
+        }
+        written
+    }
+
+    /// SQL to run after [`Self::grants`] so that `role` can also use the links sent by e-mail.
+    /// It cannot create one: only Django can.
+    pub fn email_grants(&self, role: &str) -> String {
+        let mut sql = String::new();
+        for (privilege, table, columns) in self.written_with_emails() {
+            let columns: Vec<_> = columns.iter().map(|column| quote(column)).collect();
+            sql += &format!(
+                "GRANT {privilege} ({}) ON {} TO {};\n",
+                columns.join(", "),
+                quote(table),
+                quote(role)
+            );
+        }
+        sql
     }
 
     fn written_at_sign_up<'a>(&'a self, rules: &'a SignUpRules) -> Vec<(&'a str, Vec<&'a str>)> {

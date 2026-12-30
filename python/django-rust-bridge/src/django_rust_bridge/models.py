@@ -39,3 +39,37 @@ class Session(models.Model):
 
     def __str__(self):
         return f"{self.user} ({self.created_at:%Y-%m-%d %H:%M})"
+
+
+class EmailLink(models.Model):
+    """A link sent by e-mail, which proves that its reader owns the address.
+
+    Django creates it and only the Rust API uses it, once. The link itself is not kept.
+    """
+
+    class Kind(models.TextChoices):
+        SIGN_IN = "sign_in"
+        RESET_PASSWORD = "reset_password"
+        VERIFY_EMAIL = "verify_email"
+
+    kind = models.CharField(max_length=20, choices=Kind)
+    email = models.EmailField(db_index=True)
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="+",
+        null=True,
+        db_comment="Who wants to add this address. Empty for the other kinds.",
+    )
+    token_hash = models.CharField(max_length=64, unique=True, db_comment="SHA-256 of the token.")
+    created_at = models.DateTimeField()
+    expires_at = models.DateTimeField(
+        db_index=True, db_comment="Expired rows are deleted when another link is sent."
+    )
+    used_at = models.DateTimeField(null=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.email} ({self.kind})"

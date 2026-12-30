@@ -20,6 +20,12 @@ classifiers = [
     "Programming Language :: Python :: 3",
 ]
 
+[project.optional-dependencies]
+emails = [
+    "django-allauth>=65.23.4,<66",
+    "django-pymissive>=1.13.1,<2",
+]
+
 [project.urls]
 Repository = "https://github.com/worldincontext/worldincontext"
 
@@ -28,6 +34,7 @@ dev = [
     "argon2-cffi>=23.1",
     "django-allauth[mfa,socialaccount]>=65.23.4,<66",
     "django-boosted>=1.4.1,<2",  # used by the shared development project
+    "django-pymissive>=1.13.1,<2",
     "bandit>=1.8",
     "psycopg[binary]",
     "pytest>=8",
@@ -42,7 +49,7 @@ packages = ["src/django_rust_bridge"]
 
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "settings"
-pythonpath = ["example", "../dev"]
+pythonpath = ["example", "tests", "../dev"]
 testpaths = ["tests"]
 
 [tool.coverage.run]

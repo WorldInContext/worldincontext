@@ -3,7 +3,7 @@ use std::error::Error;
 use std::net::SocketAddr;
 use std::path::PathBuf;
 
-use django_rust_auth::{Accounts, Auth, AuthOptions};
+use django_rust_auth::{Accounts, Auth, AuthOptions, EmailOptions};
 use django_rust_bridge::{Access, Bridge, Manifest};
 use tokio::net::TcpListener;
 use tracing_subscriber::EnvFilter;
@@ -12,13 +12,14 @@ use worldincontext_api::{ApiDoc, app};
 
 const USAGE: &str =
     "usage: worldincontext-api [serve | openapi | grants <role> | auth-grants <role> |
-                           sign-up-grants <role>]
+                           sign-up-grants <role> | email-grants <role>]
 
   serve               Serve the API (default)
   openapi             Print the OpenAPI contract
   grants <role>       Print the SQL that gives a PostgreSQL role the rights of DATABASE_URL
   auth-grants <role>  The same for AUTH_DATABASE_URL
   sign-up-grants <role>  What AUTH_DATABASE_URL also needs with SIGN_UP=open
+  email-grants <role>    What AUTH_DATABASE_URL also needs with EMAIL_API_URL
 
 Environment:
   DATABASE_URL       PostgreSQL to read, for serve
@@ -26,6 +27,8 @@ Environment:
   AUTH               required, or off for local development (required). In a container, use
                      off-in-container and publish the port on 127.0.0.1 only
   SIGN_UP            open lets anyone create an account (closed)
+  EMAIL_API_URL      Where Django sends the links to sign in, on a private network (none)
+  EMAIL_API_SECRET   What proves to Django that this server is asking, 32 characters or more
   LISTEN             Address to serve on (127.0.0.1:8080)
   ALLOWED_ORIGINS    Origins of the web clients, separated by commas (none)
   CLIENT_IP_HEADER   Header in which your proxy writes the address of the client (none)
@@ -67,6 +70,13 @@ async fn main() -> Result<(), Box<dyn Error>> {
         }
         ["-h" | "--help"] => {
             println!("{USAGE}");
+            Ok(())
+        }
+        ["email-grants", role] => {
+            print!(
+                "{}",
+                Accounts::load(catalog.with_file_name("manifest.json"))?.email_grants(role)
+            );
             Ok(())
         }
         _ => Err(USAGE.into()),
@@ -117,6 +127,14 @@ async fn serve(catalog: PathBuf) -> Result<(), Box<dyn Error>> {
                 Err(_) | Ok("closed") => false,
                 Ok("open") => true,
                 Ok(_) => return Err("SIGN_UP must be open or closed".into()),
+            },
+            emails: match env::var("EMAIL_API_URL") {
+                Ok(url) if !url.is_empty() => Some(EmailOptions {
+                    url: url.parse()?,
+                    secret: env::var("EMAIL_API_SECRET")
+                        .map_err(|_| "EMAIL_API_SECRET is not set")?,
+                }),
+                _ => None,
             },
             ..AuthOptions::default()
         };

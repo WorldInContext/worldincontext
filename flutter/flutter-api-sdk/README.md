@@ -48,6 +48,11 @@ await session.signOut();
 final (page, pending) = await session.leaveFor('google', adresseDeRetour);
 // Gardez `pending`, ouvrez `page`, puis au retour, si `state` est celui de `pending` :
 await session.comeBack(pending, code);
+
+await session.sendLink(LinkKind.signIn, 'ada@example.org'); // si `options().hasEmails`
+// À l'ouverture de l'application, puis après un clic de l'utilisateur :
+final link = EmailLink.parse(Uri.base);
+if (link?.kind == LinkKind.signIn) await session.signInWithLink(link!);
 ```
 
 - Le jeton d'accès est ajouté à chaque requête et renouvelé avant sa fin, ou après un refus. La requête refusée est alors envoyée une seconde fois.

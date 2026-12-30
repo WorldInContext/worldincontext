@@ -1,0 +1,9 @@
+{% autoescape off %}Bonjour,
+
+{% if kind == "sign_in" %}Ouvrez ce lien pour vous connecter à {{ app_name }} :{% elif kind == "reset_password" %}Ouvrez ce lien pour choisir un nouveau mot de passe sur {{ app_name }} :{% else %}Ouvrez ce lien pour relier cette adresse à votre compte {{ app_name }} :{% endif %}
+
+{{ link }}
+
+Il fonctionne une seule fois, pendant {{ minutes }} minutes. Ne le transmettez à personne.
+
+Si vous n'avez rien demandé, ignorez ce message.{% endautoescape %}

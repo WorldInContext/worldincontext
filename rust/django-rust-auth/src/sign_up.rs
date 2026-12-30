@@ -30,11 +30,11 @@ pub(crate) struct SignUp {
     email_known: Option<String>,
 }
 
-/// A user recognised by a service that no account is linked to.
+/// A user recognised by a service, or by a link sent by e-mail, but without an account.
 pub(crate) struct Newcomer<'a> {
-    pub provider: &'a str,
-    pub uid: &'a str,
-    /// Only if the service has verified it.
+    /// The id of the service, and that of the user there.
+    pub service: Option<(&'a str, &'a str)>,
+    /// Only if it is verified.
     pub email: Option<String>,
 }
 
@@ -143,7 +143,7 @@ impl Auth {
         self.open_session(account, client).await
     }
 
-    /// An account without a password, linked to the service that recognised the user.
+    /// An account without a password, linked to the service that recognised the user if any.
     pub(crate) async fn welcome(
         &self,
         sign_up: &SignUp,
@@ -183,11 +183,11 @@ impl Auth {
             }
         }
         let id = id.ok_or_else(|| failed(sqlx::Error::RowNotFound))?;
-        if let Some(sql) = &sign_up.link {
+        if let (Some((provider, uid)), Some(sql)) = (newcomer.service, &sign_up.link) {
             sqlx::query(AssertSqlSafe(sql.as_str()))
                 .bind(&id)
-                .bind(newcomer.provider)
-                .bind(newcomer.uid)
+                .bind(provider)
+                .bind(uid)
                 .execute(&mut *transaction)
                 .await
                 .map_err(failed)?;
@@ -202,7 +202,8 @@ impl Auth {
         }
         let account = sign_up.account(&mut transaction, &id).await?;
         transaction.commit().await.map_err(failed)?;
-        tracing::info!(%client, user = id, provider = newcomer.provider, "account created");
+        let provider = newcomer.service.map(|(provider, _)| provider);
+        tracing::info!(%client, user = id, provider, "account created");
         Ok(account)
     }
 }

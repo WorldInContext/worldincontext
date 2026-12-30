@@ -1,9 +1,10 @@
-"""The admin, and the search of addresses that its forms use."""
+"""The admin, and what its forms and the messages of Pymissive use."""
 
 from devproject.urls import urlpatterns as development
 from django.urls import include, path
 
 urlpatterns = [
     path("geoaddress/", include("django_geoaddress.urls")),
+    path("missives/", include("django_pymissive.urls")),
     *development,
 ]
