@@ -701,6 +701,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.widgetWithText(ThemeTitle, 'Population'), findsOneWidget);
     expect(find.widgetWithText(ThemeTitle, 'Santé'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.widgetWithText(ThemeTitle, 'Santé'),
+        matching: find.byIcon(AppIcons.health),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('a profile says where the territory stands', (tester) async {

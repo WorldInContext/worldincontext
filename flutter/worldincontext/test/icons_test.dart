@@ -30,6 +30,16 @@ void main() {
       'society': AppIcons.society,
       'resources': AppIcons.resources,
       'environment': AppIcons.environment,
+      'economy': AppIcons.economy,
+      'climate': AppIcons.climate,
+      'health': AppIcons.health,
+      'security': AppIcons.security,
+      'languages': AppIcons.languages,
+      'agriculture': AppIcons.agriculture,
+      'employment': AppIcons.employment,
+      'education': AppIcons.education,
+      'sanctions': AppIcons.sanctions,
+      'trade': AppIcons.trade,
       'logo': AppIcons.logo,
     };
     expect({
