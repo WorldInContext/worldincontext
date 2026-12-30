@@ -52,9 +52,11 @@ La fiche d'un territoire découpé propose ses parties : un pays mène à ses r�
 
 ## Indicateurs
 
-La carte colore les territoires selon un indicateur, et la fiche d'un pays les donne tous : celui de la carte en entier, les autres en une ligne qui y mène. Un indicateur ajouté et publié dans l'administration apparaît tout seul, avec son nom, son unité, ses décimales, son ordre et ses couleurs. **Aucun code d'indicateur ne doit être écrit dans l'application.** Voir [Afficher un indicateur sans code](../../python/backoffice/README.md#afficher-un-indicateur-sans-code).
+La carte colore les territoires selon un indicateur, et la fiche d'un pays les donne tous : celui de la carte en entier, les autres en une ligne qui y mène, rangés par thème, avec leur rang parmi les territoires de la carte. Un indicateur ajouté et publié dans l'administration apparaît tout seul, avec son nom, son unité, ses décimales, son ordre et ses couleurs. **Aucun code d'indicateur ne doit être écrit dans l'application.** Voir [Afficher un indicateur sans code](../../python/backoffice/README.md#afficher-un-indicateur-sans-code).
 
-Les couleurs sont calculées d'après le thème, en clair comme en sombre, avec la `ColorScale` de [`flutter-workspace-kit`](../flutter-workspace-kit/). Leurs limites viennent de l'API et ne changent pas avec la date.
+Le rang 1 est toujours le chiffre le plus élevé, que ce soit une bonne nouvelle ou non : l'application ne juge pas. Le panneau classe aussi tous les territoires de la carte et compte ceux qui n'ont pas de chiffre.
+
+Les couleurs sont calculées d'après l'apparence choisie, en clair comme en sombre, avec la `ColorScale` de [`flutter-workspace-kit`](../flutter-workspace-kit/). Leurs limites viennent de l'API et ne changent pas avec la date.
 
 ## Travaux publics
 

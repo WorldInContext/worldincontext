@@ -1,0 +1,1890 @@
+{
+  "source": {
+    "name": "world-bank-{indicator}",
+    "display_name": "{name} de tous les pays (Banque mondiale)",
+    "publisher": "World Bank",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "citation": "The World Bank: World Development Indicators: {title} ({series})",
+    "site_url": "https://data.worldbank.org/indicator/{series}",
+    "documentation_url": "https://datahelpdesk.worldbank.org/knowledgebase/articles/889392",
+    "config": {
+      "url": "https://api.worldbank.org/v2/country/all/indicator/{series}",
+      "params": {
+        "format": "json"
+      },
+      "format": "json",
+      "records": "1",
+      "pagination": {
+        "kind": "page",
+        "param": "page",
+        "size_param": "per_page",
+        "size": 10000,
+        "total": "0.pages"
+      },
+      "fields": {
+        "country": {
+          "path": "countryiso3code"
+        },
+        "label": {
+          "path": "country.value"
+        },
+        "period": {
+          "path": "date"
+        },
+        "value": {
+          "path": "value",
+          "type": "decimal"
+        },
+        "population": {
+          "constant": "{counted}"
+        },
+        "published_on": {
+          "path": "/0.lastupdated",
+          "type": "date"
+        }
+      },
+      "rules": [
+        {
+          "path": "countryiso3code",
+          "test": "filled"
+        },
+        {
+          "path": "value",
+          "test": "filled"
+        }
+      ]
+    },
+    "figures": {
+      "code_scheme": "iso-3166-1-alpha-3",
+      "period": "year",
+      "authority": "international",
+      "support": "validation",
+      "is_expected_everywhere": false,
+      "official_for": [],
+      "refresh_days": 30
+    }
+  },
+  "indicators": [
+    {
+      "words": {
+        "indicator": "fertility-rate",
+        "series": "SP.DYN.TFRT.IN",
+        "title": "Fertility rate, total (births per woman)",
+        "name": "Enfants par femme",
+        "counted": "Indice de fécondité de l'année"
+      },
+      "figures": {
+        "indicator": {
+          "code": "fertility-rate",
+          "name": "Enfants par femme",
+          "definition": "Nombre d'enfants qu'aurait une femme si la fécondité de l'année durait toute sa vie. Il en faut environ 2,1 pour que la population se renouvelle sans migrations."
+        },
+        "unit": {
+          "code": "child-per-woman",
+          "name": "enfants par femme"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Population",
+          "position": 1,
+          "decimals": 2,
+          "limits": "1.5 2.1 3 4 5 6"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 2
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "urban-population",
+        "series": "SP.URB.TOTL.IN.ZS",
+        "title": "Urban population (% of total population)",
+        "name": "Population des villes",
+        "counted": "Habitants des zones urbaines"
+      },
+      "figures": {
+        "indicator": {
+          "code": "urban-population",
+          "name": "Population des villes",
+          "definition": "Part de la population qui vit en ville. Chaque pays a sa définition d'une ville."
+        },
+        "unit": {
+          "code": "percent",
+          "name": "pour cent",
+          "symbol": "%"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Population",
+          "position": 2,
+          "decimals": 1,
+          "limits": "20 35 50 65 80 90"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 1
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "extreme-poverty",
+        "series": "SI.POV.DDAY",
+        "title": "Poverty headcount ratio at $3.00 a day (2021 PPP) (% of population)",
+        "name": "Extrême pauvreté",
+        "counted": "Personnes sous 3 dollars par jour, en parité de pouvoir d'achat de 2021"
+      },
+      "figures": {
+        "indicator": {
+          "code": "extreme-poverty",
+          "name": "Extrême pauvreté",
+          "definition": "Part de la population qui vit avec moins de 3 dollars par jour, une fois corrigées les différences de prix entre les pays. Les enquêtes n'ont pas lieu tous les ans, et mesurent le revenu dans certains pays, la dépense dans d'autres."
+        },
+        "unit": {
+          "code": "percent",
+          "name": "pour cent",
+          "symbol": "%"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Économie et niveau de vie",
+          "position": 7,
+          "decimals": 1,
+          "limits": "1 5 10 20 40 60",
+          "color": "#B3261E"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 1
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "gini-index",
+        "series": "SI.POV.GINI",
+        "title": "Gini index",
+        "name": "Inégalités de revenu (indice de Gini)",
+        "counted": "Revenu ou dépense des ménages, selon le pays"
+      },
+      "figures": {
+        "indicator": {
+          "code": "gini-index",
+          "name": "Inégalités de revenu (indice de Gini)",
+          "definition": "De 0, si tout le monde avait le même revenu, à 100, si une seule personne avait tout. Les enquêtes n'ont pas lieu tous les ans, et mesurent le revenu dans certains pays, la dépense dans d'autres : les écarts paraissent alors plus petits."
+        },
+        "unit": {
+          "code": "gini-point",
+          "name": "points sur 100"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Économie et niveau de vie",
+          "position": 8,
+          "decimals": 1,
+          "limits": "27 32 37 42 47 52",
+          "color": "#B3261E"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 1
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "top-10-income-share",
+        "series": "SI.DST.10TH.10",
+        "title": "Income share held by highest 10%",
+        "name": "Part du revenu des 10 % les plus riches",
+        "counted": "Revenu ou dépense des ménages, selon le pays"
+      },
+      "figures": {
+        "indicator": {
+          "code": "top-10-income-share",
+          "name": "Part du revenu des 10 % les plus riches",
+          "definition": "Part du revenu, ou de la dépense, qui va aux 10 % des habitants les plus riches. Elle serait de 10 % si tout était partagé également."
+        },
+        "unit": {
+          "code": "percent",
+          "name": "pour cent",
+          "symbol": "%"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Économie et niveau de vie",
+          "position": 9,
+          "decimals": 1,
+          "limits": "22 26 30 35 40 45",
+          "color": "#B3261E"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 1
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "internet-users",
+        "series": "IT.NET.USER.ZS",
+        "title": "Individuals using the Internet (% of population)",
+        "name": "Utilisateurs d'Internet",
+        "counted": "Personnes qui ont utilisé Internet dans les trois derniers mois"
+      },
+      "figures": {
+        "indicator": {
+          "code": "internet-users",
+          "name": "Utilisateurs d'Internet",
+          "definition": "Part de la population qui a utilisé Internet dans les trois mois avant l'enquête."
+        },
+        "unit": {
+          "code": "percent",
+          "name": "pour cent",
+          "symbol": "%"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Économie et niveau de vie",
+          "position": 9,
+          "decimals": 1,
+          "limits": "5 20 40 60 80 95"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 1
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "unemployment",
+        "series": "SL.UEM.TOTL.ZS",
+        "title": "Unemployment, total (% of total labor force) (modeled ILO estimate)",
+        "name": "Chômage",
+        "counted": "Population active de 15 ans ou plus, estimation de l'Organisation internationale du travail"
+      },
+      "figures": {
+        "indicator": {
+          "code": "unemployment",
+          "name": "Chômage",
+          "definition": "Part de la population active sans emploi, disponible et qui en cherche un. Là où il n'y a pas d'aide, peu de gens peuvent rester sans travailler : un chiffre bas ne veut pas dire que le travail est bon."
+        },
+        "unit": {
+          "code": "percent",
+          "name": "pour cent",
+          "symbol": "%"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Emploi",
+          "position": 10,
+          "decimals": 1,
+          "limits": "3 5 8 12 18 25",
+          "color": "#B3261E"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 1
+          },
+          "status": {
+            "constant": "estimated"
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "youth-unemployment",
+        "series": "SL.UEM.1524.ZS",
+        "title": "Unemployment, youth total (% of total labor force ages 15-24) (modeled ILO estimate)",
+        "name": "Chômage des jeunes",
+        "counted": "Population active de 15 à 24 ans, estimation de l'Organisation internationale du travail"
+      },
+      "figures": {
+        "indicator": {
+          "code": "youth-unemployment",
+          "name": "Chômage des jeunes",
+          "definition": "Part des 15 à 24 ans sans emploi parmi ceux qui travaillent ou cherchent un travail. Les étudiants qui n'en cherchent pas ne comptent pas."
+        },
+        "unit": {
+          "code": "percent",
+          "name": "pour cent",
+          "symbol": "%"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Emploi",
+          "position": 11,
+          "decimals": 1,
+          "limits": "5 10 15 20 30 45",
+          "color": "#B3261E"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 1
+          },
+          "status": {
+            "constant": "estimated"
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "employment-rate",
+        "series": "SL.EMP.TOTL.SP.ZS",
+        "title": "Employment to population ratio, 15+, total (%) (modeled ILO estimate)",
+        "name": "Personnes qui ont un emploi",
+        "counted": "Population de 15 ans ou plus, estimation de l'Organisation internationale du travail"
+      },
+      "figures": {
+        "indicator": {
+          "code": "employment-rate",
+          "name": "Personnes qui ont un emploi",
+          "definition": "Part des habitants de 15 ans ou plus qui ont un emploi, retraités et étudiants compris dans le total."
+        },
+        "unit": {
+          "code": "percent",
+          "name": "pour cent",
+          "symbol": "%"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Emploi",
+          "position": 12,
+          "decimals": 1,
+          "limits": "35 45 50 55 62 70"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 1
+          },
+          "status": {
+            "constant": "estimated"
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "female-labour-participation",
+        "series": "SL.TLF.CACT.FE.ZS",
+        "title": "Labor force participation rate, female (% of female population ages 15+) (modeled ILO estimate)",
+        "name": "Femmes qui travaillent ou cherchent un emploi",
+        "counted": "Femmes de 15 ans ou plus, estimation de l'Organisation internationale du travail"
+      },
+      "figures": {
+        "indicator": {
+          "code": "female-labour-participation",
+          "name": "Femmes qui travaillent ou cherchent un emploi",
+          "definition": "Part des femmes de 15 ans ou plus qui ont un emploi ou en cherchent un."
+        },
+        "unit": {
+          "code": "percent",
+          "name": "pour cent",
+          "symbol": "%"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Emploi",
+          "position": 13,
+          "decimals": 1,
+          "limits": "15 25 40 50 60 70"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 1
+          },
+          "status": {
+            "constant": "estimated"
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "literacy",
+        "series": "SE.ADT.LITR.ZS",
+        "title": "Literacy rate, adult total (% of people ages 15 and above)",
+        "name": "Adultes qui savent lire et écrire",
+        "counted": "Personnes de 15 ans ou plus"
+      },
+      "figures": {
+        "indicator": {
+          "code": "literacy",
+          "name": "Adultes qui savent lire et écrire",
+          "definition": "Part des adultes qui savent lire et écrire une phrase simple sur leur vie. Beaucoup de pays riches ne le mesurent plus."
+        },
+        "unit": {
+          "code": "percent",
+          "name": "pour cent",
+          "symbol": "%"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Éducation",
+          "position": 14,
+          "decimals": 1,
+          "limits": "40 60 75 85 95 99"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 1
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "upper-secondary-attainment",
+        "series": "SE.SEC.CUAT.UP.ZS",
+        "title": "Educational attainment, at least completed upper secondary, population 25+, total (%) (cumulative)",
+        "name": "Adultes ayant fini le lycée",
+        "counted": "Personnes de 25 ans ou plus"
+      },
+      "figures": {
+        "indicator": {
+          "code": "upper-secondary-attainment",
+          "name": "Adultes ayant fini le lycée",
+          "definition": "Part des adultes qui ont terminé au moins le second cycle du secondaire, l'équivalent du lycée."
+        },
+        "unit": {
+          "code": "percent",
+          "name": "pour cent",
+          "symbol": "%"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Éducation",
+          "position": 17,
+          "decimals": 1,
+          "limits": "15 30 45 60 75 85"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 1
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "tertiary-enrolment",
+        "series": "SE.TER.ENRR",
+        "title": "School enrollment, tertiary (% gross)",
+        "name": "Inscrits dans le supérieur",
+        "counted": "Inscrits de tout âge, rapportés à une classe d'âge de cinq ans"
+      },
+      "figures": {
+        "indicator": {
+          "code": "tertiary-enrolment",
+          "name": "Inscrits dans le supérieur",
+          "definition": "Nombre d'inscrits dans l'enseignement supérieur, pour 100 personnes de l'âge habituel. Il peut dépasser 100, car des étudiants sont plus âgés ou viennent d'ailleurs."
+        },
+        "unit": {
+          "code": "percent",
+          "name": "pour cent",
+          "symbol": "%"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Éducation",
+          "position": 18,
+          "decimals": 1,
+          "limits": "5 15 30 50 70 90"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 1
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "primary-completion",
+        "series": "SE.PRM.CMPT.ZS",
+        "title": "Primary completion rate, total (% of relevant age group)",
+        "name": "Enfants qui finissent l'école primaire",
+        "counted": "Nouveaux inscrits en dernière année, rapportés aux enfants de cet âge"
+      },
+      "figures": {
+        "indicator": {
+          "code": "primary-completion",
+          "name": "Enfants qui finissent l'école primaire",
+          "definition": "Nombre d'enfants qui arrivent en dernière année du primaire, pour 100 enfants de l'âge habituel. Il peut dépasser 100 quand des élèves sont en avance ou en retard."
+        },
+        "unit": {
+          "code": "percent",
+          "name": "pour cent",
+          "symbol": "%"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Éducation",
+          "position": 19,
+          "decimals": 1,
+          "limits": "40 60 75 85 95 100"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 1
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "life-expectancy",
+        "series": "SP.DYN.LE00.IN",
+        "title": "Life expectancy at birth, total (years)",
+        "name": "Espérance de vie",
+        "counted": "Espérance de vie à la naissance, femmes et hommes"
+      },
+      "figures": {
+        "indicator": {
+          "code": "life-expectancy",
+          "name": "Espérance de vie",
+          "definition": "Âge moyen que vivrait un enfant né cette année-là, si les conditions de l'année duraient toute sa vie."
+        },
+        "unit": {
+          "code": "year",
+          "name": "ans"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Santé",
+          "position": 50,
+          "decimals": 1,
+          "limits": "45 55 62 69 75 80"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 2
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "under-5-mortality",
+        "series": "SH.DYN.MORT",
+        "title": "Mortality rate, under-5 (per 1,000 live births)",
+        "name": "Mortalité des enfants",
+        "counted": "Décès avant 5 ans, estimés par les Nations unies"
+      },
+      "figures": {
+        "indicator": {
+          "code": "under-5-mortality",
+          "name": "Mortalité des enfants",
+          "definition": "Nombre d'enfants qui meurent avant 5 ans, pour 1 000 naissances."
+        },
+        "unit": {
+          "code": "deaths-per-1000-births",
+          "name": "décès pour 1 000 naissances"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Santé",
+          "position": 51,
+          "decimals": 1,
+          "limits": "5 10 25 50 100 200",
+          "color": "#B3261E"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 1
+          },
+          "status": {
+            "constant": "estimated"
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "maternal-mortality",
+        "series": "SH.STA.MMRT",
+        "title": "Maternal mortality ratio (modeled estimate, per 100,000 live births)",
+        "name": "Mortalité des mères",
+        "counted": "Décès liés à la grossesse ou à l'accouchement, estimés par les Nations unies"
+      },
+      "figures": {
+        "indicator": {
+          "code": "maternal-mortality",
+          "name": "Mortalité des mères",
+          "definition": "Nombre de femmes qui meurent pendant la grossesse, l'accouchement ou les 42 jours suivants, pour 100 000 naissances."
+        },
+        "unit": {
+          "code": "deaths-per-100000-births",
+          "name": "décès pour 100 000 naissances"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Santé",
+          "position": 52,
+          "decimals": 0,
+          "limits": "10 30 100 250 500 1000",
+          "color": "#B3261E"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 1
+          },
+          "status": {
+            "constant": "estimated"
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "physicians",
+        "series": "SH.MED.PHYS.ZS",
+        "title": "Physicians (per 1,000 people)",
+        "name": "Médecins",
+        "counted": "Généralistes et spécialistes"
+      },
+      "figures": {
+        "indicator": {
+          "code": "physicians",
+          "name": "Médecins",
+          "definition": "Nombre de médecins pour 1 000 habitants."
+        },
+        "unit": {
+          "code": "per-1000-people",
+          "name": "pour 1 000 habitants"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Santé",
+          "position": 53,
+          "decimals": 1,
+          "limits": "0.2 0.5 1 2 3 4"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 2
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "hospital-beds",
+        "series": "SH.MED.BEDS.ZS",
+        "title": "Hospital beds (per 1,000 people)",
+        "name": "Lits d'hôpital",
+        "counted": "Hôpitaux publics et privés, et centres de rééducation"
+      },
+      "figures": {
+        "indicator": {
+          "code": "hospital-beds",
+          "name": "Lits d'hôpital",
+          "definition": "Nombre de lits d'hôpital pour 1 000 habitants. Il baisse aussi quand on se soigne plus souvent sans dormir à l'hôpital."
+        },
+        "unit": {
+          "code": "per-1000-people",
+          "name": "pour 1 000 habitants"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Santé",
+          "position": 54,
+          "decimals": 1,
+          "limits": "0.5 1 2 3 5 8"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 2
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "health-expenditure",
+        "series": "SH.XPD.CHEX.GD.ZS",
+        "title": "Current health expenditure (% of GDP)",
+        "name": "Dépenses de santé",
+        "counted": "Dépenses courantes, publiques et privées"
+      },
+      "figures": {
+        "indicator": {
+          "code": "health-expenditure",
+          "name": "Dépenses de santé",
+          "definition": "Tout ce qui est dépensé pour la santé dans l'année, par l'État, les assurances et les ménages, rapporté au PIB."
+        },
+        "unit": {
+          "code": "percent-gdp",
+          "name": "pour cent du PIB",
+          "symbol": "% du PIB"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Santé",
+          "position": 55,
+          "decimals": 1,
+          "limits": "3 4.5 6 8 10 12"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 2
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "undernourishment",
+        "series": "SN.ITK.DEFC.ZS",
+        "title": "Prevalence of undernourishment (% of population)",
+        "name": "Sous-alimentation",
+        "counted": "Estimation de l'Organisation des Nations unies pour l'alimentation et l'agriculture"
+      },
+      "figures": {
+        "indicator": {
+          "code": "undernourishment",
+          "name": "Sous-alimentation",
+          "definition": "Part de la population qui ne mange pas assez pour une vie active et en bonne santé. La source écrit 2,5 % pour tout ce qui est en dessous."
+        },
+        "unit": {
+          "code": "percent",
+          "name": "pour cent",
+          "symbol": "%"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Santé",
+          "position": 56,
+          "decimals": 1,
+          "limits": "3 5 10 20 30 40",
+          "color": "#B3261E"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 1
+          },
+          "status": {
+            "constant": "estimated"
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "overweight",
+        "series": "SH.STA.OWAD.ZS",
+        "title": "Prevalence of overweight (% of adults)",
+        "name": "Adultes en surpoids",
+        "counted": "Personnes de 18 ans ou plus, indice de masse corporelle de 25 ou plus, estimation de l'OMS"
+      },
+      "figures": {
+        "indicator": {
+          "code": "overweight",
+          "name": "Adultes en surpoids",
+          "definition": "Part des adultes en surpoids ou obèses."
+        },
+        "unit": {
+          "code": "percent",
+          "name": "pour cent",
+          "symbol": "%"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Santé",
+          "position": 57,
+          "decimals": 1,
+          "limits": "15 25 35 45 55 65",
+          "color": "#B3261E"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 1
+          },
+          "status": {
+            "constant": "estimated"
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "tobacco-use",
+        "series": "SH.PRV.SMOK",
+        "title": "Prevalence of current tobacco use (% of adults)",
+        "name": "Adultes qui fument",
+        "counted": "Personnes de 15 ans ou plus, tous produits du tabac, estimation de l'OMS"
+      },
+      "figures": {
+        "indicator": {
+          "code": "tobacco-use",
+          "name": "Adultes qui fument",
+          "definition": "Part des personnes de 15 ans ou plus qui fument ou consomment du tabac."
+        },
+        "unit": {
+          "code": "percent",
+          "name": "pour cent",
+          "symbol": "%"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Santé",
+          "position": 58,
+          "decimals": 1,
+          "limits": "8 14 20 26 32 40",
+          "color": "#B3261E"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 1
+          },
+          "status": {
+            "constant": "estimated"
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "suicide-rate",
+        "series": "SH.STA.SUIC.P5",
+        "title": "Suicide mortality rate (per 100,000 population)",
+        "name": "Suicides",
+        "counted": "Décès de l'année, estimés par l'OMS"
+      },
+      "figures": {
+        "indicator": {
+          "code": "suicide-rate",
+          "name": "Suicides",
+          "definition": "Nombre de suicides pour 100 000 habitants. Dans certains pays, ils sont mal déclarés."
+        },
+        "unit": {
+          "code": "deaths-per-100000",
+          "name": "décès pour 100 000 habitants"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Santé",
+          "position": 59,
+          "decimals": 1,
+          "limits": "3 6 9 12 16 22",
+          "color": "#B3261E"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 1
+          },
+          "status": {
+            "constant": "estimated"
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "homicide-rate",
+        "series": "VC.IHR.PSRC.P5",
+        "title": "Intentional homicides (per 100,000 people)",
+        "name": "Homicides",
+        "counted": "Homicides volontaires recensés par l'Office des Nations unies contre la drogue et le crime"
+      },
+      "figures": {
+        "indicator": {
+          "code": "homicide-rate",
+          "name": "Homicides",
+          "definition": "Nombre de personnes tuées volontairement dans l'année, pour 100 000 habitants, sans les morts des guerres. C'est le crime qui se compare le mieux d'un pays à l'autre : pour les vols ou les agressions, tout dépend des plaintes et des lois."
+        },
+        "unit": {
+          "code": "deaths-per-100000",
+          "name": "décès pour 100 000 habitants"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Sécurité",
+          "position": 110,
+          "decimals": 1,
+          "limits": "1 2 5 10 20 40",
+          "color": "#B3261E"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 2
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "road-deaths",
+        "series": "SH.STA.TRAF.P5",
+        "title": "Mortality caused by road traffic injury (per 100,000 population)",
+        "name": "Morts sur la route",
+        "counted": "Décès de l'année, estimés par l'OMS"
+      },
+      "figures": {
+        "indicator": {
+          "code": "road-deaths",
+          "name": "Morts sur la route",
+          "definition": "Nombre de morts dans des accidents de la route, pour 100 000 habitants."
+        },
+        "unit": {
+          "code": "deaths-per-100000",
+          "name": "décès pour 100 000 habitants"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Sécurité",
+          "position": 112,
+          "decimals": 1,
+          "limits": "5 10 15 20 25 30",
+          "color": "#B3261E"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 1
+          },
+          "status": {
+            "constant": "estimated"
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "women-in-parliament",
+        "series": "SG.GEN.PARL.ZS",
+        "title": "Proportion of seats held by women in national parliaments (%)",
+        "name": "Femmes au parlement",
+        "counted": "Sièges de la chambre unique ou de la chambre basse"
+      },
+      "figures": {
+        "indicator": {
+          "code": "women-in-parliament",
+          "name": "Femmes au parlement",
+          "definition": "Part des sièges occupés par des femmes au parlement national."
+        },
+        "unit": {
+          "code": "percent",
+          "name": "pour cent",
+          "symbol": "%"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Libertés et institutions",
+          "position": 126,
+          "decimals": 1,
+          "limits": "5 10 20 30 40 50"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 1
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "energy-use",
+        "series": "EG.USE.PCAP.KG.OE",
+        "title": "Energy use (kg of oil equivalent per capita)",
+        "name": "Énergie consommée par habitant",
+        "counted": "Toutes les énergies, avant leur transformation"
+      },
+      "figures": {
+        "indicator": {
+          "code": "energy-use",
+          "name": "Énergie consommée par habitant",
+          "definition": "Énergie utilisée dans l'année par le pays, divisée par ses habitants : transports, chauffage, électricité et industrie. Un kilo d'équivalent pétrole vaut environ 11,6 kWh."
+        },
+        "unit": {
+          "code": "kilogram-oil-equivalent",
+          "name": "kg d'équivalent pétrole"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Énergie et mines",
+          "position": 130,
+          "decimals": 0,
+          "limits": "300 700 1500 3000 5000 8000"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 0
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "electricity-use",
+        "series": "EG.USE.ELEC.KH.PC",
+        "title": "Electric power consumption (kWh per capita)",
+        "name": "Électricité consommée par habitant",
+        "counted": "Production et importations, sans les pertes ni les exportations"
+      },
+      "figures": {
+        "indicator": {
+          "code": "electricity-use",
+          "name": "Électricité consommée par habitant",
+          "definition": "Électricité utilisée dans l'année par le pays, usines comprises, divisée par ses habitants."
+        },
+        "unit": {
+          "code": "kilowatt-hour",
+          "name": "kilowattheures",
+          "symbol": "kWh"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Énergie et mines",
+          "position": 131,
+          "decimals": 0,
+          "limits": "200 1000 2500 5000 8000 15000"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 0
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "electricity-access",
+        "series": "EG.ELC.ACCS.ZS",
+        "title": "Access to electricity (% of population)",
+        "name": "Accès à l'électricité",
+        "counted": "Habitants qui ont l'électricité"
+      },
+      "figures": {
+        "indicator": {
+          "code": "electricity-access",
+          "name": "Accès à l'électricité",
+          "definition": "Part de la population qui a l'électricité chez elle."
+        },
+        "unit": {
+          "code": "percent",
+          "name": "pour cent",
+          "symbol": "%"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Énergie et mines",
+          "position": 132,
+          "decimals": 1,
+          "limits": "20 40 60 80 95 99.9"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 1
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "renewable-electricity",
+        "series": "EG.ELC.RNEW.ZS",
+        "title": "Renewable electricity output (% of total electricity output)",
+        "name": "Électricité renouvelable",
+        "counted": "Production d'électricité, barrages compris"
+      },
+      "figures": {
+        "indicator": {
+          "code": "renewable-electricity",
+          "name": "Électricité renouvelable",
+          "definition": "Part de l'électricité produite par l'eau, le vent, le soleil, la biomasse et la chaleur de la terre."
+        },
+        "unit": {
+          "code": "percent",
+          "name": "pour cent",
+          "symbol": "%"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Énergie et mines",
+          "position": 133,
+          "decimals": 1,
+          "limits": "5 15 30 50 75 95",
+          "color": "#2E9E5B"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 1
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "nuclear-electricity",
+        "series": "EG.ELC.NUCL.ZS",
+        "title": "Electricity production from nuclear sources (% of total)",
+        "name": "Électricité nucléaire",
+        "counted": "Production d'électricité"
+      },
+      "figures": {
+        "indicator": {
+          "code": "nuclear-electricity",
+          "name": "Électricité nucléaire",
+          "definition": "Part de l'électricité produite par des centrales nucléaires."
+        },
+        "unit": {
+          "code": "percent",
+          "name": "pour cent",
+          "symbol": "%"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Énergie et mines",
+          "position": 134,
+          "decimals": 1,
+          "limits": "0.1 5 15 25 40 60"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 1
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "fossil-electricity",
+        "series": "EG.ELC.FOSL.ZS",
+        "title": "Electricity production from oil, gas and coal sources (% of total)",
+        "name": "Électricité du charbon, du gaz et du pétrole",
+        "counted": "Production d'électricité"
+      },
+      "figures": {
+        "indicator": {
+          "code": "fossil-electricity",
+          "name": "Électricité du charbon, du gaz et du pétrole",
+          "definition": "Part de l'électricité produite en brûlant du charbon, du gaz ou du pétrole."
+        },
+        "unit": {
+          "code": "percent",
+          "name": "pour cent",
+          "symbol": "%"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Énergie et mines",
+          "position": 135,
+          "decimals": 1,
+          "limits": "5 20 40 60 80 95",
+          "color": "#B3261E"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 1
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "energy-imports",
+        "series": "EG.IMP.CONS.ZS",
+        "title": "Energy imports, net (% of energy use)",
+        "name": "Dépendance énergétique",
+        "counted": "Importations moins exportations, rapportées à l'énergie utilisée"
+      },
+      "figures": {
+        "indicator": {
+          "code": "energy-imports",
+          "name": "Dépendance énergétique",
+          "definition": "Part de l'énergie utilisée qui vient de l'étranger. Un chiffre négatif veut dire que le pays en vend plus qu'il n'en achète."
+        },
+        "unit": {
+          "code": "percent",
+          "name": "pour cent",
+          "symbol": "%"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Énergie et mines",
+          "position": 136,
+          "decimals": 0,
+          "limits": "-100 -25 0 25 50 75",
+          "color": "#B3261E",
+          "low_color": "#2E9E5B"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 1
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "mineral-rents",
+        "series": "NY.GDP.MINR.RT.ZS",
+        "title": "Mineral rents (% of GDP)",
+        "name": "Revenus des mines",
+        "counted": "Or, cuivre, fer, étain, bauxite, plomb, nickel, phosphate, argent et zinc"
+      },
+      "figures": {
+        "indicator": {
+          "code": "mineral-rents",
+          "name": "Revenus des mines",
+          "definition": "Valeur des minerais extraits dans l'année, moins ce que coûte leur extraction, rapportée au PIB."
+        },
+        "unit": {
+          "code": "percent-gdp",
+          "name": "pour cent du PIB",
+          "symbol": "% du PIB"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Énergie et mines",
+          "position": 137,
+          "decimals": 1,
+          "limits": "0.1 0.5 1 3 6 12"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 2
+          },
+          "status": {
+            "constant": "estimated"
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "oil-rents",
+        "series": "NY.GDP.PETR.RT.ZS",
+        "title": "Oil rents (% of GDP)",
+        "name": "Revenus du pétrole",
+        "counted": "Pétrole brut"
+      },
+      "figures": {
+        "indicator": {
+          "code": "oil-rents",
+          "name": "Revenus du pétrole",
+          "definition": "Valeur du pétrole extrait dans l'année, moins ce que coûte son extraction, rapportée au PIB."
+        },
+        "unit": {
+          "code": "percent-gdp",
+          "name": "pour cent du PIB",
+          "symbol": "% du PIB"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Énergie et mines",
+          "position": 138,
+          "decimals": 1,
+          "limits": "0.1 1 5 10 20 40"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 2
+          },
+          "status": {
+            "constant": "estimated"
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "agricultural-land",
+        "series": "AG.LND.AGRI.ZS",
+        "title": "Agricultural land (% of land area)",
+        "name": "Terres agricoles",
+        "counted": "Cultures et prairies permanentes"
+      },
+      "figures": {
+        "indicator": {
+          "code": "agricultural-land",
+          "name": "Terres agricoles",
+          "definition": "Part des terres du pays qui sont cultivées ou servent de pâturage."
+        },
+        "unit": {
+          "code": "percent",
+          "name": "pour cent",
+          "symbol": "%"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Agriculture et eau",
+          "position": 140,
+          "decimals": 1,
+          "limits": "5 15 30 45 60 75",
+          "color": "#2E9E5B"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 1
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "agriculture-value",
+        "series": "NV.AGR.TOTL.ZS",
+        "title": "Agriculture, forestry, and fishing, value added (% of GDP)",
+        "name": "Place de l'agriculture dans l'économie",
+        "counted": "Agriculture, forêt et pêche"
+      },
+      "figures": {
+        "indicator": {
+          "code": "agriculture-value",
+          "name": "Place de l'agriculture dans l'économie",
+          "definition": "Part de la richesse produite dans l'année qui vient de l'agriculture, de la forêt et de la pêche."
+        },
+        "unit": {
+          "code": "percent-gdp",
+          "name": "pour cent du PIB",
+          "symbol": "% du PIB"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Agriculture et eau",
+          "position": 141,
+          "decimals": 1,
+          "limits": "1 3 7 15 25 40",
+          "color": "#2E9E5B"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 1
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "cereal-yield",
+        "series": "AG.YLD.CREL.KG",
+        "title": "Cereal yield (kg per hectare)",
+        "name": "Rendement des céréales",
+        "counted": "Céréales récoltées en grains secs"
+      },
+      "figures": {
+        "indicator": {
+          "code": "cereal-yield",
+          "name": "Rendement des céréales",
+          "definition": "Quantité de céréales récoltée par hectare moissonné."
+        },
+        "unit": {
+          "code": "kilogram-per-hectare",
+          "name": "kilogrammes par hectare",
+          "symbol": "kg/ha"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Agriculture et eau",
+          "position": 142,
+          "decimals": 0,
+          "limits": "1000 2000 3000 4500 6000 8000",
+          "color": "#2E9E5B"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 0
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "cereal-production",
+        "series": "AG.PRD.CREL.MT",
+        "title": "Cereal production (metric tons)",
+        "name": "Production de céréales",
+        "counted": "Céréales récoltées en grains secs"
+      },
+      "figures": {
+        "indicator": {
+          "code": "cereal-production",
+          "name": "Production de céréales",
+          "definition": "Quantité de céréales récoltée dans l'année : blé, riz, maïs, orge, mil et autres."
+        },
+        "unit": {
+          "code": "tonne",
+          "name": "tonnes"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Agriculture et eau",
+          "position": 143,
+          "decimals": 0,
+          "limits": "10000 100000 1000000 10000000 50000000 200000000",
+          "color": "#2E9E5B"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 0
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "freshwater-resources",
+        "series": "ER.H2O.INTR.PC",
+        "title": "Renewable internal freshwater resources per capita (cubic meters)",
+        "name": "Eau douce disponible par habitant",
+        "counted": "Rivières et nappes alimentées par la pluie du pays"
+      },
+      "figures": {
+        "indicator": {
+          "code": "freshwater-resources",
+          "name": "Eau douce disponible par habitant",
+          "definition": "Eau douce renouvelée chaque année par la pluie tombée dans le pays, divisée par ses habitants. L'eau des fleuves qui viennent d'un pays voisin n'est pas comptée. Sous 1 000 m³, on parle de pénurie."
+        },
+        "unit": {
+          "code": "cubic-metre",
+          "name": "mètres cubes",
+          "symbol": "m³"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Agriculture et eau",
+          "position": 144,
+          "decimals": 0,
+          "limits": "500 1000 1700 5000 15000 50000",
+          "color": "#1F6FB2"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 0
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "water-stress",
+        "series": "ER.H2O.FWST.ZS",
+        "title": "Level of water stress: freshwater withdrawal as a proportion of available freshwater resources",
+        "name": "Pression sur l'eau douce",
+        "counted": "Eau prélevée, rapportée à l'eau disponible une fois servis les milieux naturels"
+      },
+      "figures": {
+        "indicator": {
+          "code": "water-stress",
+          "name": "Pression sur l'eau douce",
+          "definition": "Part de l'eau douce disponible que le pays prélève pour ses champs, ses usines et ses habitants. Au-dessus de 100 %, il puise dans des réserves qui ne se renouvellent pas, ou dessale l'eau de mer."
+        },
+        "unit": {
+          "code": "percent",
+          "name": "pour cent",
+          "symbol": "%"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Agriculture et eau",
+          "position": 145,
+          "decimals": 0,
+          "limits": "10 25 50 75 100 200",
+          "color": "#B3261E"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 1
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "drinking-water-access",
+        "series": "SH.H2O.BASW.ZS",
+        "title": "People using at least basic drinking water services (% of population)",
+        "name": "Accès à l'eau potable",
+        "counted": "Eau d'une source protégée, à moins de 30 minutes aller et retour"
+      },
+      "figures": {
+        "indicator": {
+          "code": "drinking-water-access",
+          "name": "Accès à l'eau potable",
+          "definition": "Part de la population qui a de l'eau d'une source protégée à moins de 30 minutes de chez elle, aller et retour."
+        },
+        "unit": {
+          "code": "percent",
+          "name": "pour cent",
+          "symbol": "%"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Agriculture et eau",
+          "position": 146,
+          "decimals": 1,
+          "limits": "40 60 75 90 97 99.5",
+          "color": "#1F6FB2"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 1
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "sanitation-access",
+        "series": "SH.STA.BASS.ZS",
+        "title": "People using at least basic sanitation services (% of population)",
+        "name": "Accès à des toilettes",
+        "counted": "Toilettes améliorées, non partagées avec d'autres ménages"
+      },
+      "figures": {
+        "indicator": {
+          "code": "sanitation-access",
+          "name": "Accès à des toilettes",
+          "definition": "Part de la population qui a des toilettes propres, sans les partager avec d'autres ménages."
+        },
+        "unit": {
+          "code": "percent",
+          "name": "pour cent",
+          "symbol": "%"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Agriculture et eau",
+          "position": 147,
+          "decimals": 1,
+          "limits": "20 40 60 80 95 99",
+          "color": "#1F6FB2"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 1
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "co2-per-person",
+        "series": "EN.GHG.CO2.PC.CE.AR5",
+        "title": "Carbon dioxide (CO2) emissions excluding LULUCF per capita (t CO2e/capita)",
+        "name": "CO₂ émis par habitant",
+        "counted": "Émissions sur le territoire, sans les forêts ni le changement d'usage des sols"
+      },
+      "figures": {
+        "indicator": {
+          "code": "co2-per-person",
+          "name": "CO₂ émis par habitant",
+          "definition": "CO₂ rejeté dans l'année sur le sol du pays, divisé par ses habitants. Ce qui est fabriqué ailleurs pour lui n'est pas compté."
+        },
+        "unit": {
+          "code": "tonne-co2-equivalent",
+          "name": "tonnes d'équivalent CO₂",
+          "symbol": "t éq. CO₂"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Environnement",
+          "position": 150,
+          "decimals": 1,
+          "limits": "0.5 1.5 3 6 10 16",
+          "color": "#B3261E"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 3
+          },
+          "status": {
+            "constant": "estimated"
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "co2-emissions",
+        "series": "EN.GHG.CO2.MT.CE.AR5",
+        "title": "Carbon dioxide (CO2) emissions (total) excluding LULUCF (Mt CO2e)",
+        "name": "CO₂ émis par le pays",
+        "counted": "Émissions sur le territoire, sans les forêts ni le changement d'usage des sols"
+      },
+      "figures": {
+        "indicator": {
+          "code": "co2-emissions",
+          "name": "CO₂ émis par le pays",
+          "definition": "CO₂ rejeté dans l'année sur le sol du pays. Un pays très peuplé en rejette beaucoup même si chacun en rejette peu."
+        },
+        "unit": {
+          "code": "million-tonnes-co2-equivalent",
+          "name": "millions de tonnes d'équivalent CO₂",
+          "symbol": "Mt éq. CO₂"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Environnement",
+          "position": 151,
+          "decimals": 1,
+          "limits": "1 10 50 200 500 2000",
+          "color": "#B3261E"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 3
+          },
+          "status": {
+            "constant": "estimated"
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "greenhouse-gases-per-person",
+        "series": "EN.GHG.ALL.PC.CE.AR5",
+        "title": "Total greenhouse gas emissions excluding LULUCF per capita (t CO2e/capita)",
+        "name": "Gaz à effet de serre par habitant",
+        "counted": "CO₂, méthane, protoxyde d'azote et gaz fluorés, sans les forêts ni le changement d'usage des sols"
+      },
+      "figures": {
+        "indicator": {
+          "code": "greenhouse-gases-per-person",
+          "name": "Gaz à effet de serre par habitant",
+          "definition": "Tous les gaz à effet de serre rejetés dans l'année sur le sol du pays, comptés comme le CO₂ qui réchaufferait autant, et divisés par ses habitants."
+        },
+        "unit": {
+          "code": "tonne-co2-equivalent",
+          "name": "tonnes d'équivalent CO₂",
+          "symbol": "t éq. CO₂"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Environnement",
+          "position": 152,
+          "decimals": 1,
+          "limits": "1.5 3 5 8 12 20",
+          "color": "#B3261E"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 3
+          },
+          "status": {
+            "constant": "estimated"
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "fine-particles",
+        "series": "EN.ATM.PM25.MC.M3",
+        "title": "PM2.5 air pollution, mean annual exposure (micrograms per cubic meter)",
+        "name": "Particules fines dans l'air",
+        "counted": "Moyenne de l'année là où vivent les habitants, d'après un modèle"
+      },
+      "figures": {
+        "indicator": {
+          "code": "fine-particles",
+          "name": "Particules fines dans l'air",
+          "definition": "Quantité moyenne de particules fines (PM2,5) que respirent les habitants. L'Organisation mondiale de la santé conseille de ne pas dépasser 5."
+        },
+        "unit": {
+          "code": "microgram-per-cubic-metre",
+          "name": "microgrammes par mètre cube",
+          "symbol": "µg/m³"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Environnement",
+          "position": 153,
+          "decimals": 1,
+          "limits": "5 10 15 25 35 50",
+          "color": "#B3261E"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 1
+          },
+          "status": {
+            "constant": "estimated"
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "forest-area",
+        "series": "AG.LND.FRST.ZS",
+        "title": "Forest area (% of land area)",
+        "name": "Forêts",
+        "counted": "Arbres d'au moins 5 mètres, sans les vergers ni les parcs des villes"
+      },
+      "figures": {
+        "indicator": {
+          "code": "forest-area",
+          "name": "Forêts",
+          "definition": "Part des terres du pays couvertes par la forêt."
+        },
+        "unit": {
+          "code": "percent",
+          "name": "pour cent",
+          "symbol": "%"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Environnement",
+          "position": 154,
+          "decimals": 1,
+          "limits": "2 10 20 35 50 70",
+          "color": "#2E9E5B"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 1
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "protected-areas",
+        "series": "ER.PTD.TOTL.ZS",
+        "title": "Terrestrial and marine protected areas (% of total territorial area)",
+        "name": "Espaces protégés",
+        "counted": "Terres et mers protégées"
+      },
+      "figures": {
+        "indicator": {
+          "code": "protected-areas",
+          "name": "Espaces protégés",
+          "definition": "Part des terres et des mers du pays classées en parc, réserve ou autre espace protégé."
+        },
+        "unit": {
+          "code": "percent",
+          "name": "pour cent",
+          "symbol": "%"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Environnement",
+          "position": 155,
+          "decimals": 1,
+          "limits": "2 5 10 17 30 45",
+          "color": "#2E9E5B"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 1
+          }
+        }
+      }
+    }
+  ]
+}

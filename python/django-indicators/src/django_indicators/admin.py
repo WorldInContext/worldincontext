@@ -53,7 +53,7 @@ class IndicatorDisplayInline(admin.StackedInline):
     autocomplete_fields = ["unit"]
     fields = [
         ("is_published", "position"),
-        "label",
+        ("label", "theme"),
         ("unit", "decimals"),
         ("scale", "classes"),
         "limits",
@@ -64,8 +64,8 @@ class IndicatorDisplayInline(admin.StackedInline):
 
 @admin.register(IndicatorDefinition)
 class IndicatorDefinitionAdmin(CodeAdmin):
-    list_display = ["code", "name", "is_published", "position"]
-    list_filter = ["display__is_published"]
+    list_display = ["code", "name", "theme", "is_published", "position"]
+    list_filter = ["display__is_published", "display__theme"]
     list_select_related = ["display"]
     inlines = [IndicatorDisplayInline]
     filter_horizontal = ["dimensions"]
@@ -74,6 +74,10 @@ class IndicatorDefinitionAdmin(CodeAdmin):
     @admin.display(description="published", boolean=True, ordering="display__is_published")
     def is_published(self, obj):
         return hasattr(obj, "display") and obj.display.is_published
+
+    @admin.display(ordering="display__theme")
+    def theme(self, obj):
+        return obj.display.theme if hasattr(obj, "display") else ""
 
     @admin.display(description="order", ordering="display__position")
     def position(self, obj):

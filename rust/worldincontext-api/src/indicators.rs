@@ -29,6 +29,9 @@ pub struct Indicator {
     name: String,
     /// Empty if it is not given.
     definition: String,
+    /// To show the indicators of a theme together, in the order given. Empty if there is none.
+    #[schema(example = "Santé")]
+    theme: String,
     /// The unit of the figures on the map.
     unit: Unit,
     /// Most decimals to show. Null to show the figures as they are.
@@ -91,6 +94,7 @@ struct IndicatorRow {
     code: String,
     name: String,
     definition: String,
+    theme: String,
     decimals: Option<i64>,
     limits: String,
     color: String,
@@ -237,6 +241,7 @@ pub async fn published(snapshot: &mut Snapshot<'_>) -> Result<Vec<Indicator>, Er
         code: row.code,
         name: row.name,
         definition: row.definition,
+        theme: row.theme,
         unit: Unit {
             code: row.unit,
             name: row.unit_name,

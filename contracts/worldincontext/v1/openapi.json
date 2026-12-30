@@ -1934,6 +1934,105 @@
         ]
       }
     },
+    "/v1/territories/{id}/ranks": {
+      "get": {
+        "tags": [
+          "ranks"
+        ],
+        "summary": "Where a territory stands among those of the same map, for each indicator.",
+        "description": "The figures are those of the map on that day: they can be of different years.",
+        "operationId": "ranks",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "`territory_id` on the map",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "description": "Day to show.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "1980-06-01"
+          },
+          {
+            "name": "perspective",
+            "in": "query",
+            "description": "Key of the viewpoint on borders: the territory is compared with those of this map.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "demo"
+          },
+          {
+            "name": "within",
+            "in": "query",
+            "description": "Only compare what this territory is divided into, as on the map.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ranks"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_parameter`, `within_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`unknown_perspective`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/v1/timeline": {
       "get": {
         "tags": [
@@ -4128,6 +4227,7 @@
           "code",
           "name",
           "definition",
+          "theme",
           "unit",
           "scale",
           "is_yearly",
@@ -4167,6 +4267,11 @@
           },
           "scale": {
             "$ref": "#/components/schemas/ColorScale"
+          },
+          "theme": {
+            "type": "string",
+            "description": "To show the indicators of a theme together, in the order given. Empty if there is none.",
+            "example": "Santé"
           },
           "unit": {
             "$ref": "#/components/schemas/Unit",
@@ -5103,6 +5208,76 @@
             "format": "int64",
             "description": "Last year, included.",
             "example": 2025
+          }
+        }
+      },
+      "Rank": {
+        "type": "object",
+        "required": [
+          "indicator",
+          "rank",
+          "among",
+          "tied"
+        ],
+        "properties": {
+          "among": {
+            "type": "integer",
+            "description": "How many territories have a figure to compare, this one included.",
+            "example": 196,
+            "minimum": 0
+          },
+          "indicator": {
+            "type": "string",
+            "description": "Code of the indicator: see `/v1/indicators`.",
+            "example": "population"
+          },
+          "rank": {
+            "type": "integer",
+            "description": "1 for the highest figure, which is not always the best: say what is ranked. Those with the\nsame figure have the same rank, and the next one comes after all of them.",
+            "example": 20,
+            "minimum": 0
+          },
+          "tied": {
+            "type": "integer",
+            "description": "How many others have the same rank.",
+            "example": 0,
+            "minimum": 0
+          }
+        }
+      },
+      "Ranks": {
+        "type": "object",
+        "required": [
+          "territory_id",
+          "at",
+          "perspective",
+          "ranks"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date"
+          },
+          "perspective": {
+            "type": "string"
+          },
+          "ranks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Rank"
+            },
+            "description": "In the order of `/v1/indicators`. Without those for which the territory has no figure to\ncompare on that day, or only one that ended more than ten years before."
+          },
+          "territory_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "within": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
           }
         }
       },

@@ -9,6 +9,7 @@ from django_indicators.models import IndicatorDefinition, IndicatorDisplay, Scal
 
 from worldincontext.population.pipelines import PopulationPipeline
 from worldincontext.providers.world_bank import WorldBankGdpProvider
+from worldincontext.themes import ECONOMY
 
 
 class WorldBankGdp(PopulationPipeline):
@@ -43,6 +44,7 @@ class WorldBankGdp(PopulationPipeline):
                 "unit": unit,
                 "is_published": True,
                 "position": 5,
+                "theme": ECONOMY,
                 "decimals": 0,
                 "scale": Scale.MANUAL,
                 "limits": "1000000000 10000000000 100000000000 500000000000 1000000000000 "

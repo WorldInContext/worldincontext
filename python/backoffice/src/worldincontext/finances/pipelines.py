@@ -18,6 +18,7 @@ from django_indicators.models import (
 
 from worldincontext.population.pipelines import PopulationPipeline
 from worldincontext.providers.eurostat import EurostatSpendingProvider, EurostatTaxesProvider
+from worldincontext.themes import PUBLIC_MONEY
 
 
 @dataclass(frozen=True)
@@ -53,6 +54,7 @@ class Breakdown:
             defaults={
                 "unit": unit,
                 "is_published": True,
+                "theme": PUBLIC_MONEY,
                 "position": self.position,
                 "decimals": 1,
                 "scale": Scale.MANUAL,

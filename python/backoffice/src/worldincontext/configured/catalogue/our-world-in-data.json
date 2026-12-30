@@ -1,0 +1,302 @@
+{
+  "source": {
+    "name": "owid-{indicator}",
+    "display_name": "{name} de tous les pays ({publisher}, par Our World in Data)",
+    "publisher": "{publisher}",
+    "license": "{license}",
+    "license_url": "{license_url}",
+    "citation": "{citation}",
+    "site_url": "https://ourworldindata.org/grapher/{chart}",
+    "documentation_url": "https://ourworldindata.org/faqs",
+    "config": {
+      "url": "https://ourworldindata.org/grapher/{chart}.csv",
+      "params": {
+        "useColumnShortNames": "true"
+      },
+      "format": "csv",
+      "fields": {
+        "country": {
+          "path": "code"
+        },
+        "label": {
+          "path": "entity"
+        },
+        "period": {
+          "path": "year"
+        },
+        "value": {
+          "path": "{column}",
+          "type": "decimal"
+        },
+        "population": {
+          "constant": "{counted}"
+        }
+      },
+      "rules": [
+        {
+          "path": "code",
+          "test": "filled"
+        },
+        {
+          "path": "{column}",
+          "test": "filled"
+        }
+      ]
+    },
+    "figures": {
+      "code_scheme": "iso-3166-1-alpha-3",
+      "period": "year",
+      "authority": "community",
+      "support": "validation",
+      "is_expected_everywhere": false,
+      "official_for": [],
+      "refresh_days": 30
+    }
+  },
+  "indicators": [
+    {
+      "words": {
+        "indicator": "human-development-index",
+        "chart": "human-development-index",
+        "column": "hdi__sex_total",
+        "name": "Développement humain (IDH)",
+        "counted": "Santé, instruction et revenu",
+        "publisher": "UNDP",
+        "license": "CC BY 3.0 IGO",
+        "license_url": "https://creativecommons.org/licenses/by/3.0/igo/",
+        "citation": "UNDP, Human Development Report (2026), with minor processing by Our World in Data"
+      },
+      "figures": {
+        "indicator": {
+          "code": "human-development-index",
+          "name": "Développement humain (IDH)",
+          "definition": "De 0 à 1. L'indice réunit l'espérance de vie, la durée des études et le revenu par habitant."
+        },
+        "unit": {
+          "code": "index-0-1",
+          "name": "de 0 à 1"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Économie et niveau de vie",
+          "position": 6,
+          "decimals": 3,
+          "limits": "0.45 0.55 0.65 0.75 0.85 0.92",
+          "color": "#2E9E5B"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 3
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "electoral-democracy",
+        "chart": "electoral-democracy-index",
+        "column": "electdem_vdem__estimate_best",
+        "name": "Démocratie électorale",
+        "counted": "Indice de démocratie électorale, estimation centrale",
+        "publisher": "V-Dem",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "citation": "V-Dem (2026), Democracy report v16, processed by Our World in Data"
+      },
+      "figures": {
+        "indicator": {
+          "code": "electoral-democracy",
+          "name": "Démocratie électorale",
+          "definition": "De 0 à 1 : plus la note est haute, plus les élections sont libres et ouvertes à tous, et plus chacun peut s'exprimer et s'organiser. D'après des milliers d'experts interrogés par l'institut V-Dem, de l'université de Göteborg."
+        },
+        "unit": {
+          "code": "index-0-1",
+          "name": "de 0 à 1"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Libertés et institutions",
+          "position": 120,
+          "decimals": 2,
+          "limits": "0.15 0.3 0.45 0.6 0.75 0.85",
+          "color": "#2E9E5B",
+          "low_color": "#B3261E"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 3
+          },
+          "status": {
+            "constant": "estimated"
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "freedom-of-expression",
+        "chart": "freedom-of-expression-index",
+        "column": "freeexpr_vdem__estimate_best",
+        "name": "Liberté d'expression",
+        "counted": "Indice de liberté d'expression, estimation centrale",
+        "publisher": "V-Dem",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "citation": "V-Dem (2026), Democracy report v16, processed by Our World in Data"
+      },
+      "figures": {
+        "indicator": {
+          "code": "freedom-of-expression",
+          "name": "Liberté d'expression",
+          "definition": "De 0 à 1 : plus la note est haute, plus la presse, les citoyens, les artistes et les universitaires sont libres de parler. D'après des milliers d'experts interrogés par l'institut V-Dem, de l'université de Göteborg."
+        },
+        "unit": {
+          "code": "index-0-1",
+          "name": "de 0 à 1"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Libertés et institutions",
+          "position": 121,
+          "decimals": 2,
+          "limits": "0.15 0.35 0.55 0.7 0.82 0.92",
+          "color": "#2E9E5B",
+          "low_color": "#B3261E"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 3
+          },
+          "status": {
+            "constant": "estimated"
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "civil-liberties",
+        "chart": "human-rights-index-vdem",
+        "column": "civ_libs_vdem__estimate_best",
+        "name": "Libertés civiles",
+        "counted": "Indice de libertés civiles, estimation centrale",
+        "publisher": "V-Dem",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "citation": "V-Dem (2026), Democracy report v16, processed by Our World in Data"
+      },
+      "figures": {
+        "indicator": {
+          "code": "civil-liberties",
+          "name": "Libertés civiles",
+          "definition": "De 0 à 1 : plus la note est haute, mieux sont protégées les personnes contre la violence de l'État, et leurs libertés privées et politiques. D'après des milliers d'experts interrogés par l'institut V-Dem, de l'université de Göteborg."
+        },
+        "unit": {
+          "code": "index-0-1",
+          "name": "de 0 à 1"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Libertés et institutions",
+          "position": 122,
+          "decimals": 2,
+          "limits": "0.2 0.4 0.55 0.7 0.82 0.92",
+          "color": "#2E9E5B",
+          "low_color": "#B3261E"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 3
+          },
+          "status": {
+            "constant": "estimated"
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "pisa-mathematics",
+        "chart": "pisa-test-score-mean-performance-on-the-mathematics-scale",
+        "column": "pisa_math_all_average",
+        "name": "Niveau des élèves en mathématiques (PISA)",
+        "counted": "Élèves de 15 ans, filles et garçons",
+        "publisher": "OECD",
+        "license": "Réutilisation libre, y compris commerciale, en citant l'OCDE",
+        "license_url": "https://www.oecd.org/en/about/terms-conditions.html",
+        "citation": "OECD (2026), PISA, with minor processing by Our World in Data"
+      },
+      "figures": {
+        "indicator": {
+          "code": "pisa-mathematics",
+          "name": "Niveau des élèves en mathématiques (PISA)",
+          "definition": "Résultat moyen des élèves de 15 ans en mathématiques. L'enquête PISA de l'OCDE a lieu tous les trois ou quatre ans. Un écart de quelques points ne veut rien dire."
+        },
+        "unit": {
+          "code": "pisa-point",
+          "name": "points"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Éducation",
+          "position": 15,
+          "decimals": 0,
+          "limits": "380 410 440 470 500 525"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 1
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "pisa-reading",
+        "chart": "pisa-test-score-mean-performance-on-the-reading-scale",
+        "column": "pisa_reading_all_average",
+        "name": "Niveau des élèves en lecture (PISA)",
+        "counted": "Élèves de 15 ans, filles et garçons",
+        "publisher": "OECD",
+        "license": "Réutilisation libre, y compris commerciale, en citant l'OCDE",
+        "license_url": "https://www.oecd.org/en/about/terms-conditions.html",
+        "citation": "OECD (2026), PISA, with minor processing by Our World in Data"
+      },
+      "figures": {
+        "indicator": {
+          "code": "pisa-reading",
+          "name": "Niveau des élèves en lecture (PISA)",
+          "definition": "Résultat moyen des élèves de 15 ans en compréhension de l'écrit. L'enquête PISA de l'OCDE a lieu tous les trois ou quatre ans. Un écart de quelques points ne veut rien dire."
+        },
+        "unit": {
+          "code": "pisa-point",
+          "name": "points"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Éducation",
+          "position": 16,
+          "decimals": 0,
+          "limits": "380 410 440 470 500 525"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 1
+          }
+        }
+      }
+    }
+  ]
+}

@@ -14,7 +14,8 @@ class FigureSourceInline(admin.StackedInline):
     model = FigureSource
     fields = [
         "is_active", ("indicator", "unit"), ("period", "code_scheme"),
-        ("authority", "support"), "official_for", "refresh_days",
+        ("authority", "support"), "official_for",
+        ("is_expected_everywhere", "refresh_days"),
     ]  # fmt: skip
 
 
