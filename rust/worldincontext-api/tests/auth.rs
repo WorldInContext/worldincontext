@@ -37,6 +37,11 @@ async fn start(name: &str) -> (Router, PgConnection) {
 const QUICK_PASSWORD: &str = "UPDATE auth_user SET password =
     'pbkdf2_sha256$1000$testsaltforadmin000000$7rVj+NlLl7OTWHUOdIJLf5bIG3A+IudGj3azgOjrczo='";
 
+/// Another account, with the password of `admin`.
+const BOB: &str = "INSERT INTO auth_user (username, password, is_active, is_superuser, is_staff,
+        first_name, last_name, email, date_joined)
+    SELECT 'bob', password, true, false, false, '', '', '', now() FROM auth_user LIMIT 1";
+
 async fn post(app: &Router, action: &str, body: Value) -> (u16, Value) {
     let request = Request::post(format!("/v1/auth/{action}"))
         .header("content-type", "application/json")
@@ -251,6 +256,64 @@ async fn tokens_expire() {
         .await
         .unwrap();
     assert_eq!(sessions, 1);
+}
+
+#[tokio::test]
+async fn an_account_keeps_its_latest_sessions() {
+    let (app, mut database) = start("auth_sessions").await;
+    database.execute(BOB).await.unwrap();
+    let (_, bob) = login(&app, "bob", "admin").await;
+    let (phone, forgotten) = (signed_in(&app).await, signed_in(&app).await);
+    for _ in 0..17 {
+        signed_in(&app).await;
+    }
+    let (_, phone) = refresh(&app, &phone).await;
+    let last = signed_in(&app).await;
+    assert_eq!(read(&app, &forgotten).await, 200);
+    signed_in(&app).await;
+    // Bob signed in before everyone.
+    let mut statuses = vec![];
+    for tokens in [&forgotten, &phone, &last, &bob] {
+        statuses.push(read(&app, tokens).await);
+    }
+    assert_eq!(statuses, [401, 200, 200, 200]);
+}
+
+#[tokio::test]
+async fn one_account_cannot_take_every_connection() {
+    let (app, mut database) = start("auth_shares").await;
+    database.execute(BOB).await.unwrap();
+    let admin = signed_in(&app).await;
+    let (_, bob) = login(&app, "bob", "admin").await;
+
+    // Every map now waits for this lock.
+    let mut lock = database.begin().await.unwrap();
+    lock.execute("LOCK TABLE geography_perspective")
+        .await
+        .unwrap();
+    let ask = || {
+        let (app, admin) = (app.clone(), admin.clone());
+        tokio::spawn(async move { read(&app, &admin).await })
+    };
+    // Leaving does not free a connection, and must not give a turn to another request.
+    for _ in 0..12 {
+        let left = ask();
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        left.abort();
+    }
+    let maps: Vec<_> = (0..12).map(|_| ask()).collect();
+    tokio::time::sleep(Duration::from_millis(200)).await;
+
+    let token = bob["access_token"].as_str().unwrap();
+    let request = Request::get("/v1/topics").header("authorization", format!("Bearer {token}"));
+    let answer = send(&app, request.body(Body::empty()).unwrap());
+    let answer = tokio::time::timeout(Duration::from_secs(1), answer).await;
+    assert_eq!(answer.expect("Bob waits for the admin").0, 200);
+
+    lock.rollback().await.unwrap();
+    for map in maps {
+        assert_eq!(map.await.unwrap(), 200);
+    }
 }
 
 #[tokio::test]

@@ -44,7 +44,9 @@ use politics::{career, elections, government, laws, network, parliament};
                        has no `/v1/auth` routes.\n\n\
                        Besides the errors of each route, a body that is not the JSON expected gives \
                        `invalid_body` (400, 413, 415 or 422), and any route can answer 500 or 503 \
-                       when the server fails or is busy."
+                       when the server fails or is busy. An account has 4 requests answered at \
+                       once: the others wait, and get `too_many_requests` (429, with \
+                       `Retry-After`) after 10 seconds."
     ),
     paths(
         login, refresh, logout, options, sign_up, change_password, authorize, login_with, ask_link, use_link, reset_password, add_email, verify_email, second_factor, second_factor_login, set_up_second_factor, activate_second_factor, deactivate_second_factor, renew_recovery_codes, preferences, save_preferences, indicators::indicators, map::map, race::race, profile::profile, ranks::ranks, government::government, emblems::emblems, links::links, timeline::timeline,

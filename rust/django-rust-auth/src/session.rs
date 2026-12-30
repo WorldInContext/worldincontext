@@ -23,15 +23,23 @@ use sha2::{Digest, Sha256};
 use sqlx::postgres::{PgConnectOptions, PgPool, PgPoolOptions};
 use sqlx::{AssertSqlSafe, FromRow};
 use tokio::sync::Semaphore;
+use tracing::Instrument;
 use unicode_normalization::UnicodeNormalization;
 
 use crate::accounts::Accounts;
 use crate::limiter::Limiter;
 use crate::links::{self, EmailOptions, Emails};
 use crate::second_factor::{self, Challenge, SecondFactor};
+use crate::shares::Shares;
 use crate::sign_up::{self, SignUp};
 use crate::social::{self, Social};
 use crate::{change, password, preferences};
+
+/// Beyond, the sessions that were not refreshed for the longest time end. A web page opens one
+/// each time it is loaded and forgets it: with fewer, that would sign the phone of the user out.
+const SESSIONS_PER_ACCOUNT: u32 = 20;
+/// How long a request can wait for the others of its account, less than the clients wait.
+const LONGEST_WAIT: Duration = Duration::from_secs(10);
 
 /// The API cannot sign users in. Nothing was served.
 #[derive(Debug, thiserror::Error)]
@@ -89,6 +97,7 @@ struct Inner {
     pool: PgPool,
     options: AuthOptions,
     limiter: Limiter,
+    shares: Shares,
     /// Checking a password takes a whole core: leave some for the rest of the API.
     hashing: Semaphore,
     sql: Statements,
@@ -108,10 +117,12 @@ pub(crate) struct Statements {
     decoy: String,
     create: String,
     purge: String,
+    keep_latest: String,
     find_refresh: String,
     rotate: String,
     delete: String,
     delete_family: String,
+    /// The id of the account signed in with an access token.
     check: String,
     /// The account signed in with an access token.
     pub owner: String,
@@ -154,6 +165,14 @@ impl Statements {
                 later("$7"),
             ),
             purge: format!("DELETE FROM {session} WHERE expires_at <= now()"),
+            // Found by its family, which has an index, whatever the type of the ids.
+            keep_latest: format!(
+                "DELETE FROM {session} WHERE id IN (
+                     SELECT s.id FROM {session} AS s
+                     WHERE s.user_id = (SELECT user_id FROM {session} WHERE family_hash = $1)
+                     ORDER BY s.refreshed_at DESC, s.id DESC OFFSET {SESSIONS_PER_ACCOUNT}
+                 )"
+            ),
             find_refresh: format!(
                 "SELECT s.id, s.refresh_hash = $2 AS is_latest, {alive} AS is_alive
                  FROM {session} AS s JOIN {user} AS u ON u.{id} = s.user_id
@@ -196,10 +215,9 @@ impl Statements {
                 )
             }),
             check: format!(
-                "SELECT EXISTS (
-                     SELECT FROM {session} AS s JOIN {user} AS u ON u.{id} = s.user_id
-                     WHERE s.access_hash = $1 AND s.access_expires_at > now() AND {alive}
-                 )"
+                "SELECT u.{id}::text
+                 FROM {session} AS s JOIN {user} AS u ON u.{id} = s.user_id
+                 WHERE s.access_hash = $1 AND s.access_expires_at > now() AND {alive}"
             ),
         }
     }
@@ -356,6 +374,7 @@ impl Auth {
             iterations: accounts.password_iterations,
             options,
             limiter: Limiter::default(),
+            shares: Shares::default(),
             hashing: Semaphore::new((cores / 2).max(1)),
             sql: Statements::new(&accounts),
             social: Social::new(&accounts)?,
@@ -552,6 +571,11 @@ impl Auth {
         if created.rows_affected() == 0 {
             return Err(refused());
         }
+        sqlx::query(AssertSqlSafe(sql.keep_latest.as_str()))
+            .bind(digest(&family))
+            .execute(pool)
+            .await
+            .map_err(failed)?;
         tracing::info!(%client, user = account.id, "signed in");
         Ok(self.tokens(access, &family, &secret))
     }
@@ -654,10 +678,11 @@ impl Auth {
         Ok(())
     }
 
-    async fn is_signed_in(&self, access_token: &str) -> Result<bool, ApiError> {
+    /// The id of the account.
+    async fn signed_in(&self, access_token: &str) -> Result<Option<String>, ApiError> {
         sqlx::query_scalar(AssertSqlSafe(self.0.sql.check.as_str()))
             .bind(digest(access_token))
-            .fetch_one(&self.0.pool)
+            .fetch_optional(&self.0.pool)
             .await
             .map_err(failed)
     }
@@ -780,19 +805,42 @@ pub(crate) fn unauthenticated() -> ApiError {
     )
 }
 
-/// Let only signed-in clients through.
+/// Let only signed-in clients through, and a few requests of each account at once.
 async fn require(
     State(auth): State<Auth>,
     request: Request,
     next: Next,
 ) -> Result<Response, ApiError> {
-    let signed_in = match bearer(request.headers()) {
-        Some(token) => auth.is_signed_in(token).await?,
-        None => false,
+    let account = match bearer(request.headers()) {
+        Some(token) => auth.signed_in(token).await?,
+        None => None,
     };
-    if signed_in {
-        Ok(next.run(request).await)
-    } else {
-        Err(unauthenticated())
-    }
+    let account = account.ok_or_else(unauthenticated)?;
+    let turn = tokio::time::timeout(LONGEST_WAIT, auth.0.shares.turn(&account));
+    let turn = turn.await.map_err(|_| {
+        tracing::warn!(user = account, "too many requests at once");
+        ApiError {
+            retry_after: Some(1),
+            ..ApiError::new(
+                StatusCode::TOO_MANY_REQUESTS,
+                "too_many_requests",
+                "Too many requests at once. Try again.",
+            )
+        }
+    })?;
+    // PostgreSQL goes on with a query when the client leaves. Without a task of its own, the
+    // request would then give its turn back at once, and leaving early would escape the limit.
+    let answer = async move {
+        let _turn = turn;
+        next.run(request).await
+    };
+    let answer = tokio::spawn(answer.in_current_span());
+    answer.await.map_err(|error| {
+        tracing::error!(%error, "a request failed");
+        ApiError::new(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "internal",
+            "The server failed.",
+        )
+    })
 }

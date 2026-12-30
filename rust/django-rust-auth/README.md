@@ -38,6 +38,8 @@ Les autres requêtes portent `Authorization: Bearer <access_token>`.
 - **Vol de jeton :** un `refresh_token` ne sert qu'une fois. S'il est présenté de nouveau, même après plusieurs renouvellements, la session est fermée. Un client ne doit donc jamais lancer deux renouvellements en même temps. S'il perd la réponse à cause du réseau, l'utilisateur doit se reconnecter.
 - **Stockage :** la base ne contient que l'empreinte des jetons.
 - **Essais :** 5 échecs par compte et par adresse, et 50 par adresse, en 15 minutes. Au-delà, la réponse est 429 avec `Retry-After`. Les compteurs sont en mémoire, donc propres à chaque processus et remis à zéro au redémarrage.
+- **Sessions :** un compte en garde 20. Au-delà, celles qui n'ont pas été renouvelées depuis le plus longtemps sont fermées. Une page web en ouvre une à chaque chargement.
+- **Lectures :** 4 requêtes à la fois par compte sur les routes protégées, pour qu'un compte ne prenne pas toutes les connexions à la base. Les autres attendent leur tour, et reçoivent 429 `too_many_requests` après 10 secondes. Une requête abandonnée par le client garde son tour jusqu'à la fin, car PostgreSQL continue de la calculer. Ce compte est propre à chaque processus.
 - **Discrétion :** compte inconnu, désactivé ou mauvais mot de passe donnent la même réponse, dans le même temps. La raison est dans les journaux, sans secret. Si l'inscription est ouverte, elle dit en revanche qu'un identifiant est pris.
 - **Double authentification :** si le compte l'a activée, la réponse est 202 avec `second_factor_token` à la place des jetons.
 
