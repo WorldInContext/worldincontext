@@ -466,6 +466,13 @@ class WorldEvent {
   final String kind;
   final String category, title;
 
+  /// Told by an encyclopedia the very day, among the news.
+  bool get isNews => kind == 'news';
+
+  /// Whether deaths are worth a word when the source gives none: not for a treaty, and the title
+  /// of the news says it.
+  bool get countsDeaths => kind != 'treaty' && !isNews;
+
   /// Where it happened, in the words of the source. Empty if it does not say.
   final String location;
 

@@ -4,13 +4,13 @@ import 'package:flutter_api_sdk/flutter_api_sdk.dart';
 import 'api.dart';
 import 'config.dart';
 
-/// What ties the countries together: alliances, sanctions, trade, aid, migration.
+/// What ties the countries together: alliances, sanctions, trade, aid, migration. And who owns the media.
 class LinksApi {
   LinksApi(this._client);
 
   final ApiClient _client;
 
-  /// Those of a territory or of an organization. Without any group if none is known.
+  /// Those of a territory, an organization, a media or a person. Without any group if none is known.
   Future<Links> of(
     Party party, {
     required DateTime day,
@@ -92,7 +92,7 @@ class Link {
   final String evidence;
 }
 
-/// A territory or an organization.
+/// A territory, an organization, a media, or a person who owns some.
 @immutable
 class Party {
   const Party({required this.kind, required this.key, this.name = ''});
@@ -109,6 +109,13 @@ class Party {
   final String kind, key, name;
 
   bool get isTerritory => kind == 'territory';
+
+  @override
+  bool operator ==(Object other) =>
+      other is Party && other.kind == kind && other.key == key;
+
+  @override
+  int get hashCode => Object.hash(kind, key);
 }
 
 class LinkSource {

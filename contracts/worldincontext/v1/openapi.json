@@ -1102,14 +1102,14 @@
         "tags": [
           "links"
         ],
-        "summary": "What ties a country, or an organization of countries, to the others on a day.",
+        "summary": "What ties a country, or an organization of countries, to the others on a day. For a media or\nfor one of its owners: who owns it, and what it owns.",
         "description": "The answer is the same, without any group, for something that does not exist.",
         "operationId": "links",
         "parameters": [
           {
             "name": "kind",
             "in": "path",
-            "description": "`territory` or `organization`",
+            "description": "`territory`, `organization`, `media` or `person`",
             "required": true,
             "schema": {
               "type": "string"
@@ -4139,7 +4139,7 @@
         "properties": {
           "category": {
             "type": "string",
-            "description": "What kind of event it is: `epidemic`, `war`, `revolution`, `treaty`, `conflict` for an\narmed conflict since 1989, or `fight` for a battle or a siege. New ones can appear: show `category_name` for those that you do not\nknow.",
+            "description": "What kind of event it is: `epidemic`, `war`, `revolution`, `treaty`, `news` for a\nfact of the day, `conflict` for an\narmed conflict since 1989, or `fight` for a battle or a siege. New ones can appear: show `category_name` for those that you do not\nknow.",
             "example": "epidemic"
           },
           "category_name": {
@@ -5210,7 +5210,7 @@
       },
       "Links": {
         "type": "object",
-        "description": "The links of a country or of an organization on a day.",
+        "description": "The links of a country, an organization, a media or a person on a day.",
         "required": [
           "at",
           "groups",
@@ -5685,11 +5685,11 @@
         "properties": {
           "key": {
             "type": "string",
-            "description": "The `territory_id` of the map, or the Wikidata item of an organization."
+            "description": "The `territory_id` of the map, or an identifier of the source, such as a Wikidata item."
           },
           "kind": {
             "type": "string",
-            "description": "`territory` or `organization`. With `key`, it leads to its own links.",
+            "description": "`territory`, `organization`, `media` or `person`. With `key`, it leads to its own links.",
             "example": "territory"
           },
           "name": {

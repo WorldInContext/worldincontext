@@ -50,7 +50,8 @@ pub struct Events {
 #[derive(Serialize, ToSchema)]
 struct Event {
     id: i64,
-    /// What kind of event it is: `epidemic`, `war`, `revolution`, `treaty`, `conflict` for an
+    /// What kind of event it is: `epidemic`, `war`, `revolution`, `treaty`, `news` for a
+    /// fact of the day, `conflict` for an
     /// armed conflict since 1989, or `fight` for a battle or a siege. New ones can appear: show `category_name` for those that you do not
     /// know.
     #[schema(example = "epidemic")]

@@ -172,7 +172,7 @@ class _EventCard extends StatelessWidget {
               ),
             ],
           ),
-          if (event.kind != 'treaty')
+          if (event.countsDeaths)
             Text(
               toBeginningOfSentenceCase(formatDeaths(event)),
               style: event.deaths == null
@@ -303,7 +303,7 @@ class _EventsSectionState extends State<EventsSection> {
               label: event.title,
               detail:
                   '${event.category}, ${formatEventPeriod(event.period)}'
-                  '${event.kind == 'treaty' ? '' : ' · ${formatDeaths(event)}'}',
+                  '${event.countsDeaths ? ' · ${formatDeaths(event)}' : ''}',
               trailing: const Icon(Icons.chevron_right),
               onTap: () => widget.onOpen(event),
             ),

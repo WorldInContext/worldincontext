@@ -37,6 +37,7 @@ abstract final class AppIcons {
     'treaty' => treaty,
     'revolution' => revolution,
     'epidemic' => epidemic,
+    'news' => Icons.newspaper,
     _ => null,
   };
 }

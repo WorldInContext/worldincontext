@@ -9,15 +9,19 @@ from worldincontext.population.records import ISO
 
 #: The scheme of an organization of several countries, known by its Wikidata item.
 ORGANIZATION = "organization"
+#: A newspaper, a channel, a radio or a news site, and a person who owns some of them.
+MEDIA, PERSON = "media", "person"
+#: The parties that are not on the map: the code of the source is their key.
+OFF_THE_MAP = (ORGANIZATION, MEDIA, PERSON)
 
 
 @dataclass(frozen=True)
 class Partner:
-    """One end of a link: a country by one of its codes, or an organization."""
+    """One end of a link: a country by one of its codes, or something that is not on the map."""
 
     code: str
     label: str
-    #: ``ISO``, ``WIKIDATA`` for a former country, or ``ORGANIZATION``.
+    #: ``ISO``, ``WIKIDATA`` for a former country, or one of ``OFF_THE_MAP``.
     scheme: str = ISO
 
 

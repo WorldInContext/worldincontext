@@ -6,7 +6,7 @@ import 'links_api.dart';
 import 'links_controller.dart';
 import 'parts.dart';
 
-/// What ties the territory that is open to the others. Nothing at all when nothing is known.
+/// What ties the territory that is open to the others, and to its media. Nothing at all when nothing is known.
 class LinksSection extends StatelessWidget {
   const LinksSection({super.key, required this.links, required this.onOpen});
 
@@ -17,8 +17,8 @@ class LinksSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final organization = links.organization;
-    final shown = organization == null ? links.links : links.members;
+    final party = links.party;
+    final shown = party == null ? links.links : links.members;
     if (shown.error != null) {
       return Notice(
         icon: Icons.error_outline,
@@ -35,7 +35,7 @@ class LinksSection extends StatelessWidget {
       );
     }
     final found = shown.value;
-    if (organization == null && (found == null || found.groups.isEmpty)) {
+    if (party == null && (found == null || found.groups.isEmpty)) {
       return const SizedBox.shrink();
     }
     var theme = '';
@@ -43,45 +43,45 @@ class LinksSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 8,
       children: [
-        if (organization == null)
+        if (party == null)
           const Text(
-            'Liens avec les autres pays',
+            'Liens de ce pays',
             style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
           )
         else ...[
           Text(
-            sentence(organization.name),
+            sentence(party.name),
             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
           ),
           ActionButton(
-            label: 'Revenir aux liens du pays',
+            label: links.previous == null
+                ? 'Revenir aux liens du pays'
+                : 'Revenir à ${links.previous!.name}',
             icon: Icons.arrow_back,
             variant: Variant.outlined,
             size: ControlSize.small,
-            onPressed: links.leaveOrganization,
+            onPressed: links.leaveParty,
           ),
         ],
         if (found == null)
           const Waiting()
         else if (found.groups.isEmpty)
-          const Empty('Aucun membre connu à cette date.'),
+          const Empty('Aucun lien connu à cette date.'),
         for (final group in found?.groups ?? const <LinkGroup>[]) ...[
-          if (organization == null &&
-              group.theme.isNotEmpty &&
-              group.theme != theme)
+          if (party == null && group.theme.isNotEmpty && group.theme != theme)
             Text(
               theme = group.theme,
               style: const TextStyle(fontWeight: FontWeight.w700),
             ),
           _GroupCard(
             group,
-            key: ValueKey((organization?.key, group.id)),
+            key: ValueKey((party?.key, group.id)),
             source: found!.sources[group.source],
             drawn: links.drawn?.id == group.id,
             onDraw: () => links.toggle(group),
             onPartner: (partner) => partner.isTerritory
                 ? onOpen(partner.key)
-                : () => links.openOrganization(partner),
+                : () => links.openParty(partner),
           ),
         ],
         // Said once, even if a source has several kinds of links.

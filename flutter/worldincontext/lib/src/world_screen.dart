@@ -432,8 +432,7 @@ class _MapArea extends StatelessWidget {
                     elections: elections.shown ? elections : null,
                     linked: linked,
                     linkedTo:
-                        world.links.organization?.name ??
-                        formatNames(world.openNames),
+                        world.links.party?.name ?? formatNames(world.openNames),
                     counted: works.shown
                         ? WorkTexts.of(works.nature).many
                         : companies.shown

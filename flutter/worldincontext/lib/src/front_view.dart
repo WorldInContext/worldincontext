@@ -74,23 +74,33 @@ class FrontView extends StatelessWidget {
     final page = front.front.value;
     final events = front.events.value;
     if (page == null || events == null) return const Waiting();
-    final main = mainEvents(events.events, front.day);
+    final news = [
+      for (final event in events.events)
+        if (event.isNews) event,
+    ];
+    final main = mainEvents([
+      for (final event in events.events)
+        if (!event.isNews) event,
+    ], front.day);
     final lead = page.lead;
-    if (lead == null && main.isEmpty) {
+    if (lead == null && main.isEmpty && news.isEmpty) {
       return Empty(
         'Aucun vote ni événement connu autour du ${formatDay(front.day)}.',
       );
     }
     final wide = width >= _wide;
-    final story = lead == null
+    // Without a ballot, what the news tells of that day, or else what was going on.
+    final event = lead == null ? news.firstOrNull ?? main.first : null;
+    final story = event != null
         ? _EventStory(
-            event: main.first,
-            starts: startsOn(main.first, front.day),
+            event: event,
+            starts: startsOn(event, front.day),
             wide: wide,
             onOpen: onEvent,
           )
-        : _BallotStory(story: lead, wide: wide, onOpen: onBallot);
-    final others = lead == null ? main.skip(1) : main;
+        : _BallotStory(story: lead!, wide: wide, onOpen: onBallot);
+    final others = main.where((one) => one != event);
+    final today = news.where((one) => one != event);
     final world = others.isEmpty
         ? null
         : _Section(
@@ -104,11 +114,25 @@ class FrontView extends StatelessWidget {
                 ),
             ],
           );
+    final told = today.isEmpty
+        ? null
+        : _Section(
+            title: 'L’actualité du jour',
+            children: [
+              for (final event in today)
+                _Line(
+                  title: event.title,
+                  detail: _newsDetail(event),
+                  onTap: () => onEvent(event),
+                ),
+            ],
+          );
     // Beside the headline.
     final aside = lead == null
         ? world
         : _figures(context, front.profile.value, lead.territoryId);
     final sections = [
+      ?told,
       if (lead != null && lead.before.isNotEmpty)
         _Section(
           title: 'Comment on en est arrivé là',
@@ -179,9 +203,8 @@ class FrontView extends StatelessWidget {
           [
             if (page.sources.isNotEmpty)
               'Votes : ${[for (final source in page.sources) source.license.isEmpty ? source.publisher : '${source.publisher} (${source.license})'].join(', ')}.',
-            if (main.isNotEmpty)
-              'Événements : ${[for (final source in events.sources)
-                if (main.any((event) => event.source == source.code)) source.name].join(', ')}.',
+            if (main.isNotEmpty) 'Événements : ${_sources(events, main)}.',
+            if (news.isNotEmpty) 'Actualité : ${_sources(events, news)}.',
             if (lead != null)
               'Le vote mis en avant est choisi par une règle : une motion de '
                   'censure, puis un scrutin solennel, puis le texte qui a réuni '
@@ -335,6 +358,25 @@ String _where(FrontBallot ballot, {bool day = true}) => [
   if (ballot.stage.isNotEmpty) ballot.stage,
   if (day) formatDay(ballot.day),
 ].join(', ');
+
+/// With their licences: the news is in the words of its source.
+String _sources(Events events, List<WorldEvent> shown) => [
+  for (final source in events.sources)
+    if (shown.any((event) => event.source == source.code))
+      source.license.isEmpty
+          ? source.name
+          : '${source.name} (${source.license})',
+].join(', ');
+
+/// Where it happened, or when if it lasted.
+String _newsDetail(WorldEvent event) => [
+  for (final place in event.places)
+    if (place.name.isNotEmpty) place.name,
+].join(', ').ifEmpty(formatEventPeriod(event.period));
+
+extension on String {
+  String ifEmpty(String other) => isEmpty ? other : this;
+}
 
 String _eventDetail(WorldEvent event) => [
   '${event.category}, ${formatEventPeriod(event.period)}',
