@@ -102,7 +102,7 @@ pub struct Perspective {
     name: String,
     description: String,
     /// True when it has too many shapes for one map: it is only drawn `within` a territory.
-    by_parent: bool,
+    pub by_parent: bool,
 }
 
 #[derive(Serialize, ToSchema)]

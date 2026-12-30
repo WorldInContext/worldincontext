@@ -55,6 +55,42 @@ geography_territoryrelation = [
 ]
 
 [[query]]
+id = "map_territories"
+version = 1
+# The territories of the map without their shapes.
+sql = "../../geography-core/v1/map.sql"
+parameters = [
+    { name = "valid_at", type = "date" },
+    { name = "known_at", type = "timestamp", required = false },
+    { name = "perspective", type = "text" },
+    { name = "language", type = "text" },
+    { name = "within", type = "uuid", required = false },
+]
+order_by = ["geometry_version_id"]
+max_rows = 50000
+timeout_ms = 5000
+output = { territory_id = "uuid" }
+[query.reads]
+geography_perspective = ["id", "key"]
+geography_geometryversion = [
+    "id", "territory_id", "perspective_id", "geometry",
+    "valid_from_earliest", "valid_from_latest", "valid_from_precision",
+    "valid_to_earliest", "valid_to_latest", "valid_to_precision",
+    "known_from", "known_to",
+]
+geography_territoryname = [
+    "id", "territory_id", "language", "name",
+    "valid_from_earliest", "valid_from_latest", "valid_from_precision",
+    "valid_to_earliest", "valid_to_latest", "valid_to_precision",
+    "known_from", "known_to",
+]
+geography_relationtype = ["id", "key"]
+geography_territoryrelation = [
+    "subject_id", "type_id", "object_id", "perspective_id",
+    "valid_from_earliest", "valid_to_latest", "known_from", "known_to",
+]
+
+[[query]]
 id = "territory_names"
 version = 1
 sql = "territory_names.sql"
@@ -289,6 +325,7 @@ timeout_ms = 2000
 code = "text"
 name = "text"
 definition = "text"
+theme = "text"
 decimals = "integer"
 limits = "text"
 color = "text"
@@ -300,10 +337,31 @@ keeps_last = "boolean"
 [query.reads]
 django_indicators_indicatordisplay = [
     "indicator_id", "is_published", "position", "label", "unit_id", "decimals", "limits",
-    "color", "low_color", "keeps_last",
+    "color", "low_color", "keeps_last", "theme",
 ]
 django_indicators_indicatordefinition = ["id", "code", "name", "definition"]
 django_indicators_unit = ["id", "code", "name", "symbol"]
+django_data_coverage_coveragerecord = ["domain"]
+
+[[query]]
+id = "indicator_dimensions"
+version = 1
+sql = "indicator_dimensions.sql"
+order_by = ["indicator", "dimension", "value"]
+max_rows = 10000
+timeout_ms = 2000
+[query.output]
+indicator = "text"
+dimension = "text"
+dimension_name = "text"
+value = "text"
+value_name = "text"
+[query.reads]
+django_indicators_indicatordisplay = ["indicator_id", "is_published"]
+django_indicators_indicatordefinition = ["id", "code"]
+django_indicators_indicatordefinition_dimensions = ["indicatordefinition_id", "dimension_id"]
+django_indicators_dimension = ["id", "code", "name"]
+django_indicators_dimensionvalue = ["dimension_id", "code", "name"]
 
 [[query]]
 id = "openings"
@@ -345,7 +403,7 @@ parameters = [
 ]
 order_by = [
     "indicator", "subject_key", "is_unranked", "position", "authority_rank", "source",
-    "series_id", "id",
+    "is_part", "series_id", "id",
 ]
 max_rows = 50000
 timeout_ms = 10000
@@ -378,6 +436,58 @@ source_url = "text"
 source_license = "text"
 authority = "text"
 support = "text"
+[query.reads]
+django_indicators_observation = [
+    "id", "series_id", "method_id", "value", "value_decimals", "status", "published_on",
+    "valid_from_earliest", "valid_from_latest", "valid_from_precision",
+    "valid_to_earliest", "valid_to_latest", "valid_to_precision",
+    "known_to",
+]
+django_indicators_series = [
+    "id", "indicator_id", "subject_id", "source_id", "unit_id", "population", "dimensions",
+]
+django_indicators_indicatordefinition = ["id", "code"]
+django_indicators_subject = ["id", "kind", "key"]
+django_indicators_unit = ["id", "code", "name", "symbol"]
+django_indicators_methodversion = ["id", "code", "version"]
+django_indicators_source = ["id", "code", "name", "publisher", "url", "license"]
+django_indicators_indicatordisplay = ["indicator_id", "is_published", "unit_id", "keeps_last"]
+django_data_coverage_coveragerecord = [
+    "dataset_id", "domain", "subject_kind", "subject_key", "granularity",
+    "valid_from", "valid_to", "stage", "is_complete", "expires_at", "audience",
+]
+django_data_coverage_coveragepolicy = [
+    "domain", "capability", "granularity", "accepts_partial", "accepts_stale",
+]
+django_data_coverage_dataset = ["id", "code"]
+django_data_coverage_sourcerule = [
+    "dataset_id", "domain", "subject_kind", "subject_key", "authority", "position", "support",
+]
+
+[[query]]
+id = "compared_figures"
+version = 1
+# The same figures as a map, for every indicator at once: only what a rank needs.
+sql = "figures.sql"
+parameters = [
+    { name = "indicator", type = "text", required = false },
+    { name = "subject_kind", type = "text" },
+    { name = "subject_key", type = "text", required = false },
+    { name = "day", type = "date" },
+    { name = "at", type = "timestamp" },
+    { name = "capability", type = "text" },
+]
+order_by = [
+    "indicator", "subject_key", "is_unranked", "position", "authority_rank", "source",
+    "series_id", "id",
+]
+max_rows = 200000
+timeout_ms = 10000
+[query.output]
+indicator = "text"
+subject_key = "text"
+value = "decimal"
+valid_to_latest = "date"
 [query.reads]
 django_indicators_observation = [
     "id", "series_id", "method_id", "value", "value_decimals", "status", "published_on",
@@ -667,6 +777,8 @@ chamber = "text"
 chamber_name = "text"
 legislature = "text"
 sitting = "text"
+text_chamber = "text"
+text_code = "text"
 text_title = "text"
 text_url = "text"
 source = "text"
@@ -679,8 +791,154 @@ django_parliament_ballot = ["record_id", "number", "valid_from_earliest", "title
 django_parliament_legislature = ["id", "chamber_id", "name"]
 django_parliament_chamber = ["id", "code", "name"]
 django_parliament_sitting = ["id", "code"]
-django_parliament_text = ["id", "title", "url"]
+django_parliament_text = ["id", "chamber_id", "code", "title", "url"]
 django_parliament_source = ["id", "code", "name", "publisher", "url", "license"]
+
+[[query]]
+id = "parliament_laws"
+version = 1
+sql = "../../parliament/v1/laws.sql"
+parameters = [
+    { name = "place_kind", type = "text" },
+    { name = "place_key", type = "text" },
+    { name = "day", type = "date" },
+    { name = "limit", type = "integer" },
+]
+order_by = ["enacted_on desc", "law_number desc", "code desc"]
+max_rows = 200
+timeout_ms = 5000
+[query.output]
+chamber = "text"
+code = "text"
+title = "text"
+kind = "text"
+law_number = "text"
+enacted_on = "date"
+in_force_on = "date"
+[query.reads]
+django_parliament_textstep = ["text_id", "happened_on", "kind"]
+django_parliament_text = ["id", "chamber_id", "code", "title", "kind", "law_number", "same_as_id"]
+django_parliament_chamber = ["id", "code", "place_kind", "place_key"]
+
+[[query]]
+id = "parliament_moving_texts"
+version = 1
+sql = "../../parliament/v1/moving_texts.sql"
+parameters = [
+    { name = "place_kind", type = "text" },
+    { name = "place_key", type = "text" },
+    { name = "day", type = "date" },
+    { name = "since", type = "date" },
+    { name = "limit", type = "integer" },
+]
+order_by = ["moved_on desc", "code desc"]
+max_rows = 200
+timeout_ms = 5000
+[query.output]
+chamber = "text"
+code = "text"
+title = "text"
+kind = "text"
+moved_on = "date"
+step = "text"
+body = "text"
+[query.reads]
+django_parliament_textstep = ["text_id", "position", "happened_on", "kind", "title", "body"]
+django_parliament_text = ["id", "chamber_id", "code", "title", "kind", "status", "same_as_id"]
+django_parliament_chamber = ["id", "code", "place_kind", "place_key"]
+
+[[query]]
+id = "parliament_text"
+version = 1
+sql = "../../parliament/v1/text.sql"
+parameters = [
+    { name = "chamber", type = "text" },
+    { name = "text", type = "text" },
+]
+order_by = ["version"]
+max_rows = 1
+timeout_ms = 2000
+[query.output]
+version = "integer"
+chamber = "text"
+chamber_name = "text"
+code = "text"
+title = "text"
+kind = "text"
+status = "text"
+law_number = "text"
+summary = "text"
+document_url = "text"
+source_name = "text"
+source_publisher = "text"
+source_license = "text"
+[query.reads]
+django_parliament_text = ["id", "chamber_id", "source_id", "code", "title", "kind", "status", "law_number", "summary", "document_url", "same_as_id"]
+django_parliament_chamber = ["id", "code", "name"]
+django_parliament_source = ["id", "name", "publisher", "license"]
+
+[[query]]
+id = "parliament_text_pages"
+version = 1
+sql = "../../parliament/v1/text_pages.sql"
+parameters = [
+    { name = "text", type = "integer" },
+]
+order_by = ["chamber_name", "url"]
+max_rows = 20
+timeout_ms = 2000
+output = { chamber_name = "text", url = "text" }
+[query.reads]
+django_parliament_text = ["id", "chamber_id", "url", "same_as_id"]
+django_parliament_chamber = ["id", "name"]
+
+[[query]]
+id = "parliament_text_steps"
+version = 1
+sql = "../../parliament/v1/text_steps.sql"
+parameters = [
+    { name = "text", type = "integer" },
+]
+order_by = ["position"]
+max_rows = 1000
+timeout_ms = 2000
+[query.output]
+position = "integer"
+happened_on = "date"
+kind = "text"
+title = "text"
+body = "text"
+stage = "text"
+detail = "text"
+url = "text"
+[query.reads]
+django_parliament_textstep = ["text_id", "position", "happened_on", "kind", "title", "body", "stage", "detail", "url"]
+
+[[query]]
+id = "parliament_text_ballots"
+version = 1
+sql = "../../parliament/v1/text_ballots.sql"
+parameters = [
+    { name = "text", type = "integer" },
+]
+order_by = ["held_on desc", "chamber_name", "number desc", "id"]
+max_rows = 5000
+timeout_ms = 5000
+[query.output]
+id = "uuid"
+held_on = "date"
+chamber_name = "text"
+number = "integer"
+title = "text"
+outcome = "text"
+votes_for = "integer"
+votes_against = "integer"
+abstentions = "integer"
+[query.reads]
+django_parliament_ballot = ["record_id", "number", "title", "outcome", "votes_for", "votes_against", "abstentions", "legislature_id", "text_id", "valid_from_earliest", "known_to"]
+django_parliament_text = ["id", "same_as_id"]
+django_parliament_legislature = ["id", "chamber_id"]
+django_parliament_chamber = ["id", "name"]
 
 [[query]]
 id = "parliament_ballot_groups"

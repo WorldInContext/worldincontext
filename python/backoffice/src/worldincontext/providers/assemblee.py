@@ -27,10 +27,12 @@ from django_parliament.loading import (
     PersonFact,
     ReportFact,
     SittingFact,
+    Step,
     TextFact,
 )
-from django_parliament.models import Ballot, Position, Sitting
+from django_parliament.models import Ballot, Position, Sitting, Text, TextStep
 
+from . import french_laws
 from .files import download_all
 
 #: The chamber, and who gives the identifiers of its members.
@@ -94,6 +96,38 @@ _REASONS = {
     "MG": "Membre du Gouvernement",
     "PAN": "Préside l'Assemblée nationale",
     "PSE": "Préside la séance",
+}
+#: How the results of the decisions start. The others are kept in the words of the source.
+_DECISIONS = (
+    (re.compile("accord", re.I), TextStep.Kind.ADOPTED, "Accord"),
+    (re.compile("désaccord", re.I), TextStep.Kind.REJECTED, "Désaccord"),
+    (
+        re.compile("(considérée? comme )?(adopt|modifi|définitive)", re.I),
+        TextStep.Kind.ADOPTED,
+        "Adoption",
+    ),
+    (re.compile("(considérée? comme )?rejet", re.I), TextStep.Kind.REJECTED, "Rejet"),
+)
+#: Who does each step, from the start of its code.
+_BODIES = {
+    "AN": "Assemblée nationale",
+    "SN": "Sénat",
+    "CMP": "Commission mixte paritaire",
+    "CC": "Conseil constitutionnel",
+}
+#: The steps that are kept, by type, with their title. The others are meetings and appointments.
+_STEPS = {
+    "DepotInitiative_Type": (TextStep.Kind.INTRODUCED, "Dépôt"),
+    "DepotInitiativeNavette_Type": (TextStep.Kind.INTRODUCED, "Transmission"),
+    "DepotAvisConseilEtat_Type": (TextStep.Kind.OTHER, "Avis du Conseil d'État"),
+    "ProcedureAccelere_Type": (TextStep.Kind.OTHER, "Procédure accélérée engagée"),
+    "RetraitInitiative_Type": (TextStep.Kind.WITHDRAWN, "Retrait"),
+    "DeclarationGouvernement_Type": (TextStep.Kind.OTHER, "Déclaration du Gouvernement"),
+    "DepotMotionCensure_Type": (TextStep.Kind.OTHER, "Motion de censure déposée"),
+    "DecisionMotionCensure_Type": (TextStep.Kind.OTHER, "Vote d'une motion de censure"),
+    "SaisineConseilConstit_Type": (TextStep.Kind.REVIEW, "Saisine"),
+    "ConclusionEtapeCC_Type": (TextStep.Kind.REVIEW, "Décision"),
+    "Decision_Type": (TextStep.Kind.OTHER, "Décision"),
 }
 
 
@@ -176,13 +210,28 @@ class AssembleeProvider(DataProvider):
     def _read_text(self, text):
         legislature, path = text["legislature"], text["titreDossier"]["titreChemin"]
         days = [day for day in _find(text["actesLegislatifs"], "dateActe") if day]
+        steps = tuple(_read_steps(text["actesLegislatifs"]))
+        kinds = [step.kind for step in steps]
+        law = next(filter(None, _find(text["actesLegislatifs"], "codeLoi")), "")
+        kind = (text["procedureParlementaire"] or {}).get("libelle") or ""
+        status = ""  # The source does not say which texts are abandoned.
+        if law:
+            status = Text.Status.ENACTED
+        elif TextStep.Kind.WITHDRAWN in kinds:
+            status = Text.Status.WITHDRAWN
+        elif kind.startswith("Résolution") and kinds[-1:] == [TextStep.Kind.ADOPTED]:
+            status = Text.Status.ADOPTED
         return TextFact(
             chamber=CHAMBER,
             code=text["uid"],
             title=_clean(text["titreDossier"]["titre"]),
-            kind=(text["procedureParlementaire"] or {}).get("libelle") or "",
+            kind=kind,
             opened_on=min(map(_day, days), default=None),
             url=f"{_SITE}/{legislature}/dossiers/{path}" if path else "",
+            status=status,
+            law_number=law,
+            same_as=_secure(text["titreDossier"].get("senatChemin")),
+            steps=steps,
         )
 
     # Sittings
@@ -424,6 +473,56 @@ def _read_agenda(agenda):
     return []
 
 
+def _read_steps(acts, stage=""):
+    """The steps that matter, in their order. Each act can hold others."""
+    found = []
+    for act in _list((acts or {}).get("acteLegislatif")):
+        code, kind = act.get("codeActe") or "", act.get("@xsi:type")
+        # The first level is the stage, such as the first reading.
+        name = stage or (act.get("libelleActe") or {}).get("nomCanonique") or ""
+        if act.get("dateActe"):
+            found += _read_step(act, code, kind, name)
+        found += _read_steps(act.get("actesLegislatifs"), name)
+    # Dates are only days: those of a same day keep the order of the source.
+    return found if stage else sorted(found, key=lambda step: step.happened_on)
+
+
+def _read_step(act, code, kind, stage):
+    day = _day(act["dateActe"])
+    if kind == "Promulgation_Type":
+        yield french_laws.sign(day, act.get("codeLoi"))
+        journal = act.get("infoJO") or {}
+        if journal.get("dateJO"):
+            yield french_laws.publish(
+                _day(journal["dateJO"]), _secure(journal.get("urlLegifrance"))
+            )
+        return
+    if code.endswith("COM-FOND-RAPPORT"):
+        step, title = TextStep.Kind.COMMITTEE, "Rapport de la commission"
+    elif kind in _STEPS:
+        step, title = _STEPS[kind]
+    else:
+        return
+    result = (act.get("statutConclusion") or act.get("decision") or {}).get("libelle") or ""
+    if kind == "Decision_Type":
+        found = (kept for pattern, *kept in _DECISIONS if pattern.match(result))
+        step, title = next(found, (step, title))
+    case = (act.get("casSaisine") or {}).get("libelle") or ""
+    # Each chamber votes on what the joint committee proposes.
+    actor = re.match(r"CMP-DEBATS-(?=AN|SN)|", code).end()
+    body = next((name for key, name in _BODIES.items() if code.startswith(key, actor)), "")
+    stage = _clean(stage)
+    yield Step(
+        day,
+        title,
+        step,
+        body,
+        "" if stage == body else stage[:1].upper() + stage[1:],
+        "" if result == title else _clean(result or case),
+        _secure(act.get("urlConclusion")),
+    )
+
+
 def _count(counts, counted):
     """Numbers of votes, by position: only those that are ``counted``, if it is given."""
     found = {}
@@ -498,6 +597,10 @@ def _find(value, name):
 def _list(value):
     """An element that is repeated is a list, but not when there is only one."""
     return [] if value is None else value if isinstance(value, list) else [value]
+
+
+def _secure(url):
+    return re.sub("^http:", "https:", url or "")
 
 
 def _clean(text):

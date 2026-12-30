@@ -325,6 +325,13 @@ class IndicatorDisplay(AuditedModel):
     label = models.CharField(
         max_length=200, blank=True, help_text="Name for the readers. Empty for the usual name."
     )
+    theme = models.CharField(
+        max_length=100,
+        blank=True,
+        db_default="",
+        help_text="Readers find the indicators of a theme together. The themes follow the order "
+        "of their first indicator.",
+    )
     unit = models.ForeignKey(
         Unit,
         on_delete=models.PROTECT,

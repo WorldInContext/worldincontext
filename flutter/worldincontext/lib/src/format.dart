@@ -73,6 +73,10 @@ String formatShare(double share) =>
 String electionTitle(String name, int? round) =>
     round == null ? name : '$name, ${formatRank(round)} tour';
 
+/// `5e sur 196`, `1er ex æquo sur 213`.
+String formatStanding(Rank rank) =>
+    '${formatRank(rank.rank)}${rank.isTied ? ' ex æquo' : ''} sur ${rank.among}';
+
 String _plain(num number) => '$number'.replaceFirst(RegExp(r'\.0$'), '');
 
 /// `1er janvier 1980`, `année 1980`, or both ends when they are not that simple.

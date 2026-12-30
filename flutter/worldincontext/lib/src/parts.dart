@@ -8,9 +8,9 @@ import 'format.dart';
 
 /// Opens the page of a source. Nothing if it is not a web page: the address comes from data.
 class SourceLink extends StatelessWidget {
-  const SourceLink(this.url, {super.key});
+  const SourceLink(this.url, {super.key, this.label = 'Voir la source'});
 
-  final String url;
+  final String url, label;
 
   @override
   Widget build(BuildContext context) {
@@ -19,7 +19,7 @@ class SourceLink extends StatelessWidget {
       return const SizedBox.shrink();
     }
     return ActionButton(
-      label: 'Voir la source',
+      label: label,
       icon: Icons.open_in_new,
       variant: Variant.tonal,
       size: ControlSize.small,
@@ -171,7 +171,36 @@ class ShownButton extends StatelessWidget {
   );
 }
 
-/// Every indicator, with a search when there are many.
+/// The indicators by theme, in the order of the first one of each.
+Map<String, List<Indicator>> byTheme(Iterable<Indicator> indicators) {
+  final themes = <String, List<Indicator>>{};
+  for (final indicator in indicators) {
+    themes.putIfAbsent(indicator.theme, () => []).add(indicator);
+  }
+  return themes;
+}
+
+/// The name of a theme, above its indicators.
+class ThemeTitle extends StatelessWidget {
+  const ThemeTitle(this.theme, {super.key});
+
+  /// Empty for the indicators without one.
+  final String theme;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 12, bottom: 4),
+    child: Semantics(
+      header: true,
+      child: Text(
+        theme.isEmpty ? 'Autres' : theme,
+        style: const TextStyle(fontWeight: FontWeight.w700),
+      ),
+    ),
+  );
+}
+
+/// Every indicator by theme, with a search when there are many.
 class IndicatorChoice extends StatefulWidget {
   const IndicatorChoice({
     super.key,
@@ -194,9 +223,11 @@ class _IndicatorChoiceState extends State<IndicatorChoice> {
   @override
   Widget build(BuildContext context) {
     final indicators = widget.indicators;
+    final search = foldText(_search.trim());
     final found = indicators.where(
-      (one) => foldText(one.name).contains(foldText(_search.trim())),
+      (one) => foldText('${one.name} ${one.theme}').contains(search),
     );
+    final themes = byTheme(found);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -210,16 +241,22 @@ class _IndicatorChoiceState extends State<IndicatorChoice> {
             ),
           ),
         if (found.isEmpty) const Text('Aucun indicateur de ce nom.'),
-        for (final indicator in found)
-          ListRow(
-            label: '${indicator.name} (${indicator.unit.label})',
-            detail: indicator.definition.isEmpty ? null : indicator.definition,
-            selected: indicator.code == widget.chosen?.code,
-            onTap: () {
-              Navigator.pop(context);
-              widget.onChosen(indicator);
-            },
-          ),
+        for (final MapEntry(key: theme, value: indicators)
+            in themes.entries) ...[
+          if (themes.length > 1 || theme.isNotEmpty) ThemeTitle(theme),
+          for (final indicator in indicators)
+            ListRow(
+              label: '${indicator.name} (${indicator.unit.label})',
+              detail: indicator.definition.isEmpty
+                  ? null
+                  : indicator.definition,
+              selected: indicator.code == widget.chosen?.code,
+              onTap: () {
+                Navigator.pop(context);
+                widget.onChosen(indicator);
+              },
+            ),
+        ],
       ],
     );
   }

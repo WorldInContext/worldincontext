@@ -62,14 +62,17 @@ Les comptes sont ceux du back-office. Tous les comptes actifs lisent les mêmes 
 | `POST /v1/auth/login` | Connexion, avec `username` et `password` |
 | `POST /v1/auth/refresh` | Nouveaux jetons, avec `refresh_token` |
 | `POST /v1/auth/logout` | Déconnexion, avec `refresh_token` |
-| `GET /v1/indicators` | Les indicateurs publiés, dans l'ordre : nom, unité, décimales et couleurs |
+| `GET /v1/indicators` | Les indicateurs publiés qui ont des chiffres, dans l'ordre : nom, thème, unité, décimales et couleurs |
 | `GET /v1/map?at&perspective&indicator&language&within` | Les territoires de ce jour, en GeoJSON, avec le chiffre de l'indicateur et ce qui s'ouvre. `within` ne garde que les parties d'un territoire |
 | `GET /v1/timeline?perspective&indicator` | La période couverte par les frontières, celles où l'indicateur a des chiffres, et le jour à montrer en premier |
 | `GET /v1/territories/{id}?at&language` | La fiche : noms, puis chiffres et sources de chaque indicateur |
+| `GET /v1/territories/{id}/ranks?at&perspective&within` | Le rang du territoire pour chaque indicateur, 1 pour le chiffre le plus élevé, et le nombre de territoires classés. `within` compare les parties d'un territoire |
 | `GET /v1/territories/{id}/government?at` | Qui gouverne ce jour-là : les fonctions, leurs titulaires, le code qui mène à leur carrière et les sources qui le disent |
 | `GET /v1/territories/{id}/emblems?at` | Les drapeaux et blasons de ce jour, avec l'image, son auteur et sa licence |
 | `GET /v1/territories/{id}/parliament?at` | Les assemblées du territoire : derniers scrutins et séances autour de ce jour |
 | `GET /v1/ballots/{id}` | Un scrutin : résultat, position des groupes et vote de chacun |
+| `GET /v1/territories/{id}/laws?at` | Les 50 dernières lois à cette date, et les textes en cours d'examen qui ont bougé depuis six mois |
+| `GET /v1/chambers/{chamber}/texts/{code}` | Un texte : statut, résumé, étapes de son parcours et scrutins des deux chambres |
 | `GET /v1/people/{scheme}/{code}/votes?until` | Les 100 derniers votes d'une personne |
 | `GET /v1/people/{scheme}/{code}/career?at` | Les fonctions et les études d'une personne, avec leurs dates. Rien d'autre sur elle |
 | `GET /v1/chambers/{chamber}/sittings/{sitting}/report?after` | Le compte rendu d'une séance, par pages |

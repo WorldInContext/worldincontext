@@ -1,0 +1,26 @@
+{
+    "territory_id": "67bf693b-7f6d-4200-af86-b05910ed20bc",
+    "at": "2020-06-01",
+    "laws": [
+        {
+            "chamber": "demo-council",
+            "code": "t1",
+            "title": "Budget 2020 (demo)",
+            "kind": "Budget",
+            "law_number": "2020-1",
+            "enacted_on": "2020-03-15",
+            "in_force_on": "2020-03-17"
+        }
+    ],
+    "moving": [
+        {
+            "chamber": "demo-council",
+            "code": "t2",
+            "title": "Night buses (demo)",
+            "kind": "Bill",
+            "moved_on": "2020-03-05",
+            "step": "Report",
+            "body": "Demonstration council"
+        }
+    ]
+}

@@ -29,6 +29,9 @@ pub struct Indicator {
     name: String,
     /// Empty if it is not given.
     definition: String,
+    /// To show the indicators of a theme together, in the order given. Empty if there is none.
+    #[schema(example = "Santé")]
+    theme: String,
     /// The unit of the figures on the map.
     unit: Unit,
     /// Most decimals to show. Null to show the figures as they are.
@@ -37,6 +40,28 @@ pub struct Indicator {
     /// Whether one figure sums up a year, so that the countries can be ranked year after year with
     /// `/v1/race`. False for what comes in waves, such as an epidemic.
     is_yearly: bool,
+    /// What its figures can be broken down by. Often empty.
+    dimensions: Vec<Dimension>,
+}
+
+/// An axis along which a total is broken down, such as the function of the public spending.
+#[derive(Serialize, ToSchema)]
+struct Dimension {
+    /// The key of `dimensions` in a figure.
+    #[schema(example = "public-function")]
+    code: String,
+    #[schema(example = "Fonction")]
+    name: String,
+    values: Vec<DimensionValue>,
+}
+
+#[derive(Serialize, ToSchema)]
+struct DimensionValue {
+    /// The value of `dimensions` in a figure.
+    #[schema(example = "health")]
+    code: String,
+    #[schema(example = "Santé")]
+    name: String,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -69,6 +94,7 @@ struct IndicatorRow {
     code: String,
     name: String,
     definition: String,
+    theme: String,
     decimals: Option<i64>,
     limits: String,
     color: String,
@@ -77,6 +103,15 @@ struct IndicatorRow {
     unit_name: String,
     unit_symbol: String,
     keeps_last: bool,
+}
+
+#[derive(Deserialize)]
+struct DimensionRow {
+    indicator: String,
+    dimension: String,
+    dimension_name: String,
+    value: String,
+    value_name: String,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -91,7 +126,8 @@ pub struct Figure {
     unit: Unit,
     /// Who is counted, in the words of the source. Empty if it does not say.
     population: String,
-    /// Dimension code to value code. Empty for the total.
+    /// Dimension code to value code, named by `/v1/indicators`. Empty for the total. The totals of
+    /// a source come before their parts.
     #[schema(value_type = Object)]
     dimensions: serde_json::Value,
     pub period: Period,
@@ -198,11 +234,14 @@ pub async fn indicators(State(bridge): State<Bridge>) -> Result<Json<Indicators>
 /// The published indicators, in the order to show them.
 pub async fn published(snapshot: &mut Snapshot<'_>) -> Result<Vec<Indicator>, Error> {
     let rows: Vec<IndicatorRow> = snapshot.fetch("indicators", &[]).await?;
+    let mut dimensions = dimensions(snapshot).await?;
     let given = |color: String| (!color.is_empty()).then_some(color);
     let indicators = rows.into_iter().map(|row| Indicator {
+        dimensions: dimensions.remove(&row.code).unwrap_or_default(),
         code: row.code,
         name: row.name,
         definition: row.definition,
+        theme: row.theme,
         unit: Unit {
             code: row.unit,
             name: row.unit_name,
@@ -217,6 +256,32 @@ pub async fn published(snapshot: &mut Snapshot<'_>) -> Result<Vec<Indicator>, Er
         is_yearly: row.keeps_last,
     });
     Ok(indicators.collect())
+}
+
+/// What each published indicator is broken down by.
+async fn dimensions(
+    snapshot: &mut Snapshot<'_>,
+) -> Result<BTreeMap<String, Vec<Dimension>>, Error> {
+    let rows: Vec<DimensionRow> = snapshot.fetch("indicator_dimensions", &[]).await?;
+    let mut found: BTreeMap<String, Vec<Dimension>> = BTreeMap::new();
+    for row in rows {
+        let known = found.entry(row.indicator).or_default();
+        // The rows of a dimension follow one another.
+        if known.last().is_none_or(|last| last.code != row.dimension) {
+            known.push(Dimension {
+                code: row.dimension,
+                name: row.dimension_name,
+                values: Vec::new(),
+            });
+        }
+        if let Some(last) = known.last_mut() {
+            last.values.push(DimensionValue {
+                code: row.value,
+                name: row.value_name,
+            });
+        }
+    }
+    Ok(found)
 }
 
 /// Refuses an indicator that is not published, as if it did not exist.

@@ -13,6 +13,7 @@ import 'package:worldincontext/src/config.dart';
 import 'package:worldincontext/src/format.dart';
 import 'package:worldincontext/src/front_controller.dart';
 import 'package:worldincontext/src/front_view.dart';
+import 'package:worldincontext/src/parts.dart';
 import 'package:worldincontext/src/politics_api.dart';
 import 'package:worldincontext/src/race_controller.dart';
 import 'package:worldincontext/src/world_controller.dart';
@@ -33,6 +34,7 @@ void addLifeExpectancy(FakeClient client) {
     'code': 'life',
     'name': 'Espérance de vie',
     'definition': 'À la naissance.',
+    'theme': 'Santé',
     'unit': {'code': 'year', 'name': 'années', 'symbol': 'ans'},
     'decimals': 1,
     'scale': {
@@ -41,6 +43,16 @@ void addLifeExpectancy(FakeClient client) {
       'low': null,
     },
     'is_yearly': true,
+    'dimensions': [
+      {
+        'code': 'sex',
+        'name': 'Sexe',
+        'values': [
+          {'code': 'F', 'name': 'Femmes'},
+          {'code': 'M', 'name': 'Hommes'},
+        ],
+      },
+    ],
   });
   client.overrides['indicators'] = indicators;
 
@@ -127,6 +139,7 @@ class FakeClient implements ApiClient {
       'map' when path.contains('elections') => 'election-map',
       _ when path[1] == 'elections' && path.length > 2 => 'election-result',
       _ when path.contains('places') => 'works-town',
+      _ when path.contains('texts') => 'text',
       _
           when path.length == 3 &&
               (path[1] == 'companies' || path[1] == 'institutions') =>
@@ -165,7 +178,7 @@ class FakeClient implements ApiClient {
       'companies' => 'companies-1980',
       _ => kind,
     };
-    if (kind == 'parliament' && !politics) {
+    if ((kind == 'parliament' || kind == 'laws') && !politics) {
       throw const ApiErrorResponse(
         status: 404,
         code: 'profile_unavailable',
@@ -232,14 +245,14 @@ void main() {
   ) async {
     await start(tester);
     await openFrance(tester);
-    expect(find.text('65\u00A0269\u00A0154\u00A0personnes'), findsOneWidget);
-    expect(find.text('67\u00A0601\u00A0110\u00A0personnes'), findsOneWidget);
+    expect(find.text('65\u00A0269\u00A0154 personnes'), findsOneWidget);
+    expect(find.text('67\u00A0601\u00A0110 personnes'), findsOneWidget);
 
     await tester.tap(find.text('1980'));
     await tester.pumpAndSettle();
-    expect(find.text('53\u00A0731\u00A0387\u00A0personnes'), findsOneWidget);
-    expect(find.text('55\u00A0274\u00A0184\u00A0personnes'), findsOneWidget);
-    expect(find.text('65\u00A0269\u00A0154\u00A0personnes'), findsNothing);
+    expect(find.text('53\u00A0731\u00A0387 personnes'), findsOneWidget);
+    expect(find.text('55\u00A0274\u00A0184 personnes'), findsOneWidget);
+    expect(find.text('65\u00A0269\u00A0154 personnes'), findsNothing);
     expect(find.text('Source : Insee'), findsOneWidget);
     expect(find.text('Source : World Bank'), findsOneWidget);
     expect(find.text('Population, 1er janvier 1980'), findsOneWidget);
@@ -264,7 +277,8 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    await tap(find.widgetWithText(ListRow, 'Budget 2020 (demo)'));
+    // The first one is the law.
+    await tap(find.widgetWithText(ListRow, 'Budget 2020 (demo)').last);
     expect(find.text('Ben'), findsNothing);
     await tap(find.widgetWithText(ListRow, 'Reds'));
     expect(
@@ -312,6 +326,59 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('a law shows what it does, its steps and its ballots', (
+    tester,
+  ) async {
+    client.politics = true;
+    await start(tester);
+    await openFrance(tester);
+    Future<void> tap(Finder finder) async {
+      await tester.ensureVisible(finder);
+      await tester.pumpAndSettle();
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    expect(find.text('Textes en cours d’examen'), findsOneWidget);
+    expect(find.text('Night buses (demo)'), findsOneWidget);
+    await tap(find.textContaining('Loi n° 2020-1 · signée le 15 mars 2020'));
+    expect(find.text('Ce que dit le résumé officiel'), findsOneWidget);
+    expect(find.text('Article 3.'), findsOneWidget);
+    expect(find.textContaining('ne donne pas la date'), findsNothing);
+    // From the law to a ballot, then back to the text.
+    expect(find.text('Ses scrutins (2)'), findsOneWidget);
+    await tap(find.textContaining('10 mars 2020 · Demonstration council').last);
+    expect(find.text('Reds'), findsOneWidget);
+    await tap(find.widgetWithText(ListRow, 'Le texte voté'));
+    expect(client.requests.last, 'text');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a law without a known day of application says so', (
+    tester,
+  ) async {
+    final text = fixture('text');
+    client
+      ..politics = true
+      ..overrides['text'] = {
+        ...text,
+        'summary': '',
+        'steps': [
+          for (final step in text['steps']! as List<Object?>)
+            if ((step! as Json)['kind'] != 'in_force') step,
+        ],
+      };
+    await start(tester);
+    await openFrance(tester);
+    final law = find.textContaining('Loi n° 2020-1');
+    await tester.ensureVisible(law);
+    await tester.pumpAndSettle();
+    await tester.tap(law);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('ne donne pas la date'), findsOneWidget);
+    expect(find.textContaining('ne publie pas de résumé'), findsOneWidget);
+  });
+
   testWidgets('nothing is said of a career that is not known', (tester) async {
     client
       ..politics = true
@@ -319,7 +386,7 @@ void main() {
     await start(tester);
     await openFrance(tester);
     for (final label in ['Budget 2020 (demo)', 'Reds', 'Ada']) {
-      final row = find.widgetWithText(ListRow, label);
+      final row = find.widgetWithText(ListRow, label).last;
       await tester.ensureVisible(row);
       await tester.pumpAndSettle();
       await tester.tap(row);
@@ -535,6 +602,125 @@ void main() {
     },
   );
 
+  testWidgets('the indicators are found by theme', (tester) async {
+    addLifeExpectancy(client);
+    await start(tester);
+    await tester.tap(find.widgetWithText(ActionButton, 'Population'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(ThemeTitle, 'Population'), findsOneWidget);
+    expect(find.widgetWithText(ThemeTitle, 'Santé'), findsOneWidget);
+  });
+
+  testWidgets('a profile says where the territory stands', (tester) async {
+    addLifeExpectancy(client);
+    client.overrides['ranks'] = {
+      ...fixture('ranks'),
+      'ranks': [
+        {'indicator': 'population', 'rank': 1, 'among': 2, 'tied': 0},
+        {'indicator': 'life', 'rank': 4, 'among': 196, 'tied': 2},
+      ],
+    };
+    await start(tester);
+    await openFrance(tester);
+    expect(client.requests, contains('ranks 2020-01-01'));
+    expect(
+      find.text('1er sur 2, du chiffre le plus élevé au plus bas.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('4e ex æquo sur 196 · '), findsOneWidget);
+    expect(find.textContaining('n’est pas toujours le meilleur'), findsOne);
+  });
+
+  testWidgets(
+    'the territories can be ranked, without those that have no figure',
+    (tester) async {
+      final map = fixture('map-2020');
+      final features = map['features']! as List<Object?>;
+      final france = features.first! as Json;
+      Json copy(String name, String? value) {
+        final properties = france['properties']! as Json;
+        return {
+          ...france,
+          'properties': {
+            ...properties,
+            'territory_id': name,
+            'names': [name],
+            'figure': value == null
+                ? null
+                : {...properties['figure']! as Json, 'value': value},
+          },
+        };
+      }
+
+      client.overrides['map-2020'] = {
+        ...map,
+        'features': [
+          copy('Albanie', null),
+          copy('Brésil', '9'),
+          copy('Chili', '200'),
+          copy('Danemark', '10.5'),
+          copy('Espagne', '10.50'),
+        ],
+      };
+      await start(tester);
+      List<String> names() => [
+        for (final row in tester.widgetList<ListRow>(find.byType(ListRow)))
+          row.label,
+      ];
+      expect(names(), ['Albanie', 'Brésil', 'Chili', 'Danemark', 'Espagne']);
+      await tester.tap(find.text('Classer du plus élevé au plus bas'));
+      await tester.pumpAndSettle();
+      expect(names(), ['Chili', 'Danemark', 'Espagne', 'Brésil', 'Albanie']);
+      expect(find.text('1er'), findsOneWidget);
+      expect(find.text('2e'), findsNWidgets(2));
+      expect(find.text('3e'), findsNothing);
+      expect(find.text('4e'), findsOneWidget);
+      expect(find.text('5e'), findsNothing);
+    },
+  );
+
+  testWidgets('a total is shown with what it is made of', (tester) async {
+    addLifeExpectancy(client);
+    final profile = client.overrides['france-2020']!;
+    final life = (profile['indicators']! as List<Object?>).last! as Json;
+    final figures = life['figures']! as List<Object?>;
+    final total = figures.single! as Json;
+    for (final (code, value) in [('M', '20.1'), ('F', '62.1'), ('X', '0')]) {
+      figures.add({
+        ...total,
+        'value': value,
+        'dimensions': {'sex': code},
+      });
+    }
+    await start(tester);
+    await openFrance(tester);
+    // One line for the total: the parts are not other figures of the indicator.
+    final other = find.widgetWithText(ListRow, 'Espérance de vie');
+    expect(
+      find.descendant(of: other, matching: find.text('82,3\u00A0ans')),
+      findsOneWidget,
+    );
+    await tester.ensureVisible(other);
+    await tester.pumpAndSettle();
+    await tester.tap(other);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Répartition'), findsOneWidget);
+    expect(find.textContaining('séries différentes'), findsNothing);
+    final women = find.text('Femmes'), men = find.text('Hommes');
+    expect(tester.getTopLeft(women).dy, lessThan(tester.getTopLeft(men).dy));
+    expect(find.text('62,1\u00A0ans'), findsOneWidget);
+    // A value named after the application started keeps its code.
+    expect(find.text('X'), findsOneWidget);
+    expect(find.textContaining('la somme peut différer un peu'), findsOne);
+
+    (figures[2]! as Json)['value'] = '10';
+    await tester.pumpWidget(const SizedBox());
+    await start(tester);
+    world.chooseIndicator(world.indicatorOf('life')!);
+    await openFrance(tester);
+    expect(find.textContaining('inférieure au total'), findsOneWidget);
+  });
+
   testWidgets('without any published indicator the borders stay', (
     tester,
   ) async {
@@ -633,7 +819,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('France'), findsOneWidget);
     expect(find.text('Pas de chiffre à cette date'), findsOneWidget);
-    expect(find.textContaining('\u00A0personnes'), findsNothing);
+    expect(find.textContaining(RegExp(r'\d personnes')), findsNothing);
 
     await tester.tap(find.bySemanticsLabel('Revenir à la liste'));
     await tester.pumpAndSettle();
@@ -666,7 +852,7 @@ void main() {
     await start(tester);
     await openFrance(tester);
     expect(find.text('Non collecté'), findsOneWidget);
-    expect(find.textContaining('\u00A0personnes'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'\d personnes')), findsOneWidget);
   });
 
   testWidgets('the reference comes first and says if it is official', (

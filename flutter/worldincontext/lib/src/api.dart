@@ -97,6 +97,23 @@ class WorldApi {
     cancellation: cancellation,
   );
 
+  /// Where it stands among the territories of the same map, by code of indicator.
+  Future<Map<String, Rank>> ranks(
+    String territoryId, {
+    required DateTime day,
+    required String perspective,
+    String? within,
+    Cancellation? cancellation,
+  }) => _client.get(
+    ['v1', 'territories', territoryId, 'ranks'],
+    query: {'at': isoDay(day), 'perspective': perspective, 'within': ?within},
+    decode: (json) => {
+      for (final rank in _list(json['ranks'], Rank.fromJson))
+        rank.indicator: rank,
+    },
+    cancellation: cancellation,
+  );
+
   /// Who was in charge that day. Without any office if it is not known.
   Future<Government> government(
     String territoryId, {
@@ -260,6 +277,7 @@ class Indicator {
     : code = json['code']! as String,
       name = json['name']! as String,
       definition = json['definition']! as String,
+      theme = json['theme']! as String,
       unit = Unit.fromJson(json['unit']! as Json),
       decimals = json['decimals'] as int?,
       limits = [
@@ -267,12 +285,16 @@ class Indicator {
       ],
       high = _color(scale['high']),
       low = _color(scale['low']),
-      isYearly = json['is_yearly']! as bool;
+      isYearly = json['is_yearly']! as bool,
+      dimensions = _list(json['dimensions'], Dimension.fromJson);
 
   final String code, name;
 
   /// Empty if it is not given.
   final String definition;
+
+  /// The indicators of a theme are shown together. Empty if there is none.
+  final String theme;
 
   /// The unit of the figures on the map.
   final Unit unit;
@@ -288,6 +310,28 @@ class Indicator {
 
   /// Whether the countries can be ranked year after year. Not for an epidemic.
   final bool isYearly;
+
+  /// What its figures can be broken down by. Often empty.
+  final List<Dimension> dimensions;
+}
+
+/// An axis along which a total is broken down, such as the function of the public spending.
+class Dimension {
+  Dimension.fromJson(Json json)
+    : code = json['code']! as String,
+      name = json['name']! as String,
+      _names = {
+        for (final value in _list(json['values'], (value) => value))
+          value['code']! as String: value['name']! as String,
+      };
+
+  /// A key of [Figure.dimensions].
+  final String code;
+  final String name;
+  final Map<String, String> _names;
+
+  /// The name of a value of [Figure.dimensions]. The code itself if it was added since.
+  String nameOf(String code) => _names[code] ?? code;
 }
 
 Color? _color(Object? json) => switch (json) {
@@ -341,12 +385,14 @@ class WorldMap {
       );
 
   WorldMap._(Json context, this.territories)
-    : perspective = Perspective.fromJson(context['perspective']! as Json),
+    : day = _day(context['at'])!,
+      perspective = Perspective.fromJson(context['perspective']! as Json),
       indicator = context['indicator'] as String?,
       within = context['within'] as String?,
       sources = _strings(context['sources']),
       figureSources = _list(context['figure_sources'], Source.fromJson);
 
+  final DateTime day;
   final Perspective perspective;
 
   /// The territory whose divisions are drawn. Null for the whole map.
@@ -707,6 +753,26 @@ class Profile {
   final List<IndicatorFigures> indicators;
 }
 
+/// The place of a territory for one indicator, 1 for the highest figure.
+class Rank {
+  Rank.fromJson(Json json)
+    : indicator = json['indicator']! as String,
+      rank = json['rank']! as int,
+      among = json['among']! as int,
+      isTied = json['tied']! as int > 0;
+
+  /// The code of an [Indicator].
+  final String indicator;
+
+  final int rank;
+
+  /// How many territories have a figure, this one included.
+  final int among;
+
+  /// Whether others have the same figure.
+  final bool isTied;
+}
+
 class IndicatorFigures {
   IndicatorFigures.fromJson(Json json)
     : indicator = json['indicator']! as String,
@@ -721,6 +787,10 @@ class IndicatorFigures {
 
   /// One per series, the reference first: never add or average them. Empty if there is none.
   final List<Figure> figures;
+
+  /// Those that are not a part of another.
+  List<Figure> get totals =>
+      figures.where((figure) => figure.dimensions.isEmpty).toList();
 }
 
 class Figure {
@@ -749,6 +819,7 @@ class Figure {
   /// Who is counted. Empty if the source does not say.
   final String population;
 
+  /// The codes of what it is a part for: see [Dimension]. Empty for a total.
   final Map<String, Object?> dimensions;
   final Period period;
 
