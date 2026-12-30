@@ -76,6 +76,10 @@ Le bouton **Événements** montre ce qui se passait à la date choisie : épidé
 
 La fiche d'un territoire donne les événements de toute son histoire ; un clic mène à leur époque sur la carte.
 
+## Liens entre pays
+
+La fiche d'un pays montre ce qui le lie aux autres à la date choisie : ses alliances, l'aide qu'il donne ou reçoit… **Voir sur la carte** colore ses partenaires, à la place de l'indicateur. Un clic sur une organisation donne ses membres, un clic sur un pays ouvre sa fiche. Un nouveau lien ou une nouvelle source n'a rien à changer ici : l'API donne les noms, les unités et l'ordre.
+
 ## Noms et sources
 
 Un territoire sans nom en français garde son nom dans une autre langue, l'anglais de préférence, avec la mention « Nom en anglais ». La carte cite toujours les sources de ses frontières, car certaines licences l'exigent, comme CC BY 4.0 pour Cliopatria. Le bouton d'information donne la citation entière et son lien.

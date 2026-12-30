@@ -215,6 +215,10 @@ Territoire que couvrirait une crue ou une submersion rare, et ses projections : 
 
 Pour ajouter une série de la Banque mondiale, écrivez un fournisseur de quelques lignes dans `providers/world_bank.py` et un import dans `economy/pipelines.py`.
 
+## Les liens entre pays
+
+Alliances, sanctions, aide, commerce, armes, migrants et réfugiés : voir [`links`](src/worldincontext/links/README.md).
+
 ## La société, les ressources et l'environnement
 
 Soixante indicateurs par pays, dont l'espérance de vie, sont livrés sans code, dans [`configured/catalogue`](src/worldincontext/configured/catalogue/) :

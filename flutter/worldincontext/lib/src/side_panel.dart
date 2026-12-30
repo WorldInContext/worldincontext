@@ -9,6 +9,7 @@ import 'emblems_section.dart';
 import 'events_panel.dart';
 import 'format.dart';
 import 'government_section.dart';
+import 'links_section.dart';
 import 'parts.dart';
 import 'laws_view.dart';
 import 'politics_view.dart';
@@ -318,6 +319,15 @@ class _ProfilePanel extends StatelessWidget {
             ..._figures(profile)
           else
             const Waiting(),
+          LinksSection(
+            links: world.links,
+            onOpen: (key) => switch (world.map.value?.territories
+                .where((territory) => territory.id == key && territory.canOpen)
+                .firstOrNull) {
+              null => null,
+              final partner => () => world.open(partner),
+            },
+          ),
           EventsSection(
             // The next territory starts with a short list.
             key: ValueKey(world.openId),
