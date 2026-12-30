@@ -260,11 +260,52 @@ void main() {
     await tap(find.widgetWithText(ListRow, 'Ada'));
     expect(find.textContaining('Derniers votes jusqu’au'), findsOneWidget);
     expect(client.requests.last, 'votes');
+    // Only the main roles of that day, then all of them.
+    expect(find.text('Councillor'), findsOneWidget);
+    expect(
+      find.text('Demo council · Demo valley · depuis : 26 mai 2019'),
+      findsOneWidget,
+    );
+    expect(find.text('Mayor'), findsNothing);
+    await tap(find.widgetWithText(ListRow, 'Toute la carrière'));
+    expect(find.text('Fonctions principales (2)'), findsOneWidget);
+    expect(
+      find.text('Demo town · début : mars 2001, fin : 2008'),
+      findsOneWidget,
+    );
+    // The last day is included.
+    expect(
+      find.text(
+        'Demo budget committee · début : 1er juin 2019, fin : 31 janvier 2020',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Licence : CC0 1.0'), findsOneWidget);
+    Navigator.of(tester.element(find.text('Fonctions principales (2)'))).pop();
+    await tester.pumpAndSettle();
     await tap(find.widgetWithText(ListRow, 'Intérêts déclarés'));
     expect(find.text('Demo Water Ltd'), findsOneWidget);
     expect(find.text('Director · depuis 05/2018'), findsOneWidget);
     expect(find.textContaining('ne prouve pas'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('nothing is said of a career that is not known', (tester) async {
+    client
+      ..politics = true
+      ..overrides['career'] = {'roles': <Object?>[]};
+    await start(tester);
+    await openFrance(tester);
+    for (final label in ['Budget 2020 (demo)', 'Reds', 'Ada']) {
+      final row = find.widgetWithText(ListRow, label);
+      await tester.ensureVisible(row);
+      await tester.pumpAndSettle();
+      await tester.tap(row);
+      await tester.pumpAndSettle();
+    }
+    expect(find.textContaining('Derniers votes jusqu’au'), findsOneWidget);
+    expect(find.textContaining('Fonctions'), findsNothing);
+    expect(find.text('Toute la carrière'), findsNothing);
   });
 
   testWidgets('a sitting shows its agenda and its report', (tester) async {

@@ -217,9 +217,9 @@ struct CompanyFact {
 
 /// `from` is included, `to` is not.
 #[derive(Serialize, ToSchema)]
-struct Bounds {
-    from: Bound,
-    to: Bound,
+pub struct Bounds {
+    pub from: Bound,
+    pub to: Bound,
 }
 
 #[derive(Serialize, Deserialize, ToSchema)]

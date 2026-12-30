@@ -1,0 +1,144 @@
+//! The offices that a person held. Nothing else of the person is read: see `person_career.sql`.
+
+use axum::Json;
+use axum::extract::State;
+use django_rust_bridge::{ApiError, ApiPath, ApiQuery, Bridge};
+use serde::{Deserialize, Serialize};
+use time::Date;
+use utoipa::{IntoParams, ToSchema};
+
+use crate::companies::Bounds;
+use crate::indicators::Bound;
+
+#[derive(Deserialize, IntoParams)]
+#[serde(deny_unknown_fields)]
+#[into_params(parameter_in = Query)]
+pub struct CareerRequest {
+    /// Day consulted: only the roles that had started, or may have.
+    #[param(value_type = String, format = Date, example = "2020-06-01")]
+    at: String,
+}
+
+/// Empty for a person whose career is not known.
+#[derive(Serialize, ToSchema)]
+pub struct Career {
+    /// The main roles first, then the most recent ones.
+    roles: Vec<CareerRole>,
+}
+
+#[derive(Serialize, ToSchema)]
+struct CareerRole {
+    /// In the words of the source. Can be empty.
+    title: String,
+    /// What the title means, such as `member_of_parliament` or `mayor`. Others may come later.
+    #[schema(example = "member_of_parliament")]
+    role: String,
+    /// False for a committee, a study group and the like.
+    is_main: bool,
+    /// Empty if it is not known.
+    organization: String,
+    /// Part of the organization, when the source says it. Can be empty.
+    body: String,
+    /// Number of the legislature, or empty.
+    #[schema(example = "17")]
+    legislature: String,
+    /// Where the person was elected, or empty.
+    constituency: String,
+    constituency_number: String,
+    period: Bounds,
+    source: CareerSource,
+}
+
+#[derive(Serialize, ToSchema)]
+struct CareerSource {
+    code: String,
+    name: String,
+    /// Empty when it is not known.
+    publisher: String,
+    url: String,
+    license: String,
+}
+
+#[derive(Deserialize)]
+struct RoleRow {
+    title: String,
+    role: String,
+    is_main: bool,
+    organization: String,
+    body: String,
+    legislature: String,
+    constituency: String,
+    constituency_number: String,
+    valid_from_earliest: Option<Date>,
+    valid_from_latest: Option<Date>,
+    valid_from_precision: String,
+    valid_to_earliest: Option<Date>,
+    valid_to_latest: Option<Date>,
+    valid_to_precision: String,
+    origin: String,
+    source_name: String,
+    source_publisher: String,
+    source_url: String,
+    source_license: String,
+}
+
+/// The dated roles of someone who votes or speaks.
+///
+/// Each one keeps its real end, even after the day consulted.
+#[utoipa::path(
+    get,
+    path = "/v1/people/{scheme}/{code}/career",
+    params(("scheme" = String, Path), ("code" = String, Path), CareerRequest),
+    responses(
+        (status = 200, body = Career),
+        (status = 400, body = crate::ErrorBody, description = "`invalid_parameter`"),
+        (status = 401, body = crate::ErrorBody, description = "`unauthenticated`"),
+    ),
+    security(("bearer" = []))
+)]
+pub async fn career(
+    State(bridge): State<Bridge>,
+    ApiPath((scheme, code)): ApiPath<(String, String)>,
+    ApiQuery(request): ApiQuery<CareerRequest>,
+) -> Result<Json<Career>, ApiError> {
+    let mut snapshot = bridge.engine().snapshot().await?;
+    let rows: Vec<RoleRow> = snapshot
+        .fetch(
+            "person_career",
+            &[("scheme", &scheme), ("code", &code), ("day", &request.at)],
+        )
+        .await?;
+    let roles = rows
+        .into_iter()
+        .map(|row| CareerRole {
+            title: row.title,
+            role: row.role,
+            is_main: row.is_main,
+            organization: row.organization,
+            body: row.body,
+            legislature: row.legislature,
+            constituency: row.constituency,
+            constituency_number: row.constituency_number,
+            period: Bounds {
+                from: Bound {
+                    earliest: row.valid_from_earliest,
+                    latest: row.valid_from_latest,
+                    precision: row.valid_from_precision,
+                },
+                to: Bound {
+                    earliest: row.valid_to_earliest,
+                    latest: row.valid_to_latest,
+                    precision: row.valid_to_precision,
+                },
+            },
+            source: CareerSource {
+                code: row.origin,
+                name: row.source_name,
+                publisher: row.source_publisher,
+                url: row.source_url,
+                license: row.source_license,
+            },
+        })
+        .collect();
+    Ok(Json(Career { roles }))
+}

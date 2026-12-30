@@ -1,0 +1,91 @@
+{
+  "roles": [
+    {
+      "title": "Councillor",
+      "role": "councillor",
+      "is_main": true,
+      "organization": "Demo council",
+      "body": "",
+      "legislature": "1",
+      "constituency": "Demo valley",
+      "constituency_number": "",
+      "period": {
+        "from": {
+          "earliest": "2019-05-26",
+          "latest": "2019-05-26",
+          "precision": "day"
+        },
+        "to": {
+          "earliest": null,
+          "latest": null,
+          "precision": "open"
+        }
+      },
+      "source": {
+        "code": "demo-careers",
+        "name": "Invented careers",
+        "publisher": "Demonstration",
+        "url": "https://example.org/careers",
+        "license": "CC0 1.0"
+      }
+    },
+    {
+      "title": "Mayor",
+      "role": "mayor",
+      "is_main": true,
+      "organization": "Demo town",
+      "body": "",
+      "legislature": "",
+      "constituency": "",
+      "constituency_number": "",
+      "period": {
+        "from": {
+          "earliest": "2001-03-01",
+          "latest": "2001-03-31",
+          "precision": "month"
+        },
+        "to": {
+          "earliest": "2008-01-01",
+          "latest": "2008-12-31",
+          "precision": "year"
+        }
+      },
+      "source": {
+        "code": "demo-encyclopedia",
+        "name": "demo-encyclopedia",
+        "publisher": "",
+        "url": "",
+        "license": ""
+      }
+    },
+    {
+      "title": "Member",
+      "role": "member",
+      "is_main": false,
+      "organization": "Demo budget committee",
+      "body": "",
+      "legislature": "",
+      "constituency": "",
+      "constituency_number": "",
+      "period": {
+        "from": {
+          "earliest": "2019-06-01",
+          "latest": "2019-06-01",
+          "precision": "day"
+        },
+        "to": {
+          "earliest": "2020-02-01",
+          "latest": "2020-02-01",
+          "precision": "day"
+        }
+      },
+      "source": {
+        "code": "demo-careers",
+        "name": "Invented careers",
+        "publisher": "Demonstration",
+        "url": "https://example.org/careers",
+        "license": "CC0 1.0"
+      }
+    }
+  ]
+}

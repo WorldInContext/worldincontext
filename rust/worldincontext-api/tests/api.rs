@@ -816,6 +816,26 @@ async fn a_territory_leads_to_ballots_votes_and_debates() {
     assert_eq!(declared["interests"][0]["organization"], "Demo Water Ltd");
     assert_eq!(declared["interests"][0]["starts"], "2018-05");
 
+    // The main roles first, and what a second source repeats only once.
+    let career = "/v1/people/demo/0/career?at";
+    let (status, body) = get(&app, &format!("{career}=2020-06-01")).await;
+    assert_eq!(status, 200, "{body}");
+    let roles = body["roles"].as_array().unwrap();
+    let titles: Vec<_> = roles.iter().map(|role| &role["title"]).collect();
+    assert_eq!(titles, ["Councillor", "Mayor", "Member"]);
+    assert_eq!(roles[0]["constituency"], "Demo valley");
+    assert_eq!(roles[0]["period"]["to"]["precision"], "open");
+    assert_eq!(roles[0]["source"]["license"], "CC0 1.0");
+    assert_eq!(roles[1]["period"]["from"]["precision"], "month");
+    // The last day is included in the back office, and excluded here.
+    assert_eq!(roles[2]["period"]["to"]["earliest"], "2020-02-01");
+    // What is private stays in the back office.
+    assert!(!body.to_string().contains("1970"), "{body}");
+    let (_, before) = get(&app, &format!("{career}=2018-06-01")).await;
+    assert_eq!(before["roles"].as_array().unwrap().len(), 1);
+    let (status, nobody) = get(&app, "/v1/people/demo/2/career?at=2020-06-01").await;
+    assert_eq!((status, nobody), (200, json!({"roles": []})));
+
     let (_, votes) = get(&app, "/v1/people/demo/2/votes?until=2020-06-01").await;
     assert_eq!(votes["votes"][0]["position"], "against");
     let report = "/v1/chambers/demo-council/sittings/s1/report";

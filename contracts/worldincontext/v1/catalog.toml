@@ -889,6 +889,56 @@ ends = "text"
 django_parliament_interest = ["declaration_id", "position", "kind", "organization", "activity", "starts", "ends"]
 
 [[query]]
+id = "person_career"
+version = 1
+sql = "person_career.sql"
+parameters = [
+    { name = "scheme", type = "text" },
+    { name = "code", type = "text" },
+    { name = "day", type = "date" },
+]
+order_by = ["place"]
+max_rows = 5000
+timeout_ms = 5000
+[query.output]
+title = "text"
+role = "text"
+is_main = "boolean"
+organization = "text"
+body = "text"
+legislature = "text"
+constituency = "text"
+constituency_number = "text"
+valid_from_earliest = "date"
+valid_from_latest = "date"
+valid_from_precision = "text"
+valid_to_earliest = "date"
+valid_to_latest = "date"
+valid_to_precision = "text"
+origin = "text"
+source_name = "text"
+source_publisher = "text"
+source_url = "text"
+source_license = "text"
+[query.reads]
+django_content_type = ["id", "app_label", "model"]
+django_data_coverage_dataset = ["code", "name", "source", "url", "license"]
+django_organizationatlas_organizationatlasperson = ["id", "source", "code", "same_as_id"]
+django_organizationatlas_organizationatlasorganization = ["id", "same_as_id", "denomination"]
+django_organizationatlas_organizationatlasreference = ["id", "code"]
+django_organizationatlas_organizationatlasreferencecategory = ["id", "name"]
+django_organizationatlas_organizationatlasdatatype = ["id", "data_type", "category_id"]
+django_organizationatlas_organizationatlasdata = [
+    "content_type_id", "object_id", "data_type_id", "value",
+]
+django_organizationatlas_organizationatlaspartyrole = [
+    "id", "source", "role_id", "is_main", "title", "metadata",
+    "subject_content_type_id", "subject_object_id", "party_content_type_id", "party_object_id",
+    "valid_from", "valid_from_latest", "valid_from_precision",
+    "valid_to", "valid_to_earliest", "valid_to_precision",
+]
+
+[[query]]
 id = "parliament_network_people"
 version = 1
 sql = "../../parliament/v1/network_people.sql"

@@ -96,6 +96,7 @@ void main() {
     ('ballots', 'Ballot'),
     ('votes', 'PersonVotes'),
     ('declaration', 'Declaration'),
+    ('career', 'Career'),
     ('network', 'Network'),
     ('chambers', 'Chambers'),
     ('race', 'Race'),
@@ -142,6 +143,11 @@ void main() {
     expect(required('/v1/territories/{id}/parliament'), {'id', 'at'});
     expect(required('/v1/territories/{id}/emblems'), {'id', 'at'});
     expect(required('/v1/ballots/{id}'), {'id'});
+    expect(required('/v1/people/{scheme}/{code}/career'), {
+      'scheme',
+      'code',
+      'at',
+    });
     expect(required('/v1/people/{scheme}/{code}/declaration'), {
       'scheme',
       'code',

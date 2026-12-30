@@ -51,6 +51,14 @@ class PoliticsApi {
         decode: Declaration.fromJson,
       );
 
+  /// The roles that had started on [day], the main ones first. Empty if none is known.
+  Future<List<CareerRole>> career(Person person, {required DateTime day}) =>
+      _client.get(
+        ['v1', 'people', person.scheme, person.code, 'career'],
+        query: {'at': isoDay(day)},
+        decode: (json) => _list(json['roles'], CareerRole.fromJson),
+      );
+
   /// The last ones until [until].
   Future<List<PersonVote>> votes(Person person, {required DateTime until}) =>
       _client.get(
@@ -363,6 +371,55 @@ class Declaration {
   final DateTime filedOn;
   final DateTime? publishedOn;
   final List<Interest> interests;
+}
+
+/// What someone was, where and when, according to one source.
+class CareerRole {
+  CareerRole.fromJson(Json json)
+    : title = json['title']! as String,
+      role = json['role']! as String,
+      isMain = json['is_main']! as bool,
+      organization = json['organization']! as String,
+      body = json['body']! as String,
+      legislature = json['legislature']! as String,
+      constituency = json['constituency']! as String,
+      constituencyNumber = json['constituency_number']! as String,
+      from = Bound.fromJson((json['period']! as Json)['from']! as Json),
+      to = Bound.fromJson((json['period']! as Json)['to']! as Json),
+      source = CareerSource.fromJson(json['source']! as Json);
+
+  /// Empty when the source does not say.
+  final String title,
+      organization,
+      body,
+      legislature,
+      constituency,
+      constituencyNumber;
+
+  /// What [title] means, such as `minister`. `member` is the vaguest.
+  final String role;
+
+  /// False for a committee, a study group and the like.
+  final bool isMain;
+
+  /// [from] is included, [to] is not.
+  final Bound from, to;
+  final CareerSource source;
+
+  /// Whether the role was held, or may have been, on [day].
+  bool heldOn(DateTime day) =>
+      to.latest?.isAfter(day) ?? to.precision == 'open';
+}
+
+class CareerSource {
+  CareerSource.fromJson(Json json)
+    : name = json['name']! as String,
+      publisher = json['publisher']! as String,
+      url = json['url']! as String,
+      license = json['license']! as String;
+
+  /// All but [name] can be empty.
+  final String name, publisher, url, license;
 }
 
 class Interest {

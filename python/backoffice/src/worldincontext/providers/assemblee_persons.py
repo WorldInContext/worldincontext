@@ -14,7 +14,7 @@ from organizationatlas.providers.europe.france.assemblee_nationale import (
     AssembleeNationaleProvider,
 )
 
-from .assemblee import _PEOPLE, AssembleeProvider
+from .assemblee import _PEOPLE, CHAMBER, AssembleeProvider
 
 _SERVICES = (
     "search_person_by_reference",
@@ -31,12 +31,16 @@ class PersonRecord:
     #: The name of the source and the code of the person in OrganizationAtlas.
     source: str
     code: str
+    #: The same person among those who vote and speak: who gives the code, and the code.
+    known_as: tuple[str, str]
     in_office: bool
     #: Changes with anything that the source says of the person.
     digest: str
 
 
 class AssembleePersonsProvider(DataProvider):
+    #: Its name in OrganizationAtlas.
+    source = AssembleeNationaleProvider.name
     name = "assemblee_nationale_persons"
     display_name = "Assemblée nationale, carrières"
     site_url = AssembleeProvider.site_url
@@ -63,4 +67,6 @@ class AssembleePersonsProvider(DataProvider):
             in_office = any(
                 role["body_type"] in _OFFICES and not role.get("valid_to") for role in roles
             )
-            yield PersonRecord(source.name, code, in_office, fingerprint(said))
+            yield PersonRecord(
+                source.name, code, (CHAMBER, f"PA{code}"), in_office, fingerprint(said)
+            )

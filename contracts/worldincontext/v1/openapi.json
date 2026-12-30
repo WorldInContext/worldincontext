@@ -1002,6 +1002,81 @@
         ]
       }
     },
+    "/v1/people/{scheme}/{code}/career": {
+      "get": {
+        "tags": [
+          "career"
+        ],
+        "summary": "The dated roles of someone who votes or speaks.",
+        "description": "Each one keeps its real end, even after the day consulted.",
+        "operationId": "career",
+        "parameters": [
+          {
+            "name": "scheme",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "description": "Day consulted: only the roles that had started, or may have.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2020-06-01"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Career"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_parameter`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/v1/people/{scheme}/{code}/declaration": {
       "get": {
         "tags": [
@@ -2277,6 +2352,106 @@
           },
           "to": {
             "$ref": "#/components/schemas/Bound"
+          }
+        }
+      },
+      "Career": {
+        "type": "object",
+        "description": "Empty for a person whose career is not known.",
+        "required": [
+          "roles"
+        ],
+        "properties": {
+          "roles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CareerRole"
+            },
+            "description": "The main roles first, then the most recent ones."
+          }
+        }
+      },
+      "CareerRole": {
+        "type": "object",
+        "required": [
+          "title",
+          "role",
+          "is_main",
+          "organization",
+          "body",
+          "legislature",
+          "constituency",
+          "constituency_number",
+          "period",
+          "source"
+        ],
+        "properties": {
+          "body": {
+            "type": "string",
+            "description": "Part of the organization, when the source says it. Can be empty."
+          },
+          "constituency": {
+            "type": "string",
+            "description": "Where the person was elected, or empty."
+          },
+          "constituency_number": {
+            "type": "string"
+          },
+          "is_main": {
+            "type": "boolean",
+            "description": "False for a committee, a study group and the like."
+          },
+          "legislature": {
+            "type": "string",
+            "description": "Number of the legislature, or empty.",
+            "example": "17"
+          },
+          "organization": {
+            "type": "string",
+            "description": "Empty if it is not known."
+          },
+          "period": {
+            "$ref": "#/components/schemas/Bounds"
+          },
+          "role": {
+            "type": "string",
+            "description": "What the title means, such as `member_of_parliament` or `mayor`. Others may come later.",
+            "example": "member_of_parliament"
+          },
+          "source": {
+            "$ref": "#/components/schemas/CareerSource"
+          },
+          "title": {
+            "type": "string",
+            "description": "In the words of the source. Can be empty."
+          }
+        }
+      },
+      "CareerSource": {
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "publisher",
+          "url",
+          "license"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "license": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "publisher": {
+            "type": "string",
+            "description": "Empty when it is not known."
+          },
+          "url": {
+            "type": "string"
           }
         }
       },

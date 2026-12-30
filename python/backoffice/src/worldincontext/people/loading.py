@@ -6,9 +6,12 @@ from django.core.exceptions import ValidationError
 from django.db import DatabaseError
 from django_organizationatlas.managers.party_role import PARTY_ROLE_CATEGORY
 from django_organizationatlas.models import OrganizationAtlasReference
+from django_organizationatlas.services.person_matches import add_person_code
 from django_organizationatlas.services.person_sources import UnknownPerson, import_person
 from django_organizationatlas.services.reference import import_library_fixture, resolve_fixture
 
+#: Source of the codes that the project itself gives.
+ORIGIN = "worldincontext"
 _ROLES, _SUFFIX = "autres/party_role_ref.csv", "_ref.csv"
 
 
@@ -16,6 +19,9 @@ _ROLES, _SUFFIX = "autres/party_role_ref.csv", "_ref.csv"
 class PersonFact:
     source: str
     code: str
+    #: Who gives a code to this person in the rest of the project, and which one. It leads from a
+    #: vote to a career.
+    known_as: tuple[str, str]
     #: Says when to read the person again.
     digest: str
 
@@ -34,6 +40,7 @@ class PersonLoader:
             for key, fact in facts.items():
                 try:
                     result = import_person(fact.source, fact.code, follow=False)
+                    _name(result.person, *fact.known_as)
                 except ValidationError as error:
                     failures[key] = " ".join(error.messages)
                 except (DatabaseError, UnknownPerson) as error:
@@ -44,6 +51,10 @@ class PersonLoader:
                         failures[f"{key}/incomplete"] = "; ".join(result.errors)
                     written[key] = f"atlas-person:{result.person.pk}"
         return written, failures
+
+
+def _name(person, scheme, code):
+    add_person_code(person, scheme, code, source=ORIGIN, country_code=person.country_code)
 
 
 def ensure_roles():
