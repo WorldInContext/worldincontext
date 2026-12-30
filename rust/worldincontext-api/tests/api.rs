@@ -1888,22 +1888,20 @@ async fn the_progress_says_what_is_known_of_each_country() {
     let counted = topics.iter().filter(|one| expected(&one["code"])).count();
     assert_eq!(france["known"], counted);
 
-    // Somewhere the last known leader is gone: elsewhere there still is one, so there is no last day.
-    let germany = country(&body, "Allemagne");
-    let ended = format!(
-        "INSERT INTO progress_entry
-             (topic_id, source_id, territory_key, level, last_day, created_at, updated_at)
-         SELECT topic_id, source_id, '{}', level, '2021-04-19', now(), now()
-         FROM progress_entry
-         WHERE topic_id = (SELECT id FROM progress_topic WHERE code = 'government')
-         LIMIT 1",
-        germany["territory_id"].as_str().unwrap()
-    );
-    database.execute(ended.as_str()).await.unwrap();
-    let (_, both) = get(&app, address).await;
-    let government = topic(&both, "government").unwrap();
-    assert_eq!(government["countries"], 2);
-    assert_eq!(government["last_day"], Value::Null);
+    // What ended in one country still goes on in the other one: there is no last day.
+    assert_eq!(topic(&body, "companies").unwrap()["countries"], 2);
+    database
+        .execute(
+            "UPDATE progress_entry SET last_day = '2021-04-19' WHERE id = (
+                 SELECT max(entry.id) FROM progress_entry AS entry
+                 JOIN progress_topic AS topic ON topic.id = entry.topic_id
+                 WHERE topic.code = 'companies'
+             )",
+        )
+        .await
+        .unwrap();
+    let (_, ended) = get(&app, address).await;
+    assert_eq!(topic(&ended, "companies").unwrap()["last_day"], Value::Null);
 
     // A longer life, an import that is late, and a topic that is no longer published.
     for sql in [
