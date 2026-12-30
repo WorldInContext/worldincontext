@@ -51,8 +51,9 @@ pub struct Events {
 struct Event {
     id: i64,
     /// What kind of event it is: `epidemic`, `war`, `revolution`, `treaty`, `conflict` for an
-    /// armed conflict since 1989, or `fight` for a battle or a siege. New ones can appear: show `category_name` for those that you do not
-    /// know.
+    /// armed conflict since 1989, `fight` for a battle or a siege, `earthquake`, `eruption`, or
+    /// `volcanic-accident` for deaths on a volcano without a confirmed eruption. New ones can
+    /// appear: show `category_name` for those that you do not know.
     #[schema(example = "epidemic")]
     category: String,
     /// In French.
@@ -135,7 +136,11 @@ struct EventRow {
     source: String,
 }
 
-/// What was happening in the world on a day: epidemics, wars, battles, revolutions, treaties.
+/// What was happening in the world on a day: epidemics, wars, battles, revolutions, treaties,
+/// eruptions.
+///
+/// The earthquakes only last a moment: those of the 365 days before are given too, with their own
+/// `period`.
 ///
 /// An empty area does not mean that nothing happened there.
 #[utoipa::path(
@@ -160,7 +165,8 @@ pub async fn of_day(
 /// Everything that is known to have happened in a territory, inside its outline on a day.
 ///
 /// An event is given if one of its places is there: it can have happened elsewhere too. One of a
-/// larger place, such as a country for one of its towns, is not given.
+/// larger place, such as a country for one of its towns, is not given. An earthquake or a volcano
+/// under the sea is given to the coasts less than 1 degree away.
 ///
 /// The answer is the same, without any event, for a territory that does not exist.
 #[utoipa::path(

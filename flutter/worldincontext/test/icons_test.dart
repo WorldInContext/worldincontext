@@ -16,6 +16,8 @@ void main() {
       'treaty': AppIcons.treaty,
       'revolution': AppIcons.revolution,
       'epidemic': AppIcons.epidemic,
+      'earthquake': AppIcons.earthquake,
+      'volcano': AppIcons.volcano,
       'flood': AppIcons.flood,
       'power': AppIcons.power,
       'works': AppIcons.works,
