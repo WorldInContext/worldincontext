@@ -87,7 +87,7 @@ def test_each_kind_is_recorded_with_what_its_source_says(files):
         "run_pipeline", "natural-earth-roads", "natural-earth-railways", "natural-earth-ports",
         "ourairports", "wri-power-plants",
     )  # fmt: skip
-    assert Run.objects.filter(status="succeeded").count() == 5
+    assert Run.objects.filter(status="succeeded", is_requested=True).count() == 5
     found = {
         (one.category.kind.code, one.category.code, one.name, one.rank)
         for one in Infrastructure.objects.select_related("category__kind")

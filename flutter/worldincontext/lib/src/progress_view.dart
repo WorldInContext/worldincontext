@@ -172,10 +172,10 @@ class _ReportState extends State<_Report> {
               country == null
                   ? '${share.percent} % de ce que l’on veut savoir de chaque '
                         'pays est là : ${formatCount(value.expected, 'sujet', 'sujets')} '
-                        'pour ${formatCount(value.countries.length, 'pays', 'pays')}.'
-                  : '${formatNumber('${share.known}')} sujets sur '
-                        '${formatNumber('${share.total}')} ont des données, '
-                        'dont ${formatNumber('${share.recent}')} à jour.',
+                        'pour ${formatCount(value.countries.length, 'pays ou territoire', 'pays et territoires')}.'
+                  : 'Il y a des données pour '
+                        '${formatCount(share.known, 'sujet', 'sujets')} sur '
+                        '${share.total}, dont ${share.recent} à jour.',
             ),
             _Bar(share, height: 14),
             const _Legend(),
@@ -224,7 +224,7 @@ class _ReportState extends State<_Report> {
         if (country == null) _Readings(value: value),
         Text(
           'Calculé après chaque import, à partir de ce qui est enregistré. '
-          '« À faire » veut dire qu’aucune source n’est encore ajoutée, pas '
+          '« À faire » veut dire qu’aucune donnée n’est enregistrée, pas '
           'que l’information n’existe pas. Ce que beaucoup de pays n’ont '
           'jamais, comme un volcan, ne compte pas dans les pourcentages.',
           style: _small(context),
@@ -318,39 +318,42 @@ class _Sector extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Semantics(
-          header: true,
-          button: onToggle != null,
-          expanded: isOpen,
-          child: InkWell(
-            onTap: onToggle,
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: 8,
-                children: [
-                  Row(
-                    spacing: 8,
-                    children: [
-                      Expanded(
-                        child: IconTitle(name, icon: AppIcons.ofSector(name)),
-                      ),
-                      Text(
-                        share.total == 0
-                            ? '$found sur $topics'
-                            : '${share.percent} %',
-                        style: _bold.merge(_figures),
-                      ),
-                      if (onToggle != null)
-                        Icon(
-                          isOpen ? Icons.expand_less : Icons.expand_more,
-                          size: 20,
+        // One button, that says its name and its share.
+        MergeSemantics(
+          child: Semantics(
+            header: true,
+            button: onToggle != null,
+            expanded: isOpen,
+            child: InkWell(
+              onTap: onToggle,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 8,
+                  children: [
+                    Row(
+                      spacing: 8,
+                      children: [
+                        Expanded(
+                          child: IconTitle(name, icon: AppIcons.ofSector(name)),
                         ),
-                    ],
-                  ),
-                  if (share.total > 0) _Bar(share),
-                ],
+                        Text(
+                          share.total == 0
+                              ? '${formatCount(found, 'sujet', 'sujets')} sur $topics'
+                              : '${share.percent} %',
+                          style: _bold.merge(_figures),
+                        ),
+                        if (onToggle != null)
+                          Icon(
+                            isOpen ? Icons.expand_less : Icons.expand_more,
+                            size: 20,
+                          ),
+                      ],
+                    ),
+                    if (share.total > 0) _Bar(share),
+                  ],
+                ),
               ),
             ),
           ),
@@ -636,7 +639,9 @@ class _CountriesState extends State<_Countries> {
         Align(
           alignment: Alignment.centerLeft,
           child: ActionButton(
-            label: _leastFirst ? 'Les moins avancés' : 'Les plus avancés',
+            label: _leastFirst
+                ? 'Tri : les moins avancés d’abord'
+                : 'Tri : les plus avancés d’abord',
             icon: Icons.swap_vert,
             variant: Variant.plain,
             tone: Tone.neutral,

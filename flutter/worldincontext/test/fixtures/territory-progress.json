@@ -109,6 +109,36 @@
       ]
     },
     {
+      "code": "heritage:monument",
+      "is_recent": true,
+      "first_day": "1101-01-01",
+      "last_day": null,
+      "levels": [
+        {
+          "level": "country",
+          "items": 1
+        }
+      ],
+      "sources": [
+        "sample-heritage"
+      ]
+    },
+    {
+      "code": "heritage:world-heritage",
+      "is_recent": true,
+      "first_day": "1979-01-01",
+      "last_day": null,
+      "levels": [
+        {
+          "level": "country",
+          "items": 1
+        }
+      ],
+      "sources": [
+        "sample-heritage"
+      ]
+    },
+    {
       "code": "indicator:population",
       "is_recent": false,
       "first_day": "1980-01-01",

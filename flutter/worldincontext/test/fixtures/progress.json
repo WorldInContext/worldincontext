@@ -263,6 +263,32 @@
       ]
     },
     {
+      "code": "heritage:world-heritage",
+      "name": "Patrimoine mondial",
+      "sector": "Culture et patrimoine",
+      "is_expected": false,
+      "recent_days": null,
+      "countries": 1,
+      "recent": 1,
+      "last_day": null,
+      "sources": [
+        "sample-heritage"
+      ]
+    },
+    {
+      "code": "heritage:monument",
+      "name": "Monuments",
+      "sector": "Culture et patrimoine",
+      "is_expected": false,
+      "recent_days": null,
+      "countries": 1,
+      "recent": 1,
+      "last_day": null,
+      "sources": [
+        "sample-heritage"
+      ]
+    },
+    {
       "code": "event:epidemic",
       "name": "Épidémie",
       "sector": "Histoire et événements",
@@ -393,6 +419,16 @@
       "is_late": false
     },
     {
+      "code": "sample-heritage",
+      "name": "Inventaire d'exemple",
+      "publisher": "Musée d'exemple",
+      "url": "",
+      "license": "CC0 1.0",
+      "read_at": null,
+      "refresh_days": null,
+      "is_late": false
+    },
+    {
       "code": "sample-infrastructures",
       "name": "Atlas d'exemple",
       "publisher": "Archives d'exemple",
@@ -435,15 +471,6 @@
   ],
   "countries": [
     {
-      "territory_id": "851a7847-a947-4788-828a-e200b9cc543e",
-      "names": [
-        "France"
-      ],
-      "other_names": [],
-      "known": 12,
-      "recent": 5
-    },
-    {
       "territory_id": "8da78177-801e-4019-89c0-44533c391119",
       "names": [
         "Allemagne"
@@ -451,6 +478,15 @@
       "other_names": [],
       "known": 3,
       "recent": 3
+    },
+    {
+      "territory_id": "851a7847-a947-4788-828a-e200b9cc543e",
+      "names": [
+        "France"
+      ],
+      "other_names": [],
+      "known": 12,
+      "recent": 5
     }
   ]
 }

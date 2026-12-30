@@ -2166,7 +2166,10 @@ void main() {
       await tap(tester, find.text('Avancement'));
       expect(client.requests.last, 'progress');
       expect(find.byType(GeoMap), findsNothing);
-      expect(find.textContaining('19 sujets pour 2 pays'), findsOneWidget);
+      expect(
+        find.textContaining('19 sujets pour 2 pays et territoires'),
+        findsOneWidget,
+      );
       expect(find.text('Sources en retard'), findsOneWidget);
       expect(find.text('En retard'), findsOneWidget);
       expect(

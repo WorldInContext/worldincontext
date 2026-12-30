@@ -1,11 +1,13 @@
 """What is known of each country is added up after every import, from what is recorded."""
 
 from datetime import date
+from importlib.util import find_spec
 
 import pytest
 from django.core.management import call_command
 from django_data_bridge.engine import create_batch, execute, next_run
-from django_data_bridge.models import PipelineState, Run
+from django_data_bridge.models import PipelineState
+from django_data_bridge.pipelines import get_pipelines
 from django_data_coverage.models import CoverageRecord, Dataset
 from django_events.models import Category
 from django_geography_core.models import (
@@ -150,7 +152,20 @@ def test_the_rhythm_of_a_source_is_that_of_its_pipeline(world):
     assert TopicSource.objects.get(code="insee-population").refresh_days == 12
 
 
-def test_a_source_that_no_topic_shows_is_listed(world):
-    run()
-    issues = Run.objects.latest("pk").issues.values_list("key", flat=True)
-    assert "pipeline/natural-earth" in issues  # Loaded, but it has no borders here.
+#: They have no topic of their own: the leaders are under the government, and the rest is only shown
+#: from there.
+WITHOUT_TOPIC = {"leaders", "people"}
+
+
+def test_every_package_with_sources_says_what_it_records(db):
+    """If this fails, add a ``topics.py``: see the README of ``worldincontext.progress``."""
+    for code, pipeline in get_pipelines().items():
+        package = ".".join(type(pipeline).__module__.split(".")[:2])
+        if (
+            pipeline.provider
+            # Every indicator is a topic already.
+            and not hasattr(pipeline, "indicator")
+            and package.startswith("worldincontext.")
+            and package.removeprefix("worldincontext.") not in WITHOUT_TOPIC
+        ):
+            assert find_spec(f"{package}.topics"), f"{package} has no topics.py for {code}"

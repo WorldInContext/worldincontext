@@ -2,7 +2,7 @@
 
 from dataclasses import asdict, replace
 
-from data_bridge import Fact, Rejection, compare
+from data_bridge import Fact, compare
 from django_data_bridge import Pipeline
 from django_data_bridge.models import PipelineState
 from django_data_bridge.pipelines import get_pipelines
@@ -81,8 +81,6 @@ class Progress(Pipeline):
     follows_everything = True
     # A map or a source that is withdrawn takes its entries with it.
     max_withdrawn_share = 1
-    # The issues only say what no topic shows: they are not mistakes.
-    max_set_aside_share = 1
     #: The map whose countries of today are followed.
     perspective = REFERENCE
 
@@ -105,14 +103,6 @@ class Progress(Pipeline):
                 every = interval(states[code], pipelines[code])
                 days = every.days if every else None
             yield Fact(f"source/{code}", replace(sources[code], refresh_days=days))
-        for code, pipeline in pipelines.items():
-            state = states.get(code)
-            if pipeline.provider and state and state.published_at and code not in used:
-                yield Rejection(
-                    f"pipeline/{code}",
-                    "No topic shows this source: it only helps another one, or the topics.py "
-                    "of its package is to be completed.",
-                )
 
     def get_sink(self):
         return ProgressSink()

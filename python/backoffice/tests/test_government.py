@@ -69,7 +69,7 @@ def every_problem_at_once(monkeypatch):
 
 def run(code):
     call_command("run_pipeline", code)
-    return Run.objects.first()
+    return Run.objects.filter(is_requested=True).first()
 
 
 def who(territory, day=TODAY, **terms):
