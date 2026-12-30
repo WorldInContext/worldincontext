@@ -84,7 +84,7 @@ def source(monkeypatch, tmp_path):
 
 
 def counts():
-    run = Run.objects.latest("pk")
+    run = Run.objects.filter(is_requested=True).latest("pk")
     return run.created, run.updated, run.withdrawn, run.set_aside
 
 

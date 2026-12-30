@@ -19,6 +19,19 @@
         }
       }
     },
+    "django_data_bridge_pipelinestate": {
+      "model": "django_data_bridge.PipelineState",
+      "columns": {
+        "code": {
+          "type": "varchar(100)",
+          "null": false
+        },
+        "published_at": {
+          "type": "timestamp with time zone",
+          "null": true
+        }
+      }
+    },
     "django_data_coverage_coveragepolicy": {
       "model": "django_data_coverage.CoveragePolicy",
       "columns": {
@@ -2781,6 +2794,109 @@
         "valid_to_latest": {
           "type": "date",
           "null": true
+        }
+      }
+    },
+    "progress_entry": {
+      "model": "progress.Entry",
+      "columns": {
+        "first_day": {
+          "type": "date",
+          "null": true
+        },
+        "items": {
+          "type": "integer",
+          "null": true
+        },
+        "last_day": {
+          "type": "date",
+          "null": true
+        },
+        "level": {
+          "type": "varchar(16)",
+          "null": false
+        },
+        "source_id": {
+          "type": "bigint",
+          "null": false
+        },
+        "territory_key": {
+          "type": "varchar(36)",
+          "null": false
+        },
+        "topic_id": {
+          "type": "bigint",
+          "null": false
+        }
+      }
+    },
+    "progress_topic": {
+      "model": "progress.Topic",
+      "columns": {
+        "code": {
+          "type": "varchar(150)",
+          "null": false
+        },
+        "id": {
+          "type": "bigint",
+          "null": false
+        },
+        "is_expected": {
+          "type": "boolean",
+          "null": false
+        },
+        "is_published": {
+          "type": "boolean",
+          "null": false
+        },
+        "name": {
+          "type": "varchar(200)",
+          "null": false
+        },
+        "position": {
+          "type": "integer",
+          "null": false
+        },
+        "recent_days": {
+          "type": "integer",
+          "null": true
+        },
+        "sector": {
+          "type": "varchar(100)",
+          "null": false
+        }
+      }
+    },
+    "progress_topicsource": {
+      "model": "progress.TopicSource",
+      "columns": {
+        "code": {
+          "type": "varchar(100)",
+          "null": false
+        },
+        "id": {
+          "type": "bigint",
+          "null": false
+        },
+        "license": {
+          "type": "varchar(200)",
+          "null": false
+        },
+        "name": {
+          "type": "varchar(300)",
+          "null": false
+        },
+        "publisher": {
+          "type": "varchar(200)",
+          "null": false
+        },
+        "refresh_days": {
+          "type": "smallint",
+          "null": true
+        },
+        "url": {
+          "type": "varchar(500)",
+          "null": false
         }
       }
     }

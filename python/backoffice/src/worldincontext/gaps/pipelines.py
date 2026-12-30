@@ -93,19 +93,22 @@ class MissingData(Pipeline):
         return GapSink()
 
 
+def optional_indicators():
+    """The indicators that many territories never have, such as the floods by the sea."""
+    return {
+        pipeline.indicator
+        for pipeline in get_pipelines().values()
+        if hasattr(pipeline, "indicator") and not getattr(pipeline, "is_expected_everywhere", True)
+    }
+
+
 def _expected():
     """Every indicator that all territories should have, the maps to look at, since when, and its
     last day.
     """
     records = CoverageRecord.objects.filter(
         subject_kind=KIND, domain__in=IndicatorDefinition.objects.values("code")
-    ).exclude(
-        domain__in={
-            pipeline.indicator
-            for pipeline in get_pipelines().values()
-            if not getattr(pipeline, "is_expected_everywhere", True)
-        }
-    )
+    ).exclude(domain__in=optional_indicators())
     for level, perspective, since in MAPS:
         domains = records.filter(granularity=level).order_by("domain").values_list("domain")
         ends = Max(Coalesce("valid_to", date.max))

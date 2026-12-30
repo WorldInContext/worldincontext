@@ -438,7 +438,7 @@ def test_from_the_files_to_the_profile_of_france(source, world_loaded):
 
     # Nothing changed at the source: nothing is written again.
     call_command("run_pipeline", "assemblee-ballots")
-    assert Run.objects.latest("pk").unchanged == 1
+    assert Run.objects.filter(is_requested=True).latest("pk").unchanged == 1
     assert (Ballot.objects.count(), Vote.objects.count()) == (2, 6)
     assert (Sitting.objects.count(), Participant.objects.count()) == (2, 3)
 

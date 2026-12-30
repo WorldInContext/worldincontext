@@ -21,6 +21,7 @@ import 'infrastructures_controller.dart';
 import 'links_api.dart';
 import 'network_view.dart';
 import 'parts.dart';
+import 'progress_view.dart';
 import 'race_view.dart';
 import 'side_panel.dart';
 import 'works_controller.dart';
@@ -59,6 +60,7 @@ class WorldScreen extends StatelessWidget {
                       !world.network.shown &&
                       !world.hemicycle.shown &&
                       !world.race.shown &&
+                      !world.progress.shown &&
                       !world.front.shown,
                   onPressed: world.showMap,
                 ),
@@ -86,6 +88,12 @@ class WorldScreen extends StatelessWidget {
                   shown: world.front.shown,
                   onPressed: world.showFront,
                 ),
+                ShownButton(
+                  label: 'Avancement',
+                  icon: Icons.checklist,
+                  shown: world.progress.shown,
+                  onPressed: world.showProgress,
+                ),
               ],
             ),
             Expanded(
@@ -103,6 +111,8 @@ class WorldScreen extends StatelessWidget {
                       onRace: (territoryId) =>
                           world.showRace(follow: territoryId),
                     )
+                  : world.progress.shown
+                  ? _Progress(world: world)
                   : world.race.shown
                   ? _Race(world: world)
                   : world.hemicycle.shown
@@ -133,6 +143,32 @@ class WorldScreen extends StatelessWidget {
   );
 }
 
+/// While it is not known which countries exist.
+Widget _withoutCountries(WorldController world) {
+  final error = world.perspectives.error ?? world.map.error;
+  return error != null
+      ? Failure(error: error, onRetry: world.retry)
+      : world.perspective == null && world.perspectives.value != null
+      ? Padding(
+          padding: const EdgeInsets.all(12),
+          child: PerspectivePanel(world: world),
+        )
+      : world.map.value != null
+      ? const Empty('Aucune frontière n’est connue sur cette carte.')
+      : const Waiting();
+}
+
+class _Progress extends StatelessWidget {
+  const _Progress({required this.world});
+
+  final WorldController world;
+
+  @override
+  Widget build(BuildContext context) => world.progress.perspective == null
+      ? _withoutCountries(world)
+      : ProgressView(progress: world.progress);
+}
+
 class _Race extends StatelessWidget {
   const _Race({required this.world});
 
@@ -142,17 +178,7 @@ class _Race extends StatelessWidget {
   Widget build(BuildContext context) {
     // The race needs a map, that says which countries exist.
     if (world.race.at == null) {
-      final error = world.perspectives.error ?? world.map.error;
-      return error != null
-          ? Failure(error: error, onRetry: world.retry)
-          : world.perspective == null && world.perspectives.value != null
-          ? Padding(
-              padding: const EdgeInsets.all(12),
-              child: PerspectivePanel(world: world),
-            )
-          : world.map.value != null
-          ? const Empty('Aucune frontière n’est connue sur cette carte.')
-          : const Waiting();
+      return _withoutCountries(world);
     }
     return RaceView(
       race: world.race,
