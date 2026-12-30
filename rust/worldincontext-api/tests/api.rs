@@ -1888,6 +1888,23 @@ async fn the_progress_says_what_is_known_of_each_country() {
     let counted = topics.iter().filter(|one| expected(&one["code"])).count();
     assert_eq!(france["known"], counted);
 
+    // Somewhere the last known leader is gone: elsewhere there still is one, so there is no last day.
+    let germany = country(&body, "Allemagne");
+    let ended = format!(
+        "INSERT INTO progress_entry
+             (topic_id, source_id, territory_key, level, last_day, created_at, updated_at)
+         SELECT topic_id, source_id, '{}', level, '2021-04-19', now(), now()
+         FROM progress_entry
+         WHERE topic_id = (SELECT id FROM progress_topic WHERE code = 'government')
+         LIMIT 1",
+        germany["territory_id"].as_str().unwrap()
+    );
+    database.execute(ended.as_str()).await.unwrap();
+    let (_, both) = get(&app, address).await;
+    let government = topic(&both, "government").unwrap();
+    assert_eq!(government["countries"], 2);
+    assert_eq!(government["last_day"], Value::Null);
+
     // A longer life, an import that is late, and a topic that is no longer published.
     for sql in [
         "UPDATE progress_topic SET recent_days = 100000 WHERE code = 'laws'",
