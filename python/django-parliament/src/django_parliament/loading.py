@@ -50,6 +50,17 @@ class Item(NamedTuple):
     text: str = ""
 
 
+class Step(NamedTuple):
+    happened_on: date
+    title: str
+    kind: str = models.TextStep.Kind.OTHER
+    #: Who did it, such as the name of a chamber.
+    body: str = ""
+    stage: str = ""
+    detail: str = ""
+    url: str = ""
+
+
 class Passage(NamedTuple):
     content: str
     speaker: str = ""
@@ -106,6 +117,15 @@ class TextFact:
     kind: str = ""
     opened_on: date | None = None
     url: str = ""
+    status: str = ""
+    law_number: str = ""
+    summary: str = ""
+    document_url: str = ""
+    #: ``url`` of the same text in another chamber, that follows it better. It is left out if no
+    #: such text is recorded.
+    same_as: str = ""
+    #: In their order.
+    steps: tuple[Step, ...] = ()
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -148,6 +168,8 @@ class BallotFact:
     detail: str = models.Ballot.Detail.NONE
     sitting: str = ""
     text: str = ""
+    #: The chamber that follows the text, when it is another one.
+    text_chamber: str = ""
     votes_for: int | None = None
     votes_against: int | None = None
     abstentions: int | None = None
@@ -337,13 +359,34 @@ class ParliamentLoader:
         )
 
     def _write_text(self, fact, _):
-        names = ("title", "kind", "opened_on", "url")
-        return self._save(
+        chamber = self._chamber(fact.chamber)
+        names = (
+            "title", "kind", "opened_on", "url", "status", "law_number", "summary", "document_url",
+        )  # fmt: skip
+        text = self._save(
             models.Text,
             fact.code,
-            {"chamber_id": self._chamber(fact.chamber)},
-            {"source_id": self.source_id, **{name: getattr(fact, name) for name in names}},
+            {"chamber_id": chamber},
+            {
+                "source_id": self.source_id,
+                "same_as_id": self._elsewhere(chamber).get(fact.same_as),
+                **{name: getattr(fact, name) for name in names},
+            },
         )
+        models.TextStep.objects.filter(text=text).delete()
+        models.TextStep.objects.bulk_create(
+            models.TextStep(text_id=text, position=position, **step._asdict())
+            for position, step in enumerate(fact.steps, 1)
+        )
+        return text
+
+    def _elsewhere(self, chamber):
+        """The texts that the other chambers follow themselves, by address."""
+        key = ("elsewhere", chamber)
+        if key not in self.found:
+            texts = models.Text.objects.exclude(chamber=chamber).exclude(url="")
+            self.found[key] = dict(texts.filter(same_as=None).values_list("url", "pk"))
+        return self.found[key]
 
     def _write_sitting(self, fact, _):
         chamber = self._chamber(fact.chamber)
@@ -422,7 +465,11 @@ class ParliamentLoader:
             legislature_id=legislature,
             source_id=self.source_id,
             sitting_id=self._optional(models.Sitting, fact.sitting, chamber),
-            text_id=self._optional(models.Text, fact.text, chamber),
+            text_id=self._optional(
+                models.Text,
+                fact.text,
+                self._chamber(fact.text_chamber) if fact.text_chamber else chamber,
+            ),
             valid=TemporalRange(fact.held_on, date.fromordinal(fact.held_on.toordinal() + 1)),
             **{name: getattr(fact, name) for name in names},
         )

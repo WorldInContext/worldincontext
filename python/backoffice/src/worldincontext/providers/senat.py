@@ -9,7 +9,7 @@ import re
 import zipfile
 from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta
-from functools import cache
+from functools import cache, partial
 from zoneinfo import ZoneInfo
 
 from data_bridge import DataProvider, Rejection, RemoteFile
@@ -23,11 +23,14 @@ from django_parliament.loading import (
     Person,
     PersonFact,
     SittingFact,
+    Step,
     TextFact,
 )
-from django_parliament.models import Ballot, Position, Sitting
+from django_parliament.models import Ballot, Position, Sitting, Text, TextStep
 
+from . import french_laws
 from .files import download_all
+from .html_text import to_text
 
 #: The chamber, and who gives the identifiers of its members.
 CHAMBER = "senat"
@@ -41,10 +44,18 @@ _FILES = {
 #: The columns that are read of each table.
 _TABLES = {
     "texts": {
-        "loi": ("loicod", "typloicod", "signet", "loient", "motclef"),
-        "typloi": ("typloicod", "typloilib"),
-        "lecture": ("lecidt", "loicod"),
-        "lecass": ("lecassidt", "lecidt"),
+        "loi": (
+            "loicod", "typloicod", "signet", "loient", "motclef", "etaloicod", "numero", "objet",
+            "date_loi", "loidatjo", "url_jo", "proaccdat", "saisine_date", "saisine_par",
+            "date_decision", "deccoccod", "deccocurl",
+        ),
+        "typloi": ("typloicod", "typloilib", "typloigen"),
+        "lecture": ("lecidt", "loicod", "typleccod", "leccom"),
+        "lecass": ("lecassidt", "lecidt", "ordreass"),
+        "typlec": ("typleccod", "typlecord"),
+        "deccoc": ("deccoccod", "deccoclib"),
+        "oritxt": ("oritxtcod", "oritxtlib", "oriordre", "codass", "oritxtlibfem", "oritxtado"),
+        "texte": ("oritxtcod", "typtxtcod", "typurl", "lecassidt", "texurl", "txtoritxtdat"),
         # ``lecidt`` is that of ``lecass``, in spite of its name.
         "date_seance": ("code", "lecidt", "date_s"),
         "scr": (
@@ -70,6 +81,29 @@ _REASONS = {
     "11": "Élu au Parlement européen",
     "12": "Déport",
 }
+_STATUSES = {
+    "01": Text.Status.PENDING,
+    "02": Text.Status.LAPSED,  # Joined to another one.
+    "03": Text.Status.REJECTED,
+    "05": Text.Status.LAPSED,
+    "06": Text.Status.WITHDRAWN,
+}
+_BODIES = {"A": "Assemblée nationale", "S": "Sénat"}
+#: What happens to a text, from the order that the source gives to its versions. The versions that
+#: are neither adopted nor rejected are in the second list.
+_INTRODUCED, _DECISION, _COMMITTEE = "0", "1", "2"
+_OTHER_VERSIONS = {
+    "10": TextStep.Kind.OTHER,  # No longer on the agenda
+    "13": TextStep.Kind.COMMITTEE,  # Sent back to it
+    "15": TextStep.Kind.WITHDRAWN,
+    "24": TextStep.Kind.WITHDRAWN,
+    "37": TextStep.Kind.OTHER,  # No vote in time, for a budget
+    "47": TextStep.Kind.OTHER,
+}
+#: A text of a law, and not a motion against it.
+_LAW = "1"
+#: The summaries start with their length, and often with a link to an article.
+_BEFORE_SUMMARY = re.compile(r"^\d+\s+|Lire le billet de l.Espace presse\s*")
 #: A part of the Senate is elected every three years. The election of 2007 was held in 2008.
 _FIRST_RENEWAL, _RENEWALS_FROM = 2004, 2008
 #: Those who have no group, or not yet.
@@ -329,12 +363,15 @@ def _value(text):
     return text.strip()
 
 
-def _clean(text):
+def _restore(text):
     """Some quotes and dashes were written in Windows-1252, and read as something else."""
-    text = re.sub(
+    return re.sub(
         r"[\x80-\x9f]", lambda found: found[0].encode("latin-1").decode("cp1252", "ignore"), text
     )
-    return " ".join(text.split())
+
+
+def _clean(text):
+    return " ".join(_restore(text).split())
 
 
 def _title(text):
@@ -347,25 +384,119 @@ def _day(text):
 
 
 def _read_texts(tables):
-    """The texts that were on the agenda, by code, and that of each entry of the agenda."""
-    text_of_reading = dict(tables["lecture"])
-    text_of_step = {step: text_of_reading.get(reading, "") for step, reading in tables["lecass"]}
+    """All the texts, by code, and that of each entry of the agenda."""
+    text_of_reading = {reading: text for reading, text, _, _ in tables["lecture"]}
+    text_of_step = {step: text_of_reading.get(reading) for step, reading, _ in tables["lecass"]}
     text_of = {entry: text_of_step.get(step) for entry, step, _ in tables["date_seance"]}
-    discussed = set(text_of.values())
-    kinds = dict(tables["typloi"])
-    texts = [
-        TextFact(
-            chamber=CHAMBER,
-            code=code,
-            title=_title(f"{title} {detail}"),
-            kind=_title(kinds.get(kind, "")),
-            url=f"{_SITE}/dossier-legislatif/{page}.html" if page else "",
+    kinds = {code: (name, gender) for code, name, gender in tables["typloi"]}
+    versions = _read_versions(tables, text_of_reading)
+    opinions = dict(tables["deccoc"])
+    texts = []
+    for code, kind, page, title, detail, *life in tables["loi"]:
+        name, gender = kinds.get(kind, ("", ""))
+        found = versions.get(code, ())
+        texts.append(
+            _read_text(
+                life,
+                [read(gender == "F") for _, read, _ in found],
+                opinions,
+                chamber=CHAMBER,
+                code=code,
+                title=_title(f"{title} {detail}"),
+                kind=_title(name),
+                url=f"{_SITE}/dossier-legislatif/{page}.html" if page else "",
+                document_url=next((url for _, _, url in reversed(found) if url), ""),
+            )
         )
-        for code, kind, page, title, detail in tables["loi"]
-        if code in discussed
-    ]
     known = {text.code for text in texts}
     return texts, {entry: text for entry, text in text_of.items() if text in known}
+
+
+def _read_versions(tables, text_of_reading):
+    """The versions of each text in their order: a key to sort them, a way to read each, its page.
+
+    Each one comes from a step: the introduction, the report of a committee or a decision.
+    """
+    order_of_stage = dict(tables["typlec"])
+    stages = {
+        reading: (int(order_of_stage.get(kind) or 0), _title(name))
+        for reading, _, kind, name in tables["lecture"]
+    }
+    steps = {step: (reading, int(order or 0)) for step, reading, order in tables["lecass"]}
+    origins = {code: about for code, *about in tables["oritxt"]}
+    found = defaultdict(list)
+    for origin, kind, place, step, page, day in tables["texte"]:
+        if kind != _LAW or origin not in origins or step not in steps or not day:
+            continue
+        reading, chamber = steps[step]
+        rank, stage = stages[reading]
+        phase = origins[origin][1]
+        url = {"I": f"{_SITE}/leg/{page}", "E": _secure(page)}.get(place, "") if page else ""
+        url = url.rstrip("#")
+        # A decision comes after the committee, in spite of the number of its phase.
+        moment = (_day(day), rank, chamber, (_INTRODUCED, _COMMITTEE, _DECISION).index(phase))
+        read = partial(_read_version, origin, origins[origin], _day(day), stage, url)
+        found[text_of_reading[reading]].append((moment, read, url))
+    for versions in found.values():
+        versions.sort(key=lambda version: version[0])
+    return found
+
+
+def _read_version(origin, about, day, stage, url, feminine):
+    name, phase, chamber, feminine_name, adopted = about
+    kind = {_INTRODUCED: TextStep.Kind.INTRODUCED, _COMMITTEE: TextStep.Kind.COMMITTEE}.get(phase)
+    kind = _OTHER_VERSIONS.get(origin) or kind
+    if kind is None:
+        kind = TextStep.Kind.REJECTED if adopted == "N" else TextStep.Kind.ADOPTED
+    joint = "Commission mixte paritaire"
+    title = "Texte de la commission" if name.startswith("de la commission") else ""
+    return Step(
+        day,
+        title or _title(feminine_name if feminine else name),
+        kind,
+        joint if stage.startswith(joint) and phase == _COMMITTEE else _BODIES.get(chamber, ""),
+        stage,
+        url=url,
+    )
+
+
+def _read_text(life, steps, opinions, **values):
+    (
+        status, number, summary, signed, published, journal,
+        hurried, asked, asked_by, judged, opinion, judgment,
+    ) = life  # fmt: skip
+    review, court = TextStep.Kind.REVIEW, "Conseil constitutionnel"
+    if hurried:
+        steps.append(Step(_day(hurried), "Procédure accélérée engagée"))
+    if asked:
+        steps.append(Step(_day(asked), "Saisine", review, court, detail=_title(asked_by)))
+    if judged:
+        opinion = _title(opinions.get(opinion, ""))
+        steps.append(
+            Step(_day(judged), "Décision", review, court, detail=opinion, url=_secure(judgment))
+        )
+    if signed:
+        steps.append(french_laws.sign(_day(signed), number))
+        if published:
+            steps.append(french_laws.publish(_day(published), _secure(journal)))
+    # The same code is for the laws and for the resolutions.
+    done = Text.Status.ENACTED if signed else Text.Status.ADOPTED
+    return TextFact(
+        opened_on=min((step.happened_on for step in steps), default=None),
+        status=done if signed or status == "04" else _STATUSES.get(status, ""),
+        law_number=number,
+        summary=_read_summary(summary),
+        steps=tuple(sorted(steps, key=lambda step: step.happened_on)),
+        **values,
+    )
+
+
+def _read_summary(text):
+    return _BEFORE_SUMMARY.sub("", to_text(_restore(text))).strip()
+
+
+def _secure(url):
+    return re.sub("^http:", "https:", url)
 
 
 def report_day(name):

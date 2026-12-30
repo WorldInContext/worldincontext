@@ -327,6 +327,40 @@
         }
       }
     },
+    "django_indicators_dimension": {
+      "model": "django_indicators.Dimension",
+      "columns": {
+        "code": {
+          "type": "varchar(100)",
+          "null": false
+        },
+        "id": {
+          "type": "bigint",
+          "null": false
+        },
+        "name": {
+          "type": "varchar(200)",
+          "null": false
+        }
+      }
+    },
+    "django_indicators_dimensionvalue": {
+      "model": "django_indicators.DimensionValue",
+      "columns": {
+        "code": {
+          "type": "varchar(100)",
+          "null": false
+        },
+        "dimension_id": {
+          "type": "bigint",
+          "null": false
+        },
+        "name": {
+          "type": "varchar(200)",
+          "null": false
+        }
+      }
+    },
     "django_indicators_indicatordefinition": {
       "model": "django_indicators.IndicatorDefinition",
       "columns": {
@@ -344,6 +378,19 @@
         },
         "name": {
           "type": "varchar(200)",
+          "null": false
+        }
+      }
+    },
+    "django_indicators_indicatordefinition_dimensions": {
+      "model": "django_indicators.IndicatorDefinition_dimensions",
+      "columns": {
+        "dimension_id": {
+          "type": "bigint",
+          "null": false
+        },
+        "indicatordefinition_id": {
+          "type": "bigint",
           "null": false
         }
       }
@@ -1629,12 +1676,89 @@
     "django_parliament_text": {
       "model": "django_parliament.Text",
       "columns": {
+        "chamber_id": {
+          "type": "bigint",
+          "null": false
+        },
+        "code": {
+          "type": "varchar(100)",
+          "null": false
+        },
+        "document_url": {
+          "type": "varchar(500)",
+          "null": false
+        },
         "id": {
           "type": "bigint",
           "null": false
         },
+        "kind": {
+          "type": "varchar(200)",
+          "null": false
+        },
+        "law_number": {
+          "type": "varchar(100)",
+          "null": false
+        },
+        "same_as_id": {
+          "type": "bigint",
+          "null": true
+        },
+        "source_id": {
+          "type": "bigint",
+          "null": false
+        },
+        "status": {
+          "type": "varchar(16)",
+          "null": false
+        },
+        "summary": {
+          "type": "text",
+          "null": false
+        },
         "title": {
           "type": "text",
+          "null": false
+        },
+        "url": {
+          "type": "varchar(500)",
+          "null": false
+        }
+      }
+    },
+    "django_parliament_textstep": {
+      "model": "django_parliament.TextStep",
+      "columns": {
+        "body": {
+          "type": "varchar(200)",
+          "null": false
+        },
+        "detail": {
+          "type": "text",
+          "null": false
+        },
+        "happened_on": {
+          "type": "date",
+          "null": false
+        },
+        "kind": {
+          "type": "varchar(16)",
+          "null": false
+        },
+        "position": {
+          "type": "integer",
+          "null": false
+        },
+        "stage": {
+          "type": "varchar(200)",
+          "null": false
+        },
+        "text_id": {
+          "type": "bigint",
+          "null": false
+        },
+        "title": {
+          "type": "varchar(500)",
           "null": false
         },
         "url": {

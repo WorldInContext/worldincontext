@@ -129,7 +129,16 @@ class Participant(AuditedModel):
 
 
 class Text(AuditedModel):
-    """What a chamber examines: a bill, a resolution, a budget."""
+    """What a chamber examines: a bill, a resolution, a budget. It may become a law."""
+
+    class Status(models.TextChoices):
+        PENDING = "pending"
+        ENACTED = "enacted", "became a law"
+        #: Such as a resolution, that never becomes a law.
+        ADOPTED = "adopted"
+        REJECTED = "rejected"
+        WITHDRAWN = "withdrawn"
+        LAPSED = "lapsed"
 
     chamber = models.ForeignKey(Chamber, on_delete=models.PROTECT, related_name="texts")
     source = models.ForeignKey(Source, on_delete=models.PROTECT, related_name="+")
@@ -138,6 +147,26 @@ class Text(AuditedModel):
     kind = models.CharField(max_length=200, blank=True, db_comment="In the words of the source.")
     opened_on = models.DateField(null=True, blank=True)
     url = models.URLField(max_length=500, blank=True)
+    status = models.CharField(
+        max_length=16, choices=Status, blank=True, db_comment="Empty if the source does not say."
+    )
+    law_number = models.CharField(
+        max_length=100, blank=True, db_comment="Official number of the law that it became."
+    )
+    summary = models.TextField(
+        blank=True, db_comment="What it does, in the words of the source. Plain text."
+    )
+    document_url = models.URLField(
+        max_length=500, blank=True, db_comment="The whole text, in its last known version."
+    )
+    same_as = models.ForeignKey(
+        "self",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="others",
+        db_comment="The same text, followed by another chamber: that one is the one to show.",
+    )
 
     class Meta:
         ordering = ["-opened_on", "-pk"]
@@ -145,6 +174,43 @@ class Text(AuditedModel):
 
     def __str__(self):
         return self.title[:200]
+
+
+class TextStep(AuditedModel):
+    """One moment of the life of a text, in any chamber or outside of them."""
+
+    class Kind(models.TextChoices):
+        INTRODUCED = "introduced", "introduced or sent to a chamber"
+        COMMITTEE = "committee"
+        ADOPTED = "adopted"
+        REJECTED = "rejected"
+        WITHDRAWN = "withdrawn"
+        #: By a court, or by whoever checks that it follows the constitution.
+        REVIEW = "review"
+        VETOED = "vetoed"
+        ENACTED = "enacted", "signed: it is a law"
+        PUBLISHED = "published"
+        #: A law has several when its parts do not all apply from the same day.
+        IN_FORCE = "in_force", "applies from this day"
+        OTHER = "other"
+
+    text = models.ForeignKey(Text, on_delete=models.CASCADE, related_name="steps")
+    position = models.PositiveIntegerField()
+    happened_on = models.DateField()
+    kind = models.CharField(max_length=16, choices=Kind, default=Kind.OTHER)
+    title = models.CharField(max_length=500)
+    body = models.CharField(max_length=200, blank=True, db_comment="Who did it, such as a chamber.")
+    stage = models.CharField(max_length=200, blank=True, db_comment="Such as the second reading.")
+    detail = models.TextField(blank=True, db_comment="In the words of the source.")
+    url = models.URLField(max_length=500, blank=True)
+
+    class Meta:
+        ordering = ["text", "position"]
+        indexes = [models.Index(fields=["kind", "happened_on"])]
+        constraints = [models.UniqueConstraint(fields=["text", "position"], name=_UNIQUE)]
+
+    def __str__(self):
+        return f"{self.happened_on} {self.title}"
 
 
 class Sitting(AuditedModel):

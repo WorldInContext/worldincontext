@@ -216,6 +216,55 @@ async fn add_indicator(database: &mut PgConnection, code: &str, display: &str) {
 }
 
 #[tokio::test]
+async fn a_total_comes_before_its_parts() {
+    let (app, mut database) = start("breakdown").await;
+    // The parts are recorded first.
+    for sql in [
+        "INSERT INTO django_indicators_dimension (code, name) VALUES ('sex', 'Sexe')",
+        "INSERT INTO django_indicators_dimensionvalue (dimension_id, code, name)
+         SELECT id, added.code, added.name FROM django_indicators_dimension,
+             (VALUES ('M', 'Hommes'), ('F', 'Femmes')) AS added (code, name)
+         WHERE django_indicators_dimension.code = 'sex'",
+        "CREATE TEMP TABLE total AS SELECT * FROM django_indicators_series
+         WHERE source_id = (SELECT id FROM django_indicators_source WHERE code LIKE 'insee%')",
+        "INSERT INTO django_indicators_indicatordefinition_dimensions
+             (indicatordefinition_id, dimension_id)
+         SELECT indicator_id, dimension.id FROM total, django_indicators_dimension AS dimension
+         WHERE dimension.code = 'sex'",
+        "UPDATE django_indicators_series SET dimensions = '{\"sex\": \"F\"}', dimensions_key = 'F'
+         WHERE id = (SELECT id FROM total)",
+        "INSERT INTO django_indicators_series (indicator_id, subject_id, source_id, unit_id,
+             population, dimensions, dimensions_key)
+         SELECT indicator_id, subject_id, source_id, unit_id, population, dimensions,
+             dimensions_key FROM total",
+        "INSERT INTO django_indicators_observation (series_id, value, value_decimals, status,
+             record_id, known_from, valid_from_earliest, valid_from_latest, valid_from_precision,
+             valid_to_earliest, valid_to_latest, valid_to_precision)
+         SELECT max(added.id), 60000000, 0, 'reported', gen_random_uuid(), now(),
+             '2020-01-01', '2020-01-01', 'day', '2020-01-02', '2020-01-02', 'day'
+         FROM django_indicators_series AS added, total
+         WHERE added.source_id = total.source_id AND added.dimensions = '{}'",
+    ] {
+        database.execute(sql).await.unwrap();
+    }
+    let (_, body) = get(&app, "/v1/indicators").await;
+    assert_eq!(
+        body["indicators"][0]["dimensions"],
+        json!([{
+            "code": "sex", "name": "Sexe",
+            "values": [{"code": "F", "name": "Femmes"}, {"code": "M", "name": "Hommes"}]
+        }])
+    );
+    let id = territory(&app, "2020-01-01", "France").await;
+    let (_, body) = profile(&app, &id, "2020-01-01").await;
+    let figures = &body["indicators"][0]["figures"];
+    assert_eq!(figures[0]["value"], "60000000");
+    assert_eq!(figures[0]["dimensions"], json!({}));
+    assert_eq!(figures[1]["dimensions"], json!({"sex": "F"}));
+    assert_eq!(figures[1]["role"], "reference");
+}
+
+#[tokio::test]
 async fn an_indicator_added_by_an_administrator_is_shown_without_code() {
     let (app, mut database) = start("indicators").await;
     let (_, before) = get(&app, "/v1/indicators").await;
@@ -246,7 +295,7 @@ async fn an_indicator_added_by_an_administrator_is_shown_without_code() {
             "code": "life", "name": "Life", "definition": "What it means",
             "unit": {"code": "life", "name": "years", "symbol": "y"}, "decimals": 1,
             "scale": {"limits": ["60", "70.5"], "high": "#2E9E5B", "low": null},
-            "is_yearly": true
+            "is_yearly": true, "dimensions": []
         })
     );
     let (_, body) = get(&app, map).await;
@@ -871,6 +920,55 @@ async fn a_territory_leads_to_ballots_votes_and_debates() {
             (404, &json!(code)),
             "{uri}"
         );
+    }
+}
+
+#[tokio::test]
+async fn a_territory_leads_to_its_laws_and_their_ballots() {
+    let (app, _) = start("laws").await;
+    let id = territory(&app, "2020-06-01", "France").await;
+    let laws = format!("/v1/territories/{id}/laws?at=2020");
+    let (status, body) = get(&app, &format!("{laws}-06-01")).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["laws"][0]["law_number"], "2020-1");
+    assert_eq!(body["laws"][0]["enacted_on"], "2020-03-15");
+    assert_eq!(body["laws"][0]["in_force_on"], "2020-03-17");
+    assert_eq!(body["moving"].as_array().unwrap().len(), 1);
+    assert_eq!(body["moving"][0]["step"], "Report");
+    // The budget is not a law yet.
+    let (_, before) = get(&app, &format!("{laws}-03-12")).await;
+    assert_eq!(before["laws"], json!([]));
+    assert_eq!(before["moving"][0]["code"], "t1");
+
+    let (chamber, code) = (&body["laws"][0]["chamber"], &body["laws"][0]["code"]);
+    let uri = format!(
+        "/v1/chambers/{}/texts/{}",
+        chamber.as_str().unwrap(),
+        code.as_str().unwrap()
+    );
+    let (status, text) = get(&app, &uri).await;
+    assert_eq!(status, 200, "{text}");
+    assert_eq!(text["status"], "enacted");
+    assert_eq!(text["steps"].as_array().unwrap().len(), 6);
+    assert_eq!(text["steps"][5]["detail"], "Article 3.");
+    assert_eq!(text["pages"][0]["url"], "https://example.org/texts/1");
+    assert_eq!(text["ballots"].as_array().unwrap().len(), 2);
+    let ballot = text["ballots"][0]["id"].as_str().unwrap();
+    let (_, ballot) = get(&app, &format!("/v1/ballots/{ballot}")).await;
+    assert_eq!(
+        (&ballot["text_chamber"], &ballot["text_code"]),
+        (chamber, code)
+    );
+
+    for (uri, code) in [
+        (
+            format!("/v1/territories/{id}/laws?at=2019-06-01"),
+            "profile_unavailable",
+        ),
+        ("/v1/chambers/demo-council/texts/t9".into(), "unknown_text"),
+    ] {
+        let (status, body) = get(&app, &uri).await;
+        assert_eq!((status, &body["error"]["code"]), (404, &json!(code)));
     }
 }
 

@@ -3,11 +3,11 @@
 ```sh
 python manage.py run_pipeline assemblee-people assemblee-texts assemblee-sittings assemblee-ballots assemblee-reports   # législature actuelle, après les frontières
 python manage.py run_pipeline assemblee-14 assemblee-15 assemblee-16 assemblee-reports-15 assemblee-reports-16          # les précédentes, une seule fois
-python manage.py run_pipeline senat senat-reports     # Sénat
+python manage.py run_pipeline senat senat-reports     # Sénat, à charger avant l'Assemblée pour relier leurs textes
 python manage.py run_pipeline senat-reports-2023 senat-reports-2020 senat-reports-2017 senat-reports-2014 senat-reports-2011 senat-reports-2008 senat-reports-2004   # ses débats passés, une seule fois
 python manage.py run_pipeline bundestag bundestag-20 bundestag-19 bundestag-18 bundestag-17   # Bundestag, les anciennes périodes une seule fois
 python manage.py run_pipeline bundestag-reports bundestag-reports-20 bundestag-reports-19    # ses débats, après ses votes
-python manage.py run_pipeline us-house-119 us-senate-119   # Congrès des États-Unis ; remplacez 119 par 116, 117 ou 118 pour les précédents
+python manage.py run_pipeline us-bills-119 us-house-119 us-senate-119   # Congrès des États-Unis ; remplacez 119 par 116, 117 ou 118 pour les précédents
 ```
 
 Les sources sont [l'Assemblée nationale](https://data.assemblee-nationale.fr/) et [le Sénat](https://data.senat.fr/), sous Licence Ouverte, [le Bundestag](https://www.bundestag.de/services/opendata) et le Congrès des États-Unis ([Chambre](https://clerk.house.gov/Votes), [Sénat](https://www.senate.gov/legislative/votes_new.htm)), sans compte ni clé.
@@ -17,20 +17,21 @@ Les sources sont [l'Assemblée nationale](https://data.assemblee-nationale.fr/) 
 | Import | Contenu | Délai de publication mesuré en décembre 2026 |
 |---|---|---|
 | `assemblee-people` | Noms des députés, groupes et législatures. Commencez par lui | Fichier refait chaque jour |
-| `assemblee-texts` | Dossiers législatifs de la 17e législature | Fichier refait par moments ; deux semaines sans changement pendant les vacances |
+| `assemblee-texts` | Dossiers législatifs de la 17e législature, avec leur parcours | Fichier refait par moments ; deux semaines sans changement pendant les vacances |
 | `assemblee-sittings` | Séances publiques et réunions de commission, passées et à venir | Le jour même |
 | `assemblee-ballots` | Scrutins publics, avec le vote de chaque député | Fichier refait au moins chaque jour |
 | `assemblee-reports` | Compte rendu intégral des séances | 7 à 10 jours après la séance, en général |
 | `hatvp-declarations` | Intérêts déclarés par les députés et les sénateurs | Redemandé tous les 7 jours |
 | `assemblee-14`, `assemblee-15`, `assemblee-16` | Dossiers, agenda et scrutins depuis 2012 | Ne changent plus |
 | `assemblee-reports-15`, `assemblee-reports-16` | Comptes rendus depuis 2017 | Ne changent plus |
-| `senat` | Sénat : groupes, textes, séances passées et à venir, scrutins depuis 2006 avec le vote de chaque sénateur | Fichiers refaits chaque nuit |
+| `senat` | Sénat : groupes, textes et lois depuis 1977 avec leur parcours, séances passées et à venir, scrutins depuis 2006 avec le vote de chaque sénateur | Fichiers refaits chaque nuit |
 | `senat-reports` | Débats du Sénat depuis octobre 2026 | Un jour environ après la séance |
 | `senat-reports-2004` à `senat-reports-2023` | Débats du Sénat depuis mars 2004, par période de trois ans environ | Ne changent plus |
 | `bundestag` | Bundestag : députés, groupes et votes nominatifs depuis mars 2025 | Redemandé chaque jour ; délai réel pas encore mesuré |
 | `bundestag-17` à `bundestag-20` | Votes nominatifs du Bundestag depuis octobre 2012, par période électorale | Ne changent plus |
 | `bundestag-reports` | Débats du Bundestag depuis mars 2025 | Redemandé chaque jour ; délai réel pas encore mesuré |
 | `bundestag-reports-19`, `bundestag-reports-20` | Débats du Bundestag d'octobre 2017 à mars 2025 | Ne changent plus |
+| `us-bills-116` à `us-bills-120` | Textes et lois du Congrès, avec leur résumé et leur parcours | Redemandé chaque jour pour les deux derniers ; délai réel pas encore mesuré |
 | `us-house-116` à `us-house-120` | Votes nominatifs de la Chambre des représentants depuis 2019, par Congrès de deux ans | Redemandé chaque jour pour les deux derniers ; délai réel pas encore mesuré |
 | `us-senate-116` à `us-senate-120` | Votes nominatifs du Sénat des États-Unis, de même | De même |
 
@@ -46,6 +47,16 @@ Les sources sont [l'Assemblée nationale](https://data.assemblee-nationale.fr/) 
 - **Autres chambres.** Le scrutin du Congrès du 4 mars 2024 et les séances du Sénat sont laissés de côté. Les réservations de salle aussi.
 - **Vie privée.** Les fichiers donnent aussi la date de naissance et l'adresse des députés : ces imports ne les lisent pas. Seul `france-people` les enregistre, pour l'administration : voir [`people`](../people/README.md).
 - **Gros fichiers.** Leur serveur coupe parfois l'envoi. Le téléchargement reprend où il s'est arrêté. Si le serveur refuse aussi la reprise, l'import échoue sans rien changer : relancez-le plus tard. En décembre 2026, c'est le cas de `assemblee-reports-15` (149 Mo).
+
+## Les lois
+
+Un texte porte son statut, son numéro de loi, le résumé de la source, un lien vers le texte complet et chaque étape de son parcours. Ses scrutins y sont reliés, dans les deux chambres.
+
+- **La date d'application manque.** Aucune de ces sources ne la publie. L'application le dit, et l'étape de publication ou de signature rappelle seulement la règle générale. Rien n'est calculé.
+- **Un texte, deux fiches.** En France, le Sénat tient le parcours complet. Le dossier de l'Assemblée y est relié par l'adresse qu'il donne. Pour les 160 lois de la 17e législature, en décembre 2026, 159 sont reliées, et leur numéro est le même des deux côtés ; l'Assemblée ne donne pas de lien pour la loi 2025-273.
+- **Résumés.** Ce sont ceux du Sénat ou du Congrès, dans leur langue, sans réécriture. Le Sénat en publie peu depuis 2023 : sur 4 361 lois depuis 1977, 1 024 en ont un.
+- **Dates étonnantes.** Pour 14 lois, le Sénat donne une signature antérieure à la dernière adoption. Elles sont gardées comme la source les écrit.
+- **États-Unis.** Seuls les textes qui ont avancé après leur dépôt sont lus : la plupart des autres ne sont jamais examinés. Les textes sont rangés dans la chambre où ils sont nés.
 
 ## Le Sénat
 

@@ -90,6 +90,8 @@ La fiche d'un territoire commence par le drapeau et le blason de la date choisie
 
 La fiche d'un pays dont une chambre est importée montre ses derniers scrutins et ses séances à la date choisie. Un scrutin ouvre le vote de chaque groupe et de chaque membre ; un nom ouvre ses autres votes et ses intérêts déclarés ; une séance ouvre son compte rendu, quand il est publié. L'application ne connaît aucun parlement en particulier : tout vient de l'API.
 
+La fiche montre aussi les dernières lois et les textes en cours d'examen. Un texte ouvre son résumé, son parcours et ses scrutins, et un scrutin mène au texte voté. Quand la source ne donne pas la date d'application d'une loi, l'application le dit.
+
 ## Réseau
 
 **Carte**, **Réseau**, **Hémicycle**, **Course** et **Une**, en haut, sont cinq façons de regarder les mêmes données. Elles montrent la même date, sauf la course, qui a sa propre année. Le réseau relie les personnes qui déclarent la même organisation : une société dont elles ont des parts, un ancien employeur, un organisme qu'elles dirigent. On choisit la chambre et la sorte d'intérêt.

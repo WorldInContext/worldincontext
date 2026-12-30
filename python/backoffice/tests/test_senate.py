@@ -24,13 +24,47 @@ Date de début d'appartenance,Date de fin d'appartenance
 4D,Ancien,Denis,NEUF,Groupe Neuf,2014-10-06 00:00:00.0,2014-12-01 00:00:00.0
 """
 TEXTS = {
-    "typloi (typloicod, typloilib)": ["ppl \tproposition de loi   "],
-    "loi (loicod, motclef, loient, typloicod, signet)": [
-        "7   \t(ruralité)\tÉcoles\\nrurales  \tppl \tppl14-007",
-        "8\t\\N\tJamais discutée\tppl\t\\N",
+    "typloi (typloicod, typloilib, typloigen)": ["ppl \tproposition de loi   \tF"],
+    "loi (loicod, motclef, loient, typloicod, signet, etaloicod, numero, objet, date_loi, "
+    "loidatjo, url_jo, proaccdat, saisine_date, saisine_par, date_decision, deccoccod, "
+    "deccocurl)": [
+        "7   \t(ruralité)\tÉcoles\\nrurales  \tppl \tppl14-007\t04\t2015-9\t"
+        '99 <h2><a href="x">Lire le billet de l\x92Espace presse</a></h2>\\r\\nAider :<br>- une '
+        "école ;<ul><li>deux</li></ul>\t2015-07-20 00:00:00\t2015-07-21 00:00:00\t"
+        "http://legifrance.example/9\t\\N\t2015-07-02 00:00:00\tau moins soixante sénateurs\t"
+        "2015-07-16 00:00:00\t02\thttp://conseil.example/9",
+        "8\t\\N\tJamais discutée\tppl\t\\N\t05" + "\t\\N" * 11,
     ],
-    "lecture (lecidt, loicod)": ["70  \t7  "],
-    "lecass (lecassidt, lecidt)": ["700   \t70   "],
+    "typlec (typleccod, typlecord)": ["1\t1", "4\t100"],
+    "deccoc (deccoccod, deccoclib)": ["02\tpartiellement conforme"],
+    "lecture (lecidt, loicod, typleccod, leccom)": [
+        "70  \t7  \t1\tPremière lecture",
+        "71\t7\t4\tCommission mixte paritaire (accord)",
+        "80\t8\t1\tPremière lecture",
+    ],
+    "lecass (lecassidt, lecidt, ordreass)": [
+        "700   \t70   \t1",
+        "701\t70\t2",
+        "710\t71\t1",
+        "800\t80\t1",
+    ],
+    "oritxt (oritxtcod, oritxtlib, oriordre, codass, oritxtlibfem, oritxtado)": [
+        "1\tdéposé au Sénat\t0\tS\tdéposée au Sénat\tN",
+        "11\tadopté par le Sénat\t1\tS\tadoptée par le Sénat\tO",
+        "3\ttransmis à l'Assemblée\t0\tA\ttransmise à l'Assemblée\tN",
+        "20\trejeté par l'Assemblée\t1\tA\trejetée par l'Assemblée\tN",
+        "29\tde la commission\t2\tS\tde la commission\tO",
+        "15\tretiré par son auteur\t1\tI\tretirée par son auteur\tN",
+    ],
+    "texte (oritxtcod, typtxtcod, typurl, lecassidt, texurl, txtoritxtdat)": [
+        "3\t1\t0\t701\t\\N\t2015-06-12 00:00:00",
+        "11\t1\tI\t700\ttas14-9.html\t2015-06-12 00:00:00",
+        "1\t1\tI\t700\tppl14-007.html\t2014-10-09 00:00:00",
+        "20\t1\tE\t701\thttp://assemblee.example/20#\t2015-06-20 00:00:00",
+        "29\t1\t0\t710\t\\N\t2015-06-25 00:00:00",
+        "1\t2\tI\t700\tmotion.html\t2014-10-10 00:00:00",
+        "15\t1\t0\t800\t\\N\t2014-11-10 00:00:00",
+    ],
     "corscr (sesann, corscrtxt)": ["2014\tMme Secret aurait souhaité voter contre"],
     "date_seance (code, lecidt, date_s, statut)": [
         "1\t700  \t2015-06-02 00:00:00\t\\N",
@@ -109,9 +143,32 @@ def test_from_the_files_to_the_votes_of_each_senator(senate, world_loaded):
     assert Issue.objects.get().key == "ballot/2014-11"
     assert Chamber.objects.get().name == "Sénat"
 
-    text = Text.objects.get()  # The other one was never on the agenda.
+    text = Text.objects.get(code="7")
     assert (text.title, text.kind) == ("Écoles rurales (ruralité)", "Proposition de loi")
     assert text.url == "https://www.senat.fr/dossier-legislatif/ppl14-007.html"
+
+    assert (text.status, text.law_number) == ("enacted", "2015-9")
+    assert text.summary == "Aider :\n- une école ;\n- deux"
+    assert text.document_url == "https://assemblee.example/20"  # The last one that is known.
+    steps = text.steps.values_list("happened_on", "kind", "title", "body", "detail")
+    rule = text.steps.get(kind="published").detail
+    assert rule.startswith("Sauf si elle fixe une autre date")
+    senate_, assembly, court = "Sénat", "Assemblée nationale", "Conseil constitutionnel"
+    assert list(steps) == [
+        (date(2014, 10, 9), "introduced", "Déposée au Sénat", senate_, ""),
+        (date(2015, 6, 12), "adopted", "Adoptée par le Sénat", senate_, ""),
+        (date(2015, 6, 12), "introduced", "Transmise à l'Assemblée", assembly, ""),
+        (date(2015, 6, 20), "rejected", "Rejetée par l'Assemblée", assembly, ""),
+        (date(2015, 6, 25), "committee", "Texte de la commission", "Commission mixte paritaire",
+         ""),
+        (date(2015, 7, 2), "review", "Saisine", court, "Au moins soixante sénateurs"),
+        (date(2015, 7, 16), "review", "Décision", court, "Partiellement conforme"),
+        (date(2015, 7, 20), "enacted", "Promulgation de la loi n° 2015-9",
+         "Président de la République", ""),
+        (date(2015, 7, 21), "published", "Publication au Journal officiel", "", rule),
+    ]  # fmt: skip
+    abandoned = Text.objects.get(code="8")
+    assert (abandoned.status, abandoned.steps.get().kind) == ("lapsed", "withdrawn")
 
     held, recent, planned = Sitting.objects.order_by("starts_at")
     assert held.starts_at == datetime(2015, 6, 2, 10, tzinfo=UTC) and not held.time_known

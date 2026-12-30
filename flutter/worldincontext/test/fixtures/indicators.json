@@ -22,7 +22,8 @@
         "high": null,
         "low": null
       },
-      "is_yearly": true
+      "is_yearly": true,
+      "dimensions": []
     }
   ]
 }

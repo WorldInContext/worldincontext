@@ -3,6 +3,7 @@ import 'package:flutter_workspace_kit/flutter_workspace_kit.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'api.dart';
+import 'breakdown_section.dart';
 import 'companies_panel.dart';
 import 'emblems_section.dart';
 import 'events_panel.dart';
@@ -10,6 +11,7 @@ import 'format.dart';
 import 'government_section.dart';
 import 'links_section.dart';
 import 'parts.dart';
+import 'laws_view.dart';
 import 'politics_view.dart';
 import 'works_panel.dart';
 import 'world_controller.dart';
@@ -268,7 +270,12 @@ class _ProfilePanel extends StatelessWidget {
             onOpen: world.openEvent,
             onRetry: world.retry,
           ),
-          if (profile.value != null && !world.isFuture)
+          if (profile.value != null && !world.isFuture) ...[
+            LawsSection(
+              api: world.politics,
+              territoryId: world.openId!,
+              day: world.day,
+            ),
             PoliticsSection(
               api: world.politics,
               territoryId: world.openId!,
@@ -276,6 +283,7 @@ class _ProfilePanel extends StatelessWidget {
               lastDay: world.period?.last ?? world.today,
               onDay: world.goTo,
             ),
+          ],
         ],
       ),
     );
@@ -298,14 +306,14 @@ class _ProfilePanel extends StatelessWidget {
         if (world.indicatorOf(one.indicator) case final indicator?)
           _OtherIndicator(
             indicator: indicator,
-            figures: one.figures,
+            figures: one.totals,
             onTap: () => world.chooseIndicator(indicator),
           ),
     ];
   }
 
   List<Widget> _detailed(IndicatorFigures found) {
-    final figures = found.figures;
+    final figures = found.totals;
     final indicator = world.indicator!;
     return [
       Text(
@@ -337,7 +345,10 @@ class _ProfilePanel extends StatelessWidget {
               'Ces chiffres viennent de séries différentes. Ils ne mesurent pas toujours '
               'la même chose : ne les additionnez pas.',
         ),
-      for (final figure in figures) _FigureCard(indicator, figure),
+      if (figures.firstOrNull case final reference?)
+        _FigureCard(indicator, reference),
+      ...breakdownSection(indicator, found.figures),
+      for (final figure in figures.skip(1)) _FigureCard(indicator, figure),
     ];
   }
 }
@@ -422,8 +433,6 @@ class _FigureCard extends StatelessWidget {
                 ? 'La source ne précise pas ce qui est compté.'
                 : figure.population,
           ),
-          for (final MapEntry(:key, :value) in figure.dimensions.entries)
-            detail('$key : $value'),
           const Divider(),
           Text(
             'Source : ${source.publisher}',
