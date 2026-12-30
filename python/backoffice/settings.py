@@ -11,6 +11,7 @@ PYTHON = Path(__file__).resolve().parents[1]
 sys.path += [
     str(PYTHON / name / "example")
     for name in (
+        "django-elections",
         "django-events",
         "django-geography-core",
         "django-indicators",
@@ -31,6 +32,7 @@ INSTALLED_APPS = [
     "django_mandates",
     "django_parliament",
     "django_public_works",
+    "django_elections",
     "django_data_coverage",
     "django_geoaddress",
     "simple_history",

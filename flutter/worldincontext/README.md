@@ -76,6 +76,15 @@ Le bouton **Événements** montre ce qui se passait à la date choisie : épidé
 
 La fiche d'un territoire donne les événements de toute son histoire ; un clic mène à leur époque sur la carte.
 
+## Élections
+
+Le bouton **Élections** colore la carte selon le choix arrivé en tête à la dernière élection tenue avant la date choisie, et le panneau donne le résultat complet : participation, blancs et nuls, voix et part de chaque choix. On descend comme sur le reste de la carte, du pays à la commune. La liste mène aux autres élections : en choisir une change la date. La fiche d'un territoire rappelle ses trois dernières.
+
+- Une couleur vaut pour toute l'élection. C'est celle que donne l'API ; à défaut, le bleu du « oui », l'orange du « non », ou une couleur selon le rang dans le résultat général.
+- Le gris soutenu est une égalité, ou un choix absent du résultat général. Le gris clair veut dire « aucun résultat connu ».
+- La couleur ne dit pas l'écart : une commune gagnée d'une voix a la même qu'une commune unanime.
+- Une élection vient du territoire où l'on est entré, sinon de ceux de la carte.
+
 ## Liens entre pays
 
 La fiche d'un pays montre ce qui le lie aux autres à la date choisie : ses alliances, l'aide qu'il donne ou reçoit… **Voir sur la carte** colore ses partenaires, à la place de l'indicateur. Un clic sur une organisation donne ses membres, un clic sur un pays ouvre sa fiche. Un nouveau lien ou une nouvelle source n'a rien à changer ici : l'API donne les noms, les unités et l'ordre.

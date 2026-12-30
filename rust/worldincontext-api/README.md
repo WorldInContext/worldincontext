@@ -83,6 +83,10 @@ Les comptes sont ceux du back-office. Tous les comptes actifs lisent les mêmes 
 | `GET /v1/events?at` | Ce qui se passait dans le monde ce jour-là : épidémies, guerres, batailles, révolutions et traités, avec leurs lieux et leurs sources |
 | `GET /v1/conflict-zones?at` | Où l'on se battait autour de ce jour, guerre par guerre, en GeoJSON |
 | `GET /v1/territories/{id}/events?at&perspective` | Les événements de toute l'histoire d'un territoire, dans ses frontières de ce jour |
+| `GET /v1/elections` | Les élections et les référendums connus, avec leur résultat général et leurs sources |
+| `GET /v1/elections/{code}/map?at&perspective&within` | Qui est arrivé en tête dans chaque territoire d'une carte |
+| `GET /v1/elections/{code}/territories/{id}` | Le résultat complet dans un territoire |
+| `GET /v1/territories/{id}/elections?at` | Les élections d'un territoire jusqu'à ce jour |
 | `GET /v1/links/{kind}/{key}?at&language` | Ce qui lie un pays (`territory` et son identifiant) ou une organisation (`organization`) aux autres : alliances, sanctions, aide, commerce, réfugiés… avec leurs sources |
 | `GET /v1/queries/perspectives` | Les perspectives proposées pour la carte |
 | `GET /v1/openapi.json` | Le [contrat complet](../../contracts/worldincontext/v1/openapi.json) |
@@ -103,6 +107,7 @@ Pour le client :
 - Dans `links`, `name` dit le lien dans le sens du groupe. Avec une unité, `period` est la période des valeurs : montrez-la, elle peut être plus ancienne que la date demandée. Une liste vide veut dire « non documenté ». Montrez la `note` de chaque source : elle dit ce qui manque.
 - L'API vérifie de nouveau à l'ouverture. Une fiche refusée répond 404 `profile_unavailable`, sans dire si des données existent. Cela peut arriver entre l'affichage et le clic.
 - `names` est vide si le nom n'existe pas dans la langue demandée. `other_names` donne alors ceux des autres langues : affichez-les avec leur langue.
+- Dans `elections`, `leading` a plusieurs choix s'ils sont à égalité, et arriver en tête ne veut pas dire être élu. Les parts se calculent sur `expressed`. Si `blank` et `spoiled` sont nuls, la source les compte ensemble : leur somme est `voters - expressed`. Une réponse 404 `result_not_found` veut dire que rien n'est connu, pas que personne n'a voté.
 - Affichez `context.sources` et `context.figure_sources` sur la carte : certaines licences l'exigent.
 - La perspective est obligatoire et doit être indiquée à l'utilisateur.
 - Une fiche peut avoir plusieurs chiffres pour le même indicateur, un par source. Ils ne mesurent pas toujours la même chose : ne les additionnez pas.

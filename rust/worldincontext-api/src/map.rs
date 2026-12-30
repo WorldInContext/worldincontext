@@ -178,6 +178,20 @@ struct ShapeRow {
     geometry: Box<RawValue>,
 }
 
+impl Perspective {
+    /// Refuses to draw everything when there are too many shapes for one map.
+    pub fn check_within(&self, is_within: bool) -> Result<(), ApiError> {
+        if self.by_parent && !is_within {
+            return Err(ApiError::new(
+                StatusCode::BAD_REQUEST,
+                "within_required",
+                "This perspective is only drawn within one territory.",
+            ));
+        }
+        Ok(())
+    }
+}
+
 /// The perspective of this key, or the error to answer.
 pub async fn known_perspective(
     snapshot: &mut Snapshot<'_>,
@@ -228,13 +242,7 @@ pub async fn map(
     parameters.extend(within);
     let sources: Vec<MapSource> = snapshot.fetch("map_sources", &parameters).await?;
     let perspective = find(&perspectives, &request.perspective)?;
-    if perspective.by_parent && within.is_none() {
-        return Err(ApiError::new(
-            StatusCode::BAD_REQUEST,
-            "within_required",
-            "This perspective is only drawn within one territory.",
-        ));
-    }
+    perspective.check_within(within.is_some())?;
     parameters.push(("language", &*request.language));
     let shapes: Vec<ShapeRow> = snapshot.fetch("territory_map", &parameters).await?;
 

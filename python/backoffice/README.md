@@ -435,6 +435,37 @@ Les sources se complètent. Si deux d'entre elles donnent la même personne pour
 
 Pour ajouter une source ou un pays, écrivez un fournisseur qui produit des `OfficeRecord`, puis un import de quelques lignes dans `government/pipelines.py`. Une nouvelle fonction s'ajoute dans `government/setup.py`. Le modèle, l'API et l'application ne changent pas. Voir [`django-mandates`](../django-mandates/README.md).
 
+## Les élections
+
+| Import | Source | Conditions | Contenu |
+|---|---|---|---|
+| `french-referendums` | [Ministère de l'Intérieur](https://www.data.gouv.fr/datasets/referendum-de-2005-571473) | Sans compte ni clé ; Licence Ouverte 1.0 | Référendums de 1992, 2000 et 2005, et celui d'Alsace en 2013 : inscrits, votants, exprimés et réponses, du pays à la commune |
+| `french-presidential-elections` | [Données des élections agrégées](https://www.data.gouv.fr/datasets/donnees-des-elections-agregees), ministère de l'Intérieur et data.gouv.fr | Sans compte ni clé ; Licence Ouverte 2.0 | Présidentielles depuis 2002, par candidat |
+| `french-parliament-elections` | La même | Licence Ouverte 2.0 | Législatives depuis 2002, par nuance |
+| `french-european-elections` | La même | Licence Ouverte 2.0 | Européennes depuis 1999, par liste, ou par nuance de 2004 à 2014 |
+| `french-regional-elections` | La même | Licence Ouverte 2.0 | Régionales depuis 2004, par nuance |
+| `french-department-elections` | La même | Licence Ouverte 2.0 | Cantonales et départementales depuis 2001, par nuance |
+
+Tous vont du pays à la commune : 1,6 million de résultats, environ 1,2 Go dans la base. Comptez une à trois minutes et jusqu'à 3 Go de mémoire par import.
+
+L'API les donne avec `/v1/elections`. Importez d'abord les contours des régions, des départements et des communes : un résultat va au territoire qui portait ce code ce jour-là.
+
+À savoir :
+
+- **Nuances.** Quand chaque circonscription a ses candidats, les voix sont réunies par nuance. C'est l'étiquette que le ministère donne, et le candidat peut la contester. Une nuance inconnue garde ses voix, avec son code pour nom : ajoutez-la dans `providers/french_parties.py`.
+- **Couleurs.** Celles des partis sont celles d'usage dans la presse. Elles se changent dans l'administration, et un nouvel import n'y touche pas.
+- **Pas de municipales.** Chaque commune a ses propres listes, et la source ne donne pas de nuance aux petites.
+- **Une nouvelle élection** demande sa date dans `providers/french_elections.py`, car la source ne la donne pas. Avant, l'import la met de côté et le dit.
+- **Avant 2012**, la source n'a pas toujours les collectivités d'outre-mer ni les Français de l'étranger : la note de l'élection le dit.
+- **Second tour et cantonales.** Tout le monde ne vote pas : un siège gagné au premier tour n'a pas de second tour, et les cantonales ne renouvelaient que la moitié des cantons.
+- **Résultats du ministère.** Ils peuvent différer un peu de ceux que le Conseil constitutionnel a proclamés.
+- **Régions.** La source ne les donne pas : ce sont les sommes de leurs départements. Une région dont un département manque n'a pas de résultat.
+- **Total du pays.** C'est la somme de toutes les lignes de la source, avec l'outre-mer et les Français de l'étranger, qui ne sont pas sur la carte. La somme des régions est donc plus petite.
+- **Blancs et nuls.** Les fichiers ne les séparent que depuis 2017. Un champ vide n'est jamais un zéro.
+- **Lignes mises de côté.** Les codes sans territoire à cette date, comme Mayotte, et une commune qui a plus de votants que d'inscrits. L'import les liste.
+
+Pour ajouter une source ou un pays, écrivez un fournisseur qui produit des `ElectionRecord` et des `ResultRecord`, puis un import de quelques lignes dans `elections/pipelines.py`. Voir [`django-elections`](../django-elections/README.md).
+
 ## Les personnes
 
 `france-people` et `france-people-past` enregistrent les députés, sénateurs et ministres depuis 1997, avec toutes leurs fonctions et leurs dates. L'application montre les fonctions et leurs dates, et le reste ne sort pas de l'administration. `world-leaders` et `world-leaders-past` ajoutent les chefs d'État et de gouvernement du monde : la fiche d'un pays mène alors à leur carrière. Voir [`people`](src/worldincontext/people/README.md).
