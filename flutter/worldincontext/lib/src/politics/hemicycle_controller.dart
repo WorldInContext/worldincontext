@@ -1,5 +1,3 @@
-import 'package:flutter_api_sdk/flutter_api_sdk.dart';
-
 import '../loaded.dart';
 import 'politics_api.dart';
 
@@ -15,15 +13,13 @@ class HemicycleController extends LoadingController {
   bool _shown = false;
   bool get shown => _shown;
 
-  Loaded<List<ChamberBallots>> _chambers = const Loaded.nothing();
-  Loaded<List<ChamberBallots>> get chambers => _chambers;
-  Cancellation? _chambersRequest;
+  final chambers = Loaded<List<ChamberBallots>>();
 
   String? _chamberCode;
 
   /// Null until known, or when none has voted yet.
   ChamberBallots? get chamber {
-    final all = _chambers.value ?? const <ChamberBallots>[];
+    final all = chambers.value ?? const <ChamberBallots>[];
     return all.where((one) => one.code == _chamberCode).firstOrNull ??
         all.firstOrNull;
   }
@@ -31,9 +27,7 @@ class HemicycleController extends LoadingController {
   String? _openId;
   String? get openId => _openId;
 
-  Loaded<Ballot> _ballot = const Loaded.nothing();
-  Loaded<Ballot> get ballot => _ballot;
-  Cancellation? _ballotRequest;
+  final ballot = Loaded<Ballot>();
 
   bool _byGroup = false;
 
@@ -64,7 +58,7 @@ class HemicycleController extends LoadingController {
   void hide() {
     if (!_shown) return;
     _shown = false;
-    _cancel();
+    cancelAll();
     notify();
   }
 
@@ -83,16 +77,13 @@ class HemicycleController extends LoadingController {
   }
 
   void open(String id) {
-    if (id == _openId && _ballot.error == null) return;
+    if (id == _openId && ballot.error == null) return;
     _openId = id;
-    _ballotRequest?.cancel();
-    final request = _ballotRequest = Cancellation();
     // The seats of the ballot before stay until those of this one come.
-    _ballot = Loaded.loading(_ballot.value);
-    follow(
-      request,
-      _api.ballot(id, cancellation: request),
-      (result) => _ballot = result,
+    load(
+      ballot,
+      (request) => _api.ballot(id, cancellation: request),
+      keep: true,
     );
     notify();
   }
@@ -107,42 +98,29 @@ class HemicycleController extends LoadingController {
     notify();
   }
 
+  @override
   void clear() {
-    _cancel();
     _shown = false;
-    _chambers = const Loaded.nothing();
     _openId = null;
     _wanted = null;
-    _ballot = const Loaded.nothing();
     _followed = null;
-    notify();
-  }
-
-  /// Asks again for what failed.
-  void retry() {
-    if (_ballot.error != null && _chambers.value != null) return open(_openId!);
-    _load();
-    notify();
+    super.clear();
   }
 
   void _load() {
-    _cancel();
-    final request = _chambersRequest = Cancellation();
-    // The ballots of another day must not stay under the new one.
-    _chambers = const Loaded.loading();
     _openId = null;
-    _ballot = const Loaded.nothing();
-    follow(request, _api.ballots(day: _day, cancellation: request), (result) {
-      _chambers = result;
-      _openFirst();
-    });
+    ballot.clear();
+    load(
+      chambers,
+      (request) => _api.ballots(day: _day, cancellation: request),
+      then: _openFirst,
+    );
   }
 
   /// The last ballot of the day, or the last one whose votes are published.
   void _openFirst() {
-    _ballotRequest?.cancel();
     _openId = null;
-    _ballot = const Loaded.nothing();
+    ballot.clear();
     final ballots = chamber?.ballots ?? const <BallotSummary>[];
     final wanted = _wanted;
     _wanted = null;
@@ -151,16 +129,5 @@ class HemicycleController extends LoadingController {
         ballots.where((one) => one.tally.votesFor != null).firstOrNull ??
         ballots.firstOrNull;
     if (first != null) open(first.id);
-  }
-
-  void _cancel() {
-    _chambersRequest?.cancel();
-    _ballotRequest?.cancel();
-  }
-
-  @override
-  void dispose() {
-    _cancel();
-    super.dispose();
   }
 }

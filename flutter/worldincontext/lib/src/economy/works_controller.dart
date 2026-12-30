@@ -1,5 +1,3 @@
-import 'package:flutter_api_sdk/flutter_api_sdk.dart';
-
 import '../api.dart';
 import '../loaded.dart';
 
@@ -20,16 +18,12 @@ class WorksController extends LoadingController {
   String _search = '';
   String get search => _search;
 
-  Loaded<WorkPlaces> _places = const Loaded.nothing();
-  Loaded<WorkPlaces> get places => _places;
-  Cancellation? _placesRequest;
+  final places = Loaded<WorkPlaces>();
 
   WorkPlace? _open;
   WorkPlace? get open => _open;
 
-  Loaded<PlaceWorks> _works = const Loaded.nothing();
-  Loaded<PlaceWorks> get works => _works;
-  Cancellation? _worksRequest;
+  final works = Loaded<PlaceWorks>();
 
   void goTo(DateTime day) {
     if (day == _day) return;
@@ -51,61 +45,32 @@ class WorksController extends LoadingController {
   }
 
   void close() {
-    _worksRequest?.cancel();
+    works.clear();
     _open = null;
     notify();
   }
 
-  /// Asks again for what failed.
-  void retry() {
-    if (_places.error != null) _loadPlaces();
-    if (_open != null && _works.error != null) _loadWorks();
-    notify();
-  }
-
   void _load() {
-    _loadPlaces();
+    load(
+      places,
+      (request) => _api.workPlaces(
+        day: _day,
+        nature: nature,
+        search: _search,
+        cancellation: request,
+      ),
+    );
     if (_open != null) _loadWorks();
   }
 
-  void _loadPlaces() {
-    _placesRequest?.cancel();
-    final request = _placesRequest = Cancellation();
-    // The marks of another day or search must not stay under the new one.
-    _places = const Loaded.loading();
-    follow(
-      request,
-      _api.workPlaces(
-        day: _day,
-        nature: nature,
-        search: _search,
-        cancellation: request,
-      ),
-      (result) => _places = result,
-    );
-  }
-
-  void _loadWorks() {
-    _worksRequest?.cancel();
-    final request = _worksRequest = Cancellation();
-    _works = const Loaded.loading();
-    follow(
-      request,
-      _api.worksOf(
-        _open!.id,
-        day: _day,
-        nature: nature,
-        search: _search,
-        cancellation: request,
-      ),
-      (result) => _works = result,
-    );
-  }
-
-  @override
-  void dispose() {
-    _placesRequest?.cancel();
-    _worksRequest?.cancel();
-    super.dispose();
-  }
+  void _loadWorks() => load(
+    works,
+    (request) => _api.worksOf(
+      _open!.id,
+      day: _day,
+      nature: nature,
+      search: _search,
+      cancellation: request,
+    ),
+  );
 }

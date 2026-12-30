@@ -1,5 +1,3 @@
-import 'package:flutter_api_sdk/flutter_api_sdk.dart';
-
 import '../api.dart';
 import '../loaded.dart';
 
@@ -16,13 +14,10 @@ class EventsController extends LoadingController {
   final _kinds = <String>{};
   bool get shown => _kinds.isNotEmpty;
 
-  Loaded<Events> _events = const Loaded.nothing();
-  Loaded<Events> get events => _events;
+  final events = Loaded<Events>();
 
   /// Where the fighting was around the day.
-  Loaded<ConflictZones> _zones = const Loaded.nothing();
-  Loaded<ConflictZones> get zones => _zones;
-  Cancellation? _request;
+  final zones = Loaded<ConflictZones>();
 
   /// The place whose events are listed. Null for all of them.
   EventPlace? _place;
@@ -38,7 +33,7 @@ class EventsController extends LoadingController {
   void hide(String kind) {
     _kinds.remove(kind);
     _place = null;
-    if (_kinds.isEmpty) _request?.cancel();
+    if (_kinds.isEmpty) cancelAll();
     notify();
   }
 
@@ -56,42 +51,18 @@ class EventsController extends LoadingController {
     notify();
   }
 
+  @override
   void clear() {
-    _request?.cancel();
     _kinds.clear();
     _place = null;
-    _events = const Loaded.nothing();
-    _zones = const Loaded.nothing();
-    notify();
-  }
-
-  /// Asks again for what failed.
-  void retry() {
-    _load();
-    notify();
+    super.clear();
   }
 
   void _load() {
-    _request?.cancel();
-    final request = _request = Cancellation();
-    // The marks of another day must not stay under the new one.
-    _events = const Loaded.loading();
-    _zones = const Loaded.loading();
-    follow(
-      request,
-      _api.events(day: _day, cancellation: request),
-      (result) => _events = result,
+    load(events, (request) => _api.events(day: _day, cancellation: request));
+    load(
+      zones,
+      (request) => _api.conflictZones(day: _day, cancellation: request),
     );
-    follow(
-      request,
-      _api.conflictZones(day: _day, cancellation: request),
-      (result) => _zones = result,
-    );
-  }
-
-  @override
-  void dispose() {
-    _request?.cancel();
-    super.dispose();
   }
 }

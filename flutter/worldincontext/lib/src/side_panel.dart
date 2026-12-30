@@ -45,11 +45,10 @@ class SidePanel extends StatelessWidget {
   /// The profile that is open, or the list of territories.
   Widget _territories() {
     if (world.openId != null) return _ProfilePanel(world: world);
-    final perspectives = world.perspectives;
-    if (world.perspective == null && perspectives.value != null) {
+    if (world.perspective == null && world.perspectives != null) {
       return PerspectivePanel(world: world);
     }
-    final error = perspectives.error ?? world.map.error;
+    final error = world.error;
     final inside = world.inside;
     return Panel(
       title: inside == null
@@ -144,7 +143,7 @@ class PerspectivePanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final perspectives = world.perspectives.value!;
+    final perspectives = world.perspectives!;
     return Panel(
       title: 'Choisir un point de vue',
       scrollable: true,

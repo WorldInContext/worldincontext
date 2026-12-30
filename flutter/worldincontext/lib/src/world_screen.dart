@@ -105,7 +105,7 @@ class WorldScreen extends StatelessWidget {
   Widget _content() => world.front.shown
       ? FrontView(
           front: world.front,
-          indicators: world.indicators.value ?? const [],
+          indicators: world.indicators,
           cursor: DayCursor(world: world, days: world.days),
           onBallot: world.openBallot,
           onEvent: (event) {
@@ -150,10 +150,10 @@ class WorldScreen extends StatelessWidget {
 
 /// While it is not known which countries exist.
 Widget _withoutCountries(WorldController world) {
-  final error = world.perspectives.error ?? world.map.error;
+  final error = world.error;
   return error != null
       ? Failure(error: error, onRetry: world.retry)
-      : world.perspective == null && world.perspectives.value != null
+      : world.perspective == null && world.perspectives != null
       ? Padding(
           padding: const EdgeInsets.all(12),
           child: PerspectivePanel(world: world),

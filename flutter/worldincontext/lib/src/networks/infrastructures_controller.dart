@@ -1,5 +1,3 @@
-import 'package:flutter_api_sdk/flutter_api_sdk.dart';
-
 import '../api.dart';
 import 'infrastructures_api.dart';
 import '../loaded.dart';
@@ -12,7 +10,14 @@ class InfrastructuresController extends LoadingController {
     required this.code,
     required this.perspective,
   }) {
-    _loadKinds();
+    load(
+      kinds,
+      (request) => _api.kinds(cancellation: request),
+      then: () {
+        _kind = kinds.value?.where((kind) => kind.code == code).firstOrNull;
+        if (_kind != null) _load();
+      },
+    );
   }
 
   final InfrastructuresApi _api;
@@ -26,9 +31,7 @@ class InfrastructuresController extends LoadingController {
   /// The key of the one that draws the outline of the territory.
   final String perspective;
 
-  Loaded<List<InfrastructureKind>> _kinds = const Loaded.nothing();
-  Loaded<List<InfrastructureKind>> get kinds => _kinds;
-  Cancellation? _kindsRequest;
+  final kinds = Loaded<List<InfrastructureKind>>();
 
   /// Null until the API gave it, or if it is not published.
   InfrastructureKind? _kind;
@@ -42,9 +45,7 @@ class InfrastructuresController extends LoadingController {
   Territory? _territory;
   Territory? get territory => _territory;
 
-  Loaded<Infrastructures> _found = const Loaded.nothing();
-  Loaded<Infrastructures> get found => _found;
-  Cancellation? _request;
+  final found = Loaded<Infrastructures>();
 
   /// Those of the chosen category. The same lists until the choice or the answer changes.
   List<InfrastructurePoint> _points = const [];
@@ -56,9 +57,7 @@ class InfrastructuresController extends LoadingController {
   InfrastructurePoint? get open => _open;
 
   /// What is counted in the one that is open.
-  Loaded<List<Traffic>> _traffic = const Loaded.nothing();
-  Loaded<List<Traffic>> get traffic => _traffic;
-  Cancellation? _trafficRequest;
+  final traffic = Loaded<List<Traffic>>();
 
   void goTo(DateTime day) {
     if (day == _day) return;
@@ -88,15 +87,7 @@ class InfrastructuresController extends LoadingController {
 
   void close() {
     _open = null;
-    _loadTraffic();
-    notify();
-  }
-
-  /// Asks again for what failed.
-  void retry() {
-    if (_kinds.error != null) _loadKinds();
-    if (_found.error != null) _load();
-    if (_traffic.error != null) _loadTraffic();
+    traffic.clear();
     notify();
   }
 
@@ -104,45 +95,28 @@ class InfrastructuresController extends LoadingController {
     final category = _category;
     bool kept(String code) => category == null || code == category;
     _points = [
-      for (final point in _found.value?.points ?? const <InfrastructurePoint>[])
+      for (final point in found.value?.points ?? const <InfrastructurePoint>[])
         if (kept(point.category)) point,
     ];
     _lines = [
-      for (final line in _found.value?.lines ?? const <InfrastructureLines>[])
+      for (final line in found.value?.lines ?? const <InfrastructureLines>[])
         if (kept(line.category)) line,
     ];
-  }
-
-  void _loadKinds() {
-    _kindsRequest?.cancel();
-    final request = _kindsRequest = Cancellation();
-    _kinds = const Loaded.loading();
-    follow(request, _api.kinds(cancellation: request), (result) {
-      _kinds = result;
-      _kind = result.value?.where((kind) => kind.code == code).firstOrNull;
-      if (_kind != null) _load();
-    });
   }
 
   void _load() {
     final kind = _kind;
     if (kind == null) return;
-    _request?.cancel();
-    final request = _request = Cancellation();
-    // What was there on another day must not stay under the new one.
-    _found = const Loaded.loading();
-    _filter();
-    follow(
-      request,
-      _api.of(
+    load(
+      found,
+      (request) => _api.of(
         kind.code,
         day: _day,
         perspective: perspective,
         territoryId: _territory?.id,
         cancellation: request,
       ),
-      (result) {
-        _found = result;
+      then: () {
         _filter();
         // It may not be there on the new day.
         final id = _open?.id;
@@ -150,29 +124,16 @@ class InfrastructuresController extends LoadingController {
         _loadTraffic();
       },
     );
+    _filter();
   }
 
   void _loadTraffic() {
-    _trafficRequest?.cancel();
     final open = _open;
-    if (open == null) {
-      _traffic = const Loaded.nothing();
-      return;
-    }
-    final request = _trafficRequest = Cancellation();
-    _traffic = const Loaded.loading();
-    follow(
-      request,
-      _api.trafficOf(open.record, day: _day, cancellation: request),
-      (result) => _traffic = result,
+    if (open == null) return traffic.clear();
+    load(
+      traffic,
+      (request) =>
+          _api.trafficOf(open.record, day: _day, cancellation: request),
     );
-  }
-
-  @override
-  void dispose() {
-    _trafficRequest?.cancel();
-    _kindsRequest?.cancel();
-    _request?.cancel();
-    super.dispose();
   }
 }

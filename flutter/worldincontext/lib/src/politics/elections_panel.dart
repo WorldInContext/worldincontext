@@ -66,7 +66,7 @@ class _ElectionsPanelState extends State<ElectionsPanel> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 12,
         children: [
-          if (world.map.error ?? world.perspectives.error case final error?)
+          if (world.error case final error?)
             Failure(error: error, onRetry: world.retry)
           else if (elections.all.error case final error?)
             Failure(error: error, onRetry: elections.retry)

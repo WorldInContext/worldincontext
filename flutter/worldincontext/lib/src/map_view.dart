@@ -95,7 +95,7 @@ class MapView extends StatelessWidget {
                   bottom: 16,
                   child: Legend(world: world, map: map),
                 ),
-              if (world.map.loading ||
+              if (world.loading ||
                   elections.shown &&
                       (elections.all.loading || elections.leads.loading) ||
                   layers.any((layer) => layer.loading))

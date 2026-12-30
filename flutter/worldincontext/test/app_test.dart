@@ -1115,7 +1115,7 @@ void main() {
       code: 'unknown_indicator',
       message: '',
     );
-    world.chooseIndicator(world.indicators.value!.last);
+    world.chooseIndicator(world.indicators.last);
     await tester.pumpAndSettle();
     client
       ..failure = null

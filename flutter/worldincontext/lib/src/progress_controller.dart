@@ -1,5 +1,3 @@
-import 'package:flutter_api_sdk/flutter_api_sdk.dart';
-
 import 'config.dart';
 import 'loaded.dart';
 import 'progress_api.dart';
@@ -18,20 +16,15 @@ class ProgressController extends LoadingController {
   /// The map that says which countries exist. Null until it is known.
   String? get perspective => _perspective;
 
-  Loaded<Progress> _progress = const Loaded.nothing();
-  Loaded<Progress> get progress => _progress;
-  Cancellation? _request;
+  final progress = Loaded<Progress>();
 
   String? _countryId;
 
   /// The country that is detailed. Null for the whole world.
-  ProgressCountry? get country => _progress.value?.country(_countryId);
-
-  Loaded<Map<String, KnownTopic>> _known = const Loaded.nothing();
+  ProgressCountry? get country => progress.value?.country(_countryId);
 
   /// What is known of [country], by code of topic.
-  Loaded<Map<String, KnownTopic>> get known => _known;
-  Cancellation? _knownRequest;
+  final known = Loaded<Map<String, KnownTopic>>();
 
   void show({String? countryId}) {
     if (_shown) return;
@@ -49,15 +42,14 @@ class ProgressController extends LoadingController {
   void hide() {
     if (!_shown) return;
     _shown = false;
-    _request?.cancel();
-    _knownRequest?.cancel();
+    cancelAll();
     notify();
   }
 
   void setPerspective(String perspective) {
     if (perspective == _perspective) return;
     _perspective = perspective;
-    _progress = const Loaded.nothing();
+    progress.clear();
     if (_shown) _load();
   }
 
@@ -65,62 +57,36 @@ class ProgressController extends LoadingController {
   void choose(String? countryId) {
     _countryId = countryId;
     // What is known of another country must not stay under the new name.
-    _known = const Loaded.nothing();
+    known.clear();
     _loadKnown();
     notify();
   }
 
-  void retry() {
-    _load();
-    _loadKnown();
-    notify();
-  }
-
+  @override
   void clear() {
-    _request?.cancel();
-    _knownRequest?.cancel();
     _shown = false;
     _perspective = null;
     _countryId = null;
-    _progress = const Loaded.nothing();
-    _known = const Loaded.nothing();
-    notify();
+    super.clear();
   }
 
   void _load() {
-    _request?.cancel();
     final perspective = _perspective;
     if (perspective == null) return;
-    final request = _request = Cancellation();
-    _progress = Loaded.loading(_progress.value);
-    follow(
-      request,
-      _api.all(
+    load(
+      progress,
+      (request) => _api.all(
         perspective: perspective,
         language: language,
         cancellation: request,
       ),
-      (result) => _progress = result,
+      keep: true,
     );
   }
 
   void _loadKnown() {
-    _knownRequest?.cancel();
     final id = _countryId;
     if (id == null) return;
-    final request = _knownRequest = Cancellation();
-    _known = Loaded.loading(_known.value);
-    follow(
-      request,
-      _api.of(id, cancellation: request),
-      (result) => _known = result,
-    );
-  }
-
-  @override
-  void dispose() {
-    _request?.cancel();
-    _knownRequest?.cancel();
-    super.dispose();
+    load(known, (request) => _api.of(id, cancellation: request), keep: true);
   }
 }
