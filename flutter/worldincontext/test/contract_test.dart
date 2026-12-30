@@ -103,6 +103,7 @@ void main() {
     ('chambers', 'Chambers'),
     ('race', 'Race'),
     ('ranks', 'Ranks'),
+    ('topics', 'Topics'),
     ('progress', 'Progress'),
     ('territory-progress', 'TerritoryProgress'),
     ('front', 'Front'),
@@ -153,6 +154,7 @@ void main() {
           (parameter as Json)['name'],
     };
     expect(required('/v1/indicators'), isEmpty);
+    expect(required('/v1/topics'), isEmpty);
     expect(required('/v1/heritage'), {'at'});
     expect(required('/v1/heritage/{id}'), {'id', 'at'});
     expect(required('/v1/map'), {'at', 'perspective', 'language'});

@@ -17,6 +17,7 @@ class MapMark {
     required this.point,
     this.count = 1,
     this.icon,
+    this.color,
   });
 
   /// Given back when the user chooses it.
@@ -30,6 +31,9 @@ class MapMark {
 
   /// Drawn instead of the number while it would only say 1.
   final IconData? icon;
+
+  /// Tells the subjects of a map apart. Null for the colour of the theme.
+  final Color? color;
 }
 
 /// Marks that would cover each other, drawn as one. The first has the highest count.
@@ -43,6 +47,9 @@ class MarkGroup {
   /// Null when a number says more.
   IconData? get icon =>
       marks.length == 1 && count == 1 ? marks.first.icon : null;
+
+  /// Those of its marks, each one once. Several of them when it is about several subjects.
+  Set<Color?> get colors => {for (final mark in marks) mark.color};
 
   /// `Paris`, or `Paris + 12` for 13 marks.
   String get label => marks.length == 1
@@ -177,7 +184,14 @@ class _MarkLayerState extends State<MarkLayer> {
 
   Marker _marker(MapCamera camera, MapStyle style, MarkGroup group) {
     final selected = group.marks.any((mark) => mark.id == widget.selectedId);
-    final (fill, line) = style.colorsOf(enabled: true, selected: selected);
+    final (plain, line) = style.colorsOf(enabled: true, selected: selected);
+    final colors = group.colors;
+    final own = colors.length == 1 ? colors.single : null;
+    final fill = selected ? plain : own ?? plain;
+    // One colour cannot say that there are several subjects: a ring has them all.
+    final ring = colors.length > 1
+        ? [for (final color in colors) color ?? line]
+        : const <Color>[];
     final ink = readableOn([fill], blackOrWhiteOn([fill]));
     final size = math.min(
       _largest,
@@ -201,27 +215,31 @@ class _MarkLayerState extends State<MarkLayer> {
             cursor: SystemMouseCursors.click,
             child: GestureDetector(
               onTap: () => _choose(camera, group),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: fill,
-                  border: Border.all(
-                    color: line,
-                    width: style.borderWidth * (selected ? 2.5 : 1.5),
+              child: CustomPaint(
+                foregroundPainter: ring.isEmpty ? null : _RingPainter(ring),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: fill,
+                    border: Border.all(
+                      // On a colour of its own, the outline parts it from the marks around.
+                      color: own != null && !selected ? ink : line,
+                      width: style.borderWidth * (selected ? 2.5 : 1.5),
+                    ),
                   ),
-                ),
-                child: Center(
-                  child: group.icon != null
-                      ? Icon(group.icon, size: 18, color: ink)
-                      : Text(
-                          '${group.count}',
-                          textScaler: TextScaler.noScaling,
-                          style: TextStyle(
-                            color: ink,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
+                  child: Center(
+                    child: group.icon != null
+                        ? Icon(group.icon, size: 18, color: ink)
+                        : Text(
+                            '${group.count}',
+                            textScaler: TextScaler.noScaling,
+                            style: TextStyle(
+                              color: ink,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
-                        ),
+                  ),
                 ),
               ),
             ),
@@ -230,4 +248,34 @@ class _MarkLayerState extends State<MarkLayer> {
       ),
     );
   }
+}
+
+/// The colours of the subjects of a group, in equal parts of its outline.
+class _RingPainter extends CustomPainter {
+  const _RingPainter(this.colors);
+
+  static const _width = 5.0;
+
+  final List<Color> colors;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final bounds = (Offset.zero & size).deflate(_width / 2);
+    final part = 2 * math.pi / colors.length;
+    for (final (index, color) in colors.indexed) {
+      canvas.drawArc(
+        bounds,
+        index * part - math.pi / 2,
+        part,
+        false,
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = _width,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter old) => !listEquals(old.colors, colors);
 }

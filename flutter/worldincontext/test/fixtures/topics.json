@@ -1,0 +1,697 @@
+{
+  "topics": [
+    {
+      "code": "borders",
+      "name": "Frontières",
+      "sector": "Territoire",
+      "line": "geography",
+      "is_known": false
+    },
+    {
+      "code": "divisions",
+      "name": "Régions et départements",
+      "sector": "Territoire",
+      "line": "geography",
+      "is_known": false
+    },
+    {
+      "code": "cities",
+      "name": "Communes et villes",
+      "sector": "Territoire",
+      "line": "geography",
+      "is_known": false
+    },
+    {
+      "code": "emblems",
+      "name": "Drapeaux",
+      "sector": "Territoire",
+      "line": "geography",
+      "is_known": false
+    },
+    {
+      "code": "indicator:speakers-of-english",
+      "name": "Personnes qui parlent anglais",
+      "sector": "Langues",
+      "line": "geography",
+      "is_known": false
+    },
+    {
+      "code": "indicator:speakers-of-french",
+      "name": "Personnes qui parlent français",
+      "sector": "Langues",
+      "line": "geography",
+      "is_known": false
+    },
+    {
+      "code": "indicator:speakers-of-spanish",
+      "name": "Personnes qui parlent espagnol",
+      "sector": "Langues",
+      "line": "geography",
+      "is_known": false
+    },
+    {
+      "code": "indicator:speakers-of-portuguese",
+      "name": "Personnes qui parlent portugais",
+      "sector": "Langues",
+      "line": "geography",
+      "is_known": false
+    },
+    {
+      "code": "indicator:speakers-of-arabic",
+      "name": "Personnes qui parlent arabe standard",
+      "sector": "Langues",
+      "line": "geography",
+      "is_known": false
+    },
+    {
+      "code": "indicator:speakers-of-russian",
+      "name": "Personnes qui parlent russe",
+      "sector": "Langues",
+      "line": "geography",
+      "is_known": false
+    },
+    {
+      "code": "indicator:speakers-of-chinese",
+      "name": "Personnes qui parlent chinois",
+      "sector": "Langues",
+      "line": "geography",
+      "is_known": false
+    },
+    {
+      "code": "event:conflict",
+      "name": "Conflit armé",
+      "sector": "Histoire et événements",
+      "line": "history",
+      "is_known": false
+    },
+    {
+      "code": "event:invention",
+      "name": "Invention ou découverte",
+      "sector": "Histoire et événements",
+      "line": "history",
+      "is_known": false
+    },
+    {
+      "code": "event:revolution",
+      "name": "Révolution",
+      "sector": "Histoire et événements",
+      "line": "history",
+      "is_known": false
+    },
+    {
+      "code": "event:treaty",
+      "name": "Traité",
+      "sector": "Histoire et événements",
+      "line": "history",
+      "is_known": false
+    },
+    {
+      "code": "event:war",
+      "name": "Guerre",
+      "sector": "Histoire et événements",
+      "line": "history",
+      "is_known": false
+    },
+    {
+      "code": "event:fight",
+      "name": "Bataille",
+      "sector": "Histoire et événements",
+      "line": "history",
+      "is_known": true
+    },
+    {
+      "code": "government",
+      "name": "Dirigeants et gouvernement",
+      "sector": "Vie politique",
+      "line": "politics",
+      "is_known": true
+    },
+    {
+      "code": "local-leaders",
+      "name": "Maires et dirigeants locaux",
+      "sector": "Vie politique",
+      "line": "politics",
+      "is_known": false
+    },
+    {
+      "code": "careers",
+      "name": "Parcours des dirigeants et des élus",
+      "sector": "Vie politique",
+      "line": "politics",
+      "is_known": false
+    },
+    {
+      "code": "ballots",
+      "name": "Votes au parlement",
+      "sector": "Vie politique",
+      "line": "politics",
+      "is_known": true
+    },
+    {
+      "code": "laws",
+      "name": "Lois",
+      "sector": "Vie politique",
+      "line": "politics",
+      "is_known": true
+    },
+    {
+      "code": "debates",
+      "name": "Débats au parlement",
+      "sector": "Vie politique",
+      "line": "politics",
+      "is_known": true
+    },
+    {
+      "code": "declarations",
+      "name": "Intérêts déclarés par les élus",
+      "sector": "Vie politique",
+      "line": "politics",
+      "is_known": true
+    },
+    {
+      "code": "elections",
+      "name": "Élections",
+      "sector": "Vie politique",
+      "line": "politics",
+      "is_known": true
+    },
+    {
+      "code": "referendums",
+      "name": "Référendums",
+      "sector": "Vie politique",
+      "line": "politics",
+      "is_known": true
+    },
+    {
+      "code": "institutions",
+      "name": "Lieux de pouvoir",
+      "sector": "Vie politique",
+      "line": "politics",
+      "is_known": true
+    },
+    {
+      "code": "links:alliances",
+      "name": "Alliances",
+      "sector": "Vie politique",
+      "line": "politics",
+      "is_known": true
+    },
+    {
+      "code": "links:sanctions",
+      "name": "Sanctions",
+      "sector": "Vie politique",
+      "line": "politics",
+      "is_known": false
+    },
+    {
+      "code": "indicator:gdp",
+      "name": "Produit intérieur brut (PIB)",
+      "sector": "Économie et niveau de vie",
+      "line": "economy",
+      "is_known": false
+    },
+    {
+      "code": "links:commerce",
+      "name": "Commerce",
+      "sector": "Économie et niveau de vie",
+      "line": "economy",
+      "is_known": true
+    },
+    {
+      "code": "links:aide",
+      "name": "Aide",
+      "sector": "Économie et niveau de vie",
+      "line": "economy",
+      "is_known": false
+    },
+    {
+      "code": "indicator:unemployment",
+      "name": "Chômage",
+      "sector": "Emploi",
+      "line": "economy",
+      "is_known": false
+    },
+    {
+      "code": "indicator:public-spending",
+      "name": "Dépenses publiques",
+      "sector": "Argent public",
+      "line": "economy",
+      "is_known": false
+    },
+    {
+      "code": "indicator:taxes",
+      "name": "Impôts et cotisations",
+      "sector": "Argent public",
+      "line": "economy",
+      "is_known": false
+    },
+    {
+      "code": "indicator:public-debt",
+      "name": "Dette publique",
+      "sector": "Argent public",
+      "line": "economy",
+      "is_known": false
+    },
+    {
+      "code": "indicator:public-balance",
+      "name": "Solde public",
+      "sector": "Argent public",
+      "line": "economy",
+      "is_known": false
+    },
+    {
+      "code": "indicator:public-revenue",
+      "name": "Recettes publiques",
+      "sector": "Argent public",
+      "line": "economy",
+      "is_known": false
+    },
+    {
+      "code": "indicator:local-debt",
+      "name": "Dette des collectivités",
+      "sector": "Argent public",
+      "line": "economy",
+      "is_known": false
+    },
+    {
+      "code": "indicator:local-running-costs",
+      "name": "Fonctionnement des collectivités",
+      "sector": "Argent public",
+      "line": "economy",
+      "is_known": false
+    },
+    {
+      "code": "indicator:local-equipment",
+      "name": "Équipement des collectivités",
+      "sector": "Argent public",
+      "line": "economy",
+      "is_known": false
+    },
+    {
+      "code": "public-works",
+      "name": "Travaux publics",
+      "sector": "Argent public",
+      "line": "economy",
+      "is_known": true
+    },
+    {
+      "code": "public-purchases",
+      "name": "Achats publics",
+      "sector": "Argent public",
+      "line": "economy",
+      "is_known": false
+    },
+    {
+      "code": "public-grants",
+      "name": "Subventions",
+      "sector": "Argent public",
+      "line": "economy",
+      "is_known": false
+    },
+    {
+      "code": "companies",
+      "name": "Grandes sociétés",
+      "sector": "Entreprises",
+      "line": "economy",
+      "is_known": true
+    },
+    {
+      "code": "indicator:population",
+      "name": "Population",
+      "sector": "Population",
+      "line": "society",
+      "is_known": true
+    },
+    {
+      "code": "links:migrations",
+      "name": "Migrations",
+      "sector": "Population",
+      "line": "society",
+      "is_known": false
+    },
+    {
+      "code": "indicator:covid-19-cases",
+      "name": "Covid-19 : cas déclarés par mois",
+      "sector": "Santé",
+      "line": "society",
+      "is_known": false
+    },
+    {
+      "code": "indicator:covid-19-deaths",
+      "name": "Covid-19 : décès déclarés par mois",
+      "sector": "Santé",
+      "line": "society",
+      "is_known": false
+    },
+    {
+      "code": "indicator:influenza-cases",
+      "name": "Grippe : cas déclarés par semaine",
+      "sector": "Santé",
+      "line": "society",
+      "is_known": false
+    },
+    {
+      "code": "indicator:tuberculosis-incidence",
+      "name": "Tuberculose : nouveaux cas par an",
+      "sector": "Santé",
+      "line": "society",
+      "is_known": false
+    },
+    {
+      "code": "indicator:hiv-incidence",
+      "name": "VIH : nouvelles infections par an",
+      "sector": "Santé",
+      "line": "society",
+      "is_known": false
+    },
+    {
+      "code": "indicator:malaria-incidence",
+      "name": "Paludisme : nouveaux cas par an",
+      "sector": "Santé",
+      "line": "society",
+      "is_known": false
+    },
+    {
+      "code": "event:epidemic",
+      "name": "Épidémie",
+      "sector": "Santé",
+      "line": "society",
+      "is_known": true
+    },
+    {
+      "code": "indicator:homicide-rate",
+      "name": "Homicides",
+      "sector": "Sécurité",
+      "line": "society",
+      "is_known": false
+    },
+    {
+      "code": "indicator:robberies",
+      "name": "Vols avec violence",
+      "sector": "Sécurité",
+      "line": "society",
+      "is_known": false
+    },
+    {
+      "code": "indicator:burglaries",
+      "name": "Cambriolages de logements",
+      "sector": "Sécurité",
+      "line": "society",
+      "is_known": false
+    },
+    {
+      "code": "indicator:vehicle-thefts",
+      "name": "Vols de véhicules",
+      "sector": "Sécurité",
+      "line": "society",
+      "is_known": false
+    },
+    {
+      "code": "indicator:family-violence",
+      "name": "Violences physiques dans la famille",
+      "sector": "Sécurité",
+      "line": "society",
+      "is_known": false
+    },
+    {
+      "code": "indicator:other-violence",
+      "name": "Violences physiques hors de la famille",
+      "sector": "Sécurité",
+      "line": "society",
+      "is_known": false
+    },
+    {
+      "code": "indicator:sexual-violence",
+      "name": "Violences sexuelles",
+      "sector": "Sécurité",
+      "line": "society",
+      "is_known": false
+    },
+    {
+      "code": "indicator:scams",
+      "name": "Escroqueries",
+      "sector": "Sécurité",
+      "line": "society",
+      "is_known": false
+    },
+    {
+      "code": "indicator:temperature",
+      "name": "Température moyenne",
+      "sector": "Climat",
+      "line": "nature",
+      "is_known": false
+    },
+    {
+      "code": "indicator:precipitation",
+      "name": "Pluie et neige",
+      "sector": "Climat",
+      "line": "nature",
+      "is_known": false
+    },
+    {
+      "code": "indicator:relative-humidity",
+      "name": "Humidité de l'air",
+      "sector": "Climat",
+      "line": "nature",
+      "is_known": false
+    },
+    {
+      "code": "indicator:wind-speed",
+      "name": "Vent moyen",
+      "sector": "Climat",
+      "line": "nature",
+      "is_known": false
+    },
+    {
+      "code": "indicator:hot-days",
+      "name": "Jours à 35 °C ou plus",
+      "sector": "Climat",
+      "line": "nature",
+      "is_known": false
+    },
+    {
+      "code": "indicator:frost-days",
+      "name": "Jours de gel",
+      "sector": "Climat",
+      "line": "nature",
+      "is_known": false
+    },
+    {
+      "code": "indicator:heaviest-rain",
+      "name": "Plus forte pluie en 5 jours",
+      "sector": "Climat",
+      "line": "nature",
+      "is_known": false
+    },
+    {
+      "code": "indicator:longest-dry-spell",
+      "name": "Plus longue période sans pluie",
+      "sector": "Climat",
+      "line": "nature",
+      "is_known": false
+    },
+    {
+      "code": "indicator:river-flood-area",
+      "name": "Zones exposées aux crues",
+      "sector": "Climat",
+      "line": "nature",
+      "is_known": false
+    },
+    {
+      "code": "indicator:coastal-flood-area",
+      "name": "Zones exposées à la mer",
+      "sector": "Climat",
+      "line": "nature",
+      "is_known": false
+    },
+    {
+      "code": "indicator:projected-sea-level",
+      "name": "Projection : montée de la mer",
+      "sector": "Climat",
+      "line": "nature",
+      "is_known": false
+    },
+    {
+      "code": "indicator:projected-warming",
+      "name": "Projection : réchauffement",
+      "sector": "Climat",
+      "line": "nature",
+      "is_known": false
+    },
+    {
+      "code": "indicator:projected-hot-days",
+      "name": "Projection : jours à 35 °C en plus",
+      "sector": "Climat",
+      "line": "nature",
+      "is_known": false
+    },
+    {
+      "code": "indicator:projected-precipitation",
+      "name": "Projection : pluie et neige",
+      "sector": "Climat",
+      "line": "nature",
+      "is_known": false
+    },
+    {
+      "code": "indicator:projected-heaviest-rain",
+      "name": "Projection : fortes pluies",
+      "sector": "Climat",
+      "line": "nature",
+      "is_known": false
+    },
+    {
+      "code": "indicator:projected-coastal-flood-area",
+      "name": "Projection : zones exposées à la mer",
+      "sector": "Climat",
+      "line": "nature",
+      "is_known": false
+    },
+    {
+      "code": "event:earthquake",
+      "name": "Séisme",
+      "sector": "Risques naturels",
+      "line": "nature",
+      "is_known": false
+    },
+    {
+      "code": "event:eruption",
+      "name": "Éruption volcanique",
+      "sector": "Risques naturels",
+      "line": "nature",
+      "is_known": false
+    },
+    {
+      "code": "event:volcanic-accident",
+      "name": "Accident volcanique",
+      "sector": "Risques naturels",
+      "line": "nature",
+      "is_known": false
+    },
+    {
+      "code": "indicator:airport-passengers",
+      "name": "Passagers des aéroports",
+      "sector": "Transports et réseaux",
+      "line": "networks",
+      "is_known": false
+    },
+    {
+      "code": "indicator:airport-freight",
+      "name": "Fret aérien",
+      "sector": "Transports et réseaux",
+      "line": "networks",
+      "is_known": false
+    },
+    {
+      "code": "indicator:port-passengers",
+      "name": "Passagers des ports",
+      "sector": "Transports et réseaux",
+      "line": "networks",
+      "is_known": false
+    },
+    {
+      "code": "indicator:port-freight",
+      "name": "Marchandises des ports",
+      "sector": "Transports et réseaux",
+      "line": "networks",
+      "is_known": false
+    },
+    {
+      "code": "indicator:station-passengers",
+      "name": "Voyageurs des gares",
+      "sector": "Transports et réseaux",
+      "line": "networks",
+      "is_known": false
+    },
+    {
+      "code": "indicator:ter-punctuality",
+      "name": "Ponctualité des TER",
+      "sector": "Transports et réseaux",
+      "line": "networks",
+      "is_known": false
+    },
+    {
+      "code": "indicator:tgv-punctuality",
+      "name": "Ponctualité des TGV",
+      "sector": "Transports et réseaux",
+      "line": "networks",
+      "is_known": false
+    },
+    {
+      "code": "infrastructure:roads",
+      "name": "Routes",
+      "sector": "Transports et réseaux",
+      "line": "networks",
+      "is_known": true
+    },
+    {
+      "code": "infrastructure:railways",
+      "name": "Voies ferrées",
+      "sector": "Transports et réseaux",
+      "line": "networks",
+      "is_known": false
+    },
+    {
+      "code": "infrastructure:stations",
+      "name": "Gares",
+      "sector": "Transports et réseaux",
+      "line": "networks",
+      "is_known": false
+    },
+    {
+      "code": "infrastructure:ports",
+      "name": "Ports",
+      "sector": "Transports et réseaux",
+      "line": "networks",
+      "is_known": false
+    },
+    {
+      "code": "infrastructure:airports",
+      "name": "Aéroports",
+      "sector": "Transports et réseaux",
+      "line": "networks",
+      "is_known": false
+    },
+    {
+      "code": "infrastructure:submarine-cables",
+      "name": "Câbles sous-marins",
+      "sector": "Transports et réseaux",
+      "line": "networks",
+      "is_known": false
+    },
+    {
+      "code": "infrastructure:power-plants",
+      "name": "Centrales électriques",
+      "sector": "Énergie et mines",
+      "line": "networks",
+      "is_known": true
+    },
+    {
+      "code": "heritage:world-heritage",
+      "name": "Patrimoine mondial",
+      "sector": "Culture et patrimoine",
+      "line": "culture",
+      "is_known": true
+    },
+    {
+      "code": "heritage:monument",
+      "name": "Monuments",
+      "sector": "Culture et patrimoine",
+      "line": "culture",
+      "is_known": true
+    },
+    {
+      "code": "media-owners",
+      "name": "Médias et leurs propriétaires",
+      "sector": "Médias",
+      "line": "culture",
+      "is_known": false
+    },
+    {
+      "code": "event:news",
+      "name": "Actualité",
+      "sector": "Médias",
+      "line": "culture",
+      "is_known": false
+    }
+  ]
+}

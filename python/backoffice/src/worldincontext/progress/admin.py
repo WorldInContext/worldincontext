@@ -9,10 +9,11 @@ class TopicAdmin(admin.ModelAdmin):
     """What readers see in the progress. Add a topic here to announce it before it has data."""
 
     list_display = [
-        "name", "sector", "is_published", "is_expected", "recent_days", "countries", "last_day",
+        "name", "line", "sector", "is_published", "is_expected", "recent_days",
+        "countries", "last_day",
     ]  # fmt: skip
     list_editable = ["is_published", "is_expected", "recent_days"]
-    list_filter = ["is_published", "is_expected", "sector"]
+    list_filter = ["is_published", "is_expected", "line", "sector"]
     search_fields = ["code", "name", "sector"]
 
     def get_queryset(self, request):
@@ -27,7 +28,7 @@ class TopicAdmin(admin.ModelAdmin):
 
     def get_readonly_fields(self, request, obj=None):
         # The next import would write them again.
-        return ["code", "name", "sector", "position"] if obj and obj.is_computed else []
+        return ["code", "name", "sector", "line", "position"] if obj and obj.is_computed else []
 
     def has_delete_permission(self, request, obj=None):
         # An import would not know that a computed topic is gone: unpublish it instead.

@@ -10,6 +10,7 @@ import 'politics/elections_api.dart';
 import 'networks/infrastructures_api.dart';
 import 'links_api.dart';
 import 'politics/politics_api.dart';
+import 'lines.dart';
 import 'progress_api.dart';
 import 'race.dart';
 
@@ -39,6 +40,12 @@ class WorldApi {
     'v1',
     'indicators',
   ], decode: (json) => _list(json['indicators'], Indicator.fromJson));
+
+  /// Every subject, in the order of the lines of the application.
+  Future<List<Topic>> topics() => _client.get([
+    'v1',
+    'topics',
+  ], decode: (json) => _list(json['topics'], Topic.fromJson));
 
   /// [indicator] is null when none is published.
   Future<Timeline> timeline({
@@ -215,7 +222,7 @@ class WorldApi {
 
   /// Those of [territoryId], or of the whole world.
   Future<Companies> companies({
-    OrganizationKind kind = OrganizationKind.companies,
+    required OrganizationKind kind,
     required DateTime day,
     required String perspective,
     String? territoryId,
@@ -235,7 +242,7 @@ class WorldApi {
   /// Everything the sources say of a company, the most recent first.
   Future<List<CompanyFact>> company(
     String id, {
-    OrganizationKind kind = OrganizationKind.companies,
+    required OrganizationKind kind,
     Cancellation? cancellation,
   }) => _client.get(
     ['v1', kind.name, id],

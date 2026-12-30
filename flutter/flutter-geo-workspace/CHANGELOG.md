@@ -7,6 +7,7 @@
 - Couleur propre à chaque élément, pour comparer des chiffres.
 - Repères avec un nombre, regroupés quand ils sont trop proches.
 - `icon` d'un repère : un dessin à la place du nombre 1.
+- `color` d'un repère, pour distinguer plusieurs sujets sur la même carte. Un groupe qui en réunit plusieurs a un anneau de leurs couleurs.
 - Zones translucides au-dessus des éléments, avec `areas`.
 - Lignes au-dessus des éléments, avec `lines` : routes, voies ferrées…
 - Curseur temporel.

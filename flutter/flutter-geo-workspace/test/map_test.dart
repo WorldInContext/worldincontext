@@ -255,6 +255,42 @@ void main() {
       expect(find.text('1'), findsNothing);
       expect(find.text('2'), findsOneWidget);
     });
+
+    testWidgets('a group says which subjects it is about', (tester) async {
+      const red = Color(0xFF9A3412), blue = Color(0xFF0369A1);
+      MapMark coloured(String id, double longitude, Color color) =>
+          MapMark(id: id, label: id, point: LatLng(5, longitude), color: color);
+      final marks = [
+        coloured('a', -5, red),
+        coloured('b', -4.9, blue),
+        coloured('c', 9, red),
+      ];
+      final groups = groupMarks(marks, zoom: 3, distance: 56);
+      expect(
+        [for (final group in groups) group.colors],
+        [
+          {red, blue},
+          {red},
+        ],
+      );
+      await show(
+        tester,
+        GeoMap(features: features, onSelected: (_) {}, marks: marks),
+      );
+      await tester.pumpAndSettle();
+      final fills = [
+        for (final box in tester.widgetList<DecoratedBox>(
+          find.descendant(
+            of: find.byType(MarkLayer),
+            matching: find.byType(DecoratedBox),
+          ),
+        ))
+          (box.decoration as BoxDecoration).color,
+      ];
+      expect(fills, contains(red));
+      // Neither of the two would be right alone.
+      expect(fills, isNot(contains(blue)));
+    });
   });
 
   test('outlines are visible in every theme', () {

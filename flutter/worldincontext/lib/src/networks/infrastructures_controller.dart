@@ -4,27 +4,33 @@ import '../api.dart';
 import 'infrastructures_api.dart';
 import '../loaded.dart';
 
-/// The infrastructures of a day, one kind at a time. Nothing is asked to the API until they are
-/// shown.
+/// The infrastructures of a day, of one kind.
 class InfrastructuresController extends LoadingController {
-  InfrastructuresController(this._api, this._day);
+  InfrastructuresController(
+    this._api,
+    this._day, {
+    required this.code,
+    required this.perspective,
+  }) {
+    _loadKinds();
+  }
 
   final InfrastructuresApi _api;
 
   DateTime _day;
   DateTime get day => _day;
 
-  /// The key of the one that draws the outline of the territory.
-  String _perspective = '';
+  /// Of the kind.
+  final String code;
 
-  bool _shown = false;
-  bool get shown => _shown;
+  /// The key of the one that draws the outline of the territory.
+  final String perspective;
 
   Loaded<List<InfrastructureKind>> _kinds = const Loaded.nothing();
   Loaded<List<InfrastructureKind>> get kinds => _kinds;
   Cancellation? _kindsRequest;
 
-  /// Null until the API gave them.
+  /// Null until the API gave it, or if it is not published.
   InfrastructureKind? _kind;
   InfrastructureKind? get kind => _kind;
 
@@ -54,34 +60,10 @@ class InfrastructuresController extends LoadingController {
   Loaded<List<Traffic>> get traffic => _traffic;
   Cancellation? _trafficRequest;
 
-  void show(String perspective) {
-    _shown = true;
-    _perspective = perspective;
-    _kinds.value == null ? _loadKinds() : _load();
-    notify();
-  }
-
-  void hide() {
-    if (!_shown) return;
-    _shown = false;
-    _kindsRequest?.cancel();
-    _request?.cancel();
-    notify();
-  }
-
   void goTo(DateTime day) {
     if (day == _day) return;
     _day = day;
-    if (_shown) _load();
-  }
-
-  void choose(InfrastructureKind kind) {
-    if (kind == _kind) return;
-    _kind = kind;
-    _category = null;
-    _open = null;
     _load();
-    notify();
   }
 
   void chooseCategory(String? code) {
@@ -107,21 +89,6 @@ class InfrastructuresController extends LoadingController {
   void close() {
     _open = null;
     _loadTraffic();
-    notify();
-  }
-
-  void clear() {
-    _kindsRequest?.cancel();
-    _request?.cancel();
-    _shown = false;
-    _kinds = const Loaded.nothing();
-    _kind = null;
-    _category = null;
-    _territory = null;
-    _found = const Loaded.nothing();
-    _open = null;
-    _loadTraffic();
-    _filter();
     notify();
   }
 
@@ -152,7 +119,7 @@ class InfrastructuresController extends LoadingController {
     _kinds = const Loaded.loading();
     follow(request, _api.kinds(cancellation: request), (result) {
       _kinds = result;
-      _kind = result.value?.firstOrNull;
+      _kind = result.value?.where((kind) => kind.code == code).firstOrNull;
       if (_kind != null) _load();
     });
   }
@@ -170,7 +137,7 @@ class InfrastructuresController extends LoadingController {
       _api.of(
         kind.code,
         day: _day,
-        perspective: _perspective,
+        perspective: perspective,
         territoryId: _territory?.id,
         cancellation: request,
       ),

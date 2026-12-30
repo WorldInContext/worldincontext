@@ -1952,6 +1952,51 @@ async fn the_progress_says_what_is_known_of_each_country() {
 }
 
 #[tokio::test]
+async fn the_menu_puts_every_subject_in_a_line() {
+    let (app, mut database) = start("topics").await;
+    let (status, body) = get(&app, "/v1/topics").await;
+    assert_eq!(status, 200, "{body}");
+    let topic = |body: &Value, code: &str| {
+        let topics = body["topics"].as_array().unwrap();
+        topics.iter().find(|one| one["code"] == code).cloned()
+    };
+    assert_eq!(
+        topic(&body, "infrastructure:roads").unwrap(),
+        json!({
+            "code": "infrastructure:roads", "name": "Routes",
+            "sector": "Transports et réseaux", "line": "networks", "is_known": true,
+        })
+    );
+    assert_eq!(topic(&body, "borders").unwrap()["is_known"], false);
+    let mut lines: Vec<_> = body["topics"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| one["line"].as_str().unwrap())
+        .collect();
+    lines.dedup();
+    assert_eq!(
+        lines,
+        [
+            "geography",
+            "history",
+            "politics",
+            "economy",
+            "society",
+            "nature",
+            "networks",
+            "culture"
+        ]
+    );
+    database
+        .execute("UPDATE progress_topic SET is_published = false WHERE code = 'borders'")
+        .await
+        .unwrap();
+    let (_, body) = get(&app, "/v1/topics").await;
+    assert_eq!(topic(&body, "borders"), None);
+}
+
+#[tokio::test]
 async fn the_front_page_tells_the_story_of_a_text() {
     let (app, mut database) = start("front").await;
     let page = "/v1/front?at=2020-03-12";

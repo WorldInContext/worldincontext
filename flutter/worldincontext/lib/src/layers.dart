@@ -1,0 +1,413 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_geo_workspace/flutter_geo_workspace.dart';
+
+import 'api.dart';
+import 'culture/heritage_controller.dart';
+import 'culture/heritage_panel.dart';
+import 'economy/companies_controller.dart';
+import 'economy/companies_panel.dart';
+import 'economy/works_controller.dart';
+import 'economy/works_panel.dart';
+import 'format.dart';
+import 'history/events_controller.dart';
+import 'history/events_panel.dart';
+import 'lines.dart';
+import 'loaded.dart';
+import 'networks/infrastructures_controller.dart';
+import 'networks/infrastructures_panel.dart';
+
+/// A subject that is on the map, above the colour of the territories. Several of them can be.
+///
+/// To add a subject, write its layer here, name it in [layerOf], and say in [Topic.kind] that it
+/// is one.
+abstract class Layer {
+  Layer(this.topic);
+
+  final Topic topic;
+
+  LoadingController get controller;
+  bool get loading;
+
+  void goTo(DateTime day);
+
+  /// The answer that the marks come from.
+  Object? get _answer;
+  Iterable<MapMark> _marks();
+
+  Object? _marked;
+  List<MapMark> _kept = const [];
+
+  /// The same list until the answer changes: the map groups them again only then.
+  List<MapMark> get marks {
+    final answer = _answer;
+    if (answer == null) return const [];
+    if (!identical(answer, _marked)) {
+      _marked = answer;
+      _kept = [..._marks()];
+    }
+    return _kept;
+  }
+
+  MapMark _mark({
+    required String id,
+    required String label,
+    required LatLng point,
+    int count = 1,
+    IconData? icon,
+  }) => MapMark(
+    // The marks of all the layers are together on the map.
+    id: '${topic.code}/$id',
+    label: label,
+    point: point,
+    count: count,
+    icon: icon ?? topic.icon,
+    color: topic.line.color,
+  );
+
+  /// The end of the identifier of the mark that is open. Null if none is.
+  String? get openId;
+  void open(String id);
+
+  /// What the marks count, in several words.
+  String get counted;
+
+  /// The credits of the marks.
+  Iterable<String> get sources;
+
+  /// Whether a territory of the map keeps only its own, and which one does.
+  bool get byTerritory => false;
+  Territory? get territory => null;
+  void lookIn(Territory? territory) {}
+
+  /// The list, or what is open.
+  Widget panel({required ValueChanged<DateTime> onDay});
+
+  void dispose() => controller.dispose();
+}
+
+/// The layer of [topic]. Null if it is not something to put on the map.
+Layer? layerOf(
+  Topic topic, {
+  required WorldApi api,
+  required EventsController events,
+  required DateTime day,
+  required String perspective,
+}) => switch (topic.family) {
+  'public-works' => WorksLayer(
+    topic,
+    WorksController(api, day, WorkNature.works),
+  ),
+  'public-purchases' => WorksLayer(
+    topic,
+    WorksController(api, day, WorkNature.purchases),
+  ),
+  'public-grants' => WorksLayer(
+    topic,
+    WorksController(api, day, WorkNature.grants),
+  ),
+  'companies' || 'institutions' => CompaniesLayer(
+    topic,
+    CompaniesController(
+      api,
+      day,
+      kind: OrganizationKind.values.byName(topic.code),
+      perspective: perspective,
+    ),
+  ),
+  'event' => EventsLayer(topic, events),
+  'heritage' => HeritageLayer(
+    topic,
+    HeritageController(api.heritage, day, topic.key),
+  ),
+  'infrastructure' => InfrastructuresLayer(
+    topic,
+    InfrastructuresController(
+      api.infrastructures,
+      day,
+      code: topic.key,
+      perspective: perspective,
+    ),
+  ),
+  _ => null,
+};
+
+class WorksLayer extends Layer {
+  WorksLayer(super.topic, this.controller);
+
+  @override
+  final WorksController controller;
+
+  @override
+  bool get loading => controller.places.loading;
+
+  @override
+  void goTo(DateTime day) => controller.goTo(day);
+
+  @override
+  WorkPlaces? get _answer => controller.places.value;
+
+  @override
+  Iterable<MapMark> _marks() => [
+    for (final place in _answer!.places)
+      if (place.point case final point?)
+        _mark(
+          id: '${place.id}',
+          label: formatPlace(place),
+          point: point,
+          count: place.works,
+        ),
+  ];
+
+  @override
+  String? get openId => controller.open?.id.toString();
+
+  @override
+  void open(String id) => controller.openPlace(
+    _answer!.places.firstWhere((place) => '${place.id}' == id),
+  );
+
+  @override
+  String get counted => WorkTexts.of(controller.nature).many;
+
+  @override
+  Iterable<String> get sources => _answer?.pointSources ?? const [];
+
+  @override
+  Widget panel({required ValueChanged<DateTime> onDay}) =>
+      WorksPanel(works: controller, onDay: onDay);
+}
+
+class CompaniesLayer extends Layer {
+  CompaniesLayer(super.topic, this.controller);
+
+  @override
+  final CompaniesController controller;
+
+  @override
+  bool get loading => controller.companies.loading;
+
+  @override
+  void goTo(DateTime day) => controller.goTo(day);
+
+  @override
+  Companies? get _answer => controller.companies.value;
+
+  @override
+  Iterable<MapMark> _marks() => [
+    for (final company in _answer!.companies)
+      _mark(
+        id: company.id,
+        label: formatCompany(company),
+        point: company.point,
+      ),
+  ];
+
+  @override
+  String? get openId => controller.open?.id;
+
+  @override
+  void open(String id) => controller.openCompany(
+    _answer!.companies.firstWhere((company) => company.id == id),
+  );
+
+  @override
+  String get counted => OrganizationTexts.of(controller.kind).many;
+
+  @override
+  Iterable<String> get sources => [
+    for (final source in _answer?.sources ?? const <Source>[]) source.name,
+  ];
+
+  @override
+  bool get byTerritory => true;
+
+  @override
+  Territory? get territory => controller.territory;
+
+  @override
+  void lookIn(Territory? territory) => controller.lookIn(territory);
+
+  @override
+  Widget panel({required ValueChanged<DateTime> onDay}) =>
+      CompaniesPanel(companies: controller);
+}
+
+class HeritageLayer extends Layer {
+  HeritageLayer(super.topic, this.controller);
+
+  @override
+  final HeritageController controller;
+
+  @override
+  bool get loading => controller.sites.loading;
+
+  @override
+  void goTo(DateTime day) => controller.goTo(day);
+
+  @override
+  Object? get _answer => controller.sites.value;
+
+  @override
+  Iterable<MapMark> _marks() => [
+    for (final site in controller.sites.value!.sites)
+      if (site.point case final point?)
+        _mark(id: '${site.id}', label: site.name, point: point),
+  ];
+
+  @override
+  String? get openId => controller.open?.id.toString();
+
+  @override
+  void open(String id) => controller.openSite(
+    controller.sites.value!.sites.firstWhere((site) => '${site.id}' == id),
+  );
+
+  @override
+  String get counted => 'sites';
+
+  @override
+  Iterable<String> get sources => [
+    for (final source
+        in controller.sites.value?.sources ?? const <EventSource>[])
+      source.name,
+  ];
+
+  @override
+  Widget panel({required ValueChanged<DateTime> onDay}) =>
+      HeritagePanel(heritage: controller, onDay: onDay);
+}
+
+class InfrastructuresLayer extends Layer {
+  InfrastructuresLayer(super.topic, this.controller);
+
+  @override
+  final InfrastructuresController controller;
+
+  @override
+  bool get loading => controller.kinds.loading || controller.found.loading;
+
+  @override
+  void goTo(DateTime day) => controller.goTo(day);
+
+  @override
+  Object? get _answer => controller.points;
+
+  @override
+  Iterable<MapMark> _marks() => [
+    for (final point in controller.points)
+      _mark(
+        id: point.id,
+        label: formatInfrastructure(point),
+        point: point.point,
+      ),
+  ];
+
+  @override
+  String? get openId => controller.open?.id;
+
+  @override
+  void open(String id) => controller.openPoint(
+    controller.points.firstWhere((point) => point.id == id),
+  );
+
+  @override
+  String get counted => topic.name.toLowerCase();
+
+  @override
+  Iterable<String> get sources => [
+    for (final source in controller.found.value?.sources ?? const [])
+      source.publisher as String,
+  ];
+
+  @override
+  bool get byTerritory => true;
+
+  @override
+  Territory? get territory => controller.territory;
+
+  @override
+  void lookIn(Territory? territory) => controller.lookIn(territory);
+
+  @override
+  Widget panel({required ValueChanged<DateTime> onDay}) =>
+      InfrastructuresPanel(infrastructures: controller, onDay: onDay);
+}
+
+/// The events of one category. All the categories come in one answer, that they share.
+class EventsLayer extends Layer {
+  EventsLayer(super.topic, this.controller) {
+    controller.show(topic.key);
+  }
+
+  @override
+  final EventsController controller;
+
+  @override
+  bool get loading => controller.events.loading || controller.zones.loading;
+
+  /// The controller is already told.
+  @override
+  void goTo(DateTime day) {}
+
+  /// The areas that say where the fighting was.
+  List<ConflictZone> get zones => EventsPanel.hasZones(topic.key)
+      ? controller.zones.value?.zones ?? const []
+      : const [];
+
+  // The marks also depend on the zones, that come with the events of the same day.
+  @override
+  Object? get _answer => controller.zones.loading
+      ? null
+      : controller.events.value == null
+      ? null
+      : controller.zones.value ?? controller.events.value;
+
+  Iterable<WorldEvent> get _events =>
+      controller.events.value!.events.where((event) => event.kind == topic.key);
+
+  /// The conflict zones already show where the fights and their wars were: a mark in the middle
+  /// of a country would say something else.
+  bool _isMarked(WorldEvent event) =>
+      zones.isEmpty ||
+      event.kind != 'fight' && !zones.any((zone) => zone.id == event.id);
+
+  @override
+  Iterable<MapMark> _marks() {
+    final places = <int, (EventPlace, String)>{
+      for (final event in _events)
+        if (_isMarked(event))
+          for (final place in event.places)
+            if (place.point != null)
+              // An epicentre has no name that means something. The latest one comes last.
+              place.id: (place, event.isEarthquake ? event.title : place.name),
+    };
+    return [
+      for (final (place, label) in places.values)
+        _mark(id: '${place.id}', label: label, point: place.point!),
+    ];
+  }
+
+  @override
+  String? get openId => controller.place?.id.toString();
+
+  @override
+  void open(String id) => controller.lookIn(
+    _events
+        .expand((event) => event.places)
+        .firstWhere((place) => '${place.id}' == id),
+  );
+
+  @override
+  String get counted => 'lieux touchés';
+
+  @override
+  Iterable<String> get sources =>
+      controller.events.value?.pointSources ?? const [];
+
+  @override
+  Widget panel({required ValueChanged<DateTime> onDay}) =>
+      EventsPanel(events: controller, kind: topic.key, title: topic.name);
+
+  @override
+  void dispose() => controller.hide(topic.key);
+}

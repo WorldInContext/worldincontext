@@ -2211,6 +2211,18 @@ django_infrastructures_source = [
 ]
 
 [[query]]
+id = "topics"
+version = 1
+sql = "topics.sql"
+order_by = ["position", "code"]
+max_rows = 2000
+timeout_ms = 5000
+output = { code = "text", name = "text", sector = "text", line = "text", is_known = "boolean" }
+[query.reads]
+progress_topic = ["id", "code", "name", "sector", "line", "position", "is_published"]
+progress_entry = ["topic_id"]
+
+[[query]]
 id = "progress_topics"
 version = 1
 sql = "progress_topics.sql"

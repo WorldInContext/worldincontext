@@ -9,14 +9,14 @@ class HeritageApi {
 
   final ApiClient _client;
 
-  /// The sites of a day. [kind] is null for the first kind.
+  /// The sites of a day. [kind] is the code of a kind.
   Future<HeritageSites> sites({
     required DateTime day,
-    String? kind,
+    required String kind,
     Cancellation? cancellation,
   }) => _client.get(
     ['v1', 'heritage'],
-    query: {'at': isoDay(day), 'kind': ?kind},
+    query: {'at': isoDay(day), 'kind': kind},
     decode: HeritageSites.fromJson,
     cancellation: cancellation,
   );
