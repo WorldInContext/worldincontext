@@ -70,6 +70,14 @@ Le bouton **Sociétés** montre celles qui existaient à la date choisie, là o�
 
 Le bouton **Lieux de pouvoir** montre de la même façon les parlements, les ministères, les hautes cours et le siège des fonctions publiques. « Date non confirmée » veut dire que la source ne dit pas depuis quand l'institution est là.
 
+## Infrastructures
+
+Le bouton **Infrastructures** montre une seule sorte à la fois : routes, voies ferrées, ports, aéroports, centrales ou câbles sous-marins. Le monde entier n'a que les plus grands axes et les 10 000 éléments les plus importants ; un clic sur un territoire donne tous les siens.
+
+- Beaucoup de sources ne disent pas depuis quand une chose existe. Elle n'est alors montrée qu'à partir du jour où la source l'a vue, et un bouton mène à ce jour.
+- Une ligne en pointillés existait à la dernière édition de la source, mais rien ne dit qu'elle existe encore.
+- Une nouvelle sorte ou une nouvelle source n'a rien à changer ici : l'API donne les noms, les catégories et leur ordre. Une sorte inconnue a un repère ordinaire, à remplacer dans [`icons.dart`](lib/src/icons.dart).
+
 ## Événements
 
 Le bouton **Événements** montre ce qui se passait à la date choisie : épidémies, guerres, batailles, révolutions et traités, avec un repère par lieu touché. Les zones de conflit sont en rouge, plus foncé là où l'on se battait ce jour-là. Elles remplacent les repères des batailles et de leurs guerres. Un clic sur un repère ne garde que les événements de ce lieu. Ceux qui n'ont pas de lieu précis, comme la grippe espagnole, sont dans la liste. Un nombre de morts absent est écrit « Nombre de morts inconnu ».

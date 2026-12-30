@@ -9,6 +9,7 @@ mod events;
 mod front;
 mod government;
 mod indicators;
+mod infrastructures;
 mod laws;
 mod links;
 mod map;
@@ -44,7 +45,8 @@ use utoipa::{Modify, OpenApi, ToSchema};
         parliament::parliament, laws::laws, laws::text, parliament::ballot, parliament::votes, parliament::chambers, parliament::declaration, career::career, parliament::report,
         network::network, front::front,
         works::places, works::of_place, elections::elections, elections::map, elections::result, elections::of_territory, companies::companies, companies::company, companies::institutions, companies::institution,
-        events::of_day, events::of_territory, events::conflict_zones, run_query
+        events::of_day, events::of_territory, events::conflict_zones,
+        infrastructures::kinds, infrastructures::infrastructures, run_query
     ),
     components(schemas(ErrorBody)),
     modifiers(&Bearer)
@@ -218,6 +220,8 @@ pub fn app(bridge: Bridge, access: Access, allowed_origins: Vec<HeaderValue>) ->
         .route("/v1/events", get(events::of_day))
         .route("/v1/territories/{id}/events", get(events::of_territory))
         .route("/v1/conflict-zones", get(events::conflict_zones))
+        .route("/v1/infrastructure-kinds", get(infrastructures::kinds))
+        .route("/v1/infrastructures", get(infrastructures::infrastructures))
         .route("/v1/elections", get(elections::elections))
         .route("/v1/elections/{code}/map", get(elections::map))
         .route(

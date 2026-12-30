@@ -156,6 +156,7 @@ class FakeClient implements ApiClient {
         if (query['nature'] case final nature? when nature != 'works') nature,
         ?query['search'],
         ?query['indicator'],
+        ?query['kind'],
         ?query['territory_id'],
         ?query['within'],
       ].join(' ').trim(),
@@ -179,6 +180,10 @@ class FakeClient implements ApiClient {
       'government' => 'government-$year',
       'works' || 'works-town' => '$kind-2020',
       'companies' => 'companies-1980',
+      'infrastructures' =>
+        query['kind'] == 'roads'
+            ? 'infrastructures-lines'
+            : 'infrastructures-points',
       'links organization' => 'members',
       'links territory' => year == '1980' ? 'links' : 'no-links',
       _ => kind,
@@ -1527,6 +1532,152 @@ void main() {
     });
   });
 
+  group('infrastructures', () {
+    testWidgets('fit a phone', (tester) async {
+      await start(tester, size: const Size(390, 844));
+      world.toggleInfrastructures();
+      await tester.pumpAndSettle();
+      expect(find.text('Centrales électriques'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    Future<void> show(WidgetTester tester) async {
+      await start(tester);
+      await tester.tap(find.text('Infrastructures'));
+      await tester.pumpAndSettle();
+    }
+
+    GeoMap map(WidgetTester tester) => tester.widget(find.byType(GeoMap));
+
+    testWidgets('the first kind is on the map, with its source', (
+      tester,
+    ) async {
+      await start(tester);
+      expect(client.requests, isNot(contains(startsWith('infra'))));
+      await tester.tap(find.text('Sociétés'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Infrastructures'));
+      await tester.pumpAndSettle();
+      expect(client.requests.last, 'infrastructures 2020-01-01 power-plants');
+      expect(world.companies.shown, isFalse);
+      expect(map(tester).marks, hasLength(3));
+      expect(find.text('Centrales électriques : 3'), findsOneWidget);
+      expect(find.text('120\u00A0MW'), findsOneWidget);
+      expect(find.text("Source : Archives d'exemple"), findsOneWidget);
+      expect(find.text('Infrastructures inventées.'), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(ListRow, 'Centrale du Fleuve'));
+      await tester.pumpAndSettle();
+      expect(find.text('Propriétaire : Énergie Exemple'), findsOneWidget);
+      expect(
+        find.text('Dates : début : 1er mars 1978, fin inconnue'),
+        findsOneWidget,
+      );
+      expect(find.text('Existence incertaine à cette date'), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('Revenir à la liste'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Infrastructures'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(ListRow, 'France'), findsOneWidget);
+      expect(map(tester).marks, isEmpty);
+    });
+
+    testWidgets('one category can be shown alone', (tester) async {
+      await show(tester);
+      await tester.tap(find.text('Tout'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(MenuItemButton, 'Nucléaire'));
+      await tester.pumpAndSettle();
+      expect(map(tester).marks.single.label, 'Centrale du Fleuve');
+      expect(find.text('Centrales électriques : 1'), findsOneWidget);
+      await tester.tap(find.byTooltip('Supprimer'));
+      await tester.pumpAndSettle();
+      expect(map(tester).marks, hasLength(3));
+    });
+
+    testWidgets('roads are lines, with a legend', (tester) async {
+      final answer = fixture('infrastructures-lines');
+      final major = (answer['lines']! as List<Object?>).single! as Json;
+      client.overrides['infrastructures-lines'] = {
+        ...answer,
+        'lines': [
+          major,
+          {...major, 'category': 'secondary', 'certainly_valid': true},
+        ],
+      };
+      await show(tester);
+      await tester.tap(find.text('Routes'));
+      await tester.pumpAndSettle();
+      expect(client.requests.last, 'infrastructures 2020-01-01 roads');
+      expect(map(tester).marks, isEmpty);
+      // The major ones are the last, above the others.
+      final [below, above] = map(tester).lines;
+      expect(above.width, greaterThan(below.width));
+      expect((above.uncertain, below.uncertain), (true, false));
+      expect(find.text('Grand axe'), findsOneWidget);
+      expect(find.textContaining('En pointillés'), findsOneWidget);
+    });
+
+    testWidgets('a territory of the map keeps only its own', (tester) async {
+      await show(tester);
+      final germany = world.map.value!.territories.last;
+      map(tester).onSelected(germany.id);
+      await tester.pumpAndSettle();
+      expect(
+        client.requests.last,
+        'infrastructures 2020-01-01 power-plants ${germany.id}',
+      );
+      await tester.tap(find.text('Allemagne : revenir au monde'));
+      await tester.pumpAndSettle();
+      expect(client.requests.last, 'infrastructures 2020-01-01 power-plants');
+    });
+
+    testWidgets('a day before the source leads to its first day', (
+      tester,
+    ) async {
+      final answer = fixture('infrastructures-points');
+      final source = (answer['sources']! as List<Object?>).single! as Json;
+      source['first_day'] = '2022-05-13';
+      client.overrides['infrastructures-points'] = {
+        ...answer,
+        'total': 0,
+        'points': <Object?>[],
+      };
+      await show(tester);
+      expect(find.text('Rien de connu ici à cette date.'), findsOneWidget);
+      await tester.tap(find.text('Aller au 13 mai 2022'));
+      await tester.pumpAndSettle();
+      expect(world.day, DateTime.utc(2022, 5, 13));
+      expect(
+        client.requests,
+        contains('infrastructures 2022-05-13 power-plants'),
+      );
+    });
+
+    testWidgets('a list that was cut is announced', (tester) async {
+      client.overrides['infrastructures-points'] = {
+        ...fixture('infrastructures-points'),
+        'total': 34936,
+      };
+      await show(tester);
+      expect(find.text('Centrales électriques : 34\u00A0936'), findsOneWidget);
+      expect(find.textContaining('Seuls les 3 éléments'), findsOneWidget);
+    });
+
+    testWidgets('a failure can be retried', (tester) async {
+      await start(tester);
+      client.failure = const ApiUnreachable('test');
+      await tester.tap(find.text('Infrastructures'));
+      await tester.pumpAndSettle();
+      expect(find.text('Le serveur ne répond pas.'), findsOneWidget);
+      client.failure = null;
+      await tester.tap(find.text('Réessayer'));
+      await tester.pumpAndSettle();
+      expect(map(tester).marks, hasLength(3));
+    });
+  });
+
   group('companies', () {
     Future<void> show(WidgetTester tester) async {
       await start(tester);
@@ -1674,7 +1825,7 @@ void main() {
       expect(find.text('Nombre de morts inconnu'), findsNothing);
       expect(find.textContaining('Sans lieu précis'), findsOneWidget);
       expect(find.text('D’après : Dupont, 1999'), findsOneWidget);
-      expect(find.text('Source : Archives d\'exemple'), findsOneWidget);
+      expect(find.text("Source : Archives d'exemple"), findsOneWidget);
       expect(find.textContaining('le nombre de lieux touchés'), findsOneWidget);
 
       await tester.tap(find.text('Événements'));

@@ -1,0 +1,43 @@
+{
+  "at": "1995-06-01",
+  "total": 0,
+  "points": [],
+  "lines": [
+    {
+      "category": "major",
+      "source": "sample-infrastructures",
+      "lines": 1,
+      "certainly_valid": false,
+      "shape": {
+        "type": "MultiLineString",
+        "coordinates": [
+          [
+            [
+              0,
+              45
+            ],
+            [
+              2,
+              47
+            ],
+            [
+              12,
+              52
+            ]
+          ]
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "code": "sample-infrastructures",
+      "name": "Atlas d'exemple",
+      "publisher": "Archives d'exemple",
+      "url": "",
+      "license": "CC0 1.0",
+      "note": "Infrastructures inventées.",
+      "first_day": "1975-01-01"
+    }
+  ]
+}

@@ -2056,3 +2056,108 @@ async fn what_ties_a_country_to_the_others() {
         (&json!([]), &json!([]))
     );
 }
+
+/// Name, category, size and whether it is certain, for each point.
+fn infrastructures(body: &Value) -> Vec<Value> {
+    let points = body["points"].as_array().unwrap().iter();
+    points
+        .map(|point| {
+            json!([
+                point["name"],
+                point["category"],
+                point["size"],
+                point["period"]["certainly_valid"]
+            ])
+        })
+        .collect()
+}
+
+#[tokio::test]
+async fn infrastructures_are_shown_from_the_day_they_are_known() {
+    let (app, mut database) = start("infrastructures").await;
+    let (status, body) = get(&app, "/v1/infrastructure-kinds").await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["kinds"][0]["code"], "power-plants");
+    assert_eq!(body["kinds"][0]["unit"], "MW");
+    assert_eq!(body["kinds"][0]["categories"][1]["name"], "Hydraulique");
+    assert_eq!(body["kinds"][1]["is_line"], true);
+
+    let on = async |day: &str, kind: &str, more: &str| {
+        let uri = format!("/v1/infrastructures?at={day}&kind={kind}&perspective=demo{more}");
+        let (status, body) = get(&app, &uri).await;
+        assert_eq!(status, 200, "{body}");
+        body
+    };
+    let dam = |certain: bool| json!(["Barrage du Lac", "hydro", "120.000", certain]);
+    let east = json!(["Barrage de l'Est", "hydro", null, true]);
+    let nuclear = |certain: bool| json!(["Centrale du Fleuve", "nuclear", "900.000", certain]);
+
+    // The largest first. Only the year of the dam is known.
+    let first = on("1935-06-01", "power-plants", "").await;
+    assert_eq!(infrastructures(&first), [dam(false)]);
+    assert_eq!(first["sources"][0]["first_day"], "1935-01-01");
+    let old = on("1980-06-01", "power-plants", "").await;
+    assert_eq!(
+        infrastructures(&old),
+        [nuclear(true), dam(true), east.clone()]
+    );
+    assert_eq!(old["lines"], json!([]));
+    assert_eq!(
+        (
+            &old["points"][0]["longitude"],
+            &old["points"][0]["latitude"]
+        ),
+        (&json!(2.0), &json!(47.0))
+    );
+    // Its source stopped in 1990: nobody knows if it closed since.
+    let recent = on("2020-06-01", "power-plants", "").await;
+    assert_eq!(infrastructures(&recent), [nuclear(false), dam(true), east]);
+    let short = on("1980-06-01", "power-plants", "&limit=1").await;
+    assert_eq!(
+        (infrastructures(&short).len(), &short["total"]),
+        (1, &json!(3))
+    );
+
+    // Without a date, a road is only shown once the source saw it.
+    assert_eq!(on("1974-12-31", "roads", "").await["lines"], json!([]));
+    let world = on("1975-01-01", "roads", "").await;
+    assert_eq!(world["lines"].as_array().unwrap().len(), 1, "{world}");
+    assert_eq!(world["lines"][0]["category"], "major");
+    assert_eq!(world["lines"][0]["certainly_valid"], true);
+    assert_eq!(world["lines"][0]["shape"]["type"], "MultiLineString");
+    assert_eq!((&world["points"], &world["total"]), (&json!([]), &json!(0)));
+    let later = on("1980-06-01", "roads", "").await;
+    assert_eq!(later["lines"][0]["certainly_valid"], false);
+
+    let sql = "UPDATE geography_geometryversion
+               SET geometry = ST_Multi(ST_MakeEnvelope(0, 44, 6, 48, 4326))
+               WHERE territory_id = (SELECT id FROM geography_territory WHERE label = 'France')";
+    database.execute(sql).await.unwrap();
+    let france = format!(
+        "&territory_id={}",
+        territory(&app, "1980-06-01", "France").await
+    );
+    let inside = on("1980-06-01", "power-plants", &france).await;
+    assert_eq!(infrastructures(&inside), [nuclear(true), dam(true)]);
+    let roads = on("1980-06-01", "roads", &france).await;
+    assert_eq!(roads["lines"].as_array().unwrap().len(), 2);
+
+    for wrong in ["&limit=0", "&limit=10001", "&country=FR"] {
+        let uri = format!("/v1/infrastructures?at=1980-06-01&kind=roads&perspective=demo{wrong}");
+        assert_eq!(get(&app, &uri).await.0, 400, "{wrong}");
+    }
+    let uri = "/v1/infrastructures?at=1980-06-01&kind=roads&perspective=x";
+    assert_eq!(get(&app, uri).await.0, 404);
+
+    database
+        .execute("UPDATE django_infrastructures_source SET is_published = false")
+        .await
+        .unwrap();
+    let hidden = on("1980-06-01", "power-plants", "").await;
+    assert_eq!(
+        (&hidden["points"], &hidden["sources"]),
+        (&json!([]), &json!([]))
+    );
+    let (_, none) = get(&app, "/v1/infrastructure-kinds").await;
+    assert_eq!(none["kinds"], json!([]));
+}

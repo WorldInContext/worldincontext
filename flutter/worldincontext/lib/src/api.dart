@@ -6,6 +6,7 @@ import 'package:flutter_api_sdk/flutter_api_sdk.dart';
 import 'package:flutter_geo_workspace/flutter_geo_workspace.dart';
 
 import 'elections_api.dart';
+import 'infrastructures_api.dart';
 import 'links_api.dart';
 import 'politics_api.dart';
 import 'race.dart';
@@ -18,6 +19,7 @@ class WorldApi {
 
   late final politics = PoliticsApi(_client);
   late final links = LinksApi(_client);
+  late final infrastructures = InfrastructuresApi(_client);
 
   late final elections = ElectionsApi(_client);
 

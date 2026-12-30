@@ -1,0 +1,99 @@
+{
+  "at": "1995-06-01",
+  "total": 3,
+  "points": [
+    {
+      "id": 2,
+      "category": "nuclear",
+      "code": "",
+      "name": "Centrale du Fleuve",
+      "place": "",
+      "owner": "Énergie Exemple",
+      "size": "900.000",
+      "longitude": 2.0,
+      "latitude": 47.0,
+      "period": {
+        "from": {
+          "earliest": "1978-03-01",
+          "latest": "1978-03-01",
+          "precision": "day"
+        },
+        "to": {
+          "earliest": null,
+          "latest": null,
+          "precision": "unknown"
+        },
+        "certainly_valid": false
+      },
+      "seen_on": null,
+      "evidence": "",
+      "source": "sample-infrastructures"
+    },
+    {
+      "id": 1,
+      "category": "hydro",
+      "code": "",
+      "name": "Barrage du Lac",
+      "place": "Lac",
+      "owner": "",
+      "size": "120.000",
+      "longitude": 1.0,
+      "latitude": 45.0,
+      "period": {
+        "from": {
+          "earliest": "1935-01-01",
+          "latest": "1935-12-31",
+          "precision": "year"
+        },
+        "to": {
+          "earliest": null,
+          "latest": null,
+          "precision": "open"
+        },
+        "certainly_valid": true
+      },
+      "seen_on": null,
+      "evidence": "",
+      "source": "sample-infrastructures"
+    },
+    {
+      "id": 3,
+      "category": "hydro",
+      "code": "",
+      "name": "Barrage de l'Est",
+      "place": "",
+      "owner": "",
+      "size": null,
+      "longitude": 12.0,
+      "latitude": 52.0,
+      "period": {
+        "from": {
+          "earliest": "1950-01-01",
+          "latest": "1950-01-01",
+          "precision": "day"
+        },
+        "to": {
+          "earliest": null,
+          "latest": null,
+          "precision": "open"
+        },
+        "certainly_valid": true
+      },
+      "seen_on": null,
+      "evidence": "",
+      "source": "sample-infrastructures"
+    }
+  ],
+  "lines": [],
+  "sources": [
+    {
+      "code": "sample-infrastructures",
+      "name": "Atlas d'exemple",
+      "publisher": "Archives d'exemple",
+      "url": "",
+      "license": "CC0 1.0",
+      "note": "Infrastructures inventées.",
+      "first_day": "1935-01-01"
+    }
+  ]
+}

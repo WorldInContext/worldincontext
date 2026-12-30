@@ -32,6 +32,7 @@ TimeCursor(
 
 - Un élément qui ne s'ouvre pas reste visible, et le clic ne fait rien.
 - `marks` pose des repères avec un nombre. Ceux qui se toucheraient n'en font qu'un, qui zoome quand on le choisit ; les autres appellent `onMarkSelected`.
+- `lines` dessine des lignes, par exemple des routes. Elles ne se choisissent pas et laissent cliquer ce qui est dessous.
 - `color` remplit un élément d'une autre couleur que celle du thème, par exemple avec la `ColorScale` de `flutter-workspace-kit`. Son contour reste celui du thème, et l'élément choisi se reconnaît à son contour épais.
 - `uncertain` dessine le contour en pointillés.
 - Un lecteur d'écran ne peut pas lire une carte : donnez aussi les éléments dans une liste.
@@ -52,7 +53,7 @@ theme.copyWith(
 ## Limites de cette version
 
 - Pas de tuiles ni de comparaison entre deux dates.
-- Géométries lues : points, polygones et leurs collections. Une ligne est refusée.
+- Les lignes d'un `MapFeature` ne sont pas dessinées : donnez-les à `lines`.
 - Projection Web Mercator : les surfaces proches des pôles paraissent trop grandes.
 
 ## Licence

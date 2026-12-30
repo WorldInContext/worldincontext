@@ -1885,6 +1885,212 @@
           }
         }
       }
+    },
+    {
+      "words": {
+        "indicator": "infrastructure-quality",
+        "series": "LP.LPI.INFR.XQ",
+        "title": "Logistics performance index: Quality of trade and transport-related infrastructure (1=low to 5=high)",
+        "name": "Qualité des infrastructures de transport",
+        "counted": "Note donnée par des professionnels du transport"
+      },
+      "figures": {
+        "indicator": {
+          "code": "infrastructure-quality",
+          "name": "Qualité des infrastructures de transport",
+          "definition": "De 1 à 5 : plus la note est haute, plus les ports, les routes, le rail et les réseaux sont jugés bons par des professionnels du transport de marchandises. C'est un avis, pas une mesure. L'enquête n'a pas lieu tous les ans."
+        },
+        "unit": {
+          "code": "score-1-to-5",
+          "name": "de 1 à 5"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Transports et réseaux",
+          "position": 160,
+          "decimals": 2,
+          "limits": "2 2.3 2.6 3 3.5 4"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 2
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "rail-lines",
+        "series": "IS.RRS.TOTL.KM",
+        "title": "Rail lines (total route-km)",
+        "name": "Longueur des voies ferrées",
+        "counted": "Lignes exploitées, quel que soit le nombre de voies"
+      },
+      "figures": {
+        "indicator": {
+          "code": "rail-lines",
+          "name": "Longueur des voies ferrées",
+          "definition": "Longueur des lignes de chemin de fer ouvertes aux trains. Une ligne à deux voies compte une seule fois. Beaucoup de pays ne donnent pas de chiffre."
+        },
+        "unit": {
+          "code": "kilometre",
+          "name": "kilomètres",
+          "symbol": "km"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Transports et réseaux",
+          "position": 161,
+          "decimals": 0,
+          "limits": "500 2000 5000 10000 20000 50000"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 0
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "rail-passengers",
+        "series": "IS.RRS.PASG.KM",
+        "title": "Railways, passengers carried (million passenger-km)",
+        "name": "Voyages en train",
+        "counted": "Voyageurs multipliés par la distance parcourue"
+      },
+      "figures": {
+        "indicator": {
+          "code": "rail-passengers",
+          "name": "Voyages en train",
+          "definition": "Un voyageur qui fait 100 km compte pour 100 voyageurs-kilomètres. Beaucoup de pays ne donnent pas de chiffre."
+        },
+        "unit": {
+          "code": "million-passenger-kilometres",
+          "name": "millions de voyageurs-kilomètres"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Transports et réseaux",
+          "position": 162,
+          "decimals": 0,
+          "limits": "100 1000 5000 20000 50000 200000"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 0
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "air-passengers",
+        "series": "IS.AIR.PSGR",
+        "title": "Air transport, passengers carried",
+        "name": "Passagers aériens",
+        "counted": "Passagers des compagnies enregistrées dans le pays"
+      },
+      "figures": {
+        "indicator": {
+          "code": "air-passengers",
+          "name": "Passagers aériens",
+          "definition": "Passagers transportés dans l'année par les compagnies aériennes enregistrées dans le pays, où qu'elles volent. Ce n'est pas le trafic de ses aéroports."
+        },
+        "unit": {
+          "code": "passenger",
+          "name": "passagers"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Transports et réseaux",
+          "position": 163,
+          "decimals": 0,
+          "limits": "100000 1000000 5000000 20000000 50000000 100000000"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 0
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "container-traffic",
+        "series": "IS.SHP.GOOD.TU",
+        "title": "Container port traffic (TEU: 20 foot equivalent units)",
+        "name": "Trafic des ports de conteneurs",
+        "counted": "Conteneurs manipulés dans les ports, en équivalents de 20 pieds"
+      },
+      "figures": {
+        "indicator": {
+          "code": "container-traffic",
+          "name": "Trafic des ports de conteneurs",
+          "definition": "Conteneurs chargés, déchargés ou passés d'un navire à l'autre dans les ports du pays. Un conteneur de 40 pieds compte pour deux."
+        },
+        "unit": {
+          "code": "twenty-foot-equivalent",
+          "name": "conteneurs (équivalent 20 pieds)",
+          "symbol": "EVP"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Transports et réseaux",
+          "position": 164,
+          "decimals": 0,
+          "limits": "100000 500000 2000000 5000000 15000000 50000000"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 0
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "fixed-broadband",
+        "series": "IT.NET.BBND.P2",
+        "title": "Fixed broadband subscriptions (per 100 people)",
+        "name": "Internet fixe à haut débit",
+        "counted": "Abonnements pour 100 habitants"
+      },
+      "figures": {
+        "indicator": {
+          "code": "fixed-broadband",
+          "name": "Internet fixe à haut débit",
+          "definition": "Abonnements à Internet fixe à haut débit pour 100 habitants. Un abonnement sert souvent à tout un foyer."
+        },
+        "unit": {
+          "code": "subscriptions-per-100",
+          "name": "abonnements pour 100 habitants"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Transports et réseaux",
+          "position": 165,
+          "decimals": 1,
+          "limits": "1 5 10 20 30 40"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 1
+          }
+        }
+      }
     }
   ]
 }

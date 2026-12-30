@@ -77,4 +77,15 @@ abstract final class AppIcons {
     'eruption' || 'volcanic-accident' => volcano,
     _ => null,
   };
+
+  /// For the code of a kind of infrastructures.
+  static IconData ofInfrastructure(String kind) => switch (kind) {
+    'roads' => Icons.route,
+    'railways' => Icons.train,
+    'ports' => Icons.anchor,
+    'airports' => Icons.flight,
+    'power-plants' => Icons.bolt,
+    'submarine-cables' => Icons.cable,
+    _ => Icons.place_outlined,
+  };
 }
