@@ -52,7 +52,7 @@ class TypeAssignmentAdmin(VersionAdmin):
 
 
 @admin.register(models.GeometryVersion)
-class GeometryVersionAdmin(VersionAdmin, GISModelAdmin):
+class GeometryVersionAdmin(VersionAdmin, GISModelAdmin):  # type: ignore[misc]
     list_select_related = ["territory", "perspective"]
 
     def get_queryset(self, request):

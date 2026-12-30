@@ -20,7 +20,12 @@ _SINCE = date(1945, 1, 1)
 
 class LeadersPipeline(Pipeline):
     provider = WikidataLeadersProvider()
-    after = ("wikidata-heads", "france-governments", "united-states-executives", "france-people")
+    after: tuple[str, ...] = (
+        "wikidata-heads",
+        "france-governments",
+        "united-states-executives",
+        "france-people",
+    )
     keep_files = 1
     # Four questions for each person, with a pause between two.
     max_duration = timedelta(hours=6)

@@ -32,6 +32,7 @@ django-phonenumber-field==9.1.0
 django-providerkit==1.1.8
 django-pymissive==1.13.1
 django-simple-history==3.12.0
+django-stubs==6.1.4
 django-stubs-ext==6.1.4
 django-tasks-db==0.13.0
 django-virtualqueryset==1.0.2
@@ -102,6 +103,7 @@ stevedore==5.10.0
 tabulate==0.10.0
 tomli==2.5.0
 tomli-w==1.2.0
+types-pyyaml==6.0.12.20261230
 typing-extensions==4.16.0
 typing-inspection==0.4.5
 tzdata==2026.6

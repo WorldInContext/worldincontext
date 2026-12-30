@@ -1,6 +1,7 @@
 # What the Makefile needs besides python/backoffice/requirements.txt.
 argon2-cffi  # tests of django-rust-bridge
 bandit>=1.8
+django-stubs>=6  # the types of Django, for mypy
 mypy>=1.13
 pip-audit>=2.9
 radon>=6

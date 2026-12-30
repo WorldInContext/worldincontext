@@ -35,18 +35,18 @@ def moment(time: str, precision: str) -> PartialDate | None:
 def in_words(time: str, precision: str) -> str:
     """`1163`, `années 1850`, `XIIe siècle`, `447 av. J.-C.`"""
     year, _, _ = _parts(time)
-    precision = int(precision)
+    unit = int(precision)
     before = " av. J.-C." if year < 1 else ""
     if before:
         # The service counts a year 0, that history does not have, but not for a century.
-        year = 1 - year if precision >= _YEAR else -year
-    if precision >= _YEAR:
+        year = 1 - year if unit >= _YEAR else -year
+    if unit >= _YEAR:
         return f"{year}{before}"
-    if precision == _DECADE:
+    if unit == _DECADE:
         return f"années {year // 10 * 10}{before}"
-    if precision == _CENTURY:
+    if unit == _CENTURY:
         return f"{_ordinal(_hundreds(year))} siècle{before}"
-    if precision == _MILLENNIUM:
+    if unit == _MILLENNIUM:
         return f"{_ordinal((year - 1) // 1000 + 1)} millénaire{before}"
     return f"vers {year:,}{before}".replace(",", " ")
 

@@ -1,6 +1,7 @@
 import uuid
 from contextlib import contextmanager
 from datetime import UTC, date, datetime, timedelta
+from typing import Any
 
 from django.core import checks
 from django.core.exceptions import ValidationError
@@ -123,13 +124,13 @@ class VersionedQuerySet(models.QuerySet):
     def update(self, **kwargs):
         raise ImmutableHistoryError("Recorded versions cannot be updated: use correct().")
 
-    update.alters_data = True
+    update.alters_data = True  # type: ignore[attr-defined]
 
     def delete(self):
         raise ImmutableHistoryError("Recorded versions cannot be deleted: use retract().")
 
-    delete.alters_data = True
-    delete.queryset_only = True
+    delete.alters_data = True  # type: ignore[attr-defined]
+    delete.queryset_only = True  # type: ignore[attr-defined]
 
     def bulk_create(
         self, objs, batch_size=None, ignore_conflicts=False, update_conflicts=False, **kwargs
@@ -172,7 +173,7 @@ class VersionedQuerySet(models.QuerySet):
             raise
         return objs
 
-    bulk_create.alters_data = True
+    bulk_create.alters_data = True  # type: ignore[attr-defined]
 
 
 def _bound_check(name):
@@ -249,7 +250,8 @@ class VersionedRecord(AuditedModel):
         db_comment="Day the source published this version, if known.",
     )
 
-    objects = VersionedQuerySet.as_manager()
+    # Any: the type checker does not see the methods that the manager takes from the queryset.
+    objects: Any = VersionedQuerySet.as_manager()
 
     class Meta:
         abstract = True
@@ -366,7 +368,7 @@ class VersionedRecord(AuditedModel):
         """Stop holding this version to be true, without replacing it."""
         self._close()
 
-    correct.alters_data = change.alters_data = retract.alters_data = True
+    correct.alters_data = change.alters_data = retract.alters_data = True  # type: ignore[attr-defined]
 
     @contextmanager
     def _revision(self):

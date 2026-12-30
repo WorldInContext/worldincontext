@@ -192,7 +192,7 @@ class UnitedStatesHighwayWorks(WorkPipeline):
 class PlacePipeline(Pipeline):
     """Names and points of the places of a register."""
 
-    refresh_every = timedelta(days=30)
+    refresh_every: timedelta | None = timedelta(days=30)
 
     def get_sink(self):
         return PlaceLoader()

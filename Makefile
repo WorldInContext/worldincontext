@@ -17,9 +17,9 @@ PIP_AUDIT = $(PYTHON) -m pip_audit --skip-editable --progress-spinner off --igno
 .PHONY: help
 help:
 	@echo "make test     tests; or test-python, test-rust, test-flutter, test-python/<package>"
-	@echo "make audit    quality and security; or audit-python, audit-rust, audit-flutter"
+	@echo "make audit    quality, types and security; or audit-python, audit-rust, audit-flutter"
 	@echo "make lock     newest versions of the Python dependencies, in constraints.txt (needs uv)"
-	@echo "make report   complexity, dead code and types of the Python code; never fails"
+	@echo "make report   complexity and dead code of the Python code; never fails"
 
 .PHONY: test test-python test-rust test-flutter $(PYTHON_TESTS) $(FLUTTER_TESTS)
 test: test-python test-rust test-flutter
@@ -42,6 +42,7 @@ audit: audit-python audit-rust audit-flutter
 
 audit-python:
 	cd python/backoffice && $(PYTHON) -m ruff check .. && $(PYTHON) -m ruff format --check ..
+	cd python && $(PYTHON) -m mypy --ignore-missing-imports --exclude migrations/ */src
 	cd python && $(PYTHON) -m bandit -q -r */src -x '*/migrations/*' -ll -ii
 	$(PIP_AUDIT)
 
@@ -69,5 +70,3 @@ report:
 	-@cd python && $(PYTHON) -m radon cc */src -e '*/migrations/*' -n D -s
 	@echo "## Dead code (vulture)"
 	-@cd python && $(PYTHON) -m vulture */src --min-confidence 80 --exclude '*/migrations/*'
-	@echo "## Types (mypy)"
-	-@cd python && $(PYTHON) -m mypy --ignore-missing-imports --exclude migrations/ */src

@@ -38,7 +38,7 @@ _EXAMPLES = 20
 
 class GovernmentPipeline(Pipeline):
     needs = ("natural-earth",)
-    after = (
+    after: tuple[str, ...] = (
         "cliopatria",
         "wikidata-names",
         "ign-france-divisions",

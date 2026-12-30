@@ -143,7 +143,7 @@ SCAMS = Statistic(
 )
 
 
-class _Shown:
+class _Shown(PopulationPipeline):
     """Gives an import the indicator and the unit of its statistic."""
 
     statistic: Statistic
@@ -164,7 +164,7 @@ class _Shown:
         super().prepare()
 
 
-class CountrySociety(_Shown, PopulationPipeline):
+class CountrySociety(_Shown):
     """A statistic of whole countries."""
 
 

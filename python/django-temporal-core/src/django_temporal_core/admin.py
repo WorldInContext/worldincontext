@@ -1,5 +1,7 @@
 """Admin classes for audited and versioned models, built on django-boosted."""
 
+from collections.abc import Sequence
+
 from django.contrib import admin, messages
 from django.contrib.admin.utils import flatten_fieldsets, quote
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -96,8 +98,8 @@ class VersionedAdmin(AuditedAdmin):
     """
 
     #: Revisions offered. Leave out "change" when facts cannot change in the world.
-    revisions = ("correct", "change", "retract")
-    list_filter = [StateFilter]
+    revisions: Sequence[str] = ("correct", "change", "retract")
+    list_filter: list = [StateFilter]
 
     @admin.display(description="valid", ordering="valid_from_earliest")
     def period(self, obj):

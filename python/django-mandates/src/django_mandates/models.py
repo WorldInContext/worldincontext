@@ -1,4 +1,5 @@
 import uuid
+from typing import Any
 
 from django.core.exceptions import ValidationError
 from django.db import models
@@ -41,7 +42,8 @@ class Person(AuditedModel):
         db_comment="The row to use instead, when two sources turned out to name one person.",
     )
 
-    objects = PersonQuerySet.as_manager()
+    # Any: the type checker does not see the methods that the manager takes from the queryset.
+    objects: Any = PersonQuerySet.as_manager()
 
     class Meta:
         verbose_name_plural = "people"
@@ -77,7 +79,7 @@ class Person(AuditedModel):
         self.same_as = root
         self.save()
 
-    merge_into.alters_data = True
+    merge_into.alters_data = True  # type: ignore[attr-defined]
 
 
 class Reference(AuditedModel):

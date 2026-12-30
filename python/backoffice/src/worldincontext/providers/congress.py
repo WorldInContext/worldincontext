@@ -248,7 +248,7 @@ class SenateProvider(_CongressProvider):
     site_url = "https://www.senate.gov/legislative/votes_new.htm"
     documentation_url = "https://www.senate.gov/legislative/votes_new.htm"
     dataset_url = "https://www.senate.gov/legislative/LIS/roll_call_lists"
-    references = {}
+    references: dict[str, str] = {}
 
     def _list(self, session, year):
         edition = f"{self.congress}_{session}"

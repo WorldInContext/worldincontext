@@ -114,7 +114,7 @@ MALARIA = Disease(
 )
 
 
-class _Shown:
+class _Shown(PopulationPipeline):
     """Gives an import the indicator and the unit of its disease."""
 
     disease: Disease
@@ -137,7 +137,7 @@ class _Shown:
         super().prepare()
 
 
-class CountryHealth(_Shown, PopulationPipeline):
+class CountryHealth(_Shown):
     """A disease in whole countries."""
 
     followed_by = ("missing-data",)
