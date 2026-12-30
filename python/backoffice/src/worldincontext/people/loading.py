@@ -9,9 +9,12 @@ from django_organizationatlas.models import OrganizationAtlasReference
 from django_organizationatlas.services.person_matches import add_person_code
 from django_organizationatlas.services.person_sources import UnknownPerson, import_person
 from django_organizationatlas.services.reference import import_library_fixture, resolve_fixture
+from providerkit.api import ApiError
 
 #: Source of the codes that the project itself gives.
 ORIGIN = "worldincontext"
+#: After how many persons in a row without an answer to stop asking.
+_PATIENCE = 5
 _ROLES, _SUFFIX = "autres/party_role_ref.csv", "_ref.csv"
 
 
@@ -36,8 +39,12 @@ class PersonLoader:
     def apply(self, changes, targets):
         """See ``Sink`` in django-data-bridge. Someone who leaves the source is kept."""
         written, failures = {}, {}
+        silent = 0
         for facts in (changes.updated, changes.created):
             for key, fact in facts.items():
+                if silent == _PATIENCE:
+                    failures[key] = "Not asked: the source no longer answers."
+                    continue
                 try:
                     result = import_person(fact.source, fact.code, follow=False)
                     _name(result.person, *fact.known_as)
@@ -45,7 +52,15 @@ class PersonLoader:
                     failures[key] = " ".join(error.messages)
                 except (DatabaseError, UnknownPerson) as error:
                     failures[key] = str(error).strip()
+                except ApiError as error:
+                    failures[key] = str(error)
+                    silent += 1
                 else:
+                    silent = 0
+                    if result.errors and not result.person.roles.exists():
+                        # No career at all: the next run asks again.
+                        failures[key] = "; ".join(result.errors)
+                        continue
                     if result.errors:
                         # The rest is recorded: with a key of its own, this does not undo it.
                         failures[f"{key}/incomplete"] = "; ".join(result.errors)

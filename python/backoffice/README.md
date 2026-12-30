@@ -372,7 +372,7 @@ Pour ajouter une source ou un pays, écrivez un fournisseur qui produit des `Off
 
 ## Les personnes
 
-`france-people` et `france-people-past` enregistrent les députés, sénateurs et ministres depuis 1997, avec toutes leurs fonctions et leurs dates. L'application montre les fonctions et leurs dates, et le reste ne sort pas de l'administration : voir [`people`](src/worldincontext/people/README.md).
+`france-people` et `france-people-past` enregistrent les députés, sénateurs et ministres depuis 1997, avec toutes leurs fonctions et leurs dates. L'application montre les fonctions et leurs dates, et le reste ne sort pas de l'administration. `world-leaders` et `world-leaders-past` ajoutent les chefs d'État et de gouvernement du monde : la fiche d'un pays mène alors à leur carrière. Voir [`people`](src/worldincontext/people/README.md).
 
 ## Ajouter une source sans code
 

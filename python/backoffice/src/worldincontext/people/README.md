@@ -3,6 +3,8 @@
 ```sh
 python manage.py run_pipeline france-people        # députés, sénateurs et ministres en fonction
 python manage.py run_pipeline france-people-past   # les anciens, depuis 1997, une seule fois
+python manage.py run_pipeline world-leaders        # chefs d'État et de gouvernement en fonction
+python manage.py run_pipeline world-leaders-past   # les anciens, depuis 1945
 ```
 
 **Load everything** les charge aussi. Ensuite, `france-people` est redemandé chaque jour, et seules les personnes qui ont changé sont relues.
@@ -44,6 +46,16 @@ La fiche d'une personne qui vote montre ses fonctions du jour, puis **Toute la c
 - **Comment la fiche est retrouvée.** Chaque import donne à la personne le code qu'elle a dans les votes, comme `assemblee-nationale` et `PA123`. Vous pouvez l'ajouter à la main : c'est une donnée de la catégorie Identifier.
 - **Les sénateurs** n'ont pas encore ce lien : le Sénat et l'Assemblée leur donnent des codes différents, et un nom ne suffit pas à reconnaître quelqu'un.
 - **Plusieurs sources.** Si deux fiches de la même personne sont reliées, une fonction donnée deux fois n'apparaît qu'une fois.
+
+## Les dirigeants d'un pays
+
+Sur la fiche d'un pays, d'une région ou d'une ville, un dirigeant dont la carrière est connue s'ouvre sur la même page. Les autres mènent à la source de leur mandat, comme avant.
+
+- **Le lien est un code**, jamais un nom. L'API cherche les codes de la personne qui gouverne ([`django-mandates`](../../../../django-mandates/README.md)) parmi ceux des fiches d'OrganizationAtlas, avec [`leader_careers.sql`](../../../../../contracts/worldincontext/v1/leader_careers.sql).
+- **En France**, Wikidata donne le numéro d'un ministre ou d'un maire à l'Assemblée. `wikidata-heads` et `wikidata-ministers` l'enregistrent, et il mène à la carrière, aux votes et aux intérêts déclarés.
+- **Ailleurs**, `world-leaders` lit dans Wikidata les chefs d'État et de gouvernement déjà connus de `wikidata-heads`. Comptez environ 4 secondes par personne : Wikidata demande une pause entre deux questions. Ensuite, seuls ceux dont la carrière a changé sont relus.
+- **Ministres et maires des autres pays** : ils n'ont pas de carrière, sauf si vous importez leur fiche avec `import_person wikidata Q…`. Le lien apparaît alors tout seul.
+- **Wikidata oublie des fins.** Une ancienne fonction peut y paraître encore en cours.
 
 ## Ajouter une source
 

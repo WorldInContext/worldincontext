@@ -385,6 +385,23 @@ def test_an_official_successor_ends_a_term_that_wikidata_left_open(places, regis
     assert again.valid.end == OPEN
 
 
+def test_a_deputy_gets_the_code_that_leads_to_the_votes_and_the_career(places, wikidata):
+    day = ("2020-07-03", "11")
+    wikidata.heads = [
+        ("P35", said("a", "Q11", day, place="Q142", deputy="1494")),
+        ("P6", said("b", "Q12", day, place="Q142", deputy="not a number")),
+    ]
+    run("wikidata-heads")
+    codes = {
+        person.name: set(person.codes.values_list("scheme__key", "code"))
+        for person in Person.objects.all()
+    }
+    assert codes == {
+        "Nom Q11": {("wikidata", "Q11"), ("assemblee-nationale", "PA1494")},
+        "Nom Q12": {("wikidata", "Q12")},
+    }
+
+
 def test_wikidata_ministers(places, wikidata):
     wikidata.positions = [
         {"position": "Q71", "place": "Q142"},

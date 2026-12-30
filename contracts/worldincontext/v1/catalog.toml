@@ -1468,3 +1468,35 @@ geography_territoryemblem = [
 geography_emblemimage = [
     "key", "media_type", "content", "author", "license", "license_url", "page_url", "restrictions",
 ]
+
+[[query]]
+id = "leader_careers"
+version = 1
+sql = "leader_careers.sql"
+parameters = [
+    { name = "subject_kind", type = "text" },
+    { name = "subject_key", type = "text" },
+    { name = "day", type = "date" },
+]
+order_by = ["person_id"]
+max_rows = 5000
+timeout_ms = 5000
+output = { person_id = "uuid", scheme = "text", code = "text" }
+[query.reads]
+django_content_type = ["id", "app_label", "model"]
+django_mandates_term = [
+    "person_id", "office_id", "valid_from_earliest", "valid_to_latest", "known_to",
+]
+django_mandates_office = ["id", "subject_kind", "subject_key"]
+django_mandates_person = ["id", "same_as_id"]
+django_mandates_personcode = ["person_id", "scheme_id", "code"]
+django_mandates_identifierscheme = ["id", "key"]
+django_organizationatlas_organizationatlasperson = ["id", "source", "code"]
+django_organizationatlas_organizationatlasreferencecategory = ["id", "name"]
+django_organizationatlas_organizationatlasdatatype = ["id", "data_type", "category_id"]
+django_organizationatlas_organizationatlasdata = [
+    "content_type_id", "object_id", "data_type_id", "value",
+]
+django_organizationatlas_organizationatlaspartyrole = [
+    "party_content_type_id", "party_object_id", "valid_from",
+]
