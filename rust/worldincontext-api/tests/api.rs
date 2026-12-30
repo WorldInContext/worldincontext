@@ -1661,3 +1661,91 @@ async fn the_front_page_tells_the_story_of_a_text() {
     assert_eq!(body["lead"], Value::Null);
     assert_eq!(get(&app, "/v1/front?at=now").await.0, 400);
 }
+
+#[tokio::test]
+async fn elections_say_who_came_first_and_where() {
+    let (app, mut database) = start("elections").await;
+    let france = territory(&app, "2020-06-01", "France").await;
+    let (status, body) = get(&app, "/v1/elections").await;
+    assert_eq!(status, 200, "{body}");
+    let elections = body["elections"].as_array().unwrap();
+    let codes: Vec<_> = elections.iter().map(|one| &one["code"]).collect();
+    assert_eq!(codes, ["sample-2", "sample-1", "sample-referendum"]);
+    assert_eq!(elections[1]["territory_id"], *france);
+    assert_eq!(elections[1]["round"], 1);
+    let first = &elections[1]["summary"];
+    assert_eq!(first["voters"], 800);
+    assert_eq!(
+        first["leading"],
+        json!([{
+            "code": "2", "name": "Dominique Modèle", "affiliation": "Parti vert",
+            "color": "#2E9E5B", "votes": 350
+        }])
+    );
+    assert_eq!(elections[2]["question"], "Faut-il un exemple ?");
+    assert_eq!(body["sources"][0]["license"], "CC0");
+
+    let (status, map) = get(
+        &app,
+        "/v1/elections/sample-2/map?at=2020-06-01&perspective=demo",
+    )
+    .await;
+    assert_eq!(status, 200, "{map}");
+    // Germany is on the map too, without any result.
+    let found = map["territories"].as_array().unwrap();
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0]["territory_id"], *france);
+    assert_eq!(found[0]["leading"][0]["name"], "Camille Exemple");
+    let within = format!("at=2020-06-01&perspective=demo&within={france}");
+    let (_, inside) = get(&app, &format!("/v1/elections/sample-2/map?{within}")).await;
+    assert_eq!(inside["territories"], json!([]));
+
+    let uri = format!("/v1/elections/sample-1/territories/{france}");
+    let (status, result) = get(&app, &uri).await;
+    assert_eq!((status, &result["blank"]), (200, &json!(30)));
+    let votes = result["votes"].as_array().unwrap();
+    let names: Vec<_> = votes.iter().map(|one| &one["name"]).collect();
+    assert_eq!(
+        names,
+        ["Dominique Modèle", "Camille Exemple", "Sacha Témoin"]
+    );
+    assert_eq!(votes[2]["affiliation"], Value::Null);
+
+    let uri = format!("/v1/territories/{france}/elections?at=2020-04-18");
+    let (_, past) = get(&app, &uri).await;
+    let held: Vec<_> = past["results"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| &one["election"])
+        .collect();
+    assert_eq!(held, ["sample-1", "sample-referendum"]);
+
+    for (uri, status, code) in [
+        (
+            "/v1/elections/sample-1/map?at=2020-06-01&perspective=none".into(),
+            404,
+            "unknown_perspective",
+        ),
+        (
+            "/v1/elections/sample-1/map?at=then&perspective=demo".into(),
+            400,
+            "invalid_parameter",
+        ),
+        (
+            format!("/v1/elections/none/territories/{france}"),
+            404,
+            "result_not_found",
+        ),
+    ] {
+        let (found, body) = get(&app, &uri).await;
+        assert_eq!((found, &body["error"]["code"]), (status, &json!(code)));
+    }
+
+    database
+        .execute("UPDATE django_elections_source SET is_published = false")
+        .await
+        .unwrap();
+    let (_, hidden) = get(&app, "/v1/elections").await;
+    assert_eq!(hidden, json!({"elections": [], "sources": []}));
+}

@@ -74,6 +74,15 @@ Le bouton **Événements** montre ce qui se passait à la date choisie : épidé
 
 La fiche d'un territoire donne les événements de toute son histoire ; un clic mène à leur époque sur la carte.
 
+## Élections
+
+Le bouton **Élections** colore la carte selon le choix arrivé en tête à la dernière élection tenue avant la date choisie, et le panneau donne le résultat complet : participation, blancs et nuls, voix et part de chaque choix. On descend comme sur le reste de la carte, du pays à la commune. La liste mène aux autres élections : en choisir une change la date. La fiche d'un territoire rappelle ses trois dernières.
+
+- Une couleur vaut pour toute l'élection. C'est celle que donne l'API ; à défaut, le bleu du « oui », l'orange du « non », ou une couleur selon le rang dans le résultat général.
+- Le gris soutenu est une égalité, ou un choix absent du résultat général. Le gris clair veut dire « aucun résultat connu ».
+- La couleur ne dit pas l'écart : une commune gagnée d'une voix a la même qu'une commune unanime.
+- Une élection vient du territoire où l'on est entré, sinon de ceux de la carte.
+
 ## Noms et sources
 
 Un territoire sans nom en français garde son nom dans une autre langue, l'anglais de préférence, avec la mention « Nom en anglais ». La carte cite toujours les sources de ses frontières, car certaines licences l'exigent, comme CC BY 4.0 pour Cliopatria. Le bouton d'information donne la citation entière et son lien.

@@ -5,6 +5,8 @@ import 'package:flutter_api_sdk/flutter_api_sdk.dart';
 import 'api.dart';
 import 'companies_controller.dart';
 import 'config.dart';
+import 'elections_api.dart';
+import 'elections_controller.dart';
 import 'events_controller.dart';
 import 'front_controller.dart';
 import 'hemicycle_controller.dart';
@@ -20,6 +22,7 @@ class WorldController extends LoadingController {
     works.addListener(notify);
     companies.addListener(notify);
     events.addListener(notify);
+    elections.addListener(notify);
     network.addListener(notify);
     hemicycle.addListener(notify);
     race.addListener(notify);
@@ -51,6 +54,9 @@ class WorldController extends LoadingController {
 
   /// The events, on the same day.
   late final events = EventsController(_api, day);
+
+  /// The last election of the map.
+  late final elections = ElectionsController(_api.elections);
 
   /// Who declares what, on the same day. It takes the place of the map.
   late final network = NetworkController(politics, day);
@@ -140,13 +146,30 @@ class WorldController extends LoadingController {
   void toggleWorks() {
     companies.hide();
     events.hide();
+    elections.hide();
     works.toggle();
   }
 
   void toggleOrganizations(OrganizationKind kind) {
     if (works.shown) works.toggle();
     events.hide();
+    elections.hide();
     companies.toggle(kind, _drawn);
+  }
+
+  void toggleElections() {
+    if (elections.shown) return elections.hide();
+    if (works.shown) works.toggle();
+    companies.hide();
+    events.hide();
+    elections.show();
+  }
+
+  /// Shows this election on the map of its day.
+  void openElection(String code, DateTime heldOn) {
+    elections.choose(code);
+    if (!elections.shown) toggleElections();
+    goTo(heldOn);
   }
 
   /// The last day to choose: today, or the end of the projections of the indicator.
@@ -170,6 +193,7 @@ class WorldController extends LoadingController {
     if (events.shown) return events.hide();
     if (works.shown) works.toggle();
     companies.hide();
+    elections.hide();
     events.show();
   }
 
@@ -289,6 +313,11 @@ class WorldController extends LoadingController {
   Loaded<Events> get history => _history;
   Cancellation? _historyRequest;
 
+  /// The elections held in [openId] until that day. Loaded apart too.
+  Loaded<List<PastResult>> _past = const Loaded.nothing();
+  Loaded<List<PastResult>> get past => _past;
+  Cancellation? _pastRequest;
+
   Loaded<List<Indicator>> _indicators = const Loaded.nothing();
   Loaded<List<Indicator>> get indicators => _indicators;
 
@@ -376,6 +405,7 @@ class WorldController extends LoadingController {
   void open(Territory territory) {
     _openId = territory.id;
     _openNames = territory.names;
+    elections.openPlace(_openId);
     _loadOpened();
     notify();
   }
@@ -405,7 +435,9 @@ class WorldController extends LoadingController {
     _governmentRequest?.cancel();
     _emblemsRequest?.cancel();
     _historyRequest?.cancel();
+    _pastRequest?.cancel();
     _openId = null;
+    elections.openPlace(null);
     notify();
   }
 
@@ -417,6 +449,7 @@ class WorldController extends LoadingController {
     _governmentRequest?.cancel();
     _emblemsRequest?.cancel();
     _historyRequest?.cancel();
+    _pastRequest?.cancel();
     _perspectives = const Loaded.nothing();
     _perspective = null;
     _entered.clear();
@@ -430,9 +463,11 @@ class WorldController extends LoadingController {
     _government = const Loaded.nothing();
     _emblems = const Loaded.nothing();
     _history = const Loaded.nothing();
+    _past = const Loaded.nothing();
     works.clear();
     companies.clear();
     events.clear();
+    elections.clear();
     network.clear();
     hemicycle.clear();
     race.clear();
@@ -455,6 +490,7 @@ class WorldController extends LoadingController {
     if (_openId != null && _government.error != null) _loadGovernment();
     if (_openId != null && _emblems.error != null) _loadEmblems();
     if (_openId != null && _history.error != null) _loadHistory();
+    if (_openId != null && _past.error != null) _loadPast();
     notify();
   }
 
@@ -517,8 +553,24 @@ class WorldController extends LoadingController {
         language: language,
         cancellation: request,
       ),
-      (result) => _map = result,
+      (result) {
+        _map = result;
+        _followMap();
+      },
     );
+  }
+
+  /// The elections are coloured on the map that is drawn, never on the one to come.
+  void _followMap() {
+    final map = _map.value;
+    if (map == null) return;
+    elections.see((
+      day: isFuture ? today : day,
+      perspective: _drawn,
+      within: inside?.id,
+      entered: {for (final one in _entered) one.id},
+      drawn: {for (final territory in map.territories) territory.id},
+    ));
   }
 
   void _loadOpened() {
@@ -526,6 +578,22 @@ class WorldController extends LoadingController {
     _loadGovernment();
     _loadEmblems();
     _loadHistory();
+    _loadPast();
+  }
+
+  void _loadPast() {
+    _pastRequest?.cancel();
+    final request = _pastRequest = Cancellation();
+    _past = const Loaded.loading();
+    follow(
+      request,
+      _api.elections.of(
+        _openId!,
+        day: isFuture ? today : day,
+        cancellation: request,
+      ),
+      (result) => _past = result,
+    );
   }
 
   void _loadHistory() {
@@ -600,9 +668,11 @@ class WorldController extends LoadingController {
     _governmentRequest?.cancel();
     _emblemsRequest?.cancel();
     _historyRequest?.cancel();
+    _pastRequest?.cancel();
     works.dispose();
     companies.dispose();
     events.dispose();
+    elections.dispose();
     network.dispose();
     hemicycle.dispose();
     race.dispose();

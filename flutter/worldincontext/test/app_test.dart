@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:worldincontext/src/api.dart';
 import 'package:worldincontext/src/app.dart';
 import 'package:worldincontext/src/config.dart';
+import 'package:worldincontext/src/format.dart';
 import 'package:worldincontext/src/front_controller.dart';
 import 'package:worldincontext/src/front_view.dart';
 import 'package:worldincontext/src/politics_api.dart';
@@ -98,6 +99,9 @@ class FakeClient implements ApiClient {
   ApiException? failure;
   bool politics = false;
 
+  /// The kinds of answers that are not found.
+  final missing = <String>{};
+
   /// The territories without a profile.
   final closed = <String>{};
 
@@ -119,6 +123,9 @@ class FakeClient implements ApiClient {
     final kind = switch (path.last) {
       'government' => 'government',
       'events' when path.contains('territories') => 'history',
+      'elections' when path.contains('territories') => 'territory-elections',
+      'map' when path.contains('elections') => 'election-map',
+      _ when path[1] == 'elections' && path.length > 2 => 'election-result',
       _ when path.contains('places') => 'works-town',
       _
           when path.length == 3 &&
@@ -139,6 +146,13 @@ class FakeClient implements ApiClient {
     );
     await hold[day]?.future;
     if (failure case final failure?) throw failure;
+    if (missing.contains(kind)) {
+      throw const ApiErrorResponse(
+        status: 404,
+        code: 'result_not_found',
+        message: '',
+      );
+    }
     final year = day.split('-').first;
     final name = switch (kind) {
       'queries' => 'perspectives',
@@ -881,6 +895,111 @@ void main() {
     await tester.tap(find.text('Réessayer'));
     await tester.pumpAndSettle();
     expect(find.widgetWithText(ListRow, 'France'), findsOneWidget);
+  });
+
+  group('elections', () {
+    Future<void> show(WidgetTester tester, {Size? size}) async {
+      await start(tester, size: size ?? const Size(1280, 1400));
+      await tester.ensureVisible(find.text('Élections'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Élections'));
+      await tester.pumpAndSettle();
+    }
+
+    Color? colourOf(WidgetTester tester, String name) => tester
+        .widget<GeoMap>(find.byType(GeoMap))
+        .features
+        .firstWhere((one) => one.label == name)
+        .color;
+
+    testWidgets('are only asked when they are shown', (tester) async {
+      await start(tester);
+      expect(client.requests, isNot(contains(startsWith('election'))));
+      await tester.tap(find.text('Élections'));
+      await tester.pumpAndSettle();
+      // The last one before the day of the map.
+      expect(find.text('Référendum de 2018'), findsWidgets);
+    });
+
+    testWidgets('the one that is chosen moves the day and colours the map', (
+      tester,
+    ) async {
+      await show(tester);
+      client.requests.clear();
+      await tester.tap(
+        find.widgetWithText(
+          ListRow,
+          'Élection présidentielle de 2020, 2e tour',
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(world.day, DateTime.utc(2020, 4, 19));
+      expect(client.requests, contains('election-map 2020-04-19'));
+      expect(colourOf(tester, 'France'), const Color(0xFF1F6FB2));
+      expect(
+        colourOf(tester, 'Allemagne'),
+        MapStyle.of(tester.element(find.byType(GeoMap))).land,
+      );
+      expect(find.text('50,13\u00A0%'), findsOneWidget);
+      expect(find.text('Parti bleu · 401 voix'), findsOneWidget);
+      expect(find.text('85,00\u00A0%'), findsOneWidget);
+      expect(find.text('Camille Exemple (1)'), findsOneWidget);
+      expect(find.text('Source : Nobody'), findsOneWidget);
+      expect(find.textContaining('Résultats : Nobody'), findsOneWidget);
+    });
+
+    testWidgets('a territory without result says so', (tester) async {
+      await show(tester);
+      client.missing.add('election-result');
+      world.open(
+        world.map.value!.territories.firstWhere(
+          (one) => formatNames(one.names) == 'Allemagne',
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Aucun résultat connu ici pour cette élection.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('are in the profile, and lead to the map', (tester) async {
+      await start(tester, size: const Size(1280, 2400));
+      await openFrance(tester);
+      final row = find.widgetWithText(
+        ListRow,
+        'Élection présidentielle de 2020, 1er tour',
+      );
+      expect(
+        find.textContaining('Dominique Modèle en tête avec 46,67\u00A0%'),
+        findsOneWidget,
+      );
+      await tester.ensureVisible(row);
+      await tester.tap(row);
+      await tester.pumpAndSettle();
+      expect(world.elections.shown, isTrue);
+      expect(world.elections.election?.code, 'sample-1');
+      expect(world.day, DateTime.utc(2020, 4, 5));
+    });
+
+    testWidgets('one subject is shown at a time', (tester) async {
+      await show(tester);
+      await tester.tap(find.text('Travaux publics'));
+      await tester.pumpAndSettle();
+      expect(world.elections.shown, isFalse);
+      await tester.tap(find.text('Élections'));
+      await tester.pumpAndSettle();
+      expect(world.works.shown, isFalse);
+      await tester.tap(find.text('Élections'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(ListRow, 'France'), findsOneWidget);
+    });
+
+    testWidgets('fit a phone', (tester) async {
+      await show(tester, size: const Size(390, 844));
+      expect(world.elections.shown, isTrue);
+      expect(tester.takeException(), isNull);
+    });
   });
 
   group('public works', () {

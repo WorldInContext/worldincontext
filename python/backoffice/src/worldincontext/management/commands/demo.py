@@ -1,6 +1,7 @@
 from datetime import date
 
 from atlas.management.commands.demo import Command as Outlines
+from ballot.data import load_elections
 from chronicle.data import load_events
 from council.data import load as load_council
 from django.core.management.base import BaseCommand
@@ -30,7 +31,7 @@ from worldincontext.publication import publish
 class Command(BaseCommand):
     help = (
         "Load hand-drawn outlines, the population and leaders of France in 1980 and 2020, "
-        "its flag, made-up works and events, and an invented council."
+        "its flag, made-up works, elections and events, and an invented council."
     )
 
     @transaction.atomic
@@ -83,5 +84,6 @@ class Command(BaseCommand):
         load_companies()
         load_people()
         load_works()
+        load_elections(kind="territory", country=str(france.pk))
         load_events()
         self.stdout.write(f"France: {france.pk}")

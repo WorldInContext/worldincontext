@@ -370,6 +370,24 @@ Les sources se complètent. Si deux d'entre elles donnent la même personne pour
 
 Pour ajouter une source ou un pays, écrivez un fournisseur qui produit des `OfficeRecord`, puis un import de quelques lignes dans `government/pipelines.py`. Une nouvelle fonction s'ajoute dans `government/setup.py`. Le modèle, l'API et l'application ne changent pas. Voir [`django-mandates`](../django-mandates/README.md).
 
+## Les élections
+
+| Import | Source | Conditions | Contenu |
+|---|---|---|---|
+| `french-referendums` | [Ministère de l'Intérieur](https://www.data.gouv.fr/datasets/referendum-de-2005-571473) | Sans compte ni clé ; Licence Ouverte 1.0 | Référendums de 1992, 2000 et 2005, et celui d'Alsace en 2013 : inscrits, votants, exprimés et réponses, du pays à la commune |
+
+L'API les donne avec `/v1/elections`. Importez d'abord les contours des régions, des départements et des communes : un résultat va au territoire qui portait ce code ce jour-là.
+
+À savoir :
+
+- **Résultats du ministère.** Ils peuvent différer un peu de ceux que le Conseil constitutionnel a proclamés.
+- **Régions.** La source ne les donne pas : ce sont les sommes de leurs départements. Une région dont un département manque n'a pas de résultat.
+- **Total du pays.** C'est la somme de toutes les lignes de la source, avec l'outre-mer et les Français de l'étranger, qui ne sont pas sur la carte. La somme des régions est donc plus petite.
+- **Blancs et nuls.** Ces fichiers ne les séparent pas. Un champ vide n'est jamais un zéro.
+- **Lignes mises de côté.** Les codes sans territoire à cette date, comme Mayotte, et une commune qui a plus de votants que d'inscrits. L'import les liste.
+
+Pour ajouter une source ou un pays, écrivez un fournisseur qui produit des `ElectionRecord` et des `ResultRecord`, puis un import de quelques lignes dans `elections/pipelines.py`. Voir [`django-elections`](../django-elections/README.md).
+
 ## Les personnes
 
 `france-people` et `france-people-past` enregistrent les députés, sénateurs et ministres depuis 1997, avec toutes leurs fonctions et leurs dates. L'application montre les fonctions et leurs dates, et le reste ne sort pas de l'administration. `world-leaders` et `world-leaders-past` ajoutent les chefs d'État et de gouvernement du monde : la fiche d'un pays mène alors à leur carrière. Voir [`people`](src/worldincontext/people/README.md).

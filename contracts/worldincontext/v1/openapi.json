@@ -525,6 +525,204 @@
         ]
       }
     },
+    "/v1/elections": {
+      "get": {
+        "tags": [
+          "elections"
+        ],
+        "summary": "The elections and referendums that are known, and who came first.",
+        "operationId": "elections",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Elections"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/v1/elections/{code}/map": {
+      "get": {
+        "tags": [
+          "elections"
+        ],
+        "summary": "Who came first in each territory of a map: countries, regions, municipalities.",
+        "operationId": "map",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "description": "`code` of an election",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "description": "Day of the map, usually that of the election: the territories can change after it.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2005-05-29"
+          },
+          {
+            "name": "perspective",
+            "in": "query",
+            "description": "The same as for `/v1/map`.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "reference"
+          },
+          {
+            "name": "within",
+            "in": "query",
+            "description": "The same as for `/v1/map`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ElectionMap"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_parameter`, `within_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`unknown_perspective`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/v1/elections/{code}/territories/{id}": {
+      "get": {
+        "tags": [
+          "elections"
+        ],
+        "summary": "The whole result of an election in a territory.",
+        "operationId": "result",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "description": "`code` of an election",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "description": "`territory_id` on the map",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ElectionResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`result_not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/v1/events": {
       "get": {
         "tags": [
@@ -1470,6 +1668,75 @@
           },
           "404": {
             "description": "`profile_unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/v1/territories/{id}/elections": {
+      "get": {
+        "tags": [
+          "elections"
+        ],
+        "summary": "The elections held in a territory until a day, and who came first there.",
+        "description": "The list is empty for a territory that does not exist.",
+        "operationId": "of_territory",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "`territory_id` on the map",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "description": "Only the elections held until this day.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2005-05-29"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TerritoryElections"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_parameter`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
             "content": {
               "application/json": {
                 "schema": {
@@ -3139,6 +3406,220 @@
           }
         }
       },
+      "Election": {
+        "type": "object",
+        "description": "One round of an election, or a referendum.",
+        "required": [
+          "code",
+          "kind",
+          "name",
+          "question",
+          "held_on",
+          "note",
+          "source"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "fr-referendum-2005"
+          },
+          "held_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "kind": {
+            "type": "string",
+            "description": "`president`, `parliament`, `european`, `regional`, `local`, `municipal`, `referendum` or\n`other`.",
+            "example": "referendum"
+          },
+          "name": {
+            "type": "string",
+            "description": "In French, with its year. The rounds of an election have the same name."
+          },
+          "note": {
+            "type": "string",
+            "description": "What a reader must know about these results. Often empty."
+          },
+          "question": {
+            "type": "string",
+            "description": "Asked to the voters of a referendum. Empty for an election."
+          },
+          "round": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "From 1. Null if there is only one."
+          },
+          "source": {
+            "type": "string",
+            "description": "`code` of the source."
+          },
+          "summary": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Summary",
+                "description": "Null if the source only gives the results of parts of the territory."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "territory_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The territory that voted. Its result is in `summary`."
+          }
+        }
+      },
+      "ElectionMap": {
+        "type": "object",
+        "description": "Who came first in the territories of a map.",
+        "required": [
+          "election",
+          "territories"
+        ],
+        "properties": {
+          "election": {
+            "type": "string"
+          },
+          "territories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TerritoryResult"
+            },
+            "description": "Only those that have a result."
+          }
+        }
+      },
+      "ElectionResult": {
+        "type": "object",
+        "description": "The whole result of an election in a territory.",
+        "required": [
+          "label",
+          "votes"
+        ],
+        "properties": {
+          "blank": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Blank votes. Null too if the source counts them with the spoiled ones: both together are\nthen `voters - expressed`."
+          },
+          "expressed": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Votes for one of the choices, as the source counts them."
+          },
+          "label": {
+            "type": "string",
+            "description": "Name of the place in the source."
+          },
+          "published_on": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "registered": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Null if the source does not say, like the other numbers: never show 0."
+          },
+          "spoiled": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "voters": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "votes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Votes"
+            },
+            "description": "The most voted for first. One that is missing could not be voted for there."
+          }
+        }
+      },
+      "ElectionSource": {
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "publisher",
+          "url",
+          "license",
+          "note"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "license": {
+            "type": "string",
+            "description": "Empty if it is not known."
+          },
+          "name": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string",
+            "description": "What a reader must know, such as what the source leaves out."
+          },
+          "publisher": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "description": "Empty if there is none."
+          }
+        }
+      },
+      "Elections": {
+        "type": "object",
+        "description": "Every election that has results, the latest first.",
+        "required": [
+          "elections",
+          "sources"
+        ],
+        "properties": {
+          "elections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Election"
+            }
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ElectionSource"
+            },
+            "description": "Always show the source of an election with its results: some licences require it."
+          }
+        }
+      },
       "Emblem": {
         "type": "object",
         "required": [
@@ -4496,6 +4977,45 @@
           }
         }
       },
+      "PastResult": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Summary"
+          },
+          {
+            "type": "object",
+            "required": [
+              "election",
+              "kind",
+              "name",
+              "held_on"
+            ],
+            "properties": {
+              "election": {
+                "type": "string",
+                "description": "`code` of an election of `/v1/elections`, like the next three."
+              },
+              "held_on": {
+                "type": "string",
+                "format": "date"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "round": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "format": "int64"
+              }
+            }
+          }
+        ]
+      },
       "Period": {
         "type": "object",
         "description": "Reference period of a figure, period of works or term of office: `from` is included, `to` is not.",
@@ -4989,6 +5509,45 @@
           }
         }
       },
+      "Summary": {
+        "type": "object",
+        "description": "Who voted in a place, and who came first there.",
+        "required": [
+          "leading"
+        ],
+        "properties": {
+          "expressed": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Votes for one of the choices. The shares are computed from it."
+          },
+          "leading": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Votes"
+            },
+            "description": "The most voted for: several if they are tied. It does not mean that they were elected."
+          },
+          "registered": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Null if the source does not say, like the two others: never show 0."
+          },
+          "voters": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          }
+        }
+      },
       "Term": {
         "type": "object",
         "required": [
@@ -5030,6 +5589,40 @@
             "description": "Title or portfolio in the words of the source, so in its language. Often empty."
           }
         }
+      },
+      "TerritoryElections": {
+        "type": "object",
+        "description": "The elections of a territory, the latest first.",
+        "required": [
+          "results"
+        ],
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PastResult"
+            }
+          }
+        }
+      },
+      "TerritoryResult": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Summary"
+          },
+          {
+            "type": "object",
+            "required": [
+              "territory_id"
+            ],
+            "properties": {
+              "territory_id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          }
+        ]
       },
       "Timeline": {
         "type": "object",
@@ -5177,6 +5770,41 @@
             "type": "string",
             "description": "With `code`, identifies the person.",
             "example": "assemblee-nationale"
+          }
+        }
+      },
+      "Votes": {
+        "type": "object",
+        "description": "What a candidate, a list, a party or an answer received.",
+        "required": [
+          "code",
+          "name",
+          "color",
+          "votes"
+        ],
+        "properties": {
+          "affiliation": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A party, or the label that an administration gave: the candidate may disagree with it.\nNull if there is none."
+          },
+          "code": {
+            "type": "string",
+            "description": "Stable among the choices of this election."
+          },
+          "color": {
+            "type": "string",
+            "description": "Such as `#1F6FB2`. Empty if there is none: choose one, the same for the whole election."
+          },
+          "name": {
+            "type": "string",
+            "example": "Non"
+          },
+          "votes": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },

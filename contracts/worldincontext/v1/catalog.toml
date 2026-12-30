@@ -1089,6 +1089,140 @@ output = { code = "text", name = "text", description = "text", is_cost = "boolea
 django_public_works_amountkind = ["code", "name", "description", "is_cost", "position"]
 
 [[query]]
+id = "drawn_territories"
+version = 1
+sql = "drawn_territories.sql"
+parameters = [
+    { name = "valid_at", type = "date" },
+    { name = "perspective", type = "text" },
+    { name = "within", type = "uuid", required = false },
+]
+order_by = ["territory_id"]
+max_rows = 5000
+timeout_ms = 5000
+output = { territory_id = "uuid" }
+[query.reads]
+geography_perspective = ["id", "key"]
+geography_geometryversion = [
+    "territory_id", "perspective_id", "valid_from_earliest", "valid_to_latest", "known_to",
+]
+geography_relationtype = ["id", "key"]
+geography_territoryrelation = [
+    "subject_id", "type_id", "object_id", "perspective_id",
+    "valid_from_earliest", "valid_to_latest", "known_to",
+]
+
+[[query]]
+id = "elections"
+version = 1
+sql = "../../elections/v1/elections.sql"
+order_by = ["held_on desc", "code"]
+max_rows = 10000
+timeout_ms = 5000
+[query.output]
+code = "text"
+kind = "text"
+name = "text"
+round = "integer"
+question = "text"
+held_on = "date"
+place_key = "text"
+note = "text"
+source = "text"
+registered = "integer"
+voters = "integer"
+expressed = "integer"
+leading = "json"
+[query.reads]
+django_elections_election = [
+    "id", "code", "source_id", "kind", "name", "round", "question", "held_on", "place_kind",
+    "place_key", "note",
+]
+django_elections_source = ["id", "code", "is_published"]
+django_elections_result = [
+    "election_id", "place_kind", "place_key", "registered", "voters", "expressed", "votes",
+    "known_to",
+]
+django_elections_choice = ["election_id", "code", "name", "affiliation_id"]
+django_elections_affiliation = ["id", "name", "color"]
+
+[[query]]
+id = "election_results"
+version = 1
+sql = "../../elections/v1/results.sql"
+parameters = [
+    { name = "election", type = "text", required = false },
+    { name = "place_kind", type = "text" },
+    { name = "place_key", type = "text", required = false },
+    { name = "until", type = "date", required = false },
+]
+order_by = ["held_on desc", "election", "place_key"]
+max_rows = 10000
+timeout_ms = 10000
+[query.output]
+election = "text"
+kind = "text"
+name = "text"
+round = "integer"
+held_on = "date"
+place_key = "text"
+registered = "integer"
+voters = "integer"
+expressed = "integer"
+leading = "json"
+[query.reads]
+django_elections_election = ["id", "code", "source_id", "kind", "name", "round", "held_on"]
+django_elections_source = ["id", "is_published"]
+django_elections_result = [
+    "election_id", "place_kind", "place_key", "registered", "voters", "expressed", "votes",
+    "known_to",
+]
+django_elections_choice = ["election_id", "code", "name", "affiliation_id"]
+django_elections_affiliation = ["id", "name", "color"]
+
+[[query]]
+id = "election_result"
+version = 1
+sql = "../../elections/v1/result.sql"
+parameters = [
+    { name = "election", type = "text" },
+    { name = "place_kind", type = "text" },
+    { name = "place_key", type = "text" },
+]
+order_by = ["label"]
+max_rows = 10
+timeout_ms = 5000
+[query.output]
+label = "text"
+registered = "integer"
+voters = "integer"
+blank = "integer"
+spoiled = "integer"
+expressed = "integer"
+published_on = "date"
+votes = "json"
+[query.reads]
+django_elections_election = ["id", "code", "source_id"]
+django_elections_source = ["id", "is_published"]
+django_elections_result = [
+    "election_id", "place_kind", "place_key", "label", "registered", "voters", "blank", "spoiled",
+    "expressed", "votes", "published_on", "known_to",
+]
+django_elections_choice = ["election_id", "code", "name", "affiliation_id"]
+django_elections_affiliation = ["id", "name", "color"]
+
+[[query]]
+id = "election_sources"
+version = 1
+sql = "../../elections/v1/sources.sql"
+order_by = ["code"]
+max_rows = 1000
+timeout_ms = 5000
+output = { code = "text", name = "text", publisher = "text", url = "text", license = "text", note = "text" }
+[query.reads]
+django_elections_source = ["code", "name", "publisher", "url", "license", "note", "is_published"]
+
+[[query]]
 id = "companies_map"
 version = 1
 sql = "companies_map.sql"

@@ -6,6 +6,9 @@
 -- "leading" is the same as in elections.sql.
 SELECT
     election.code AS election,
+    election.kind,
+    election.name,
+    election.round,
     election.held_on,
     result.place_key,
     result.registered,
