@@ -35,7 +35,7 @@ Wikidata connaît des personnes de tous les pays, avec leurs mandats locaux et l
 
 ## Données personnelles
 
-Ces fiches contiennent la date et le lieu de naissance, le genre, la profession et les coordonnées que publie l'Assemblée. **Elles restent dans l'administration** : l'API n'en lit que les fonctions, les études et leurs dates, avec [`person_career.sql`](../../../../../contracts/worldincontext/v1/person_career.sql).
+Ces fiches contiennent la date et le lieu de naissance, le genre, la profession, les coordonnées et les comptes sur les réseaux sociaux que publie l'Assemblée. **Elles restent dans l'administration** : l'API n'en lit que les fonctions, les études et leurs dates, avec [`person_career.sql`](../../../../../contracts/worldincontext/v1/person_career.sql).
 
 Les autres imports ne lisent toujours pas ces informations.
 
