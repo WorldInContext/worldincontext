@@ -98,3 +98,22 @@ class SignInChallenge(models.Model):
 
     def __str__(self):
         return f"{self.user} ({self.created_at:%Y-%m-%d %H:%M})"
+
+
+class Preferences(models.Model):
+    """What a user chose in the application. Only the Rust API writes this table.
+
+    An account without a row has the default values, which the application knows.
+    """
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="preferences"
+    )
+    appearance = models.JSONField(db_comment="Theme, light or dark, colours and shapes.")
+    updated_at = models.DateTimeField()
+
+    class Meta:
+        verbose_name_plural = "preferences"
+
+    def __str__(self):
+        return str(self.user)

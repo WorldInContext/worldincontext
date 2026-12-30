@@ -258,6 +258,21 @@ class ApiSession {
     token: await token(),
   );
 
+  /// How the user wants the application to look, as given to [saveAppearance]. Null if the account
+  /// never chose.
+  Future<Map<String, Object?>?> appearance() async => _client.get(
+    [...path, 'preferences'],
+    decode: (json) => json['appearance'] as Map<String, Object?>?,
+    token: await token(),
+  );
+
+  Future<void> saveAppearance(Map<String, Object?> appearance) async =>
+      _client.send(
+        [...path, 'preferences'],
+        body: {'appearance': appearance},
+        token: await token(),
+      );
+
   static List<String> _recoveryCodes(Map<String, Object?> json) =>
       (json['recovery_codes']! as List<Object?>).cast();
 

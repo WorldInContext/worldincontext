@@ -35,11 +35,11 @@ stock_supplier = ["id", "name"]
 - **SQL :** une seule instruction `SELECT`, écrite pour PostgreSQL, sans point-virgule final.
 - **`exposed` :** une requête non exposée ne sert qu'au code Rust de l'application, qui applique ses propres règles autour.
 
-## `manifest.json`, version 5
+## `manifest.json`, version 6
 
 ```json
 {
-  "manifest_version": 5,
+  "manifest_version": 6,
   "database": "postgresql",
   "tables": {
     "stock_supplier": {
@@ -55,6 +55,7 @@ stock_supplier = ["id", "name"]
     "user_columns": {"id": "id", "username": "username", "password": "password", "is_active": "is_active"},
     "session_table": "django_rust_bridge_session",
     "email_link_table": "django_rust_bridge_emaillink",
+    "preferences_table": "django_rust_bridge_preferences",
     "social": {"app_table": "socialaccount_socialapp", "account_table": "socialaccount_socialaccount", "email_table": "account_emailaddress"},
     "second_factor": {
       "authenticator_table": "mfa_authenticator",
@@ -73,12 +74,13 @@ stock_supplier = ["id", "name"]
 Pour les comptes :
 
 - `email_link_table` est la table des liens envoyés par e-mail. Django y ajoute les lignes, et l'API les marque comme utilisées.
+- `preferences_table` est la table de ce que chaque utilisateur a choisi dans l'application, écrite par l'API.
 - `social` et `second_factor` donnent les tables de django-allauth. Ils sont nuls s'il n'est pas installé.
 - `challenge_table` est la table des connexions qui attendent un code, écrite par l'API. `codes` reprend les réglages d'allauth. Il est nul si l'API ne peut pas vérifier les codes, par exemple si leurs secrets sont chiffrés.
 - `password_iterations` est le nombre d'itérations de `pbkdf2_sha256`. Il est nul si Django écrit les nouveaux mots de passe dans un autre format : l'API n'en écrit alors aucun.
 - `sign_up` donne la colonne de l'e-mail et la valeur des autres colonnes d'un nouveau compte ; `{"now": true}` est l'heure de la création. Il est nul si seul Django peut créer un compte.
 
-La version 1 n'avait pas `auth`, la version 2 n'avait que la connexion par mot de passe, la version 3 n'avait pas les liens envoyés par e-mail, et la version 4 ne donnait que la table des seconds facteurs.
+La version 1 n'avait pas `auth`, la version 2 n'avait que la connexion par mot de passe, la version 3 n'avait pas les liens envoyés par e-mail, la version 4 ne donnait que la table des seconds facteurs, et la version 5 n'avait pas les préférences.
 
 ## Demande d'e-mail
 

@@ -61,6 +61,7 @@ if (session.status == SessionStatus.codeNeeded) await session.sendCode('123456')
 - Le jeton d'accès est ajouté à chaque requête et renouvelé avant sa fin, ou après un refus. La requête refusée est alors envoyée une seconde fois.
 - Un jeton de renouvellement ne sert qu'une fois : toutes les requêtes partagent le même renouvellement. Deux applications ouvertes ne doivent donc jamais partager un jeton gardé.
 - `session.changes` annonce `signedIn`, `signInNeeded` (l'API exige un compte) et `expired` (la session a été fermée).
+- `appearance()` lit l'apparence gardée dans le compte, ou nul s'il n'a rien choisi, et `saveAppearance` la remplace.
 - `TokenStore` garde le jeton de renouvellement. L'application choisit l'endroit ; `MemoryTokenStore` l'oublie à la fermeture.
 
 Pour une autre authentification, `headers` est appelée avant chaque requête. Les réponses gardées en mémoire sont séparées par en-têtes : celle d'un utilisateur n'est jamais montrée à un autre.

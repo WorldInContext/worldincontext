@@ -175,7 +175,12 @@ La première page d'un jour : le vote qui a compté, les votes précédents sur 
 
 ## Apparence
 
-Le bouton **Apparence** choisit clair, sombre ou système, un thème, les deux couleurs, l'arrondi et les bordures. Le choix est gardé sur l'appareil.
+Le bouton **Apparence** choisit clair, sombre ou système, un thème, les deux couleurs, l'arrondi et les bordures. Au départ, c'est le thème Atlas, en clair ou en sombre comme le système.
+
+- **Sans compte :** le choix est gardé sur l'appareil (`localStorage` dans un navigateur), sans cookie.
+- **Avec un compte :** il est aussi enregistré dans le compte et le suit sur les autres appareils, à la connexion ou au démarrage suivant. Le choix du compte remplace celui de l'appareil. Si le compte n'a encore rien choisi, il prend celui de l'appareil.
+- **Après la déconnexion :** l'appareil garde la dernière apparence.
+- **Sans réseau :** un changement reste sur l'appareil. Il n'est envoyé qu'avec le changement suivant ; d'ici là, le compte garde l'ancien choix, qui revient au prochain démarrage.
 
 Pour ajouter un thème, complétez la liste `themes` de [`config.dart`](lib/src/config.dart) : aucun écran n'est à modifier. Voir [`flutter-workspace-kit`](../flutter-workspace-kit/#créer-un-thème).
 

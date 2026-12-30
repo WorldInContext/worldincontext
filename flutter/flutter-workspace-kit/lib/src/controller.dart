@@ -102,6 +102,9 @@ class ThemeController extends ChangeNotifier {
   void select(String themeId) =>
       _update(ThemeSettings(themeId: themeId, mode: mode));
 
+  /// Replaces everything, for example with what the user chose on another device.
+  void apply(ThemeSettings settings) => _update(settings);
+
   void setMode(ThemeMode mode) => _update(_copy(mode: mode));
 
   /// Changes the values that are given, over those of the theme.

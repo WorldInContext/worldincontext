@@ -76,6 +76,18 @@ void main() {
       expect(controller.mode, ThemeMode.dark);
     });
 
+    test('takes the settings of another device, and saves them', () {
+      final saved = <ThemeSettings>[];
+      final controller = ThemeController(
+        themes: WorkspaceThemes.all,
+        settings: const ThemeSettings(radius: 2),
+        onChanged: saved.add,
+      )..apply(const ThemeSettings(themeId: 'sepia', mode: ThemeMode.dark));
+      expect(controller.theme.radius, WorkspaceThemes.sepia.radius);
+      expect(controller.mode, ThemeMode.dark);
+      expect(saved, [controller.settings]);
+    });
+
     test('ignores saved values that cannot be read', () {
       final controller = ThemeController(
         themes: WorkspaceThemes.all,

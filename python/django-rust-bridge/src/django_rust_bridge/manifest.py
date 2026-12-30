@@ -10,7 +10,7 @@ from django.db import connections
 from django.utils import timezone
 
 from . import MANIFEST_VERSION
-from .models import EmailLink, Session, SignInChallenge
+from .models import EmailLink, Preferences, Session, SignInChallenge
 
 
 class ManifestError(Exception):
@@ -87,7 +87,7 @@ def _describe_auth(connection, errors):
     errors += missing
     hasher = get_hasher()
     tables = {user._meta.db_table: description}
-    for model in (Session, EmailLink):
+    for model in (Session, EmailLink, Preferences):
         columns = {field.column for field in model._meta.concrete_fields}
         tables[model._meta.db_table], _ = _describe(model, columns, connection)
     return {
@@ -95,6 +95,7 @@ def _describe_auth(connection, errors):
         "user_columns": names,
         "session_table": Session._meta.db_table,
         "email_link_table": EmailLink._meta.db_table,
+        "preferences_table": Preferences._meta.db_table,
         **_describe_allauth(tables, connection, errors),
         # The API writes passwords in the default format of Django only.
         "password_iterations": hasher.iterations if hasher.algorithm == "pbkdf2_sha256" else None,

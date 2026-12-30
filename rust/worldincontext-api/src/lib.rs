@@ -47,7 +47,7 @@ use politics::{career, elections, government, laws, network, parliament};
                        when the server fails or is busy."
     ),
     paths(
-        login, refresh, logout, options, sign_up, change_password, authorize, login_with, ask_link, use_link, reset_password, add_email, verify_email, second_factor, second_factor_login, set_up_second_factor, activate_second_factor, deactivate_second_factor, renew_recovery_codes, indicators::indicators, map::map, race::race, profile::profile, ranks::ranks, government::government, emblems::emblems, links::links, timeline::timeline,
+        login, refresh, logout, options, sign_up, change_password, authorize, login_with, ask_link, use_link, reset_password, add_email, verify_email, second_factor, second_factor_login, set_up_second_factor, activate_second_factor, deactivate_second_factor, renew_recovery_codes, preferences, save_preferences, indicators::indicators, map::map, race::race, profile::profile, ranks::ranks, government::government, emblems::emblems, links::links, timeline::timeline,
         parliament::parliament, laws::laws, laws::text, parliament::ballot, parliament::votes, parliament::chambers, parliament::declaration, career::career, parliament::report,
         network::network, front::front,
         heritage::sites, heritage::site,
@@ -592,6 +592,51 @@ fn deactivate_second_factor() {}
 )]
 #[allow(dead_code)]
 fn renew_recovery_codes() {}
+
+#[derive(Serialize, ToSchema)]
+#[allow(dead_code)]
+struct Preferences {
+    /// Null as long as the user has not chosen anything: use the default values.
+    #[schema(value_type = Option<Object>)]
+    appearance: (),
+}
+
+#[derive(Serialize, ToSchema)]
+#[allow(dead_code)]
+struct NewPreferences {
+    /// Kept as it is: only the application knows what it means.
+    #[schema(value_type = Object, example = json!({"theme": "atlas", "mode": "dark", "radius": 8}))]
+    appearance: (),
+}
+
+/// What the user chose in the application.
+#[utoipa::path(
+    get,
+    path = "/v1/auth/preferences",
+    responses(
+        (status = 200, body = Preferences),
+        (status = 401, body = ErrorBody, description = "`unauthenticated`"),
+    ),
+    security(("bearer" = []))
+)]
+#[allow(dead_code)]
+fn preferences() {}
+
+/// Replace what the user chose in the application.
+#[utoipa::path(
+    post,
+    path = "/v1/auth/preferences",
+    request_body = NewPreferences,
+    responses(
+        (status = 204, description = "Saved"),
+        (status = 401, body = ErrorBody, description = "`unauthenticated`"),
+        (status = 422, body = ErrorBody, description = "`invalid_appearance`: a text holds a \
+            null character"),
+    ),
+    security(("bearer" = []))
+)]
+#[allow(dead_code)]
+fn save_preferences() {}
 
 /// The result of a named query. The columns of a row depend on the query and its version.
 #[derive(Serialize, ToSchema)]

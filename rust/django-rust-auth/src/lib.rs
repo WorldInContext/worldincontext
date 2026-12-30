@@ -11,6 +11,7 @@ mod change;
 mod limiter;
 mod links;
 mod password;
+mod preferences;
 mod second_factor;
 mod session;
 mod sign_up;

@@ -1,5 +1,5 @@
 {
-  "manifest_version": 5,
+  "manifest_version": 6,
   "database": "postgresql",
   "tables": {
     "stock_part": {
@@ -43,6 +43,7 @@
     },
     "session_table": "django_rust_bridge_session",
     "email_link_table": "django_rust_bridge_emaillink",
+    "preferences_table": "django_rust_bridge_preferences",
     "social": {
       "app_table": "socialaccount_socialapp",
       "account_table": "socialaccount_socialaccount",
@@ -174,6 +175,27 @@
           "user_id": {
             "type": "integer",
             "null": true
+          }
+        }
+      },
+      "django_rust_bridge_preferences": {
+        "model": "django_rust_bridge.Preferences",
+        "columns": {
+          "appearance": {
+            "type": "jsonb",
+            "null": false
+          },
+          "id": {
+            "type": "bigint",
+            "null": false
+          },
+          "updated_at": {
+            "type": "timestamp with time zone",
+            "null": false
+          },
+          "user_id": {
+            "type": "integer",
+            "null": false
           }
         }
       },
