@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'api.dart';
 import 'format.dart';
 import 'icons.dart';
+import 'loaded.dart';
 
 const bold = TextStyle(fontWeight: FontWeight.w700);
 
@@ -208,6 +209,78 @@ class Empty extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       Padding(padding: const EdgeInsets.all(8), child: Text(message));
+}
+
+/// The first lines of a long list, with a search when some are left out.
+class SearchList<T> extends StatefulWidget {
+  const SearchList({
+    super.key,
+    required this.controller,
+    required this.items,
+    required this.textOf,
+    required this.row,
+    required this.label,
+    required this.empty,
+    required this.cut,
+  });
+
+  /// Keeps what is typed.
+  final LoadingController controller;
+
+  /// In the order to show them.
+  final List<T> items;
+
+  /// Where the search looks.
+  final String Function(T item) textOf;
+
+  final Widget Function(T item) row;
+
+  /// Of the search.
+  final String label;
+
+  /// When the search finds nothing.
+  final String empty;
+
+  /// Says that only [most] lines are there, among [count].
+  final String Function(int count) cut;
+
+  static const most = 100;
+
+  @override
+  State<SearchList<T>> createState() => _SearchListState<T>();
+}
+
+class _SearchListState<T> extends State<SearchList<T>> {
+  @override
+  Widget build(BuildContext context) {
+    final controller = widget.controller;
+    final search = foldText(controller.filter.trim());
+    final found = [
+      for (final item in widget.items)
+        if (foldText(widget.textOf(item)).contains(search)) item,
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 12,
+      children: [
+        if (widget.items.length > SearchList.most)
+          InputField(
+            label: widget.label,
+            value: controller.filter,
+            onChanged: (text) => setState(() => controller.filter = text ?? ''),
+          ),
+        if (found.isEmpty)
+          Empty(widget.empty)
+        else
+          Column(
+            children: [
+              for (final item in found.take(SearchList.most)) widget.row(item),
+            ],
+          ),
+        if (found.length > SearchList.most) Text(widget.cut(found.length)),
+      ],
+    );
+  }
 }
 
 /// Buttons on several lines if they need them, except on a phone, where they slide.

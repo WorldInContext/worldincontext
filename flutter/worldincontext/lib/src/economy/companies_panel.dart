@@ -75,24 +75,13 @@ class CompaniesPanel extends StatelessWidget {
   };
 }
 
-class _ListPanel extends StatefulWidget {
+class _ListPanel extends StatelessWidget {
   const _ListPanel({required this.companies});
 
   final CompaniesController companies;
 
   @override
-  State<_ListPanel> createState() => _ListPanelState();
-}
-
-class _ListPanelState extends State<_ListPanel> {
-  /// Beyond this, the user looks for one by its name.
-  static const _rows = 100;
-
-  String _search = '';
-
-  @override
   Widget build(BuildContext context) {
-    final companies = widget.companies;
     final texts = OrganizationTexts.of(companies.kind);
     return Panel(
       title: '${texts.title} au ${formatDay(companies.day)}',
@@ -125,15 +114,10 @@ class _ListPanelState extends State<_ListPanel> {
     if (found.companies.isEmpty) {
       return [Empty('${texts.none} ${texts.known} à cette date.')];
     }
-    final search = foldText(_search.trim());
-    final companies = [
-      for (final company in found.companies)
-        if (foldText('${company.name} ${company.place}').contains(search))
-          company,
-    ];
+    final shown = [...found.companies];
     // Nothing ranks the institutions: the API gives them in no order.
     if (texts == OrganizationTexts.institutions) {
-      companies.sort((a, b) => foldText(a.name).compareTo(foldText(b.name)));
+      shown.sort((a, b) => foldText(a.name).compareTo(foldText(b.name)));
     }
     return [
       Text(
@@ -149,35 +133,26 @@ class _ListPanelState extends State<_ListPanel> {
           'Seules les ${formatNumber('${found.companies.length}')} plus grandes sont affichées.',
         ),
       Notice(icon: Icons.info_outline, message: texts.limits),
-      if (found.companies.length > _rows)
-        InputField(
-          label: 'Trouver un nom ou une ville',
-          value: _search,
-          onChanged: (text) => setState(() => _search = text ?? ''),
+      SearchList(
+        controller: companies,
+        items: shown,
+        textOf: (company) => '${company.name} ${company.place}',
+        row: (company) => ListRow(
+          label: formatCompany(company),
+          detail: [
+            if (company.place.isNotEmpty) company.place,
+            if (company.activity.isNotEmpty) company.activity,
+            if (!company.certain) 'date non confirmée',
+          ].join(' · '),
+          leading: Icon(texts.icon),
+          onTap: () => companies.openCompany(company),
         ),
-      if (companies.isEmpty)
-        Empty('${texts.none} de ce nom ou de cette ville.')
-      else
-        Column(
-          children: [
-            for (final company in companies.take(_rows))
-              ListRow(
-                label: formatCompany(company),
-                detail: [
-                  if (company.place.isNotEmpty) company.place,
-                  if (company.activity.isNotEmpty) company.activity,
-                  if (!company.certain) 'date non confirmée',
-                ].join(' · '),
-                leading: Icon(texts.icon),
-                onTap: () => widget.companies.openCompany(company),
-              ),
-          ],
-        ),
-      if (companies.length > _rows)
-        Text(
-          'Affichage de $_rows ${texts.many} sur '
-          '${formatNumber('${companies.length}')}, ${texts.order}.',
-        ),
+        label: 'Trouver un nom ou une ville',
+        empty: '${texts.none} de ce nom ou de cette ville.',
+        cut: (count) =>
+            'Affichage de ${SearchList.most} ${texts.many} sur '
+            '${formatNumber('$count')}, ${texts.order}.',
+      ),
       for (final source in found.sources)
         SourceCard(source, showsAuthority: true),
     ];

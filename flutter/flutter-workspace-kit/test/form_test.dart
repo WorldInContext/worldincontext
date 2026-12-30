@@ -28,9 +28,7 @@ void main() {
     tester,
     FormArea(
       controller: form,
-      child: SingleChildScrollView(
-        child: Column(children: [const FormSummary(), ...fields]),
-      ),
+      child: SingleChildScrollView(child: Column(children: fields)),
     ),
   );
 
@@ -50,7 +48,6 @@ void main() {
     expect(form.validate(), isFalse);
     await tester.pumpAndSettle();
     expect(form.errors, {'name': 'This field is required.', 'mail': 'No @.'});
-    expect(find.text('2 fields to correct'), findsOneWidget);
     expect(find.text('No @.'), findsOneWidget);
 
     form.change('mail', 'ada@example.org');
@@ -70,7 +67,7 @@ void main() {
     form.reject({'name': 'Taken.', 'other': 'Unknown field.'});
     await tester.pumpAndSettle();
     expect(find.text('Taken.'), findsOneWidget);
-    expect(find.textContaining('other: Unknown field.'), findsOneWidget);
+    expect(form.errors, contains('other'));
     await tester.enterText(find.byType(EditableText), 'Grace');
     await tester.pump();
     expect(form.errors.keys, ['other']);

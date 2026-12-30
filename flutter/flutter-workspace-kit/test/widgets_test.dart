@@ -69,25 +69,6 @@ void main() {
     expect(tester.getRect(find.text('Footer')).bottom, lessThan(300));
   });
 
-  testWidgets('columns wrap when there is not enough room', (tester) async {
-    const columns = Columns(
-      count: 3,
-      minWidth: 200,
-      children: [Text('a'), Text('b'), Text('c')],
-    );
-    double top(String text) => tester.getTopLeft(find.text(text)).dy;
-
-    await show(tester, columns);
-    expect(top('c'), top('a'));
-
-    await show(tester, columns, width: 420);
-    expect(top('b'), top('a'));
-    expect(top('c'), greaterThan(top('a')));
-
-    await show(tester, columns, width: 150);
-    expect(top('b'), greaterThan(top('a')));
-  });
-
   testWidgets('the side panel goes below on a narrow screen', (tester) async {
     const layout = SplitLayout(main: Text('main'), side: Text('side'));
     await show(tester, layout);

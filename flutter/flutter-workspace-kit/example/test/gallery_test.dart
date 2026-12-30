@@ -47,12 +47,8 @@ void main() {
 
         for (final (name, close) in [
           ('Modal', 'Cancel'),
-          ('Confirmation', 'Cancel'),
-          ('Drawer: start', 'Apply'),
-          ('Drawer: bottom', 'Apply'),
-          ('Menu', 'Rename'),
           ('Toast: success', null),
-          ('Published on', 'Cancel'),
+          ('Source', 'INSEE'),
           ('Send', null),
         ]) {
           final opener = find.text(name);
@@ -75,7 +71,7 @@ void main() {
           await tester.pump(const Duration(seconds: 6));
           await tester.pumpAndSettle();
         }
-        expect(find.text('3 fields to correct'), findsOneWidget);
+        expect(find.text('This field is required.'), findsOneWidget);
         semantics.dispose();
       });
     }

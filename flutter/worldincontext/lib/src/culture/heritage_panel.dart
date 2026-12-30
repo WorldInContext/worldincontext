@@ -29,25 +29,14 @@ class HeritagePanel extends StatelessWidget {
   };
 }
 
-class _ListPanel extends StatefulWidget {
+class _ListPanel extends StatelessWidget {
   const _ListPanel({required this.heritage, required this.onDay});
 
   final HeritageController heritage;
   final ValueChanged<DateTime> onDay;
 
   @override
-  State<_ListPanel> createState() => _ListPanelState();
-}
-
-class _ListPanelState extends State<_ListPanel> {
-  /// There can be thousands of sites: beyond this, the user looks for one by its name.
-  static const _rows = 100;
-
-  String _search = '';
-
-  @override
   Widget build(BuildContext context) {
-    final heritage = widget.heritage;
     final kind = heritage.kind;
     return Panel(
       title:
@@ -76,7 +65,7 @@ class _ListPanelState extends State<_ListPanel> {
       final first = kind.firstDay;
       return [
         const Empty('Aucun site connu à cette date.'),
-        if (first != null && widget.heritage.day.isBefore(first))
+        if (first != null && heritage.day.isBefore(first))
           Align(
             alignment: Alignment.centerLeft,
             child: ActionButton(
@@ -84,51 +73,37 @@ class _ListPanelState extends State<_ListPanel> {
               size: ControlSize.small,
               variant: Variant.outlined,
               // In its first year, a site is often only possibly there.
-              onPressed: () => widget.onDay(DateTime.utc(first.year + 1)),
+              onPressed: () => onDay(DateTime.utc(first.year + 1)),
             ),
           ),
       ];
     }
-    final search = foldText(_search.trim());
-    final sites = [
-      for (final site in found.sites)
-        if (foldText('${site.name} ${site.location}').contains(search)) site,
-    ];
     return [
       Text(
         formatCount(found.sites.length, 'site connu', 'sites connus'),
         style: bold,
       ),
-      if (found.sites.length > _rows)
-        InputField(
-          label: 'Trouver un nom, une ville ou un pays',
-          value: _search,
-          onChanged: (text) => setState(() => _search = text ?? ''),
+      SearchList(
+        controller: heritage,
+        items: found.sites,
+        textOf: (site) => '${site.name} ${site.location}',
+        row: (site) => ListRow(
+          label: site.name,
+          detail: [
+            if (site.nature.isNotEmpty) site.nature,
+            if (site.location.isNotEmpty) site.location,
+            if (!site.certain) 'date incertaine',
+            if (site.point == null) 'pas de repère sur la carte',
+          ].join(' · '),
+          leading: const Icon(AppIcons.heritage),
+          onTap: () => heritage.openSite(site),
         ),
-      if (sites.isEmpty)
-        const Empty('Aucun site de ce nom ou de ce lieu.')
-      else
-        Column(
-          children: [
-            for (final site in sites.take(_rows))
-              ListRow(
-                label: site.name,
-                detail: [
-                  if (site.nature.isNotEmpty) site.nature,
-                  if (site.location.isNotEmpty) site.location,
-                  if (!site.certain) 'date incertaine',
-                  if (site.point == null) 'pas de repère sur la carte',
-                ].join(' · '),
-                leading: const Icon(AppIcons.heritage),
-                onTap: () => widget.heritage.openSite(site),
-              ),
-          ],
-        ),
-      if (sites.length > _rows)
-        Text(
-          '$_rows sites affichés sur ${formatNumber('${sites.length}')}, '
-          'les plus connus.',
-        ),
+        label: 'Trouver un nom, une ville ou un pays',
+        empty: 'Aucun site de ce nom ou de ce lieu.',
+        cut: (count) =>
+            '${SearchList.most} sites affichés sur ${formatNumber('$count')}, '
+            'les plus connus.',
+      ),
       for (final source in found.sources) SourceCard(source),
     ];
   }

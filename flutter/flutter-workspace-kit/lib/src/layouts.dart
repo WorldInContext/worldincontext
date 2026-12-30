@@ -103,44 +103,6 @@ class Panel extends StatelessWidget {
   }
 }
 
-/// Children side by side in equal columns, fewer when there is not enough room.
-class Columns extends StatelessWidget {
-  const Columns({
-    super.key,
-    required this.children,
-    this.count = 2,
-    this.minWidth = 240,
-  }) : assert(count > 0);
-
-  final List<Widget> children;
-
-  /// The most columns to show.
-  final int count;
-
-  /// A column is never narrower, unless it is alone.
-  final double minWidth;
-
-  @override
-  Widget build(BuildContext context) {
-    final gap = ThemeTokens.of(context).spacing * 2;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final fitting = ((constraints.maxWidth + gap) / (minWidth + gap))
-            .floor();
-        final columns = fitting.clamp(1, count);
-        final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
-        return Wrap(
-          spacing: gap,
-          runSpacing: gap,
-          children: [
-            for (final child in children) SizedBox(width: width, child: child),
-          ],
-        );
-      },
-    );
-  }
-}
-
 /// A main area with a side panel, which goes below on a narrow screen.
 class SplitLayout extends StatelessWidget {
   const SplitLayout({
