@@ -20,7 +20,8 @@ class PopulationRecord:
     scheme: str = ISO
     label: str
     valid: TemporalRange
-    value: Decimal
+    #: None if ``status`` says why there is no figure.
+    value: Decimal | None
     #: One of ``ObservationStatus``.
     status: str = "reported"
     #: Who is counted.

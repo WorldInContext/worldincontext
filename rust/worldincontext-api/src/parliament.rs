@@ -16,7 +16,7 @@ use crate::coverage::domain_opens;
 use crate::map::parsed;
 
 /// The domain of the coverage that opens the political life of a territory.
-const DOMAIN: &str = "politics";
+pub const DOMAIN: &str = "politics";
 /// Days of agenda shown after the day asked.
 const AGENDA_DAYS: i64 = 8;
 /// How far to look for the next sitting when those days have none.
@@ -154,7 +154,7 @@ struct AgendaRow {
     text_url: Option<String>,
 }
 
-fn not_found(code: &'static str, message: &'static str) -> ApiError {
+pub fn not_found(code: &'static str, message: &'static str) -> ApiError {
     ApiError::new(StatusCode::NOT_FOUND, code, message)
 }
 
@@ -436,6 +436,9 @@ struct BallotRow {
     chamber_name: String,
     legislature: String,
     sitting: Option<String>,
+    /// With `text_code`, the text of `/v1/chambers/{chamber}/texts/{code}`. Null if it is not known.
+    text_chamber: Option<String>,
+    text_code: Option<String>,
     text_title: Option<String>,
     text_url: Option<String>,
     source: String,

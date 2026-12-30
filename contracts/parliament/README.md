@@ -12,7 +12,8 @@ Toutes portent le préfixe `django_parliament_`.
 | `legislature` | `chamber_id`, `code`, `name`, `starts_on`, `ends_on` |
 | `group` | `legislature_id`, `code`, `name`, `short_name`, `color`, `starts_on`, `ends_on` |
 | `participant` | `scheme`, `code`, `name` |
-| `text` | `chamber_id`, `source_id`, `code`, `title`, `kind`, `opened_on`, `url` |
+| `text` | `chamber_id`, `source_id`, `code`, `title`, `kind`, `opened_on`, `url`, `status`, `law_number`, `summary`, `document_url`, `same_as_id` |
+| `textstep` | `text_id`, `position`, `happened_on`, `kind`, `title`, `body`, `stage`, `detail`, `url` |
 | `sitting` | `chamber_id`, `source_id`, `code`, `kind`, `title`, `starts_at`, `ends_at`, `status`, `room`, `url` |
 | `agendaitem` | `sitting_id`, `position`, `title`, `text_id` |
 | `speech` | `sitting_id`, `position`, `participant_id`, `speaker`, `heading`, `content` |
@@ -32,6 +33,10 @@ Toutes portent le préfixe `django_parliament_`.
 - `intended` est une déclaration faite après le vote. Elle ne change ni la position ni le résultat.
 - Seules les versions de `ballot` dont `known_to` est nul sont tenues pour vraies. `record_id` ne change pas quand un scrutin est corrigé ; `id` change.
 - `sitting.status` vaut `planned`, `confirmed` ou `cancelled`, d'après l'ordre du jour. Il ne dit pas que la séance est en cours.
+- `text.same_as_id` désigne le même texte suivi par une autre chambre. Le parcours complet est porté par celui dont `same_as_id` est nul : ne montrez que lui dans une liste.
+- `text.status` vaut `pending`, `enacted`, `adopted`, `rejected`, `withdrawn`, `lapsed` ou une chaîne vide si la source ne le dit pas. C'est celui d'aujourd'hui, pas celui du jour consulté.
+- `textstep.kind` vaut `introduced`, `committee`, `adopted`, `rejected`, `withdrawn`, `review`, `vetoed`, `enacted`, `published`, `in_force` ou `other`. Les étapes se lisent dans l'ordre de `position`.
+- Une loi peut s'appliquer en plusieurs fois : elle a alors plusieurs étapes `in_force`. Sans aucune, la date d'application n'est pas connue : ne la déduisez pas de la signature.
 - Une déclaration remplace entièrement les précédentes de la même personne. `interest.kind` vaut `employment`, `consulting`, `leadership`, `shareholding`, `volunteering` ou `office`.
 - `interest.starts` et `interest.ends` sont des dates ISO 8601 incomplètes, comme `2022-05`. Une fin vide veut dire « en cours » ou « non précisé ».
 - Une déclaration dit des faits. Elle ne dit pas qu'un intérêt a pesé sur un vote, et rien ne doit le laisser croire.

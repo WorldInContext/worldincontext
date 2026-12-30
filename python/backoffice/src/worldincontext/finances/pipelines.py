@@ -40,6 +40,7 @@ from worldincontext.providers.imf import (
     ImfSpendingHistoryProvider,
     ImfSpendingProvider,
 )
+from worldincontext.themes import PUBLIC_MONEY
 
 
 @dataclass(frozen=True)
@@ -74,6 +75,7 @@ class Amount:
             defaults={
                 "unit": unit,
                 "is_published": True,
+                "theme": PUBLIC_MONEY,
                 "position": self.position,
                 "decimals": self.decimals,
                 "scale": Scale.MANUAL,

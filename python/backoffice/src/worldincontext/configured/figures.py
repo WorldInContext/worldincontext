@@ -78,6 +78,7 @@ class ConfiguredFigures(PopulationPipeline):
         self.provider = ConfiguredProvider(source)
         self.authority, self.support = source.authority, source.support
         self.page = source.api.site_url
+        self.is_expected_everywhere = source.is_expected_everywhere
         self.indicator, self.unit = source.indicator.code, source.unit.code
         scheme = source.code_scheme.key
         self.official_for = tuple((code, scheme) for code in source.country_codes)

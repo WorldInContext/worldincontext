@@ -12,10 +12,13 @@ from django_parliament.loading import (
     Person,
     PersonFact,
     SittingFact,
+    Step,
+    TextFact,
 )
 from django_parliament.models import (
     AgendaItem,
     Ballot,
+    Chamber,
     Declaration,
     Group,
     Interest,
@@ -130,10 +133,30 @@ def test_a_corrected_declaration_replaces_its_interests(written):
 
 def test_history_cannot_lose_what_it_refers_to(written):
     with pytest.raises(django_models.ProtectedError):
-        Text.objects.get().delete()
+        Text.objects.get(code="t1").delete()
 
 
 def test_the_same_ballot_is_not_recorded_twice(written):
     _, failures = apply({}, created={"again": ballot()})
     assert "already recorded" in failures["again"]
     assert Ballot.objects.get(code="b1").valid.start.earliest == date(2020, 3, 10)
+
+
+def test_the_steps_of_a_text_are_replaced(written):
+    text = Text.objects.get(code="t2")
+    assert list(text.steps.values_list("title", flat=True)) == ["Introduced", "Report"]
+    rejected = replace(
+        facts()["bill"], status="rejected", steps=(Step(date(2020, 4, 1), "Rejected", "rejected"),)
+    )
+    again, failures = apply(written, updated={"bill": rejected})
+    assert not failures and again["bill"] == written["bill"]
+    assert list(text.steps.values_list("kind", flat=True)) == ["rejected"]
+
+
+def test_a_chamber_can_vote_on_the_text_of_another_one(written):
+    Chamber.objects.create(code="other", name="Other")
+    text = TextFact(chamber="other", code="t1", title="Their text")
+    vote = ballot(code="b6", text="t1", text_chamber="other")
+    _, failures = apply({}, created={"vote": vote, "text": text})
+    assert not failures
+    assert Ballot.objects.get(code="b6").text.title == "Their text"
