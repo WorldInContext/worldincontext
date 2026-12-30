@@ -2246,7 +2246,7 @@ void main() {
       expect(find.text('Référendums'), findsOneWidget);
       expect(find.text('1 pays sur 2'), findsWidgets);
       expect(
-        find.text('À faire : aucune source pour l’instant'),
+        find.text('À faire : aucune donnée pour l’instant'),
         findsOneWidget,
       );
       await tap(tester, find.text('Référendums'));

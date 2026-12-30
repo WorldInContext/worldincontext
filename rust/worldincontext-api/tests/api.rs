@@ -1904,6 +1904,21 @@ async fn the_progress_says_what_is_known_of_each_country() {
     let counted = topics.iter().filter(|one| expected(&one["code"])).count();
     assert_eq!(france["known"], counted);
 
+    // What ended in one country still goes on in the other one: there is no last day.
+    assert_eq!(topic(&body, "companies").unwrap()["countries"], 2);
+    database
+        .execute(
+            "UPDATE progress_entry SET last_day = '2021-04-19' WHERE id = (
+                 SELECT max(entry.id) FROM progress_entry AS entry
+                 JOIN progress_topic AS topic ON topic.id = entry.topic_id
+                 WHERE topic.code = 'companies'
+             )",
+        )
+        .await
+        .unwrap();
+    let (_, ended) = get(&app, address).await;
+    assert_eq!(topic(&ended, "companies").unwrap()["last_day"], Value::Null);
+
     // A longer life, an import that is late, and a topic that is no longer published.
     for sql in [
         "UPDATE progress_topic SET recent_days = 100000 WHERE code = 'laws'",
