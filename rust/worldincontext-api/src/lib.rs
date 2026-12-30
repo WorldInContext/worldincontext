@@ -41,7 +41,10 @@ use politics::{career, elections, government, laws, network, parliament};
         title = "WorldInContext",
         description = "Sign in with `POST /v1/auth/login`, then send the access token with every request. \
                        A server started for local development with `AUTH=off` needs no token and \
-                       has no `/v1/auth` routes."
+                       has no `/v1/auth` routes.\n\n\
+                       Besides the errors of each route, a body that is not the JSON expected gives \
+                       `invalid_body` (400, 413, 415 or 422), and any route can answer 500 or 503 \
+                       when the server fails or is busy."
     ),
     paths(
         login, refresh, logout, options, sign_up, change_password, authorize, login_with, ask_link, use_link, reset_password, add_email, verify_email, second_factor, second_factor_login, set_up_second_factor, activate_second_factor, deactivate_second_factor, renew_recovery_codes, indicators::indicators, map::map, race::race, profile::profile, ranks::ranks, government::government, emblems::emblems, links::links, timeline::timeline,

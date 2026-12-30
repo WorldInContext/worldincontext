@@ -211,7 +211,7 @@ class World:
 class Nowhere(World):
     """A world without data, to only ask which topics there are."""
 
-    countries = frozenset()
+    countries: set[str] = set()
 
     def entries(self, rows):
         return iter(())

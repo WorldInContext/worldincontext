@@ -302,7 +302,7 @@ class EventPlaces(Pipeline):
     code = "event-places"
     name = "Lieux des événements (Wikidata)"
     provider = WikidataPlacesProvider()
-    after = ("marani-epidemics", "wikidata-events", "wikidata-inventions")
+    after: tuple[str, ...] = ("marani-epidemics", "wikidata-events", "wikidata-inventions")
     refresh_every = timedelta(days=90)
     keep_files = 1
 

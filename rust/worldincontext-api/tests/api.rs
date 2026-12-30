@@ -3,13 +3,12 @@
 mod common;
 
 use axum::Router;
-use axum::body::{Body, to_bytes};
+use axum::body::Body;
 use axum::http::Request;
-use common::{catalog, contracts, copy};
+use common::{catalog, contract, contracts, copy};
 use django_rust_bridge::{Access, Bridge, Manifest};
 use serde_json::{Value, json};
 use sqlx::{AssertSqlSafe, Connection, Executor, PgConnection};
-use tower::ServiceExt;
 use utoipa::OpenApi;
 use worldincontext_api::{ApiDoc, app};
 
@@ -21,10 +20,8 @@ async fn start(name: &str) -> (Router, PgConnection) {
 
 async fn get(app: &Router, uri: &str) -> (u16, Value) {
     let request = Request::get(uri).body(Body::empty()).unwrap();
-    let response = app.clone().oneshot(request).await.unwrap();
-    let status = response.status().as_u16();
-    let body = to_bytes(response.into_body(), usize::MAX).await.unwrap();
-    (status, serde_json::from_slice(&body).unwrap())
+    let (status, _, body) = contract::send(app, request).await;
+    (status, body)
 }
 
 async fn map(app: &Router, day: &str) -> Value {

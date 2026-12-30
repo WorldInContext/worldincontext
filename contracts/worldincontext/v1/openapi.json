@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "WorldInContext",
-    "description": "Sign in with `POST /v1/auth/login`, then send the access token with every request. A server started for local development with `AUTH=off` needs no token and has no `/v1/auth` routes.",
+    "description": "Sign in with `POST /v1/auth/login`, then send the access token with every request. A server started for local development with `AUTH=off` needs no token and has no `/v1/auth` routes.\n\nBesides the errors of each route, a body that is not the JSON expected gives `invalid_body` (400, 413, 415 or 422), and any route can answer 500 or 503 when the server fails or is busy.",
     "license": {
       "name": "Apache-2.0",
       "identifier": "Apache-2.0"

@@ -21,7 +21,7 @@ class SmtpProvider(MissiveProviderBase):
     name = "smtp"
     display_name = "SMTP"
     description = "Any SMTP server."
-    required_packages = []
+    required_packages: list[str] = []
     config_keys = ["HOST", "PORT", "SECURITY", "USER", "PASSWORD"]
     config_defaults = {"HOST": "localhost", "PORT": 25, "SECURITY": "none"}
 

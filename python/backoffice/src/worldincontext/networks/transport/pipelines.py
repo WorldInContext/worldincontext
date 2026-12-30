@@ -149,7 +149,7 @@ TGV_PUNCTUALITY = Traffic(
 )
 
 
-class _Shown:
+class _Shown(PopulationPipeline):
     """Gives an import the indicator and the unit of its traffic."""
 
     traffic: Traffic
@@ -174,7 +174,7 @@ class _Shown:
         super().prepare()
 
 
-class CountryTraffic(_Shown, PopulationPipeline):
+class CountryTraffic(_Shown):
     """The traffic of whole countries."""
 
 
@@ -182,7 +182,7 @@ class RegionTraffic(_Shown, DivisionPopulation):
     """The traffic of the parts of a country."""
 
 
-class PlaceTraffic(_Shown, PopulationPipeline):
+class PlaceTraffic(_Shown):
     """The traffic of airports or stations: the infrastructures of another import.
 
     The key of a figure is the ``record_id`` of the infrastructure, the same in all its versions.

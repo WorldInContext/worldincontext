@@ -77,6 +77,8 @@ class Pipeline:
 
         Override it to tell the provider what to ask for, when that depends on the database.
         """
+        if self.provider is None:
+            raise NotImplementedError
         return self.provider.fetch(dataset, path)
 
     def facts(self, records: Iterable[Any], dataset: Dataset | None) -> Iterable[Fact | Rejection]:
@@ -112,7 +114,7 @@ def get_pipelines() -> dict[str, Pipeline]:
 
     A class that several patterns find keeps its first place: a pattern can put some packages first.
     """
-    pipelines = {}
+    pipelines: dict[str, Pipeline] = {}
     for path in getattr(settings, "DATA_BRIDGE_PIPELINES", []):
         for pipeline_class in _find(path) if "*" in path else [import_string(path)]:
             pipeline = pipeline_class()
@@ -159,7 +161,7 @@ def in_order(codes: Iterable[str]) -> list[str]:
     sorter.prepare()
     ordered = []
     while sorter.is_active():
-        ready = sorted(sorter.get_ready(), key=rank.get)
+        ready = sorted(sorter.get_ready(), key=rank.__getitem__)
         ordered += ready
         sorter.done(*ready)
     return ordered

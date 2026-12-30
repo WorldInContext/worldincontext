@@ -19,7 +19,7 @@ class ReadOnlyAdmin(admin.ModelAdmin):
 class SessionAdmin(ReadOnlyAdmin):
     """See who is signed in to the API, and delete a session to sign it out."""
 
-    list_display = ["user", "created_at", "refreshed_at", "expires_at"]
+    list_display = ("user", "created_at", "refreshed_at", "expires_at")
     fields = list_display
 
 
@@ -27,6 +27,6 @@ class SessionAdmin(ReadOnlyAdmin):
 class EmailLinkAdmin(ReadOnlyAdmin):
     """See which links were sent, and delete one so that it no longer works."""
 
-    list_display = ["email", "kind", "user", "created_at", "expires_at", "used_at"]
+    list_display = ("email", "kind", "user", "created_at", "expires_at", "used_at")
     list_filter = ["kind"]
     fields = list_display

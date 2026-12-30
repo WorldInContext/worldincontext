@@ -1,6 +1,9 @@
 //! Needs `DATABASE_URL`, with an account that can create databases and roles, and the
 //! databases made by `rust/dev/prepare-databases.sh`.
 
+#[allow(dead_code)] // Some tests do not call the API.
+pub mod contract;
+
 use std::path::PathBuf;
 
 use sqlx::{AssertSqlSafe, Connection, Executor, PgConnection};

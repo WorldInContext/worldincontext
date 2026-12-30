@@ -95,6 +95,7 @@ class GermanElectionsProvider(DataProvider):
     """
 
     site_url = SITE
+    documentation_url: str
     publisher = "Die Bundeswahlleiterin"
     license = "Datenlizenz Deutschland – Namensnennung – Version 2.0"
     license_url = "https://www.govdata.de/dl-de/by-2-0"

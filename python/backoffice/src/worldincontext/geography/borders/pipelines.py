@@ -100,7 +100,7 @@ class OutlineSource(Pipeline):
 class BorderPipeline(OutlineSource):
     """Borders of the world from one source, over the period for which the map relies on it."""
 
-    until = None
+    until: date | None = None
 
     def facts(self, records, dataset):
         return border_facts(
@@ -184,7 +184,7 @@ class OfficialBorders(OutlineSource):
     """
 
     authority = Authority.OFFICIAL
-    needs = (PresentBorders.code,)
+    needs: tuple[str, ...] = (PresentBorders.code,)
     # A source of the world that comes later would find the names already taken.
     after = (HistoricalBorders.code, WikidataNames.code)
 
@@ -250,8 +250,8 @@ class Divisions(Pipeline):
     known, from a source of the whole world.
     """
 
-    followed_by = (_TAKEOVERS,)
-    needs = (PresentBorders.code,)
+    followed_by: tuple[str, ...] = (_TAKEOVERS,)
+    needs: tuple[str, ...] = (PresentBorders.code,)
 
     def facts(self, records, dataset):
         return border_facts(recognize(records), source=dataset.citation, since=self.since)

@@ -1,5 +1,6 @@
 from datetime import date, datetime
 from functools import partial
+from typing import Any
 
 from django.db import models, router, transaction
 from django.db.models import F, Q
@@ -55,7 +56,7 @@ class Dataset(AuditedModel):
             )
         self.computed_at = now
 
-    replace_coverage.alters_data = True
+    replace_coverage.alters_data = True  # type: ignore[attr-defined]
 
 
 class Stage(models.TextChoices):
@@ -129,7 +130,8 @@ class CoverageRecord(AuditedModel):
         db_comment="Who may know that this data exists; empty for everyone.",
     )
 
-    objects = CoverageQuerySet.as_manager()
+    # Any: the type checker does not see the methods that the manager takes from the queryset.
+    objects: Any = CoverageQuerySet.as_manager()
 
     class Meta:
         ordering = ["domain", "subject_kind", "subject_key", "valid_from", "id"]

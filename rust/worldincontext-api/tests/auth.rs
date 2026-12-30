@@ -6,14 +6,14 @@ use std::path::Path;
 use std::time::Duration;
 
 use axum::Router;
-use axum::body::{Body, to_bytes};
-use axum::http::{HeaderMap, Request};
+use axum::body::Body;
+use axum::http::Request;
+use common::contract::{self, send};
 use common::{catalog, copy};
 use django_rust_auth::{Accounts, Auth, AuthOptions};
 use django_rust_bridge::{Bridge, Manifest};
 use serde_json::{Value, json};
 use sqlx::{AssertSqlSafe, Connection, Executor, PgConnection};
-use tower::ServiceExt;
 use worldincontext_api::app;
 
 const MAP: &str = "/v1/map?at=1980-06-01&perspective=demo&language=fr";
@@ -36,13 +36,6 @@ async fn start(name: &str) -> (Router, PgConnection) {
 /// `admin` as well, but made by Django with 1000 iterations to keep the tests short.
 const QUICK_PASSWORD: &str = "UPDATE auth_user SET password =
     'pbkdf2_sha256$1000$testsaltforadmin000000$7rVj+NlLl7OTWHUOdIJLf5bIG3A+IudGj3azgOjrczo='";
-
-async fn send(app: &Router, request: Request<Body>) -> (u16, HeaderMap, Value) {
-    let (parts, body) = app.clone().oneshot(request).await.unwrap().into_parts();
-    let body = to_bytes(body, usize::MAX).await.unwrap();
-    let body = serde_json::from_slice(&body).unwrap_or_default();
-    (parts.status.as_u16(), parts.headers, body)
-}
 
 async fn post(app: &Router, action: &str, body: Value) -> (u16, Value) {
     let request = Request::post(format!("/v1/auth/{action}"))
@@ -364,4 +357,50 @@ async fn two_limited_accounts_are_enough() {
         .unwrap_err()
         .to_string();
     assert!(error.contains("cannot be written"), "{error}");
+}
+
+/// Otherwise, the comparison made by every test could stop seeing anything.
+#[test]
+fn a_wrong_documentation_is_noticed() {
+    let tokens = json!({"token_type": "Bearer", "access_token": "a", "expires_in": 900,
+                        "refresh_token": "r", "refresh_expires_in": 2592000});
+    let sent = json!({"refresh_token": "r"}).to_string();
+    let problems = |path: &str, status: u16, answer: &Value| {
+        let answer = answer.to_string();
+        contract::problems(
+            &contract::DOCUMENT,
+            "post",
+            path,
+            sent.as_bytes(),
+            status,
+            answer.as_bytes(),
+        )
+    };
+    let refresh = "/v1/auth/refresh";
+    assert!(problems(refresh, 200, &tokens).is_empty());
+    let mut wrong = tokens.clone();
+    wrong["expires_in"] = json!("900");
+    wrong["admin"] = json!(true);
+    wrong.as_object_mut().unwrap().remove("token_type");
+    assert_eq!(
+        problems(refresh, 200, &wrong),
+        [
+            "answer.token_type is absent",
+            "answer.admin is not documented",
+            "answer.expires_in is string instead of \"integer\"",
+        ]
+    );
+    assert_eq!(
+        problems(refresh, 418, &tokens),
+        ["the status 418 is missing"]
+    );
+    assert_eq!(problems("/v1/new", 200, &tokens), ["the route is missing"]);
+    assert_eq!(
+        problems("/v1/auth/login", 200, &tokens),
+        [
+            "request.username is absent",
+            "request.password is absent",
+            "request.refresh_token is not documented",
+        ]
+    );
 }

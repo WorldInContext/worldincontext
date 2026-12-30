@@ -3,6 +3,7 @@
 import calendar
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
+from typing import TypeGuard
 
 from django.db.models import TextChoices
 
@@ -20,7 +21,7 @@ class Precision(TextChoices):
     UNKNOWN = "unknown"
 
 
-def _is_plain_date(value):
+def _is_plain_date(value) -> TypeGuard[date]:
     return isinstance(value, date) and not isinstance(value, datetime)
 
 
@@ -105,7 +106,7 @@ class PartialDate:
         return cls(None, None, Precision.UNKNOWN)
 
 
-def _granule(day, precision):
+def _granule(day: date, precision: Precision) -> tuple[date, date]:
     """First and last day of the calendar unit containing ``day``."""
     if precision == Precision.DAY:
         return day, day
@@ -135,9 +136,8 @@ class TemporalRange:
     start: PartialDate
     end: PartialDate
 
-    def __post_init__(self):
-        for name in ("start", "end"):
-            value = getattr(self, name)
+    def __init__(self, start: date | PartialDate, end: date | PartialDate):
+        for name, value in (("start", start), ("end", end)):
             if _is_plain_date(value):
                 object.__setattr__(self, name, PartialDate.day(value))
             elif not isinstance(value, PartialDate):
@@ -145,6 +145,8 @@ class TemporalRange:
                     f"{name} must be a date or a PartialDate; use PartialDate.open() or "
                     "PartialDate.unknown() when there is no date."
                 )
+            else:
+                object.__setattr__(self, name, value)
         if self.start.earliest and self.end.latest and self.start.earliest >= self.end.latest:
             raise ValueError("The range is empty: it cannot start on or after its end.")
 

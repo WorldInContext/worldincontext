@@ -50,10 +50,10 @@ def find_country(code, scheme=ISO):
 
 
 class PopulationPipeline(Pipeline):
-    followed_by = ("source-comparison", "missing-data")
-    needs = ("natural-earth",)
-    after = ("cliopatria",)  # It knows the countries of the past.
-    refresh_every = timedelta(days=7)
+    followed_by: tuple[str, ...] = ("source-comparison", "missing-data")
+    needs: tuple[str, ...] = ("natural-earth",)
+    after: tuple[str, ...] = ("cliopatria",)  # It knows the countries of the past.
+    refresh_every: timedelta | None = timedelta(days=7)
     revision = 2  # A figure of 1 January covers the days until the next one.
     authority: Authority
     support = Role.ENRICHMENT
@@ -232,7 +232,7 @@ class DivisionPopulation(PopulationPipeline):
     #: figure is then set aside if the limits were different on its day.
     counted_within_present: str | None = None
     # Large files, published once a year.
-    refresh_every = timedelta(days=30)
+    refresh_every: timedelta | None = timedelta(days=30)
     revision = 1
 
     def facts(self, records, dataset):

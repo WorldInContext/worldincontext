@@ -400,7 +400,7 @@ class IndicatorDisplay(AuditedModel):
         if self.limits != self._get_limits():
             self.save()
 
-    refresh_limits.alters_data = True
+    refresh_limits.alters_data = True  # type: ignore[attr-defined]
 
     def _get_limits(self):
         if self.scale == Scale.MANUAL:

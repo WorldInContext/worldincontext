@@ -59,12 +59,12 @@ class ClimatePipeline(PopulationPipeline):
         "census-united-states-places",
     )  # fmt: skip
     # The portal adds the year that has ended in summer.
-    refresh_every = timedelta(days=90)
+    refresh_every: timedelta | None = timedelta(days=90)
     revision = 1
     keep_files = 1
     max_duration = timedelta(hours=2)
     authority = Authority.INTERNATIONAL
-    levels = (LEVEL, DIVISION, CITY)
+    levels: tuple[str, ...] = (LEVEL, DIVISION, CITY)
     page = "https://climateknowledgeportal.worldbank.org/"
     status: str
     #: For the readers. An administrator can change all that follows: see ``IndicatorDisplay``.

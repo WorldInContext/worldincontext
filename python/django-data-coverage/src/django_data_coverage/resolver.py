@@ -81,7 +81,7 @@ def resolve(
             and (not is_stale or policy.accepts_stale)
         }
         result[key] = Availability(
-            max(known.status, _status(stage, is_complete, is_stale), key=_RANK.get),
+            max(known.status, _status(stage, is_complete, is_stale), key=_RANK.__getitem__),
             known.capabilities | granted,
         )
     return result

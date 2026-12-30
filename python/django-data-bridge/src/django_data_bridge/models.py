@@ -1,4 +1,5 @@
 import hashlib
+from typing import Any
 
 from django.db import models
 from django.db.models import Count, Exists, F, Max, Q
@@ -43,7 +44,8 @@ class PipelineState(AuditedModel):
         db_comment="Chosen by an administrator. Null for the rhythm declared in the code.",
     )
 
-    objects = PipelineQuerySet.as_manager()
+    # Any: the type checker does not see the methods that the manager takes from the queryset.
+    objects: Any = PipelineQuerySet.as_manager()
 
     class Meta:
         verbose_name = "pipeline"
@@ -141,7 +143,8 @@ class Run(AuditedModel):
     )
     error = models.TextField(blank=True)
 
-    objects = RunQuerySet.as_manager()
+    # Any: the type checker does not see the methods that the manager takes from the queryset.
+    objects: Any = RunQuerySet.as_manager()
 
     class Meta:
         ordering = ["-id"]
