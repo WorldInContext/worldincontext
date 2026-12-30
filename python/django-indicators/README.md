@@ -81,7 +81,7 @@ python manage.py runserver              # http://localhost:8000
 | Modèle | Rôle |
 |---|---|
 | `IndicatorDefinition` | Ce qui est mesuré, et les dimensions selon lesquelles on peut le ventiler |
-| `IndicatorDisplay` | Comment montrer l'indicateur à des lecteurs : publié ou non, ordre, nom, unité, décimales, couleurs |
+| `IndicatorDisplay` | Comment montrer l'indicateur à des lecteurs : publié ou non, ordre, thème, nom, unité, décimales, couleurs |
 | `Unit` | Unité de mesure |
 | `Dimension`, `DimensionValue` | Axe de ventilation (sexe, âge, équipe) et ses valeurs |
 | `MethodVersion` | Une version d'une méthode de mesure |

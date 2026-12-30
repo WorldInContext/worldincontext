@@ -62,10 +62,11 @@ Les comptes sont ceux du back-office. Tous les comptes actifs lisent les mêmes 
 | `POST /v1/auth/login` | Connexion, avec `username` et `password` |
 | `POST /v1/auth/refresh` | Nouveaux jetons, avec `refresh_token` |
 | `POST /v1/auth/logout` | Déconnexion, avec `refresh_token` |
-| `GET /v1/indicators` | Les indicateurs publiés, dans l'ordre : nom, unité, décimales et couleurs |
+| `GET /v1/indicators` | Les indicateurs publiés qui ont des chiffres, dans l'ordre : nom, thème, unité, décimales et couleurs |
 | `GET /v1/map?at&perspective&indicator&language&within` | Les territoires de ce jour, en GeoJSON, avec le chiffre de l'indicateur et ce qui s'ouvre. `within` ne garde que les parties d'un territoire |
 | `GET /v1/timeline?perspective&indicator` | La période couverte par les frontières, celles où l'indicateur a des chiffres, et le jour à montrer en premier |
 | `GET /v1/territories/{id}?at&language` | La fiche : noms, puis chiffres et sources de chaque indicateur |
+| `GET /v1/territories/{id}/ranks?at&perspective&within` | Le rang du territoire pour chaque indicateur, 1 pour le chiffre le plus élevé, et le nombre de territoires classés. `within` compare les parties d'un territoire |
 | `GET /v1/territories/{id}/government?at` | Qui gouverne ce jour-là : les fonctions, leurs titulaires, le code qui mène à leur carrière et les sources qui le disent |
 | `GET /v1/territories/{id}/emblems?at` | Les drapeaux et blasons de ce jour, avec l'image, son auteur et sa licence |
 | `GET /v1/territories/{id}/parliament?at` | Les assemblées du territoire : derniers scrutins et séances autour de ce jour |
@@ -82,6 +83,7 @@ Les comptes sont ceux du back-office. Tous les comptes actifs lisent les mêmes 
 | `GET /v1/events?at` | Ce qui se passait dans le monde ce jour-là : épidémies, guerres, batailles, révolutions et traités, avec leurs lieux et leurs sources |
 | `GET /v1/conflict-zones?at` | Où l'on se battait autour de ce jour, guerre par guerre, en GeoJSON |
 | `GET /v1/territories/{id}/events?at&perspective` | Les événements de toute l'histoire d'un territoire, dans ses frontières de ce jour |
+| `GET /v1/links/{kind}/{key}?at&language` | Ce qui lie un pays (`territory` et son identifiant) ou une organisation (`organization`) aux autres : alliances, sanctions, aide, commerce, réfugiés… avec leurs sources |
 | `GET /v1/queries/perspectives` | Les perspectives proposées pour la carte |
 | `GET /v1/openapi.json` | Le [contrat complet](../../contracts/worldincontext/v1/openapi.json) |
 | `GET /healthz` | L'état du service |
@@ -98,6 +100,7 @@ Pour le client :
 - `start_day` est le jour le plus récent où plus de la moitié du meilleur nombre de territoires a un chiffre. Il se calcule à partir des données.
 - Dans `government`, plusieurs personnes pour une fonction qui n'est pas partagée (`is_shared` faux) veulent dire que les sources se contredisent, ou que la date du changement est mal connue : montrez-les toutes. Une liste vide veut dire « non documenté », pas « personne ».
 - Dans `emblems`, montrez l'auteur et la licence de chaque image : la plupart l'exigent. Un blason (`coat-of-arms`) n'est pas un drapeau. Quand une borne de `period` est `unknown`, dites que l'emblème peut être d'une autre époque. Quand `is_unofficial` est vrai, dites-le aussi.
+- Dans `links`, `name` dit le lien dans le sens du groupe. Avec une unité, `period` est la période des valeurs : montrez-la, elle peut être plus ancienne que la date demandée. Une liste vide veut dire « non documenté ». Montrez la `note` de chaque source : elle dit ce qui manque.
 - L'API vérifie de nouveau à l'ouverture. Une fiche refusée répond 404 `profile_unavailable`, sans dire si des données existent. Cela peut arriver entre l'affichage et le clic.
 - `names` est vide si le nom n'existe pas dans la langue demandée. `other_names` donne alors ceux des autres langues : affichez-les avec leur langue.
 - Affichez `context.sources` et `context.figure_sources` sur la carte : certaines licences l'exigent.

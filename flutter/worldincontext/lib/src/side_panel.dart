@@ -3,11 +3,13 @@ import 'package:flutter_workspace_kit/flutter_workspace_kit.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'api.dart';
+import 'breakdown_section.dart';
 import 'companies_panel.dart';
 import 'emblems_section.dart';
 import 'events_panel.dart';
 import 'format.dart';
 import 'government_section.dart';
+import 'links_section.dart';
 import 'parts.dart';
 import 'laws_view.dart';
 import 'politics_view.dart';
@@ -122,7 +124,7 @@ class PerspectivePanel extends StatelessWidget {
   }
 }
 
-class _Territories extends StatelessWidget {
+class _Territories extends StatefulWidget {
   const _Territories({
     required this.map,
     required this.indicator,
@@ -137,6 +139,17 @@ class _Territories extends StatelessWidget {
   final ValueChanged<Territory> onOpen;
 
   @override
+  State<_Territories> createState() => _TerritoriesState();
+}
+
+class _TerritoriesState extends State<_Territories> {
+  /// From the highest figure to the lowest, rather than by name.
+  bool _ranked = false;
+
+  WorldMap get map => widget.map;
+  Indicator? get indicator => widget.indicator;
+
+  @override
   Widget build(BuildContext context) {
     // A territory with several possible shapes is listed once.
     String sorted(Territory territory) =>
@@ -144,6 +157,22 @@ class _Territories extends StatelessWidget {
     final territories = {
       for (final territory in map.territories) territory.id: territory,
     }.values.toList()..sort((a, b) => sorted(a).compareTo(sorted(b)));
+    final ranks = _ranked && indicator != null
+        ? rankTerritories(territories, map.day)
+        : const <String, int>{};
+    if (ranks.isNotEmpty) {
+      // Those with the same rank, and those without any, stay in the order of their names.
+      final names = {
+        for (final (index, one) in territories.indexed) one.id: index,
+      };
+      int place(Territory one) => ranks[one.id] ?? territories.length + 1;
+      territories.sort(
+        (a, b) => switch (place(a).compareTo(place(b))) {
+          0 => names[a.id]!.compareTo(names[b.id]!),
+          final order => order,
+        },
+      );
+    }
     final gaps = territories
         .where((territory) => territory.figure?.value == null)
         .length;
@@ -158,19 +187,36 @@ class _Territories extends StatelessWidget {
               '${gaps == 0 ? 'Chaque territoire a un chiffre.' : '${formatCount(gaps, 'territoire', 'territoires')} sans chiffre à cette date.'}',
             ),
           ),
+        if (indicator != null && gaps < territories.length)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: ShownButton(
+                label: 'Classer du plus élevé au plus bas',
+                icon: Icons.format_list_numbered,
+                shown: _ranked,
+                onPressed: () => setState(() => _ranked = !_ranked),
+              ),
+            ),
+          ),
         for (final territory in territories)
           ListRow(
             label: formatNames(territory.names),
             detail: _detail(territory),
-            leading: Icon(
-              territory.hasProfile
-                  ? Icons.article_outlined
-                  : territory.canOpen
-                  ? Icons.account_tree_outlined
-                  : Icons.lock_outline,
-            ),
+            leading: switch (ranks[territory.id]) {
+              final rank? => SizedBox(width: 40, child: Text(formatRank(rank))),
+              null when _ranked => const SizedBox(width: 40),
+              null => Icon(
+                territory.hasProfile
+                    ? Icons.article_outlined
+                    : territory.canOpen
+                    ? Icons.account_tree_outlined
+                    : Icons.lock_outline,
+              ),
+            },
             trailing: indicator == null ? null : _figure(territory),
-            onTap: territory.canOpen ? () => onOpen(territory) : null,
+            onTap: territory.canOpen ? () => widget.onOpen(territory) : null,
           ),
       ],
     );
@@ -197,6 +243,28 @@ class _Territories extends StatelessWidget {
       style: const TextStyle(fontWeight: FontWeight.w600),
     ),
   };
+}
+
+/// The rank of each territory for the indicator of the map on [day], as the API ranks a single
+/// one: 1 for the highest figure, the same for equal ones, and none for a figure that ended more
+/// than ten years before.
+Map<String, int> rankTerritories(
+  Iterable<Territory> territories,
+  DateTime day,
+) {
+  final values = <String, double>{};
+  for (final territory in territories) {
+    final value = double.tryParse(territory.figure?.value ?? '');
+    final end = territory.coverage.lastDay?.add(const Duration(days: 1));
+    if (value == null || end != null && end.year + 10 < day.year) continue;
+    values[territory.id] = value;
+  }
+  final sorted = values.values.toList()..sort((a, b) => b.compareTo(a));
+  final ranks = <double, int>{};
+  for (final (index, value) in sorted.indexed) {
+    ranks.putIfAbsent(value, () => index + 1);
+  }
+  return values.map((id, value) => MapEntry(id, ranks[value]!));
 }
 
 class _ProfilePanel extends StatelessWidget {
@@ -251,6 +319,15 @@ class _ProfilePanel extends StatelessWidget {
             ..._figures(profile)
           else
             const Waiting(),
+          LinksSection(
+            links: world.links,
+            onOpen: (key) => switch (world.map.value?.territories
+                .where((territory) => territory.id == key && territory.canOpen)
+                .firstOrNull) {
+              null => null,
+              final partner => () => world.open(partner),
+            },
+          ),
           EventsSection(
             // The next territory starts with a short list.
             key: ValueKey(world.openId),
@@ -278,31 +355,54 @@ class _ProfilePanel extends StatelessWidget {
     );
   }
 
-  /// The indicator of the map in full, then the others in a line each.
+  /// The indicator of the map in full, then the others in a line each, by theme.
   List<Widget> _figures(Profile profile) {
     final chosen = world.indicator?.code;
-    final others = profile.indicators.where((one) => one.indicator != chosen);
+    final figures = {
+      for (final one in profile.indicators)
+        // One published since the start of the application has no name here yet.
+        if (world.indicatorOf(one.indicator) case final indicator?
+            when one.indicator != chosen)
+          indicator: one.totals.firstOrNull,
+    };
+    final known = figures.keys.where((one) => figures[one] != null);
+    final gaps = figures.length - known.length;
     return [
       for (final one in profile.indicators)
         if (one.indicator == chosen) ..._detailed(one),
-      if (others.isNotEmpty)
+      if (figures.isNotEmpty) ...[
         const Text(
           'Autres indicateurs',
-          style: TextStyle(fontWeight: FontWeight.w700),
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
         ),
-      for (final one in others)
-        // One published since the start of the application has no name here yet.
-        if (world.indicatorOf(one.indicator) case final indicator?)
+        if (known.any((one) => world.rankOf(one.code) != null))
+          const Text(
+            'Le 1er rang est celui du chiffre le plus élevé, qui n’est pas toujours le '
+            'meilleur. Les chiffres comparés peuvent être d’années différentes.',
+          ),
+      ],
+      for (final MapEntry(key: theme, value: indicators) in byTheme(
+        known,
+      ).entries) ...[
+        ThemeTitle(theme),
+        for (final indicator in indicators)
           _OtherIndicator(
             indicator: indicator,
-            figures: one.figures,
+            figure: figures[indicator]!,
+            rank: world.rankOf(indicator.code),
             onTap: () => world.chooseIndicator(indicator),
           ),
+      ],
+      if (gaps > 0)
+        Text(
+          '${formatCount(gaps, 'autre indicateur n’a', 'autres indicateurs n’ont')} '
+          'pas de chiffre à cette date.',
+        ),
     ];
   }
 
   List<Widget> _detailed(IndicatorFigures found) {
-    final figures = found.figures;
+    final figures = found.totals;
     final indicator = world.indicator!;
     return [
       Text(
@@ -310,6 +410,12 @@ class _ProfilePanel extends StatelessWidget {
         style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
       ),
       if (indicator.definition.isNotEmpty) Text(indicator.definition),
+      if (world.rankOf(indicator.code) case final rank?)
+        Notice(
+          icon: Icons.format_list_numbered,
+          message:
+              '${formatStanding(rank)}, du chiffre le plus élevé au plus bas.',
+        ),
       if (figures.isEmpty) const Empty('Aucun chiffre publié à cette date.'),
       if (found.lastDay != null && figures.isNotEmpty)
         Notice(
@@ -334,7 +440,10 @@ class _ProfilePanel extends StatelessWidget {
               'Ces chiffres viennent de séries différentes. Ils ne mesurent pas toujours '
               'la même chose : ne les additionnez pas.',
         ),
-      for (final figure in figures) _FigureCard(indicator, figure),
+      if (figures.firstOrNull case final reference?)
+        _FigureCard(indicator, reference),
+      ...breakdownSection(indicator, found.figures),
+      for (final figure in figures.skip(1)) _FigureCard(indicator, figure),
     ];
   }
 }
@@ -343,43 +452,47 @@ class _ProfilePanel extends StatelessWidget {
 class _OtherIndicator extends StatelessWidget {
   const _OtherIndicator({
     required this.indicator,
-    required this.figures,
+    required this.figure,
+    required this.rank,
     required this.onTap,
   });
 
   final Indicator indicator;
-  final List<Figure> figures;
+  final Figure figure;
+
+  /// Null if it is not known.
+  final Rank? rank;
+
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final figure = figures.firstOrNull;
-    return ListRow(
-      label: indicator.name,
-      detail: figure == null
-          ? 'Aucun chiffre à cette date'
-          : '${formatPeriod(figure.period)} · ${figure.source.publisher}',
-      trailing: figure == null
-          ? null
-          : ConstrainedBox(
-              // A long unit takes several lines: the name keeps its place.
-              constraints: const BoxConstraints(maxWidth: 130),
-              child: Text(
-                _written(indicator, figure),
-                textAlign: TextAlign.end,
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
-            ),
-      onTap: onTap,
-    );
-  }
+  Widget build(BuildContext context) => ListRow(
+    label: indicator.name,
+    detail: [
+      if (rank case final rank?) formatStanding(rank),
+      formatPeriod(figure.period),
+      figure.source.publisher,
+    ].join(' · '),
+    trailing: ConstrainedBox(
+      // A long unit takes several lines: the name keeps its place.
+      constraints: const BoxConstraints(maxWidth: 130),
+      child: Text(
+        _written(indicator, figure),
+        textAlign: TextAlign.end,
+        style: const TextStyle(fontWeight: FontWeight.w700),
+      ),
+    ),
+    onTap: onTap,
+  );
 }
 
 /// `74,3 ans`, or why there is no figure.
 String _written(Indicator indicator, Figure figure) => switch (figure.value) {
   null => figureStatusLabel(figure.status),
   final value =>
-    '${formatNumber(roundNumber(value, indicator.decimals))}\u00A0${figure.unit.label}',
+    '${formatNumber(roundNumber(value, indicator.decimals))}'
+        // A long unit may go to the next line, instead of being cut in the middle.
+        '${figure.unit.label.length > 5 ? ' ' : '\u00A0'}${figure.unit.label}',
 };
 
 class _FigureCard extends StatelessWidget {
@@ -419,8 +532,6 @@ class _FigureCard extends StatelessWidget {
                 ? 'La source ne précise pas ce qui est compté.'
                 : figure.population,
           ),
-          for (final MapEntry(:key, :value) in figure.dimensions.entries)
-            detail('$key : $value'),
           const Divider(),
           Text(
             'Source : ${source.publisher}',

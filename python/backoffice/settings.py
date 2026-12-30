@@ -14,6 +14,7 @@ sys.path += [
         "django-events",
         "django-geography-core",
         "django-indicators",
+        "django-links",
         "django-parliament",
         "django-public-works",
     )  # fmt: skip
@@ -26,6 +27,7 @@ INSTALLED_APPS = [
     "django_geography_core",
     "django_indicators",
     "django_events",
+    "django_links",
     "django_mandates",
     "django_parliament",
     "django_public_works",

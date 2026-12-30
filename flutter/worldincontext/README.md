@@ -52,9 +52,11 @@ La fiche d'un territoire découpé propose ses parties : un pays mène à ses r�
 
 ## Indicateurs
 
-La carte colore les territoires selon un indicateur, et la fiche d'un pays les donne tous : celui de la carte en entier, les autres en une ligne qui y mène. Un indicateur ajouté et publié dans l'administration apparaît tout seul, avec son nom, son unité, ses décimales, son ordre et ses couleurs. **Aucun code d'indicateur ne doit être écrit dans l'application.** Voir [Afficher un indicateur sans code](../../python/backoffice/README.md#afficher-un-indicateur-sans-code).
+La carte colore les territoires selon un indicateur, et la fiche d'un pays les donne tous : celui de la carte en entier, les autres en une ligne qui y mène, rangés par thème, avec leur rang parmi les territoires de la carte. Un indicateur ajouté et publié dans l'administration apparaît tout seul, avec son nom, son unité, ses décimales, son ordre et ses couleurs. **Aucun code d'indicateur ne doit être écrit dans l'application.** Voir [Afficher un indicateur sans code](../../python/backoffice/README.md#afficher-un-indicateur-sans-code).
 
-Les couleurs sont calculées d'après le thème, en clair comme en sombre, avec la `ColorScale` de [`flutter-workspace-kit`](../flutter-workspace-kit/). Leurs limites viennent de l'API et ne changent pas avec la date.
+Le rang 1 est toujours le chiffre le plus élevé, que ce soit une bonne nouvelle ou non : l'application ne juge pas. Le panneau classe aussi tous les territoires de la carte et compte ceux qui n'ont pas de chiffre.
+
+Les couleurs sont calculées d'après l'apparence choisie, en clair comme en sombre, avec la `ColorScale` de [`flutter-workspace-kit`](../flutter-workspace-kit/). Leurs limites viennent de l'API et ne changent pas avec la date.
 
 ## Travaux publics
 
@@ -73,6 +75,10 @@ Le bouton **Lieux de pouvoir** montre de la même façon les parlements, les min
 Le bouton **Événements** montre ce qui se passait à la date choisie : épidémies, guerres, batailles, révolutions et traités, avec un repère par lieu touché. Les zones de conflit sont en rouge, plus foncé là où l'on se battait ce jour-là. Elles remplacent les repères des batailles et de leurs guerres. Un clic sur un repère ne garde que les événements de ce lieu. Ceux qui n'ont pas de lieu précis, comme la grippe espagnole, sont dans la liste. Un nombre de morts absent est écrit « Nombre de morts inconnu ».
 
 La fiche d'un territoire donne les événements de toute son histoire ; un clic mène à leur époque sur la carte.
+
+## Liens entre pays
+
+La fiche d'un pays montre ce qui le lie aux autres à la date choisie : ses alliances, l'aide qu'il donne ou reçoit… **Voir sur la carte** colore ses partenaires, à la place de l'indicateur. Un clic sur une organisation donne ses membres, un clic sur un pays ouvre sa fiche. Un nouveau lien ou une nouvelle source n'a rien à changer ici : l'API donne les noms, les unités et l'ordre.
 
 ## Noms et sources
 
@@ -122,6 +128,10 @@ La première page d'un jour : le vote qui a compté, les votes précédents sur 
 Le bouton **Apparence** choisit clair, sombre ou système, un thème, les deux couleurs, l'arrondi et les bordures. Le choix est gardé sur l'appareil.
 
 Pour ajouter un thème, complétez la liste `themes` de [`config.dart`](lib/src/config.dart) : aucun écran n'est à modifier. Voir [`flutter-workspace-kit`](../flutter-workspace-kit/#créer-un-thème).
+
+## Icônes et logo
+
+Les icônes propres à l'application sont dans [`icons.dart`](lib/src/icons.dart), avec les noms des thèmes et des repères. Elles suivent les couleurs du thème, comme celles de Material. Voir [`design`](../../design/) pour en ajouter une ou changer le logo.
 
 ## Tests
 

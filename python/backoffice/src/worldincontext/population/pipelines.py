@@ -113,6 +113,7 @@ class PopulationPipeline(Pipeline):
                 value=record.value,
                 status=record.status,
                 published_on=record.published_on,
+                dimensions=record.dimensions,
             ),
         )
 

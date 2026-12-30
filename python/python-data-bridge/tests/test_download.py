@@ -15,6 +15,8 @@ DIGEST = hashlib.sha256(CONTENT).hexdigest()
 
 #: The types of file that the server was asked for.
 accepted = []
+#: The names that the clients gave.
+agents = []
 
 
 @pytest.fixture
@@ -24,12 +26,14 @@ def server(monkeypatch):
     monkeypatch.setattr("time.sleep", lambda seconds: None)
     answers, calls = [], []
     accepted.clear()
+    agents.clear()
 
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
             status = answers.pop(0) if answers else 200
             calls.append(status)
             accepted.append(self.headers["Accept"])
+            agents.append(self.headers["User-Agent"])
             self.send_response(status)
             self.send_header("Content-Length", str(len(CONTENT)))
             if status == 429:
@@ -72,6 +76,14 @@ def test_a_type_of_file_can_be_asked_for(server, tmp_path):
     download(url, tmp_path / "file")
     download(url, tmp_path / "file", accept="application/json")
     assert accepted == ["*/*", "application/json"]
+
+
+def test_a_client_can_give_its_name(server, tmp_path):
+    url, *_ = server
+    download(url, tmp_path / "file")
+    download(url, tmp_path / "file", user_agent="example/1.0")
+    assert agents[0].startswith("python-requests/")
+    assert agents[1] == "example/1.0"
 
 
 def test_a_refusal_is_final(server, tmp_path):

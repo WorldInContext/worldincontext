@@ -899,6 +899,94 @@
         ]
       }
     },
+    "/v1/links/{kind}/{key}": {
+      "get": {
+        "tags": [
+          "links"
+        ],
+        "summary": "What ties a country, or an organization of countries, to the others on a day.",
+        "description": "The answer is the same, without any group, for something that does not exist.",
+        "operationId": "links",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "description": "`territory` or `organization`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "territory"
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "description": "`territory_id` on the map, or `key` of a partner",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "description": "Day to show.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2024-06-01"
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "description": "BCP 47 language of the names of the territories.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "fr"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Links"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_parameter`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/v1/map": {
       "get": {
         "tags": [
@@ -1918,6 +2006,105 @@
           },
           "404": {
             "description": "`profile_unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/v1/territories/{id}/ranks": {
+      "get": {
+        "tags": [
+          "ranks"
+        ],
+        "summary": "Where a territory stands among those of the same map, for each indicator.",
+        "description": "The figures are those of the map on that day: they can be of different years.",
+        "operationId": "ranks",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "`territory_id` on the map",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "description": "Day to show.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "1980-06-01"
+          },
+          {
+            "name": "perspective",
+            "in": "query",
+            "description": "Key of the viewpoint on borders: the territory is compared with those of this map.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "demo"
+          },
+          {
+            "name": "within",
+            "in": "query",
+            "description": "Only compare what this territory is divided into, as on the map.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ranks"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_parameter`, `within_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`unknown_perspective`",
             "content": {
               "application/json": {
                 "schema": {
@@ -3270,6 +3457,50 @@
           }
         }
       },
+      "Dimension": {
+        "type": "object",
+        "description": "An axis along which a total is broken down, such as the function of the public spending.",
+        "required": [
+          "code",
+          "name",
+          "values"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "The key of `dimensions` in a figure.",
+            "example": "public-function"
+          },
+          "name": {
+            "type": "string",
+            "example": "Fonction"
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DimensionValue"
+            }
+          }
+        }
+      },
+      "DimensionValue": {
+        "type": "object",
+        "required": [
+          "code",
+          "name"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "The value of `dimensions` in a figure.",
+            "example": "health"
+          },
+          "name": {
+            "type": "string",
+            "example": "Santé"
+          }
+        }
+      },
       "Division": {
         "type": "object",
         "description": "The parts of a territory, from one viewpoint.",
@@ -3675,7 +3906,7 @@
         "properties": {
           "dimensions": {
             "type": "object",
-            "description": "Dimension code to value code. Empty for the total."
+            "description": "Dimension code to value code, named by `/v1/indicators`. Empty for the total. The totals of\na source come before their parts."
           },
           "is_earlier": {
             "type": "boolean",
@@ -4084,9 +4315,11 @@
           "code",
           "name",
           "definition",
+          "theme",
           "unit",
           "scale",
-          "is_yearly"
+          "is_yearly",
+          "dimensions"
         ],
         "properties": {
           "code": {
@@ -4105,6 +4338,13 @@
             "type": "string",
             "description": "Empty if it is not given."
           },
+          "dimensions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Dimension"
+            },
+            "description": "What its figures can be broken down by. Often empty."
+          },
           "is_yearly": {
             "type": "boolean",
             "description": "Whether one figure sums up a year, so that the countries can be ranked year after year with\n`/v1/race`. False for what comes in waves, such as an epidemic."
@@ -4115,6 +4355,11 @@
           },
           "scale": {
             "$ref": "#/components/schemas/ColorScale"
+          },
+          "theme": {
+            "type": "string",
+            "description": "To show the indicators of a theme together, in the order given. Empty if there is none.",
+            "example": "Santé"
           },
           "unit": {
             "$ref": "#/components/schemas/Unit",
@@ -4303,6 +4548,181 @@
               "null"
             ],
             "format": "date"
+          }
+        }
+      },
+      "Link": {
+        "type": "object",
+        "required": [
+          "partner",
+          "title",
+          "evidence"
+        ],
+        "properties": {
+          "evidence": {
+            "type": "string",
+            "description": "A web page that shows this very link. Often empty: the one of the source then helps."
+          },
+          "partner": {
+            "$ref": "#/components/schemas/Partner"
+          },
+          "period": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Period",
+                "description": "How long the link lasts. Null when there is a value: see the period of the group."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "type": "string",
+            "description": "In the words of the source. Often empty."
+          },
+          "value": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "In the unit of the group. It can be negative, such as an aid that is paid back."
+          }
+        }
+      },
+      "LinkGroup": {
+        "type": "object",
+        "description": "Links of one kind, in one direction, from one source. Never add two groups: what a country\nsells and what the others say they buy from it can be the same goods.",
+        "required": [
+          "kind",
+          "theme",
+          "name",
+          "description",
+          "is_origin",
+          "source",
+          "unit",
+          "links"
+        ],
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "is_origin": {
+            "type": "boolean",
+            "description": "Whether the links go from the one asked to its partners."
+          },
+          "kind": {
+            "type": "string",
+            "example": "exports"
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Link"
+            },
+            "description": "The largest values first, or in the order of the names."
+          },
+          "name": {
+            "type": "string",
+            "description": "What the partners are to the one asked, in French.",
+            "example": "Exporte vers"
+          },
+          "period": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Period",
+                "description": "What the values are about: the last period known on this day. Always show it: it can be\nup to five years older. Null for links without a value."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source": {
+            "type": "string",
+            "description": "Code of the source, among `sources`."
+          },
+          "theme": {
+            "type": "string",
+            "description": "Title shared by several kinds. Empty if there is none.",
+            "example": "Commerce"
+          },
+          "total": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Sum of the values below. Null for links without a value."
+          },
+          "unit": {
+            "type": "string",
+            "description": "What the values count, such as `USD` or `person`. Empty for links without a value.",
+            "example": "USD"
+          }
+        }
+      },
+      "LinkSource": {
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "publisher",
+          "url",
+          "license",
+          "note"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "license": {
+            "type": "string",
+            "description": "Empty if it is not known."
+          },
+          "name": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string",
+            "description": "What a reader must know, such as what the source leaves out."
+          },
+          "publisher": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "description": "Empty if there is none."
+          }
+        }
+      },
+      "Links": {
+        "type": "object",
+        "description": "The links of a country or of an organization on a day.",
+        "required": [
+          "at",
+          "groups",
+          "sources"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date"
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinkGroup"
+            },
+            "description": "In the order to show them. Empty if nothing is recorded: it does not mean that there was\nno link."
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinkSource"
+            },
+            "description": "Those of the groups. Always show them: some licences require it."
           }
         }
       },
@@ -4744,6 +5164,29 @@
           }
         }
       },
+      "Partner": {
+        "type": "object",
+        "required": [
+          "kind",
+          "key",
+          "name"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "The `territory_id` of the map, or the Wikidata item of an organization."
+          },
+          "kind": {
+            "type": "string",
+            "description": "`territory` or `organization`. With `key`, it leads to its own links.",
+            "example": "territory"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name on this day, in the language asked if it is known."
+          }
+        }
+      },
       "Passage": {
         "type": "object",
         "required": [
@@ -5051,6 +5494,76 @@
             "format": "int64",
             "description": "Last year, included.",
             "example": 2025
+          }
+        }
+      },
+      "Rank": {
+        "type": "object",
+        "required": [
+          "indicator",
+          "rank",
+          "among",
+          "tied"
+        ],
+        "properties": {
+          "among": {
+            "type": "integer",
+            "description": "How many territories have a figure to compare, this one included.",
+            "example": 196,
+            "minimum": 0
+          },
+          "indicator": {
+            "type": "string",
+            "description": "Code of the indicator: see `/v1/indicators`.",
+            "example": "population"
+          },
+          "rank": {
+            "type": "integer",
+            "description": "1 for the highest figure, which is not always the best: say what is ranked. Those with the\nsame figure have the same rank, and the next one comes after all of them.",
+            "example": 20,
+            "minimum": 0
+          },
+          "tied": {
+            "type": "integer",
+            "description": "How many others have the same rank.",
+            "example": 0,
+            "minimum": 0
+          }
+        }
+      },
+      "Ranks": {
+        "type": "object",
+        "required": [
+          "territory_id",
+          "at",
+          "perspective",
+          "ranks"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date"
+          },
+          "perspective": {
+            "type": "string"
+          },
+          "ranks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Rank"
+            },
+            "description": "In the order of `/v1/indicators`. Without those for which the territory has no figure to\ncompare on that day, or only one that ended more than ten years before."
+          },
+          "territory_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "within": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
           }
         }
       },

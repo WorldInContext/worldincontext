@@ -9,12 +9,14 @@ mod front;
 mod government;
 mod indicators;
 mod laws;
+mod links;
 mod map;
 mod names;
 mod network;
 mod parliament;
 mod profile;
 mod race;
+mod ranks;
 mod sources;
 mod timeline;
 mod works;
@@ -37,7 +39,7 @@ use utoipa::{Modify, OpenApi, ToSchema};
                        has no `/v1/auth` routes."
     ),
     paths(
-        login, refresh, logout, indicators::indicators, map::map, race::race, profile::profile, government::government, emblems::emblems, timeline::timeline,
+        login, refresh, logout, indicators::indicators, map::map, race::race, profile::profile, ranks::ranks, government::government, emblems::emblems, links::links, timeline::timeline,
         parliament::parliament, laws::laws, laws::text, parliament::ballot, parliament::votes, parliament::chambers, parliament::declaration, career::career, parliament::report,
         network::network, front::front,
         works::places, works::of_place, companies::companies, companies::company, companies::institutions, companies::institution,
@@ -180,6 +182,7 @@ pub fn app(bridge: Bridge, access: Access, allowed_origins: Vec<HeaderValue>) ->
         .route("/v1/map", get(map::map))
         .route("/v1/timeline", get(timeline::timeline))
         .route("/v1/territories/{id}", get(profile::profile))
+        .route("/v1/territories/{id}/ranks", get(ranks::ranks))
         .route(
             "/v1/territories/{id}/government",
             get(government::government),
@@ -191,6 +194,7 @@ pub fn app(bridge: Bridge, access: Access, allowed_origins: Vec<HeaderValue>) ->
         .route("/v1/territories/{id}/laws", get(laws::laws))
         .route("/v1/chambers/{chamber}/texts/{code}", get(laws::text))
         .route("/v1/territories/{id}/emblems", get(emblems::emblems))
+        .route("/v1/links/{kind}/{key}", get(links::links))
         .route("/v1/ballots/{id}", get(parliament::ballot))
         .route("/v1/people/{scheme}/{code}/votes", get(parliament::votes))
         .route(

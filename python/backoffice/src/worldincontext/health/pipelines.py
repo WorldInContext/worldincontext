@@ -18,6 +18,7 @@ from worldincontext.providers.world_bank_diseases import (
     MalariaProvider,
     TuberculosisProvider,
 )
+from worldincontext.themes import HEALTH
 
 
 @dataclass(frozen=True)
@@ -47,6 +48,7 @@ class Disease:
                 "unit": unit,
                 "is_published": True,
                 "position": self.position,
+                "theme": HEALTH,
                 "decimals": self.decimals,
                 "scale": Scale.MANUAL,
                 "limits": self.limits,

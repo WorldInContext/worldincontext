@@ -16,6 +16,7 @@ class MapMark {
     required this.label,
     required this.point,
     this.count = 1,
+    this.icon,
   });
 
   /// Given back when the user chooses it.
@@ -26,6 +27,9 @@ class MapMark {
 
   /// Written in the mark, and added up when marks are drawn as one.
   final int count;
+
+  /// Drawn instead of the number while it would only say 1.
+  final IconData? icon;
 }
 
 /// Marks that would cover each other, drawn as one. The first has the highest count.
@@ -35,6 +39,10 @@ class MarkGroup {
 
   final List<MapMark> marks;
   final int count;
+
+  /// Null when a number says more.
+  IconData? get icon =>
+      marks.length == 1 && count == 1 ? marks.first.icon : null;
 
   /// `Paris`, or `Paris + 12` for 13 marks.
   String get label => marks.length == 1
@@ -170,9 +178,11 @@ class _MarkLayerState extends State<MarkLayer> {
   Marker _marker(MapCamera camera, MapStyle style, MarkGroup group) {
     final selected = group.marks.any((mark) => mark.id == widget.selectedId);
     final (fill, line) = style.colorsOf(enabled: true, selected: selected);
+    final ink = readableOn([fill], blackOrWhiteOn([fill]));
     final size = math.min(
       _largest,
-      26 + 6 * math.log(math.max(1, group.count)) / math.ln10,
+      (group.icon == null ? 26 : 30) +
+          6 * math.log(math.max(1, group.count)) / math.ln10,
     );
     return Marker(
       point: group.marks.first.point,
@@ -201,15 +211,17 @@ class _MarkLayerState extends State<MarkLayer> {
                   ),
                 ),
                 child: Center(
-                  child: Text(
-                    '${group.count}',
-                    textScaler: TextScaler.noScaling,
-                    style: TextStyle(
-                      color: readableOn([fill], blackOrWhiteOn([fill])),
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
+                  child: group.icon != null
+                      ? Icon(group.icon, size: 18, color: ink)
+                      : Text(
+                          '${group.count}',
+                          textScaler: TextScaler.noScaling,
+                          style: TextStyle(
+                            color: ink,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                 ),
               ),
             ),

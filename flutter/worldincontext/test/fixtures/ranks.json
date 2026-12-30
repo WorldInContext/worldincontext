@@ -1,0 +1,14 @@
+{
+  "territory_id": "851a7847-a947-4788-828a-e200b9cc543e",
+  "at": "2020-01-01",
+  "perspective": "demo",
+  "within": null,
+  "ranks": [
+    {
+      "indicator": "population",
+      "rank": 1,
+      "among": 1,
+      "tied": 0
+    }
+  ]
+}
