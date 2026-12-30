@@ -67,6 +67,7 @@ RUST_BRIDGE_EMAILS = {
 
 Django répond aussitôt 202, puis une tâche envoie le message. Il faut donc un [worker](https://docs.djangoproject.com/en/6.0/topics/tasks/) : avec le réglage par défaut de Django, l'envoi se fait pendant la requête, et sa durée pourrait trahir qu'une adresse est connue.
 
+- Pymissive 1.13 ne s'installe pas sur MySQL ni MariaDB : ses migrations y échouent. Le reste du package y fonctionne.
 - Les adresses de `django_pymissive.urls` doivent faire partie du site qui envoie : Pymissive en a besoin.
 - Le fournisseur (Brevo ou Scaleway) et l'expéditeur se règlent dans Pymissive, avec `PYMISSIVE_DEFAULT_PROVIDER` et `PYMISSIVE_DEFAULT_SENDER`. Pymissive ne propose pas de serveur SMTP.
 - Le texte du message est effacé après l'envoi, car il contient le lien. Avec `DEBUG = True`, il est gardé : on peut ainsi suivre un lien depuis l'administration, sans vraie messagerie.

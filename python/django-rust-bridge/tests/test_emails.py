@@ -5,10 +5,10 @@ from datetime import timedelta
 
 import pytest
 from allauth.account.models import EmailAddress
+from django.apps import apps
 from django.contrib.auth import get_user_model
 from django.urls import reverse
 from django.utils import timezone
-from django_pymissive.models import Missive
 
 from django_rust_bridge.models import EmailLink
 
@@ -37,14 +37,9 @@ def ask(client, settings):
 
 @pytest.fixture
 def sent(monkeypatch):
-    """What the provider received, since nothing readable is kept."""
+    """The kind, the address and the token of each message."""
     messages = []
-
-    def send_email(self, **message):
-        messages.append(message)
-        return {"external_id": f"id-{len(messages)}", "event": "sent"}
-
-    monkeypatch.setattr("pymissive.providers.fake.FakeProvider.send_email", send_email)
+    monkeypatch.setattr("django_rust_bridge.tasks._send", lambda *message: messages.append(message))
     return messages
 
 
@@ -59,24 +54,36 @@ def test_only_the_api_can_ask(ask, sent, ada, admin_client, settings):
     assert not sent
 
 
-def test_the_link_is_only_in_the_message(ask, sent, ada, settings):
-    settings.DEBUG = False
+def test_only_the_hash_of_a_link_is_kept(ask, sent, ada):
     assert ask("sign_in", "Ada@Example.org") == 202
+    [(kind, email, token)] = sent
+    assert (kind, email, len(token)) == ("sign_in", "ada@example.org", 43)
+    link = EmailLink.objects.get()
+    assert link.token_hash == hashlib.sha256(token.encode()).hexdigest()
+    assert (link.kind, link.email, link.user, link.used_at) == (kind, email, None, None)
+    assert link.expires_at - link.created_at == timedelta(minutes=15)
+
+
+@pytest.mark.skipif(
+    not apps.is_installed("django_pymissive"), reason="Pymissive does not support this database"
+)
+def test_pymissive_sends_the_link_and_forgets_it(ask, ada, settings, monkeypatch):
+    from django_pymissive.models import Missive
+
+    sent = []
+
+    def send_email(self, **message):
+        sent.append(message)
+        return {"external_id": "id", "event": "sent"}
+
+    monkeypatch.setattr("pymissive.providers.fake.FakeProvider.send_email", send_email)
+    settings.DEBUG = False
+    assert ask("sign_in", "ada@example.org") == 202
     [message] = sent
     assert [recipient["email"] for recipient in message["recipients"]] == ["ada@example.org"]
     assert message["subject"] == "Votre lien de connexion à Stock"
     [token] = re.findall(r"http://localhost:8090/#sign_in=([\w-]{43})\s", message["body_text"])
     assert f'href="http://localhost:8090/#sign_in={token}"' in message["body_rich"]
-
-    link = EmailLink.objects.get()
-    assert link.token_hash == hashlib.sha256(token.encode()).hexdigest()
-    assert (link.kind, link.email, link.user, link.used_at) == (
-        "sign_in",
-        "ada@example.org",
-        None,
-        None,
-    )
-    assert link.expires_at - link.created_at == timedelta(minutes=15)
     missive = Missive.objects.get()
     events = [str(event.__dict__) for event in missive.to_missiveevent.all()]
     assert events and token not in str(missive.__dict__) + "".join(events)

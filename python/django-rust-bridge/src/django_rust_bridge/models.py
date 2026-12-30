@@ -49,7 +49,7 @@ class EmailLink(models.Model):
 
     class Kind(models.TextChoices):
         SIGN_IN = "sign_in"
-        RESET_PASSWORD = "reset_password"
+        RESET_PASSWORD = "reset_password"  # nosec B105
         VERIFY_EMAIL = "verify_email"
 
     kind = models.CharField(max_length=20, choices=Kind)

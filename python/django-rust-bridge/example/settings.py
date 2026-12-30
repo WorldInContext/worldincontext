@@ -7,14 +7,14 @@ INSTALLED_APPS = [
     "allauth.account",
     "allauth.socialaccount",
     "allauth.mfa",
-    "django_geoaddress",
-    "django_providerkit",
-    "django_pymissive",
     "django_rust_bridge",
     "stock",
 ]
-MIDDLEWARE = [*MIDDLEWARE, "allauth.account.middleware.AccountMiddleware"]
 DATABASES = databases("rust_bridge")
+# The migrations of Pymissive do not work on MySQL.
+if DATABASES["default"]["ENGINE"] != "django.db.backends.mysql":
+    INSTALLED_APPS += ["django_geoaddress", "django_providerkit", "django_pymissive"]
+MIDDLEWARE = [*MIDDLEWARE, "allauth.account.middleware.AccountMiddleware"]
 
 RUST_BRIDGE_EMAILS = {
     "SECRET": "development-only-0123456789abcdef",
