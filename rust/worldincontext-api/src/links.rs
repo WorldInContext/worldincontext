@@ -1,4 +1,5 @@
-//! What ties a country to the others: alliances, sanctions, trade, aid, migration.
+//! What ties a country to the others: alliances, sanctions, trade, aid, migration. And who owns
+//! the media.
 
 use std::collections::HashMap;
 
@@ -25,7 +26,7 @@ pub struct LinksRequest {
     language: String,
 }
 
-/// The links of a country or of an organization on a day.
+/// The links of a country, an organization, a media or a person on a day.
 #[derive(Serialize, ToSchema)]
 pub struct Links {
     at: Date,
@@ -80,10 +81,10 @@ struct Link {
 
 #[derive(Serialize, ToSchema)]
 struct Partner {
-    /// `territory` or `organization`. With `key`, it leads to its own links.
+    /// `territory`, `organization`, `media` or `person`. With `key`, it leads to its own links.
     #[schema(example = "territory")]
     kind: String,
-    /// The `territory_id` of the map, or the Wikidata item of an organization.
+    /// The `territory_id` of the map, or an identifier of the source, such as a Wikidata item.
     key: String,
     /// Name on this day, in the language asked if it is known.
     name: String,
@@ -138,14 +139,15 @@ struct Row {
     certainly_valid: bool,
 }
 
-/// What ties a country, or an organization of countries, to the others on a day.
+/// What ties a country, or an organization of countries, to the others on a day. For a media or
+/// for one of its owners: who owns it, and what it owns.
 ///
 /// The answer is the same, without any group, for something that does not exist.
 #[utoipa::path(
     get,
     path = "/v1/links/{kind}/{key}",
     params(
-        ("kind" = String, Path, description = "`territory` or `organization`", example = "territory"),
+        ("kind" = String, Path, description = "`territory`, `organization`, `media` or `person`", example = "territory"),
         ("key" = String, Path, description = "`territory_id` on the map, or `key` of a partner"),
         LinksRequest
     ),

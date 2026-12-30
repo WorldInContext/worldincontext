@@ -82,7 +82,11 @@ class EventsPanel extends StatelessWidget {
           onOpen: events.lookIn,
         ),
       ],
-      for (final event in shown) _EventCard(event),
+      // The latest news first, then what was going on.
+      for (final event in shown.reversed)
+        if (event.isNews) _EventCard(event),
+      for (final event in shown)
+        if (!event.isNews) _EventCard(event),
       for (final source in place == null ? found.sources : found.used)
         NotedSourceCard(source),
     ];
@@ -312,16 +316,20 @@ class EventsSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 12,
       children: [
-        // Apart: a country with volcanoes has more eruptions than battles.
-        for (final (title, isNatural) in [
-          ('Événements de son histoire', false),
-          ('Séismes et éruptions', true),
+        // Apart: a country with volcanoes has more eruptions than battles, and news every week.
+        for (final (title, isShown) in <(String, bool Function(WorldEvent))>[
+          (
+            'Événements de son histoire',
+            (event) => !event.isNatural && !event.isNews,
+          ),
+          ('Actualité', (event) => event.isNews),
+          ('Séismes et éruptions', (event) => event.isNatural),
         ])
           _History(
             title: title,
             events: [
               for (final event in found.events)
-                if (event.isNatural == isNatural) event,
+                if (isShown(event)) event,
             ],
             day: day,
             onOpen: onOpen,

@@ -407,13 +407,15 @@ class _WorldLine extends StatelessWidget {
           if (topic.isExpected) _Bar(share, height: 6),
           Text(
             topic.countries == 0
-                ? 'À faire : aucune source pour l’instant'
-                : [
-                    if (topic.lastDay case final day?)
-                      'Dernière donnée : ${formatLastDay(day)}',
-                    ?_lastReading(value, topic.sources),
-                    formatCount(topic.sources.length, 'source', 'sources'),
-                  ].join(' · '),
+                ? 'À faire : aucune donnée pour l’instant'
+                : sentence(
+                    [
+                      if (topic.lastDay case final day?)
+                        'Dernière donnée : ${formatLastDay(day)}',
+                      ?_lastReading(value, topic.sources),
+                      formatCount(topic.sources.length, 'source', 'sources'),
+                    ].join(' · '),
+                  ),
             style: _small(context),
           ),
         ],

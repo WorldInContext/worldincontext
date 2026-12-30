@@ -221,7 +221,7 @@ Pour ajouter une série de la Banque mondiale, écrivez un fournisseur de quelqu
 
 ## Les liens entre pays
 
-Alliances, sanctions, aide, commerce, armes, migrants et réfugiés : voir [`links`](src/worldincontext/links/README.md).
+Alliances, sanctions, aide, commerce, armes, migrants et réfugiés : voir [`links`](src/worldincontext/links/README.md). Les propriétaires des médias en sont aussi : voir [`press`](src/worldincontext/press/README.md).
 
 ## Les infrastructures
 
@@ -319,7 +319,7 @@ Pour ajouter une source, écrivez un fournisseur qui produit des `PopulationReco
 
 ## Les événements
 
-Ce qui s'est passé, avec ses dates et ses lieux : épidémies, guerres, révolutions, traités, batailles, inventions, séismes et éruptions.
+Ce qui s'est passé, avec ses dates et ses lieux : épidémies, guerres, révolutions, traités, batailles, inventions, séismes, éruptions, et l'actualité de chaque jour.
 
 | Import | Source | Conditions | Contenu |
 |---|---|---|---|
@@ -332,6 +332,8 @@ Ce qui s'est passé, avec ses dates et ses lieux : épidémies, guerres, révolu
 | `earthquake-epicentres` | Calculé | | Point de chaque séisme |
 | `volcanic-eruptions` | [Smithsonian Institution](https://volcano.si.edu/) et [NOAA](https://www.ngdc.noaa.gov/hazel/view/hazards/volcano/event-search/) | Sans compte ni clé ; CC0 | Fin 2026 : 7 000 éruptions depuis l'an 1, avec leurs morts, et 90 accidents sans éruption confirmée |
 | `volcanoes` | [Smithsonian Institution](https://volcano.si.edu/) | Sans compte ni clé ; CC0 | Nom et point de ces volcans |
+| `wikipedia-news` | [Wikipédia en français](https://fr.wikipedia.org/wiki/Portail:Actualité), pages des mois | Sans compte ni clé ; CC BY-SA 4.0 : citer, et partager une copie modifiée sous la même licence | Fin 2026 : 4 000 faits marquants depuis janvier 2020, dont les trois quarts ont un lieu |
+| `news-places` | [Wikidata](https://www.wikidata.org/) | Sans compte ni clé ; CC0 | Nom, point et surface des lieux de l'actualité, chaque jour |
 | `event-places` | [Wikidata](https://www.wikidata.org/) | Sans compte ni clé ; CC0 | Nom, point et surface des lieux des événements |
 
 L'API les donne avec `/v1/events` et `/v1/territories/{id}/events`, et les zones de conflit avec `/v1/conflict-zones`.
@@ -380,6 +382,16 @@ L'API les donne avec `/v1/events` et `/v1/territories/{id}/events`, et les zones
 - **Fin.** Une éruption en cours n'a pas de fin. Quand la source ne la connaît pas, l'éruption est possible jusqu'à la fin de l'année de son début, et la remarque le dit.
 - **Morts.** Ils viennent de la NOAA, rapprochés par le volcan et la date. S'il y en a eu plusieurs fois pendant une même éruption, ils sont dans la remarque, sans total.
 - **Accidents.** Des morts sur un volcan sans éruption confirmée ce jour-là, comme au lac Nyos en 1986, ont leur propre catégorie.
+
+### L'actualité
+
+- **Choix.** Les bénévoles de Wikipédia retiennent et résument un ou deux faits par jour. La France et l'Europe y sont plus présentes que le reste du monde. Les décès de personnes connues ne sont pas importés.
+- **Citation.** Chaque fait cite sa page, puis les sites de presse sur lesquels elle s'appuie. Aucun article de presse n'est copié.
+- **Lieux.** Ce sont les lieux que la phrase cite d'un lien, d'après Wikidata. Une organisation n'en est pas un, même si son siège est connu. Un pays n'est pas gardé quand un lieu à l'intérieur l'est.
+- **Sur la carte et dans la « Une ».** `/v1/events` donne l'actualité des 7 jours précédents, avec sa vraie date.
+- **Chaque jour.** L'import relit les deux derniers mois, qui changent encore, et garde les autres.
+- **Premier chargement.** Wikipédia fait attendre les clients anonymes. L'import commence par le mois en cours, s'arrête au bout de 25 minutes et continue le lendemain avec les mois plus anciens. Pour tout avoir plus vite, présentez-vous avec `DATA_BRIDGE_WIKIDATA_USER_AGENT` et relancez-le.
+- **Mis de côté.** Une phrase sans jour.
 
 Pour ajouter une source ou un type d'événement, écrivez un fournisseur qui produit des `EventFact`, puis un `EventPipeline` avec ses catégories dans `events/pipelines.py`. Le modèle, l'API et l'application ne changent pas. Voir [`django-events`](../django-events/README.md).
 
@@ -491,10 +503,13 @@ Pour ajouter une source ou un pays, écrivez un fournisseur qui produit des `Off
 | `german-parliament-elections` | [Directrice fédérale des élections](https://www.bundeswahlleiterin.de/bundestagswahlen.html) | Sans compte ni clé ; Datenlizenz Deutschland 2.0, avec mention de la source | Bundestag depuis 1949, par parti |
 | `german-european-elections` | [La même](https://www.bundeswahlleiterin.de/europawahlen.html) | La même | Européennes depuis 1979, par parti |
 | `german-regional-elections` | [La même](https://www.bundeswahlleiterin.de/service/landtagswahlen.html), un PDF | Réutilisation permise avec la source | Parlements des Länder depuis 1946, par parti |
+| `united-states-presidential-elections` | [MIT Election Data and Science Lab](https://electionlab.mit.edu/data) ([États](https://doi.org/10.7910/DVN/42MVDX), [comtés](https://doi.org/10.7910/DVN/VOQCHQ)) | CC0 1.0 ; fichier fourni avec le code | Présidentielles depuis 1976, par candidat |
 
 En France, tous vont du pays à la commune : 1,6 million de résultats, environ 1,2 Go dans la base. Comptez une à trois minutes et jusqu'à 3 Go de mémoire par import.
 
 En Allemagne : 40 000 résultats, environ 50 Mo, et moins d'une minute par import. Le Bundestag et les européennes vont du pays au Land, et jusqu'au Kreis et à la commune depuis 2013 et 2014. Les parlements des Länder n'ont que le résultat du Land entier.
+
+Aux États-Unis : 22 000 résultats, par État depuis 1976 et par comté depuis 2000, en moins d'une minute.
 
 L'API les donne avec `/v1/elections`. Importez d'abord les contours des régions, des départements et des communes : un résultat va au territoire qui portait ce code ce jour-là.
 
@@ -523,6 +538,18 @@ En Allemagne, à savoir :
 - **Une nouvelle élection** au Bundestag ou au Parlement européen demande sa date dans `providers/german_elections.py`. Celles des Länder ont la leur dans la source.
 - **Un parti inconnu** garde ses voix, sans couleur : ajoutez-le dans `providers/german_parties.py`.
 - **Lignes mises de côté.** Kruft en 2025, qui a plus de votants que d'inscrits, et Langelsheim en 2021, dont le code n'existait pas encore ce jour-là.
+
+Aux États-Unis, à savoir :
+
+- **Fichier fourni.** Le MIT demande de remplir un formulaire avant chaque téléchargement : l'import lit donc `providers/data/us_presidential_elections.zip`. Après une élection, téléchargez les deux tableaux, remplacez-les dans cette archive et changez `dataset_version` dans `providers/us_elections.py`.
+- **Pas de participation.** La source ne donne ni les inscrits ni les votants. Les votes blancs et nuls, que seuls certains États publient, sont retirés des exprimés.
+- **Petits candidats.** Moins d'un vote sur mille dans le pays, et le candidat rejoint « Autres candidats ». Quelques États ne nomment pas les petits candidats : le total national de ceux-ci est donc un peu trop bas, comme celui de Ross Perot en 1996.
+- **Par comté**, seuls les principaux candidats sont séparés. La somme des comtés est proche du résultat de l'État, mais pas toujours égale : dans l'État de New York, il manque une partie des voix démocrates en 2004, 2008 et 2012, et 7 % des voix du Maine manquent en 2004.
+- **Alaska.** Il compte par district électoral : ses comtés n'ont pas de résultat.
+- **Connecticut en 2024.** La source garde les anciens comtés, remplacés par neuf régions en 2022 : ils sont mis de côté.
+- **Kansas City** compte à part. Ses voix sont ajoutées au comté de Jackson, le seul que son bureau électoral couvre.
+- **Avant 1990**, les contours des États manquent : leurs résultats sont dans l'API, mais pas sur la carte.
+- **Un nouveau candidat** prend le nom de la source, sans couleur : ajoutez-le dans `providers/us_elections.py`.
 
 Pour ajouter une source ou un pays, écrivez un fournisseur qui produit des `ElectionRecord` et des `ResultRecord`, puis un import de quelques lignes dans `elections/pipelines.py`. Voir [`django-elections`](../django-elections/README.md).
 

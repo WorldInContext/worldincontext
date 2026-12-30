@@ -1,0 +1,14 @@
+"""One topic: the media of a country whose owners are known. Their sources are those of links."""
+
+from worldincontext.links.topics import rows_of
+from worldincontext.press.records import PUBLISHES
+from worldincontext.progress.collect import TopicInfo
+
+SECTOR = "Médias"
+#: Not ``media``: an administrator can have announced that one.
+MEDIA = "media-owners"
+
+
+def collect(world):
+    yield TopicInfo(code=MEDIA, name="Médias et leurs propriétaires", sector=SECTOR, position=5400)
+    yield from world.entries(rows_of({PUBLISHES: MEDIA}))

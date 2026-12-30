@@ -793,7 +793,7 @@
           "events"
         ],
         "summary": "What was happening in the world on a day: epidemics, wars, battles, revolutions, treaties,\ninventions, eruptions.",
-        "description": "The earthquakes only last a moment: those of the 365 days before are given too, with their own\n`period`.\n\nAn empty area does not mean that nothing happened there.",
+        "description": "The earthquakes and the news only last a moment: the earthquakes of the 365 days before are\ngiven too, and the news of the 7 days before, with their own `period`.\n\nAn empty area does not mean that nothing happened there.",
         "operationId": "of_day",
         "parameters": [
           {
@@ -1474,14 +1474,14 @@
         "tags": [
           "links"
         ],
-        "summary": "What ties a country, or an organization of countries, to the others on a day.",
+        "summary": "What ties a country, or an organization of countries, to the others on a day. For a media or\nfor one of its owners: who owns it, and what it owns.",
         "description": "The answer is the same, without any group, for something that does not exist.",
         "operationId": "links",
         "parameters": [
           {
             "name": "kind",
             "in": "path",
-            "description": "`territory` or `organization`",
+            "description": "`territory`, `organization`, `media` or `person`",
             "required": true,
             "schema": {
               "type": "string"
@@ -4647,7 +4647,7 @@
         "properties": {
           "category": {
             "type": "string",
-            "description": "What kind of event it is: `epidemic`, `war`, `revolution`, `treaty`, `invention`,\n`conflict` for an armed conflict since 1989, `fight` for a battle or a siege, `earthquake`, `eruption`, or\n`volcanic-accident` for deaths on a volcano without a confirmed eruption. New ones can\nappear: show `category_name` for those that you do not know.",
+            "description": "What kind of event it is: `epidemic`, `war`, `revolution`, `treaty`, `invention`,\n`conflict` for an armed conflict since 1989, `fight` for a battle or a siege, `earthquake`,\n`eruption`, `volcanic-accident` for deaths on a volcano without a confirmed eruption, or\n`news` for a fact of the day. New ones can appear: show `category_name` for those that you\ndo not know.",
             "example": "epidemic"
           },
           "category_name": {
@@ -6217,7 +6217,7 @@
       },
       "Links": {
         "type": "object",
-        "description": "The links of a country or of an organization on a day.",
+        "description": "The links of a country, an organization, a media or a person on a day.",
         "required": [
           "at",
           "groups",
@@ -6692,11 +6692,11 @@
         "properties": {
           "key": {
             "type": "string",
-            "description": "The `territory_id` of the map, or the Wikidata item of an organization."
+            "description": "The `territory_id` of the map, or an identifier of the source, such as a Wikidata item."
           },
           "kind": {
             "type": "string",
-            "description": "`territory` or `organization`. With `key`, it leads to its own links.",
+            "description": "`territory`, `organization`, `media` or `person`. With `key`, it leads to its own links.",
             "example": "territory"
           },
           "name": {

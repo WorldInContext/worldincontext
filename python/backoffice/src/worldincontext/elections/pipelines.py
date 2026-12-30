@@ -23,6 +23,7 @@ from worldincontext.providers.french_elections import FrenchElectionsProvider
 from worldincontext.providers.french_referendums import FrenchReferendumsProvider
 from worldincontext.providers.german_elections import GermanElectionsProvider
 from worldincontext.providers.german_state_elections import GermanStateElectionsProvider
+from worldincontext.providers.us_elections import UsElectionsProvider
 
 KIND = "territory"
 
@@ -238,3 +239,23 @@ class GermanRegionalElections(GermanElectionPipeline):
     provider = GermanStateElectionsProvider()
     page = provider.documentation_url
     note = "Seulement le résultat de chaque Land entier."
+
+
+class UnitedStatesPresidentialElections(ElectionPipeline):
+    code = "united-states-presidential-elections"
+    name = "Élections présidentielles américaines depuis 1976 (MIT Election Lab)"
+    provider = UsElectionsProvider()
+    needs = ("census-united-states-divisions",)
+    page = provider.site_url
+    note = (
+        "Par État depuis 1976, par comté depuis 2000. La source ne donne ni les inscrits ni les "
+        "votants."
+    )
+
+    def _find(self, scheme, place, day):
+        if len(place) == 2:  # The outlines and the codes of the states start later.
+            day = max(day, _STATES_CODED)
+        return super()._find(scheme, place, day)
+
+
+_STATES_CODED = date(1990, 1, 1)

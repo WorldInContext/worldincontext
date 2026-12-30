@@ -1449,7 +1449,7 @@ async fn events_are_those_of_the_day_or_the_history_of_a_territory() {
 }
 
 #[tokio::test]
-async fn earthquakes_are_shown_for_a_year_and_belong_to_the_nearest_coast() {
+async fn earthquakes_are_shown_for_a_year_news_for_a_week_and_belong_to_the_nearest_coast() {
     let (app, mut database) = start("earthquakes").await;
     for statement in [
         "INSERT INTO django_events_category (code, name, description, position, created_at, updated_at)
@@ -1478,6 +1478,22 @@ async fn earthquakes_are_shown_for_a_year_and_belong_to_the_nearest_coast() {
         ("1961-03-13", 0),
     ] {
         assert_eq!(shown(day).await, count, "{day}");
+    }
+
+    // The news is only shown for a week.
+    for (statement, count) in [
+        (
+            "UPDATE django_events_category SET code = 'news' WHERE code = 'earthquake'",
+            0,
+        ),
+        (
+            "UPDATE django_events_category SET code = 'earthquake' WHERE code = 'news'",
+            1,
+        ),
+    ] {
+        database.execute(statement).await.unwrap();
+        assert_eq!(shown("1960-03-19").await, 1);
+        assert_eq!(shown("1960-03-20").await, count, "{statement}");
     }
 
     let france = territory(&app, "2020-06-01", "France").await;
@@ -1887,6 +1903,21 @@ async fn the_progress_says_what_is_known_of_each_country() {
     let topics = one["topics"].as_array().unwrap();
     let counted = topics.iter().filter(|one| expected(&one["code"])).count();
     assert_eq!(france["known"], counted);
+
+    // What ended in one country still goes on in the other one: there is no last day.
+    assert_eq!(topic(&body, "companies").unwrap()["countries"], 2);
+    database
+        .execute(
+            "UPDATE progress_entry SET last_day = '2021-04-19' WHERE id = (
+                 SELECT max(entry.id) FROM progress_entry AS entry
+                 JOIN progress_topic AS topic ON topic.id = entry.topic_id
+                 WHERE topic.code = 'companies'
+             )",
+        )
+        .await
+        .unwrap();
+    let (_, ended) = get(&app, address).await;
+    assert_eq!(topic(&ended, "companies").unwrap()["last_day"], Value::Null);
 
     // A longer life, an import that is late, and a topic that is no longer published.
     for sql in [

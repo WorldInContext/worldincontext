@@ -1,7 +1,7 @@
--- What happened: epidemics, wars, battles, revolutions, treaties, earthquakes, eruptions.
+-- What happened: epidemics, wars, battles, revolutions, treaties, earthquakes, eruptions, news.
 -- $1 date: day.
 -- $2 uuid: NULL for the events of that day in the whole world, with the earthquakes of the 365 days
---          before it: they only last a moment. Otherwise, the whole history of this territory,
+--          before it and the news of the 7 days before it: they only last a moment. Otherwise, the whole history of this territory,
 --          inside its outline on that day.
 -- $3 text: key of the perspective that draws the outline. Not used without a territory.
 -- The fights of a month are not given, but the conflict that they are part of.
@@ -141,6 +141,7 @@ WHERE source.is_published
             event.valid_to_latest IS NULL
             OR event.valid_to_latest > $1
             OR category.code = 'earthquake' AND event.valid_to_latest > $1 - 365
+            OR category.code = 'news' AND event.valid_to_latest > $1 - 7
         )
     ELSE event.id IN (SELECT touched.id FROM touched)
       OR (event.source_id, event.code) IN (
