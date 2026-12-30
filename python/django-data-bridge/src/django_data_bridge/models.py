@@ -2,8 +2,7 @@ import hashlib
 
 from django.db import models
 from django.db.models import Count, Exists, F, Max, Q
-
-from .audit import AuditedModel
+from django_temporal_core.audit import AuditedModel
 
 
 class PipelineQuerySet(models.QuerySet):

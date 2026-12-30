@@ -12,10 +12,12 @@ La bibliothèque ne collecte rien et ne contient pas les données elles-mêmes.
 
 ## Installation
 
-Il faut Python 3.12 et Django 6.0 ou 6.1. Le package n'est pas encore sur PyPI :
+Il faut Python 3.12 et Django 6.0 ou 6.1. Les packages ne sont pas encore sur PyPI :
 
 ```sh
-pip install "django-data-coverage @ git+https://github.com/worldincontext/worldincontext#subdirectory=python/django-data-coverage"
+pip install \
+  "django-temporal-core @ git+https://github.com/worldincontext/worldincontext#subdirectory=python/django-temporal-core" \
+  "django-data-coverage @ git+https://github.com/worldincontext/worldincontext#subdirectory=python/django-data-coverage"
 ```
 
 ```python
@@ -68,7 +70,7 @@ world["DEU"].status  # "unavailable"
 L'exemple dans [`example/`](example/) montre une carte où seule la France s'ouvre, en 1980 et en 2020, et les capteurs d'un bâtiment. Ses données sont fictives. Depuis le dépôt :
 
 ```sh
-pip install -e . --group dev
+pip install -e ../django-temporal-core -e . --group dev
 python manage.py migrate      # crée aussi le compte admin / admin, réservé au développement
 python manage.py demo         # données d'exemple
 python manage.py runserver    # http://localhost:8000
@@ -182,7 +184,7 @@ Tant que le package est en version 0.x, l'API Python peut changer entre deux ver
 ## Contribuer
 
 ```sh
-pip install -e . --group dev
+pip install -e ../django-temporal-core -e . --group dev
 ruff check . && ruff format --check .
 pytest
 ```

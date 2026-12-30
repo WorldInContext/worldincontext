@@ -7,10 +7,10 @@ from django.core.management import call_command
 from django.db import IntegrityError, transaction
 from django.db.models import ProtectedError
 from django.urls import reverse
+from django_temporal_core.audit import AuditField
 from samples.data import load_map, load_sensors
 
 from django_data_coverage import coverage_replaced
-from django_data_coverage.audit import AuditField
 from django_data_coverage.models import CoveragePolicy, CoverageRecord, Dataset, Stage
 from django_data_coverage.resolver import Availability, resolve
 

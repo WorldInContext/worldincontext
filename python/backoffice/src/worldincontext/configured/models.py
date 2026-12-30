@@ -1,11 +1,11 @@
 from django.core.exceptions import ValidationError
 from django.db import models, transaction
-from django_data_bridge.audit import AuditedModel
 from django_data_bridge.models import PipelineState
 from django_data_coverage.models import Authority, Role
 from django_geography_core.models import CodeScheme
 from django_indicators.models import IndicatorDefinition, IndicatorDisplay, Scale, Unit
 from django_providerkit.sources import ApiSource
+from django_temporal_core.audit import AuditedModel
 
 #: What a description can say of the display, besides its unit.
 _DISPLAY = (
