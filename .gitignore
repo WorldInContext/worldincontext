@@ -10,4 +10,3 @@ build/
 target/
 .env
 media/
-!python/backoffice/src/worldincontext/media/

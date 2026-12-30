@@ -217,11 +217,15 @@ Pour ajouter une série de la Banque mondiale, écrivez un fournisseur de quelqu
 
 ## Les liens entre pays
 
-Alliances, sanctions, aide, commerce, armes, migrants et réfugiés : voir [`links`](src/worldincontext/links/README.md).
+Alliances, sanctions, aide, commerce, armes, migrants et réfugiés : voir [`links`](src/worldincontext/links/README.md). Les propriétaires des médias en sont aussi : voir [`press`](src/worldincontext/press/README.md).
+
+## Les infrastructures
+
+Routes, voies ferrées, ports, aéroports, centrales électriques et câbles sous-marins : voir [`infrastructures`](src/worldincontext/infrastructures/README.md).
 
 ## La société, les ressources et l'environnement
 
-Soixante indicateurs par pays, dont l'espérance de vie, sont livrés sans code, dans [`configured/catalogue`](src/worldincontext/configured/catalogue/) :
+Soixante-six indicateurs par pays, dont l'espérance de vie, sont livrés sans code, dans [`configured/catalogue`](src/worldincontext/configured/catalogue/) :
 
 | Thème | Indicateurs |
 |---|---|
@@ -235,6 +239,7 @@ Soixante indicateurs par pays, dont l'espérance de vie, sont livrés sans code,
 | Énergie et mines | énergie consommée par habitant, électricité consommée par habitant, accès à l'électricité, électricité renouvelable, électricité nucléaire, électricité du charbon, du gaz et du pétrole, dépendance énergétique, revenus des mines, revenus du pétrole |
 | Agriculture et eau | terres agricoles, place de l'agriculture dans l'économie, rendement des céréales, production de céréales, eau douce disponible par habitant, pression sur l'eau douce, accès à l'eau potable, accès à des toilettes |
 | Environnement | CO₂ émis par habitant, CO₂ émis par le pays, gaz à effet de serre par habitant, particules fines dans l'air, forêts, espaces protégés |
+| Transports et réseaux | qualité des infrastructures de transport, longueur des voies ferrées, voyages en train, passagers aériens, trafic des ports de conteneurs, Internet fixe à haut débit |
 
 `python manage.py add_catalogue` les ajoute à une base, prêts à importer avec les autres. Docker le fait à chaque démarrage. Une source déjà là n'est jamais modifiée ; `add_catalogue --replace world-bank-literacy` la reprend du catalogue, par exemple si son adresse a changé.
 
@@ -243,7 +248,7 @@ Soixante indicateurs par pays, dont l'espérance de vie, sont livrés sans code,
 - **Dates.** Beaucoup de séries s'arrêtent un à six ans avant aujourd'hui. Une enquête n'a pas lieu tous les ans : entre deux années d'enquête, la carte reste grise.
 - **Criminalité.** Seuls les homicides sont comparés : pour les vols ou les agressions, tout dépend des plaintes et des lois de chaque pays.
 - **Trous.** `missing-data` ne les cherche pas pour ces indicateurs : il y en aurait dix mille, que ces sources ne combleront pas (`is_expected_everywhere`).
-- **Budgets, dette et impôts** ne sont pas ici. Les séismes, les infrastructures, les médias et la culture non plus.
+- **Budgets, dette et impôts** ne sont pas ici. Les séismes, les médias et la culture non plus.
 
 Pour en ajouter une à la même source, copiez une entrée de `indicators` : ses `words` remplacent les mots entre accolades de `source`. Pour une autre API simple, ajoutez un fichier. Une source qui demande plus que cela a son propre fournisseur en Python.
 
@@ -306,7 +311,7 @@ Pour ajouter une source, écrivez un fournisseur qui produit des `PopulationReco
 
 ## Les événements
 
-Ce qui s'est passé, avec ses dates et ses lieux : épidémies, guerres, révolutions, traités et batailles. Le modèle convient aussi à des catastrophes.
+Ce qui s'est passé, avec ses dates et ses lieux : épidémies, guerres, révolutions, traités, batailles, séismes, éruptions, et l'actualité de chaque jour.
 
 | Import | Source | Conditions | Contenu |
 |---|---|---|---|
@@ -314,6 +319,12 @@ Ce qui s'est passé, avec ses dates et ses lieux : épidémies, guerres, révolu
 | `wikidata-events` | [Wikidata](https://www.wikidata.org/) | Sans compte ni clé ; CC0 | Fin 2026 : 903 guerres, 71 révolutions, 460 traités, et 10 700 batailles et sièges situés sur la carte |
 | `ucdp-conflicts` | [UCDP, université d'Uppsala](https://ucdp.uu.se/downloads/) | Sans compte ni clé ; CC BY 4.0 | Combats de 1989 à la fin du mois dernier : conflits armés, puis morts et lieux mois par mois |
 | `ucdp-cells` | Calculé | | Milieu des cases où ces combats sont comptés |
+| `earthquakes` | [NOAA](https://www.ngdc.noaa.gov/hazel/view/hazards/earthquake/search) et [USGS](https://earthquake.usgs.gov/fdsnws/event/1/) | Sans compte ni clé ; CC0 et domaine public | Fin 2026 : 9 700 séismes depuis l'an 1, avec leurs morts |
+| `earthquake-epicentres` | Calculé | | Point de chaque séisme |
+| `volcanic-eruptions` | [Smithsonian Institution](https://volcano.si.edu/) et [NOAA](https://www.ngdc.noaa.gov/hazel/view/hazards/volcano/event-search/) | Sans compte ni clé ; CC0 | Fin 2026 : 7 000 éruptions depuis l'an 1, avec leurs morts, et 90 accidents sans éruption confirmée |
+| `volcanoes` | [Smithsonian Institution](https://volcano.si.edu/) | Sans compte ni clé ; CC0 | Nom et point de ces volcans |
+| `wikipedia-news` | [Wikipédia en français](https://fr.wikipedia.org/wiki/Portail:Actualité), pages des mois | Sans compte ni clé ; CC BY-SA 4.0 : citer, et partager une copie modifiée sous la même licence | Fin 2026 : 4 000 faits marquants depuis janvier 2020, dont les trois quarts ont un lieu |
+| `news-places` | [Wikidata](https://www.wikidata.org/) | Sans compte ni clé ; CC0 | Nom, point et surface des lieux de l'actualité, chaque jour |
 | `event-places` | [Wikidata](https://www.wikidata.org/) | Sans compte ni clé ; CC0 | Nom, point et surface des lieux des événements |
 
 L'API les donne avec `/v1/events` et `/v1/territories/{id}/events`, et les zones de conflit avec `/v1/conflict-zones`.
@@ -347,6 +358,31 @@ L'API les donne avec `/v1/events` et `/v1/territories/{id}/events`, et les zones
 - **Noms.** [`ucdp_names.csv`](src/worldincontext/providers/ucdp_names.csv) traduit les pays et les enjeux. Les groupes gardent leur nom.
 - **Doublons.** Une même guerre peut venir de Wikidata et de l'UCDP, comme celle de Syrie : rien ne les rapproche.
 
+### Les séismes
+
+- **Choix.** La NOAA retient ceux qui ont tué, fait de gros dégâts, provoqué un tsunami ou dépassé une magnitude de 7,5. L'USGS y ajoute ceux de magnitude 6,5 ou plus depuis 1900, même au milieu de l'océan.
+- **Doublons.** Un séisme des deux listes n'est gardé qu'une fois, celui de la NOAA : à moins de 10 minutes et de 1 000 km l'un de l'autre. Les répliques restent. Au début du XXe siècle, quelques séismes dont les deux sources ne donnent pas la même heure peuvent rester en double.
+- **Sur la carte.** Un séisme ne dure qu'un instant : `/v1/events` donne ceux des 365 jours précédents, avec leur vraie date.
+- **Fiche d'un territoire.** Un séisme sous la mer est dans celle des côtes à moins de 1 degré, environ 110 km : c'est le cas de celui de 2011 au Japon.
+- **Morts.** Ils comptent aussi ceux du tsunami. Quand la source n'a qu'un ordre de grandeur, la remarque le donne.
+- **Noms.** [`earthquake_countries.csv`](src/worldincontext/providers/earthquake_countries.csv) traduit les pays. Un pays absent de cette liste met le séisme de côté, dans les problèmes de l'import.
+
+### Les volcans
+
+- **Éruptions.** Seules celles que la Smithsonian Institution dit confirmées sont là. Celles d'avant l'an 1, ou dont l'année n'est pas connue à dix ans près, sont mises de côté.
+- **Fin.** Une éruption en cours n'a pas de fin. Quand la source ne la connaît pas, l'éruption est possible jusqu'à la fin de l'année de son début, et la remarque le dit.
+- **Morts.** Ils viennent de la NOAA, rapprochés par le volcan et la date. S'il y en a eu plusieurs fois pendant une même éruption, ils sont dans la remarque, sans total.
+- **Accidents.** Des morts sur un volcan sans éruption confirmée ce jour-là, comme au lac Nyos en 1986, ont leur propre catégorie.
+
+### L'actualité
+
+- **Choix.** Les bénévoles de Wikipédia retiennent et résument un ou deux faits par jour. La France et l'Europe y sont plus présentes que le reste du monde. Les décès de personnes connues ne sont pas importés.
+- **Citation.** Chaque fait cite sa page, puis les sites de presse sur lesquels elle s'appuie. Aucun article de presse n'est copié.
+- **Lieux.** Ce sont les lieux que la phrase cite d'un lien, d'après Wikidata. Une organisation n'en est pas un, même si son siège est connu. Un pays n'est pas gardé quand un lieu à l'intérieur l'est.
+- **Sur la carte et dans la « Une ».** `/v1/events` donne l'actualité des 7 jours précédents, avec sa vraie date.
+- **Chaque jour.** L'import relit les deux derniers mois, qui changent encore, et garde les autres.
+- **Premier chargement.** Wikipédia fait attendre les clients anonymes. L'import commence par le mois en cours, s'arrête au bout de 25 minutes et continue le lendemain avec les mois plus anciens. Pour tout avoir plus vite, présentez-vous avec `DATA_BRIDGE_WIKIDATA_USER_AGENT` et relancez-le.
+- **Mis de côté.** Une phrase sans jour.
 
 Pour ajouter une source ou un type d'événement, écrivez un fournisseur qui produit des `EventFact`, puis un `EventPipeline` avec ses catégories dans `events/pipelines.py`. Le modèle, l'API et l'application ne changent pas. Voir [`django-events`](../django-events/README.md).
 
@@ -455,12 +491,17 @@ Pour ajouter une source ou un pays, écrivez un fournisseur qui produit des `Off
 | `french-european-elections` | La même | Licence Ouverte 2.0 | Européennes depuis 1999, par liste, ou par nuance de 2004 à 2014 |
 | `french-regional-elections` | La même | Licence Ouverte 2.0 | Régionales depuis 2004, par nuance |
 | `french-department-elections` | La même | Licence Ouverte 2.0 | Cantonales et départementales depuis 2001, par nuance |
+| `german-parliament-elections` | [Directrice fédérale des élections](https://www.bundeswahlleiterin.de/bundestagswahlen.html) | Sans compte ni clé ; Datenlizenz Deutschland 2.0, avec mention de la source | Bundestag depuis 1949, par parti |
+| `german-european-elections` | [La même](https://www.bundeswahlleiterin.de/europawahlen.html) | La même | Européennes depuis 1979, par parti |
+| `german-regional-elections` | [La même](https://www.bundeswahlleiterin.de/service/landtagswahlen.html), un PDF | Réutilisation permise avec la source | Parlements des Länder depuis 1946, par parti |
 
-Tous vont du pays à la commune : 1,6 million de résultats, environ 1,2 Go dans la base. Comptez une à trois minutes et jusqu'à 3 Go de mémoire par import.
+En France, tous vont du pays à la commune : 1,6 million de résultats, environ 1,2 Go dans la base. Comptez une à trois minutes et jusqu'à 3 Go de mémoire par import.
+
+En Allemagne : 40 000 résultats, environ 50 Mo, et moins d'une minute par import. Le Bundestag et les européennes vont du pays au Land, et jusqu'au Kreis et à la commune depuis 2013 et 2014. Les parlements des Länder n'ont que le résultat du Land entier.
 
 L'API les donne avec `/v1/elections`. Importez d'abord les contours des régions, des départements et des communes : un résultat va au territoire qui portait ce code ce jour-là.
 
-À savoir :
+En France, à savoir :
 
 - **Nuances.** Quand chaque circonscription a ses candidats, les voix sont réunies par nuance. C'est l'étiquette que le ministère donne, et le candidat peut la contester. Une nuance inconnue garde ses voix, avec son code pour nom : ajoutez-la dans `providers/french_parties.py`.
 - **Couleurs.** Celles des partis sont celles d'usage dans la presse. Elles se changent dans l'administration, et un nouvel import n'y touche pas.
@@ -473,6 +514,18 @@ L'API les donne avec `/v1/elections`. Importez d'abord les contours des régions
 - **Total du pays.** C'est la somme de toutes les lignes de la source, avec l'outre-mer et les Français de l'étranger, qui ne sont pas sur la carte. La somme des régions est donc plus petite.
 - **Blancs et nuls.** Les fichiers ne les séparent que depuis 2017. Un champ vide n'est jamais un zéro.
 - **Lignes mises de côté.** Les codes sans territoire à cette date, comme Mayotte, et une commune qui a plus de votants que d'inscrits. L'import les liste.
+
+En Allemagne, à savoir :
+
+- **Communes sans résultat.** Près de la moitié, souvent petites, comptent leurs votes par correspondance ou leur bureau avec d'autres. Leur donner un résultat serait faux : elles n'en ont pas. Le Kreis a toutes les voix.
+- **Secondes voix.** Au Bundestag, ce sont celles des listes de partis. Elles décident du nombre de sièges.
+- **CDU et CSU.** Elles sont comptées à part, comme dans la source : la CSU ne se présente qu'en Bavière.
+- **Berlin-Ouest** ne votait ni au Bundestag ni aux européennes avant 1990. La République démocratique allemande n'est pas dans la source.
+- **Plusieurs voix par électeur.** En Bavière, à Brême et à Hambourg, il peut y avoir plus de voix que de votants.
+- **Blancs et nuls.** La source ne les sépare pas.
+- **Une nouvelle élection** au Bundestag ou au Parlement européen demande sa date dans `providers/german_elections.py`. Celles des Länder ont la leur dans la source.
+- **Un parti inconnu** garde ses voix, sans couleur : ajoutez-le dans `providers/german_parties.py`.
+- **Lignes mises de côté.** Kruft en 2025, qui a plus de votants que d'inscrits, et Langelsheim en 2021, dont le code n'existait pas encore ce jour-là.
 
 Pour ajouter une source ou un pays, écrivez un fournisseur qui produit des `ElectionRecord` et des `ResultRecord`, puis un import de quelques lignes dans `elections/pipelines.py`. Voir [`django-elections`](../django-elections/README.md).
 

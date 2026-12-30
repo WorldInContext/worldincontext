@@ -4,6 +4,7 @@ import csv
 import io
 import re
 import zipfile
+from datetime import date
 from decimal import Decimal
 
 from data_bridge import DataProvider, Rejection
@@ -11,14 +12,16 @@ from django.utils.text import slugify
 from django_temporal_core import PartialDate, TemporalRange
 
 from worldincontext.links.records import MEDIA, ORGANIZATION, PERSON, LinkRecord, Partner
-from worldincontext.media.records import OWNS, PUBLISHES
+from worldincontext.press.records import OWNS, PUBLISHES
 
 from .files import download_all
 
 _FOLDER = "https://raw.githubusercontent.com/mdiplo/Medias_francais/master/"
 _PAGE = "https://github.com/mdiplo/Medias_francais"
 #: What the README says of the edition below. Change both together, with ``dataset_version``.
-_EDITION, _SINCE = "Mise à jour en décembre 2024", PartialDate.month(2024, 12)
+_EDITION = "Mise à jour en décembre 2024"
+#: When it was true. Nothing says when it started.
+_SINCE = PartialDate.between(date(2024, 12, 1), date(2024, 12, 31))
 _OWNERSHIP = {
     "personne-media": (PERSON, MEDIA),
     "personne-organisation": (PERSON, ORGANIZATION),

@@ -1,6 +1,7 @@
 """Who owns the media, from tables and answers with the form of the real ones."""
 
 import hashlib
+from datetime import date
 
 import pytest
 from django.core.management import call_command
@@ -41,7 +42,9 @@ def reasons():
 
 # --- Le Monde diplomatique ------------------------------------------------------------------
 
-SINCE = str(TemporalRange(PartialDate.month(2024, 12), PartialDate.open()))
+SINCE = str(
+    TemporalRange(PartialDate.between(date(2024, 12, 1), date(2024, 12, 31)), PartialDate.open())
+)
 TABLES = {
     "README.md": "*Mise à jour en décembre 2024*\n",
     "medias.tsv": "Nom\tType\tPeriodicite\tEchelle\tPrix\tDisparu\n"

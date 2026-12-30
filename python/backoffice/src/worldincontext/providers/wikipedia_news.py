@@ -40,12 +40,14 @@ _TITLE = 300
 
 _MONTH = "|".join(_MONTHS)
 _DAY = rf"(\d{{1,2}})(?:\s?er)?(?:\s+({_MONTH}))?(?:\s+(\d{{4}}))?"
-#: « 3 janvier : », « 2 décembre - 5 décembre 2026 : », « Du 1er au 6 : »
-_DATED = re.compile(rf"(?:du\s+|le\s+)?{_DAY}(?:\s*(?:-|–|—|au|et)\s*{_DAY})?\s*:\s*", re.I)
+#: « 3 janvier : », « 2 décembre - 5 décembre 2026 : », « Du 1er au 6 : », « À partir du 8 : »
+_DATED = re.compile(
+    rf"(?:à partir du\s+|du\s+|le\s+)?{_DAY}(?:\s*(?:-|–|—|aux?|et)\s*{_DAY})?\s*:\s*", re.I
+)
 
 
 class WikipediaNewsProvider(WikidataQueryProvider):
-    """Written by volunteers, about one event a day. Wikidata says which linked pages are places.
+    """Written by volunteers, one or two events a day. Wikidata says which linked pages are places.
 
     Identify yourself with ``DATA_BRIDGE_WIKIDATA_USER_AGENT``: others wait much longer.
     """
@@ -143,6 +145,8 @@ class WikipediaNewsProvider(WikidataQueryProvider):
                 " ?item wdt:P625 ?point ."
                 # The seat of an organization is not where the event happened.
                 " FILTER NOT EXISTS { ?item wdt:P159 ?seat }"
+                # Neither is the middle of the region where an armed group fights.
+                " FILTER NOT EXISTS { ?item wdt:P3461 ?state }"
                 " OPTIONAL { ?item wdt:P17 ?country } }",
             ):
                 place = found.setdefault(row["name"], {"item": row["item"], "countries": []})

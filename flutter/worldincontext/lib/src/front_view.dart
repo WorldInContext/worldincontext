@@ -17,6 +17,9 @@ const _wide = 840.0;
 /// How many figures of the country are given.
 const _mostFigures = 4;
 
+/// News listed. All of them are with the events, on the map.
+const _mostNews = 12;
+
 /// What mattered on a day: the main ballot, how it came to it, and the rest of the world.
 ///
 /// It only tells what the sources say. The page writes no opinion and guesses no reason.
@@ -75,7 +78,8 @@ class FrontView extends StatelessWidget {
     final events = front.events.value;
     if (page == null || events == null) return const Waiting();
     final news = [
-      for (final event in events.events)
+      // The latest first: nobody has told the last day yet, or nothing happened.
+      for (final event in events.events.reversed)
         if (event.isNews) event,
     ];
     final main = mainEvents([
@@ -89,18 +93,13 @@ class FrontView extends StatelessWidget {
       );
     }
     final wide = width >= _wide;
-    // Without a ballot, what the news tells of that day, or else what was going on.
+    // Without a ballot, what the news tells of that week, or else what was going on.
     final event = lead == null ? news.firstOrNull ?? main.first : null;
     final story = event != null
-        ? _EventStory(
-            event: event,
-            starts: startsOn(event, front.day),
-            wide: wide,
-            onOpen: onEvent,
-          )
+        ? _EventStory(event: event, day: front.day, wide: wide, onOpen: onEvent)
         : _BallotStory(story: lead!, wide: wide, onOpen: onBallot);
     final others = main.where((one) => one != event);
-    final today = news.where((one) => one != event);
+    final week = news.where((one) => one != event);
     final world = others.isEmpty
         ? null
         : _Section(
@@ -114,12 +113,12 @@ class FrontView extends StatelessWidget {
                 ),
             ],
           );
-    final told = today.isEmpty
+    final told = week.isEmpty
         ? null
         : _Section(
-            title: 'L’actualité du jour',
+            title: 'L’actualité de la semaine',
             children: [
-              for (final event in today)
+              for (final event in week.take(_mostNews))
                 _Line(
                   title: event.title,
                   detail: _newsDetail(event),
@@ -368,15 +367,12 @@ String _sources(Events events, List<WorldEvent> shown) => [
           : '${source.name} (${source.license})',
 ].join(', ');
 
-/// Where it happened, or when if it lasted.
+/// When and where it happened.
 String _newsDetail(WorldEvent event) => [
+  formatEventPeriod(event.period),
   for (final place in event.places)
     if (place.name.isNotEmpty) place.name,
-].join(', ').ifEmpty(formatEventPeriod(event.period));
-
-extension on String {
-  String ifEmpty(String other) => isEmpty ? other : this;
-}
+].join(', ');
 
 String _eventDetail(WorldEvent event) => [
   '${event.category}, ${formatEventPeriod(event.period)}',
@@ -467,21 +463,25 @@ class _BallotStory extends StatelessWidget {
 class _EventStory extends StatelessWidget {
   const _EventStory({
     required this.event,
-    required this.starts,
+    required this.day,
     required this.wide,
     required this.onOpen,
   });
 
   final WorldEvent event;
 
-  /// Whether it starts that day. Otherwise, it was going on.
-  final bool starts;
+  /// The day of the page: the event starts then, was going on, or is from the week before.
+  final DateTime day;
   final bool wide;
   final ValueChanged<WorldEvent> onOpen;
 
   @override
   Widget build(BuildContext context) => _Headline(
-    above: starts ? 'Dans le monde, ce jour-là' : 'Dans le monde, en cours',
+    above: switch (event) {
+      _ when startsOn(event, day) => 'Dans le monde, ce jour-là',
+      _ when event.isNews => 'Dans le monde, cette semaine',
+      _ => 'Dans le monde, en cours',
+    },
     title: event.title,
     text: '${_eventDetail(event)}.',
     wide: wide,

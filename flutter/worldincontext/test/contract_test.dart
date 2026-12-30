@@ -118,6 +118,9 @@ void main() {
     ('events', 'Events'),
     ('history', 'Events'),
     ('conflict-zones', 'ConflictZones'),
+    ('infrastructure-kinds', 'InfrastructureKinds'),
+    ('infrastructures-points', 'Infrastructures'),
+    ('infrastructures-lines', 'Infrastructures'),
     ('elections', 'Elections'),
     ('election-map', 'ElectionMap'),
     ('election-result', 'ElectionResult'),
@@ -149,6 +152,8 @@ void main() {
     expect(required('/v1/timeline'), {'perspective'});
     expect(required('/v1/territories/{id}'), {'id', 'at', 'language'});
     expect(required('/v1/queries/{id}'), {'id'});
+    expect(required('/v1/infrastructure-kinds'), isEmpty);
+    expect(required('/v1/infrastructures'), {'at', 'kind', 'perspective'});
     expect(required('/v1/territories/{id}/ranks'), {'id', 'at', 'perspective'});
     expect(required('/v1/territories/{id}/parliament'), {'id', 'at'});
     expect(required('/v1/territories/{id}/emblems'), {'id', 'at'});

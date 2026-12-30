@@ -1385,6 +1385,74 @@ async fn events_are_those_of_the_day_or_the_history_of_a_territory() {
 }
 
 #[tokio::test]
+async fn earthquakes_are_shown_for_a_year_news_for_a_week_and_belong_to_the_nearest_coast() {
+    let (app, mut database) = start("earthquakes").await;
+    for statement in [
+        "INSERT INTO django_events_category (code, name, description, position, created_at, updated_at)
+         VALUES ('earthquake', 'Séisme', '', 9, now(), now())",
+        "UPDATE django_events_place SET scheme = 'epicentre' WHERE code = 'B1'",
+        "UPDATE django_events_event SET part_of = '[]', title = 'Secousse',
+             places = '[{\"scheme\": \"epicentre\", \"code\": \"B1\"}]', category_id =
+             (SELECT id FROM django_events_category WHERE code = 'earthquake') WHERE code = 'B1'",
+    ] {
+        database.execute(statement).await.unwrap();
+    }
+    let shown = async |day: &str| {
+        let (status, body) = get(&app, &format!("/v1/events?at={day}")).await;
+        assert_eq!(status, 200, "{body}");
+        events(&body)
+            .into_iter()
+            .filter(|event| event[0] == "Secousse")
+            .count()
+    };
+    // It ended on 12 March 1960.
+    for (day, count) in [
+        ("1960-03-09", 0),
+        ("1960-03-10", 1),
+        ("1960-12-31", 1),
+        ("1961-03-12", 1),
+        ("1961-03-13", 0),
+    ] {
+        assert_eq!(shown(day).await, count, "{day}");
+    }
+
+    // The news is only shown for a week.
+    for (statement, count) in [
+        (
+            "UPDATE django_events_category SET code = 'news' WHERE code = 'earthquake'",
+            0,
+        ),
+        (
+            "UPDATE django_events_category SET code = 'earthquake' WHERE code = 'news'",
+            1,
+        ),
+    ] {
+        database.execute(statement).await.unwrap();
+        assert_eq!(shown("1960-03-19").await, 1);
+        assert_eq!(shown("1960-03-20").await, count, "{statement}");
+    }
+
+    let france = territory(&app, "2020-06-01", "France").await;
+    let uri = format!("/v1/territories/{france}/events?at=2020-06-01&perspective=demo");
+    for (statement, is_there) in [
+        // 0.9 degree to the west of the tip of Brittany, then 1.1.
+        (
+            "UPDATE django_events_place SET latitude = 48.4, longitude = -5.7 WHERE code = 'B1'",
+            true,
+        ),
+        (
+            "UPDATE django_events_place SET longitude = -5.9 WHERE code = 'B1'",
+            false,
+        ),
+    ] {
+        database.execute(statement).await.unwrap();
+        let (_, history) = get(&app, &uri).await;
+        let found = events(&history).iter().any(|event| event[0] == "Secousse");
+        assert_eq!(found, is_there, "{statement}");
+    }
+}
+
+#[tokio::test]
 async fn conflict_zones_are_around_the_fights_of_the_time() {
     let (app, mut database) = start("conflicts").await;
     let (status, body) = get(&app, "/v1/conflict-zones?at=1960-05-20").await;
@@ -2003,4 +2071,109 @@ async fn what_ties_a_country_to_the_others() {
         (&hidden["groups"], &hidden["sources"]),
         (&json!([]), &json!([]))
     );
+}
+
+/// Name, category, size and whether it is certain, for each point.
+fn infrastructures(body: &Value) -> Vec<Value> {
+    let points = body["points"].as_array().unwrap().iter();
+    points
+        .map(|point| {
+            json!([
+                point["name"],
+                point["category"],
+                point["size"],
+                point["period"]["certainly_valid"]
+            ])
+        })
+        .collect()
+}
+
+#[tokio::test]
+async fn infrastructures_are_shown_from_the_day_they_are_known() {
+    let (app, mut database) = start("infrastructures").await;
+    let (status, body) = get(&app, "/v1/infrastructure-kinds").await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["kinds"][0]["code"], "power-plants");
+    assert_eq!(body["kinds"][0]["unit"], "MW");
+    assert_eq!(body["kinds"][0]["categories"][1]["name"], "Hydraulique");
+    assert_eq!(body["kinds"][1]["is_line"], true);
+
+    let on = async |day: &str, kind: &str, more: &str| {
+        let uri = format!("/v1/infrastructures?at={day}&kind={kind}&perspective=demo{more}");
+        let (status, body) = get(&app, &uri).await;
+        assert_eq!(status, 200, "{body}");
+        body
+    };
+    let dam = |certain: bool| json!(["Barrage du Lac", "hydro", "120.000", certain]);
+    let east = json!(["Barrage de l'Est", "hydro", null, true]);
+    let nuclear = |certain: bool| json!(["Centrale du Fleuve", "nuclear", "900.000", certain]);
+
+    // The largest first. Only the year of the dam is known.
+    let first = on("1935-06-01", "power-plants", "").await;
+    assert_eq!(infrastructures(&first), [dam(false)]);
+    assert_eq!(first["sources"][0]["first_day"], "1935-01-01");
+    let old = on("1980-06-01", "power-plants", "").await;
+    assert_eq!(
+        infrastructures(&old),
+        [nuclear(true), dam(true), east.clone()]
+    );
+    assert_eq!(old["lines"], json!([]));
+    assert_eq!(
+        (
+            &old["points"][0]["longitude"],
+            &old["points"][0]["latitude"]
+        ),
+        (&json!(2.0), &json!(47.0))
+    );
+    // Its source stopped in 1990: nobody knows if it closed since.
+    let recent = on("2020-06-01", "power-plants", "").await;
+    assert_eq!(infrastructures(&recent), [nuclear(false), dam(true), east]);
+    let short = on("1980-06-01", "power-plants", "&limit=1").await;
+    assert_eq!(
+        (infrastructures(&short).len(), &short["total"]),
+        (1, &json!(3))
+    );
+
+    // Without a date, a road is only shown once the source saw it.
+    assert_eq!(on("1974-12-31", "roads", "").await["lines"], json!([]));
+    let world = on("1975-01-01", "roads", "").await;
+    assert_eq!(world["lines"].as_array().unwrap().len(), 1, "{world}");
+    assert_eq!(world["lines"][0]["category"], "major");
+    assert_eq!(world["lines"][0]["certainly_valid"], true);
+    assert_eq!(world["lines"][0]["shape"]["type"], "MultiLineString");
+    assert_eq!((&world["points"], &world["total"]), (&json!([]), &json!(0)));
+    let later = on("1980-06-01", "roads", "").await;
+    assert_eq!(later["lines"][0]["certainly_valid"], false);
+
+    let sql = "UPDATE geography_geometryversion
+               SET geometry = ST_Multi(ST_MakeEnvelope(0, 44, 6, 48, 4326))
+               WHERE territory_id = (SELECT id FROM geography_territory WHERE label = 'France')";
+    database.execute(sql).await.unwrap();
+    let france = format!(
+        "&territory_id={}",
+        territory(&app, "1980-06-01", "France").await
+    );
+    let inside = on("1980-06-01", "power-plants", &france).await;
+    assert_eq!(infrastructures(&inside), [nuclear(true), dam(true)]);
+    let roads = on("1980-06-01", "roads", &france).await;
+    assert_eq!(roads["lines"].as_array().unwrap().len(), 2);
+
+    for wrong in ["&limit=0", "&limit=10001", "&country=FR"] {
+        let uri = format!("/v1/infrastructures?at=1980-06-01&kind=roads&perspective=demo{wrong}");
+        assert_eq!(get(&app, &uri).await.0, 400, "{wrong}");
+    }
+    let uri = "/v1/infrastructures?at=1980-06-01&kind=roads&perspective=x";
+    assert_eq!(get(&app, uri).await.0, 404);
+
+    database
+        .execute("UPDATE django_infrastructures_source SET is_published = false")
+        .await
+        .unwrap();
+    let hidden = on("1980-06-01", "power-plants", "").await;
+    assert_eq!(
+        (&hidden["points"], &hidden["sources"]),
+        (&json!([]), &json!([]))
+    );
+    let (_, none) = get(&app, "/v1/infrastructure-kinds").await;
+    assert_eq!(none["kinds"], json!([]));
 }

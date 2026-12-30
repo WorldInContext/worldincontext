@@ -70,11 +70,19 @@ Le bouton **Sociétés** montre celles qui existaient à la date choisie, là o�
 
 Le bouton **Lieux de pouvoir** montre de la même façon les parlements, les ministères, les hautes cours et le siège des fonctions publiques. « Date non confirmée » veut dire que la source ne dit pas depuis quand l'institution est là.
 
+## Infrastructures
+
+Le bouton **Infrastructures** montre une seule sorte à la fois : routes, voies ferrées, ports, aéroports, centrales ou câbles sous-marins. Le monde entier n'a que les plus grands axes et les 10 000 éléments les plus importants ; un clic sur un territoire donne tous les siens.
+
+- Beaucoup de sources ne disent pas depuis quand une chose existe. Elle n'est alors montrée qu'à partir du jour où la source l'a vue, et un bouton mène à ce jour.
+- Une ligne en pointillés existait à la dernière édition de la source, mais rien ne dit qu'elle existe encore.
+- Une nouvelle sorte ou une nouvelle source n'a rien à changer ici : l'API donne les noms, les catégories et leur ordre. Une sorte inconnue a un repère ordinaire, à remplacer dans [`icons.dart`](lib/src/icons.dart).
+
 ## Événements
 
-Le bouton **Événements** montre ce qui se passait à la date choisie : épidémies, guerres, batailles, révolutions et traités, avec un repère par lieu touché. Les zones de conflit sont en rouge, plus foncé là où l'on se battait ce jour-là. Elles remplacent les repères des batailles et de leurs guerres. Un clic sur un repère ne garde que les événements de ce lieu. Ceux qui n'ont pas de lieu précis, comme la grippe espagnole, sont dans la liste. Un nombre de morts absent est écrit « Nombre de morts inconnu ».
+Le bouton **Événements** montre ce qui se passait à la date choisie : épidémies, guerres, batailles, révolutions, traités et actualité, avec un repère par lieu touché. Les zones de conflit sont en rouge, plus foncé là où l'on se battait ce jour-là. Elles remplacent les repères des batailles et de leurs guerres. Un clic sur un repère ne garde que les événements de ce lieu. Ceux qui n'ont pas de lieu précis, comme la grippe espagnole, sont dans la liste. Un nombre de morts absent est écrit « Nombre de morts inconnu ».
 
-La fiche d'un territoire donne les événements de toute son histoire ; un clic mène à leur époque sur la carte.
+La fiche d'un territoire donne les événements de toute son histoire, avec l'actualité à part ; un clic mène à leur époque sur la carte.
 
 ## Élections
 
@@ -83,11 +91,13 @@ Le bouton **Élections** colore la carte selon le choix arrivé en tête à la d
 - Une couleur vaut pour toute l'élection. C'est celle que donne l'API ; à défaut, le bleu du « oui », l'orange du « non », ou une couleur selon le rang dans le résultat général.
 - Le gris soutenu est une égalité, ou un choix absent du résultat général. Le gris clair veut dire « aucun résultat connu ».
 - La couleur ne dit pas l'écart : une commune gagnée d'une voix a la même qu'une commune unanime.
-- Une élection vient du territoire où l'on est entré, sinon de ceux de la carte.
+- Une élection vient du territoire où l'on est entré, sinon de ceux de la carte. Celle d'un pays passe avant celle d'une de ses parties.
+- Une fois un pays ouvert, la liste n'a plus que ses élections. Celles d'une partie du pays, comme un Land, attendent qu'on l'ouvre.
+- Quand chaque électeur a plusieurs voix, le panneau donne leur nombre, sans le comparer aux votants.
 
-## Liens entre pays
+## Liens d'un pays
 
-La fiche d'un pays montre ce qui le lie aux autres à la date choisie : ses alliances, l'aide qu'il donne ou reçoit… **Voir sur la carte** colore ses partenaires, à la place de l'indicateur. Un clic sur une organisation donne ses membres, un clic sur un pays ouvre sa fiche. Un nouveau lien ou une nouvelle source n'a rien à changer ici : l'API donne les noms, les unités et l'ordre.
+La fiche d'un pays montre ce qui le lie aux autres à la date choisie : ses alliances, l'aide qu'il donne ou reçoit… **Voir sur la carte** colore ses partenaires, à la place de l'indicateur. Un clic sur une organisation donne ses membres, un clic sur un pays ouvre sa fiche. Un clic sur un média montre à qui il appartient, puis à qui appartient son propriétaire, et la flèche revient en arrière. Un nouveau lien ou une nouvelle source n'a rien à changer ici : l'API donne les noms, les unités et l'ordre.
 
 ## Noms et sources
 
@@ -127,7 +137,7 @@ Les dix premiers pays selon un indicateur, année après année : **Lire** fait 
 
 ## Une
 
-La première page d'un jour : le vote qui a compté, les votes précédents sur le même texte, qui a changé de vote, les autres votes de la semaine et ce qui se passait dans le monde. Sans vote dans les sept jours, un événement ouvre la page.
+La première page d'un jour : le vote qui a compté, les votes précédents sur le même texte, qui a changé de vote, les autres votes de la semaine et ce qui se passait dans le monde. **L'actualité de la semaine** vient de Wikipédia, à partir de 2020, avec sa licence : le jour même n'est souvent pas encore raconté. Sans vote dans les sept jours, une actualité ou un autre événement ouvre la page.
 
 - Personne n'écrit ni ne choisit ces nouvelles. Une règle prend une motion de censure, puis un scrutin solennel, puis le texte qui a réuni le plus de votants, voir [`front.rs`](../../rust/worldincontext-api/src/front.rs). Les phrases ne disent que ce que disent les chiffres.
 - Les votes sur un même texte sont retrouvés par son titre, il peut donc en manquer. Seuls les titres français sont reconnus : pour un autre pays, il faut ajouter les siens à [`front_ballots.sql`](../../contracts/worldincontext/v1/front_ballots.sql).
@@ -140,7 +150,7 @@ Pour ajouter un thème, complétez la liste `themes` de [`config.dart`](lib/src/
 
 ## Icônes et logo
 
-Les icônes propres à l'application sont dans [`icons.dart`](lib/src/icons.dart), avec les noms des thèmes et des repères. Elles suivent les couleurs du thème, comme celles de Material. Voir [`design`](../../design/) pour en ajouter une ou changer le logo.
+Les icônes propres à l'application sont dans [`icons.dart`](lib/src/icons.dart), avec les noms des thèmes et des repères. Elles suivent les couleurs du thème, comme celles de Material. Un thème d'indicateurs ou de liens reçoit la sienne d'après son nom français, dans `AppIcons.ofTheme` ; renommé dans l'administration, il s'affiche sans icône. Voir [`design`](../../design/) pour en ajouter une ou changer le logo.
 
 ## Tests
 

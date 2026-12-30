@@ -6,6 +6,7 @@ import 'package:flutter_api_sdk/flutter_api_sdk.dart';
 import 'package:flutter_geo_workspace/flutter_geo_workspace.dart';
 
 import 'elections_api.dart';
+import 'infrastructures_api.dart';
 import 'links_api.dart';
 import 'politics_api.dart';
 import 'race.dart';
@@ -18,6 +19,7 @@ class WorldApi {
 
   late final politics = PoliticsApi(_client);
   late final links = LinksApi(_client);
+  late final infrastructures = InfrastructuresApi(_client);
 
   late final elections = ElectionsApi(_client);
 
@@ -423,7 +425,7 @@ class WorldMap {
   final List<Territory> territories;
 }
 
-/// What happened: epidemics, wars, battles, revolutions, treaties.
+/// What happened: epidemics, wars, battles, revolutions, treaties, earthquakes, eruptions.
 class Events {
   Events.fromJson(Json json)
     : events = _list(json['events'], WorldEvent.fromJson),
@@ -469,10 +471,6 @@ class WorldEvent {
   /// Told by an encyclopedia the very day, among the news.
   bool get isNews => kind == 'news';
 
-  /// Whether deaths are worth a word when the source gives none: not for a treaty, and the title
-  /// of the news says it.
-  bool get countsDeaths => kind != 'treaty' && !isNews;
-
   /// Where it happened, in the words of the source. Empty if it does not say.
   final String location;
 
@@ -492,6 +490,23 @@ class WorldEvent {
 
   /// The code of its [EventSource].
   final String source;
+
+  bool get isEarthquake => kind == 'earthquake';
+
+  /// Neither made nor carried by people.
+  bool get isNatural =>
+      isEarthquake || kind == 'eruption' || kind == 'volcanic-accident';
+
+  /// Whether to say how many died, even if nobody knows. A treaty kills no one, and nearly all the
+  /// earthquakes and eruptions without a number did not either. The title of the news says it.
+  bool get tellsDeaths =>
+      kind != 'treaty' &&
+      !isNews &&
+      (!isNatural || deaths != null || deathsBelow != null);
+
+  /// An earthquake is shown long after its day: only its own date tells.
+  bool get hasUnknownDays =>
+      isEarthquake ? period.from.precision != 'day' : !period.certain;
 }
 
 /// Where the fighting was around a day, war by war.

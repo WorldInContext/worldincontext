@@ -7,7 +7,7 @@ kinds below, then a ``MediaPipeline`` of a few lines.
 from datetime import timedelta
 
 from worldincontext.links.pipelines import LinkKind, LinkPipeline
-from worldincontext.media.records import OWNS, PUBLISHES
+from worldincontext.press.records import OWNS, PUBLISHES
 from worldincontext.providers.french_media import FrenchMediaProvider
 from worldincontext.providers.wikidata_media import WikidataMediaProvider
 
@@ -25,7 +25,7 @@ _KINDS = (
         "Médias",
         "Médias et leurs propriétaires",
         "Pays",
-        "Choisissez un média pour voir à qui il appartient.",
+        "Un média mène à ses propriétaires.",
         61,
     ),
 )

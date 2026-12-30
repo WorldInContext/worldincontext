@@ -187,10 +187,11 @@ pub struct ElectionResult {
     registered: Option<i64>,
     voters: Option<i64>,
     /// Blank votes. Null too if the source counts them with the spoiled ones: both together are
-    /// then `voters - expressed`.
+    /// then `voters - expressed`, unless `expressed` is higher.
     blank: Option<i64>,
     spoiled: Option<i64>,
-    /// Votes for one of the choices, as the source counts them.
+    /// Votes for one of the choices, as the source counts them. Higher than `voters` where each
+    /// one has several votes: it is then not a share of them.
     expressed: Option<i64>,
     published_on: Option<Date>,
     /// The most voted for first. One that is missing could not be voted for there.

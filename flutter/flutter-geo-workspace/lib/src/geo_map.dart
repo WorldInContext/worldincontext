@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'area.dart';
 import 'feature.dart';
+import 'line.dart';
 import 'map_style.dart';
 import 'mark.dart';
 
@@ -32,6 +33,7 @@ class GeoMap extends StatefulWidget {
     this.selectedId,
     this.place,
     this.areas = const [],
+    this.lines = const [],
     this.marks = const [],
     this.onMarkSelected,
     this.selectedMarkId,
@@ -48,7 +50,10 @@ class GeoMap extends StatefulWidget {
   /// Drawn above the features, in this order.
   final List<MapArea> areas;
 
-  /// Drawn above the features and the areas. Those too close to each other are drawn as one, that zooms in.
+  /// Drawn above the areas, in this order.
+  final List<MapLine> lines;
+
+  /// Drawn above all the rest. Those too close to each other are drawn as one, that zooms in.
   final List<MapMark> marks;
 
   final ValueChanged<String>? onMarkSelected;
@@ -216,6 +221,25 @@ class _GeoMapState extends State<GeoMap> {
                                 color: area.color,
                                 borderColor: area.color.withValues(alpha: 1),
                                 borderStrokeWidth: style.borderWidth,
+                              ),
+                        ],
+                      ),
+                    ),
+                  if (widget.lines.isNotEmpty)
+                    IgnorePointer(
+                      child: PolylineLayer(
+                        polylines: [
+                          for (final line in widget.lines)
+                            for (final points in line.shape.lines)
+                              Polyline(
+                                points: points,
+                                color: line.color,
+                                strokeWidth: line.width,
+                                pattern: line.uncertain
+                                    ? StrokePattern.dashed(
+                                        segments: const [8, 6],
+                                      )
+                                    : const StrokePattern.solid(),
                               ),
                         ],
                       ),

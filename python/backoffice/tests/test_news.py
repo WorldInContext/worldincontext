@@ -76,6 +76,18 @@ def test_a_long_event_is_cut_after_a_word_and_kept_whole():
     assert fact.payload.note == "Mot " + ("mot " * 99).strip()
 
 
+@pytest.mark.parametrize(
+    ("dates", "start", "end"),
+    [
+        ("À partir du 8 juillet", date(2021, 7, 8), date(2021, 7, 9)),
+        ("16 aux 31 juillet", date(2021, 7, 16), date(2021, 8, 1)),
+    ],
+)
+def test_other_ways_to_write_the_days(dates, start, end):
+    [fact] = _news(f"<h2>Événements</h2><ul><li>{dates} : un fait.</li></ul>", 2021, 7, {})
+    assert fact.payload.valid == TemporalRange(start, end)
+
+
 def test_a_country_alone_is_kept():
     assert _located(["Pérou"], PLACES) == ["Q419"]
     assert _located(["Inconnu"], PLACES) == []

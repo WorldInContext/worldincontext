@@ -11,7 +11,7 @@ from data_bridge import Rejection
 from django_temporal_core import PartialDate, TemporalRange
 
 from worldincontext.links.records import MEDIA, ORGANIZATION, PERSON, LinkRecord, Partner
-from worldincontext.media.records import OWNS, PUBLISHES
+from worldincontext.press.records import OWNS, PUBLISHES
 from worldincontext.providers.wikidata_events import _after, _date
 from worldincontext.providers.wikidata_query import WikidataQueryProvider, values_of
 
@@ -21,12 +21,12 @@ _KINDS = {
     "Q1110794": "Quotidien",
     "Q11032": "Journal",
     "Q1684600": "Magazine d'actualité",
-    "Q17232649": "Site d'information",
     "Q14350": "Radio",
     "Q2001305": "Chaîne de télévision",
     "Q561068": "Chaîne de télévision",
     "Q1616075": "Station de télévision",
     "Q15265344": "Radio et télévision",
+    "Q17232649": "Site d'information",
 }
 #: The number of Wikipedias that must have a page about a media.
 _PAGES = 10

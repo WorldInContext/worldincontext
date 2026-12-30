@@ -8,4 +8,5 @@
 - Repères avec un nombre, regroupés quand ils sont trop proches.
 - `icon` d'un repère : un dessin à la place du nombre 1.
 - Zones translucides au-dessus des éléments, avec `areas`.
+- Lignes au-dessus des éléments, avec `lines` : routes, voies ferrées…
 - Curseur temporel.

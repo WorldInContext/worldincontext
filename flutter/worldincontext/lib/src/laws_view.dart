@@ -2,6 +2,7 @@ import 'package:flutter_workspace_kit/flutter_workspace_kit.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'format.dart';
+import 'icons.dart';
 import 'parts.dart';
 import 'politics_api.dart';
 import 'politics_view.dart';
@@ -54,7 +55,7 @@ class LawsSection extends StatelessWidget {
     String more,
     List<Widget> rows,
   ) => [
-    Text(title, style: _bold),
+    IconTitle(title, icon: AppIcons.laws),
     ...rows.take(_few),
     if (rows.length > _few)
       ListRow(

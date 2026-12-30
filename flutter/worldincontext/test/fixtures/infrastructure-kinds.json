@@ -1,0 +1,38 @@
+{
+  "kinds": [
+    {
+      "code": "power-plants",
+      "name": "Centrales électriques",
+      "description": "Là où l'électricité est produite.",
+      "is_line": false,
+      "unit": "MW",
+      "categories": [
+        {
+          "code": "nuclear",
+          "name": "Nucléaire"
+        },
+        {
+          "code": "hydro",
+          "name": "Hydraulique"
+        }
+      ]
+    },
+    {
+      "code": "roads",
+      "name": "Routes",
+      "description": "",
+      "is_line": true,
+      "unit": "",
+      "categories": [
+        {
+          "code": "major",
+          "name": "Grand axe"
+        },
+        {
+          "code": "secondary",
+          "name": "Route secondaire"
+        }
+      ]
+    }
+  ]
+}

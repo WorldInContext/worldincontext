@@ -2,6 +2,7 @@ import 'package:flutter_workspace_kit/flutter_workspace_kit.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'format.dart';
+import 'icons.dart';
 import 'links_api.dart';
 import 'links_controller.dart';
 import 'parts.dart';
@@ -44,9 +45,10 @@ class LinksSection extends StatelessWidget {
       spacing: 8,
       children: [
         if (party == null)
-          const Text(
+          const IconTitle(
             'Liens de ce pays',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            icon: AppIcons.relations,
+            fontSize: 16,
           )
         else ...[
           Text(
@@ -69,10 +71,7 @@ class LinksSection extends StatelessWidget {
           const Empty('Aucun lien connu à cette date.'),
         for (final group in found?.groups ?? const <LinkGroup>[]) ...[
           if (party == null && group.theme.isNotEmpty && group.theme != theme)
-            Text(
-              theme = group.theme,
-              style: const TextStyle(fontWeight: FontWeight.w700),
-            ),
+            IconTitle(theme = group.theme, icon: AppIcons.ofTheme(group.theme)),
           _GroupCard(
             group,
             key: ValueKey((party?.key, group.id)),
