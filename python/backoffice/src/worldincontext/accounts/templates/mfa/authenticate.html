@@ -1,0 +1,21 @@
+{% extends "account/login.html" %}
+{% load i18n %}
+{% block content %}
+<div id="content-main">
+<p>{% translate "Enter the code shown by your authenticator application, or one of your recovery codes." %}</p>
+<form action="{% url 'mfa_authenticate' %}" method="post" id="login-form">{% csrf_token %}
+  <div class="form-row">
+    {{ form.code.errors }}
+    {{ form.code.label_tag }} {{ form.code }}
+  </div>
+  <div class="submit-row">
+    <input type="submit" value="{% translate 'Log in' %}">
+  </div>
+</form>
+<form action="{% url 'account_logout' %}" method="post">{% csrf_token %}
+  <div class="submit-row">
+    <input type="submit" value="{% translate 'Use another account' %}">
+  </div>
+</form>
+</div>
+{% endblock %}

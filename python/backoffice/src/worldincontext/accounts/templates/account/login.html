@@ -1,0 +1,23 @@
+{% extends "admin/login.html" %}
+{% load i18n %}
+{% block title %}{% translate "Log in" %} | {% translate "Django site admin" %}{% endblock %}
+{% block branding %}<div id="site-name"><a href="{% url 'admin:index' %}">{% translate "Django administration" %}</a></div>{% endblock %}
+{% block content %}
+{% for error in form.non_field_errors %}<p class="errornote">{{ error }}</p>{% endfor %}
+<div id="content-main">
+<form action="{% url 'account_login' %}" method="post" id="login-form">{% csrf_token %}
+  {{ redirect_field }}
+  <div class="form-row">
+    {{ form.login.errors }}
+    {{ form.login.label_tag }} {{ form.login }}
+  </div>
+  <div class="form-row">
+    {{ form.password.errors }}
+    {{ form.password.label_tag }} {{ form.password }}
+  </div>
+  <div class="submit-row">
+    <input type="submit" value="{% translate 'Log in' %}">
+  </div>
+</form>
+</div>
+{% endblock %}

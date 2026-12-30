@@ -25,6 +25,23 @@ python manage.py refresh_pipelines --every 5   # dans un troisième : actualise 
 
 La base démarre vide. Le bouton **Load everything** de l'[administration](http://localhost:8000/admin/django_data_bridge/pipelinestate/) fait la même chose que `run_pipeline --all`, en tâche de fond.
 
+## L'entrée de l'administration
+
+[`accounts`](src/worldincontext/accounts/) fait passer la connexion par [django-allauth](https://docs.allauth.org/) :
+
+- **Essais :** 5 échecs par compte et par adresse, et 50 par adresse, en 15 minutes, comme dans l'API. Les compteurs sont dans la base : ils valent pour tous les processus et survivent à un redémarrage. Ils sont séparés de ceux de l'API.
+- **Double authentification :** un compte qui l'a [activée dans l'application](../../rust/django-rust-auth/README.md#double-authentification) donne aussi un code, ou un code de secours. Après 5 codes faux, il attend 15 minutes, d'où que viennent les essais. Les sessions déjà ouvertes sans code se ferment dès l'activation.
+- **Usage unique :** un code de secours utilisé ici ne marche plus dans l'API, et inversement. Un code d'application ne sert qu'une fois ici, mais reste accepté par l'API pendant les quelques dizaines de secondes où il est valable.
+- **Personnel seulement :** les autres comptes reçoivent la même réponse qu'avec un mauvais mot de passe.
+
+**Téléphone et codes de secours perdus :** un autre administrateur supprime les lignes du compte dans [*Authenticators*](http://localhost:8000/admin/mfa/authenticator/). S'il n'y en a pas d'autre, depuis le serveur :
+
+```sh
+python manage.py shell -c "from allauth.mfa.models import Authenticator; Authenticator.objects.filter(user__username='admin').delete()"
+```
+
+Derrière un proxy, indiquez à allauth où lire l'adresse du client, avec [`ALLAUTH_TRUSTED_PROXY_COUNT`](https://docs.allauth.org/en/latest/common/rate_limits.html) : sinon, tous les visiteurs partagent la même limite.
+
 ## Garder les données à jour
 
 - **Source vivante** (population, IGN, Wikidata, travaux) : redemandée tous les 7 ou 30 jours. Chaque import déclare son rythme avec `refresh_every`.
