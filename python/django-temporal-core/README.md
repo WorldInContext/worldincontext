@@ -94,6 +94,7 @@ Les détails sont dans [`python/dev`](https://github.com/worldincontext/worldinc
 | `julian_to_gregorian(année, mois, jour)` | Convertit une date du calendrier julien |
 | `NoCertainOverlap(fields, name)` | Règle : pas deux versions certainement valides le même jour pour les mêmes `fields` |
 | `OnePerPeriod(fields, name)` | Règle : une seule version pour exactement la même période possible |
+| `loading.VersionLoader` | Base d'un import : écrit les faits d'une source, remplace ceux qui changent et met de côté ceux qui sont inutilisables |
 | `str(version.valid)` | Période lisible : `[1980, ..)` pour « depuis 1980 », `?` pour une borne inconnue |
 
 Si un territoire disparaît « en 1990 » et qu'un autre lui succède « en 1990 », `as_of(date(1990, 6, 1))` renvoie les deux, marqués comme incertains.

@@ -11,18 +11,10 @@ from decimal import Decimal
 
 from django.contrib.gis.gdal import GDALException
 from django.contrib.gis.geos import GEOSException, GEOSGeometry
-from django.core.exceptions import ValidationError
-from django.db import DatabaseError, transaction
-from django_temporal_core import TemporalError, TemporalRange
+from django_temporal_core import TemporalRange
+from django_temporal_core.loading import VersionLoader
 
 from .models import Category, Infrastructure, Source, problem
-
-_BATCH = 500
-_REVISED = "Revised by hand since the last import: left as it is."
-_ERRORS = (
-    DatabaseError, TemporalError, ValidationError, GDALException, GEOSException, TypeError,
-    ValueError,
-)  # fmt: skip
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -48,55 +40,20 @@ class InfrastructureFact:
     published_on: date | None = field(default=None, metadata={"fingerprint": False})
 
 
-class InfrastructureLoader:
+class InfrastructureLoader(VersionLoader):
     """Writes the infrastructures of the source whose code is ``source``."""
 
-    def __init__(self, source: str):
-        self.source = source
+    model = Infrastructure
+    errors = (*VersionLoader.errors, GDALException, GEOSException)
 
-    def apply(self, changes, targets):
-        """See ``Sink`` in django-data-bridge."""
-        self.written, self.failures = {}, {}
+    def prepare(self, facts):
         self.source_id = Source.objects.values_list("pk", flat=True).get(code=self.source)
         self.categories = {
             (category.kind.code, category.code): category
             for category in Category.objects.select_related("kind")
         }
-        former = self._close(changes, targets)
-        rows = []
-        for key, fact in {**changes.created, **changes.updated}.items():
-            if key in self.failures:
-                continue
-            try:
-                version = self._version(fact)
-            except _ERRORS as error:
-                self._fail(key, error, former)
-                continue
-            if key in former:
-                version.record_id = former[key].record_id
-            rows.append((key, version))
-        for start in range(0, len(rows), _BATCH):
-            self._insert(rows[start : start + _BATCH], former)
-        return self.written, self.failures
 
-    def _close(self, changes, targets):
-        """Close the versions that are replaced or withdrawn, and return the replaced ones."""
-        former = {}
-        keys = {int(targets[key]): key for key in [*changes.updated, *changes.withdrawn]}
-        pks = list(keys)
-        for start in range(0, len(pks), _BATCH):
-            batch = pks[start : start + _BATCH]
-            found = Infrastructure.objects.in_bulk(batch)
-            for pk in batch:
-                version = found.get(pk)
-                if version is None or version.known_to is not None:
-                    self.failures[keys[pk]] = _REVISED
-                    continue
-                version.retract()
-                former[keys[pk]] = version
-        return former
-
-    def _version(self, fact):
+    def version(self, fact):
         category = self.categories.get((fact.kind, fact.category))
         if category is None:
             raise ValueError(f"Unknown category: {fact.kind}/{fact.category}.")
@@ -109,27 +66,3 @@ class InfrastructureLoader:
         return Infrastructure(
             source_id=self.source_id, category_id=category.pk, shape=shape, **values
         )
-
-    def _insert(self, rows, former):
-        try:
-            with transaction.atomic():
-                Infrastructure.objects.bulk_create([version for _, version in rows])
-        except _ERRORS as error:
-            if len(rows) == 1:
-                self._fail(rows[0][0], error, former)
-                return
-            middle = len(rows) // 2  # Halve the batch until the culprits are alone.
-            self._insert(rows[:middle], former)
-            self._insert(rows[middle:], former)
-            return
-        for key, version in rows:
-            self.written[key] = str(version.pk)
-
-    def _fail(self, key, reason, former):
-        self.failures[key] = "; ".join(getattr(reason, "messages", None) or [str(reason).strip()])
-        if key in former:
-            # What was recorded stays true until something can replace it.
-            closed = former[key]
-            restored = closed._derive(closed.valid, {"published_on": closed.published_on})
-            restored.save()
-            self.written[key] = str(restored.pk)

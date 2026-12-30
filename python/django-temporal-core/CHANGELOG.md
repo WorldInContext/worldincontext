@@ -9,3 +9,5 @@ Ce projet suit le [versionnage sémantique](https://semver.org/lang/fr/). Le con
 - Fonctionne avec toutes les bases de Django, sans fonction propre à PostgreSQL.
 - Chaque ligne garde son auteur et ses dates, avec l'`AuditMixin` de django-boosted.
 - Administration enrichie avec django-boosted : corriger, retirer et consulter les versions d'un fait.
+- `VersionLoader`, base commune des imports de faits versionnés.
+- `bulk_create` rend les objets réutilisables quand il échoue, comme `save`.

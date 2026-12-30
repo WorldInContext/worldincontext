@@ -145,6 +145,7 @@ class VersionedQuerySet(models.QuerySet):
             return objs
         self._for_write = True
         dated = [obj for obj in objs if obj.known_from is None]
+        pks = [obj.pk for obj in objs]
         try:
             with transaction.atomic(using=self.db):
                 instant = _begin_revision(self.model, self.db)
@@ -155,16 +156,19 @@ class VersionedQuerySet(models.QuerySet):
                 else:  # MySQL does not tell which rows it inserted.
                     for obj in objs:
                         models.Model.save(obj, using=self.db, force_insert=True)
-                pks = [obj.pk for obj in objs]
-                for start in range(0, len(pks), 500):
+                written = [obj.pk for obj in objs]
+                for start in range(0, len(written), 500):
                     _enforce_version_constraints(
                         self.model._base_manager.using(self.db).filter(
-                            pk__in=pks[start : start + 500]
+                            pk__in=written[start : start + 500]
                         )
                     )
         except BaseException:
             for obj in dated:
                 obj.known_from = None
+            # Rolled back: let the caller save them again, as save() does.
+            for obj, pk in zip(objs, pks, strict=True):
+                obj.pk, obj._state.adding = pk, True
             raise
         return objs
 

@@ -7,14 +7,11 @@ receives, so this package does not depend on it.
 from dataclasses import dataclass, field
 from decimal import Decimal
 
-from django.core.exceptions import ValidationError
-from django.db import DatabaseError, transaction
-from django_temporal_core import TemporalError, TemporalRange
+from django.db import transaction
+from django_temporal_core import TemporalRange
+from django_temporal_core.loading import ERRORS, REVISED, explain
 
 from .models import Kind, Site, Source
-
-_REVISED = "Revised by hand since the last import: left as it is."
-_ERRORS = (DatabaseError, TemporalError, ValidationError, TypeError, ValueError)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -57,7 +54,7 @@ class SiteLoader:
                     if key not in changes.created:
                         former = Site.objects.get(pk=targets[key])
                         if former.known_to is not None:
-                            failures[key] = _REVISED
+                            failures[key] = REVISED
                             continue
                         former.retract()
                     if fact is None:
@@ -68,10 +65,9 @@ class SiteLoader:
                     if former:
                         site.record_id = former.record_id
                     site.save()
-            except _ERRORS as error:
+            except ERRORS as error:
                 # What was recorded stays true until something can replace it.
-                messages = getattr(error, "messages", None) or [str(error).strip()]
-                failures[key] = "; ".join(messages)
+                failures[key] = explain(error)
             else:
                 written[key] = str(site.pk)
         return written, failures
