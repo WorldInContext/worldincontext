@@ -236,6 +236,8 @@ def test_the_debt_of_a_municipality(
         "2024;104;411;SAINT-DENIS;800",
         "2024;001;999;NOWHERE;5",
         "2024;001;001;;",
+        # Not Ajaccio: a number that only the source knows.
+        "2011;12A;004;98741 HIVA OA;7",
     )
     fake_archive(monkeypatch, DgfipCommunesDebtProvider, {"communes-2023.csv": debts})
     call_command("run_pipeline", "dgfip-communes-debt")
@@ -243,7 +245,8 @@ def test_the_debt_of_a_municipality(
     assert found == dict(
         zip([str(p.pk) for p in places], map(Decimal, ("1503.32", "900", "800")), strict=True)
     )
-    assert Issue.objects.get().key.startswith("insee-commune/01999/0")
+    keys = set(Issue.objects.values_list("key", flat=True))
+    assert keys == {"insee-commune/01999/0/NOWHERE", "98741 HIVA OA/2011"}
     assert set(Observation.objects.values_list("series__unit__code", flat=True)) == {
         "euro-per-inhabitant"
     }

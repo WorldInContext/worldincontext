@@ -81,17 +81,20 @@ class DgfipProvider(DataProvider):
 
     def read(self, path):
         with zipfile.ZipFile(path) as archive:
-            for name in archive.namelist():
-                kind = name.split("-")[0]
+            for file_name in archive.namelist():
+                kind = file_name.split("-")[0]
                 year, *_, label = _IDENTITY[kind]
-                with archive.open(name) as file:
+                with archive.open(file_name) as file:
                     rows = csv.DictReader(io.TextIOWrapper(file, "utf-8-sig"), delimiter=";")
                     for row in rows:
-                        places = _PLACES[kind](row, int(row[year][:4]))
-                        for scheme, code in places:
-                            yield from self._read_row(
-                                row, kind, scheme, code, int(row[year][:4]), row[label].strip()
+                        in_year, name = int(row[year][:4]), row[label].strip()
+                        places = _PLACES[kind](row, in_year)
+                        if not places:
+                            yield Rejection(
+                                f"{name}/{in_year}", f"Unknown department: {row['dep']}."
                             )
+                        for scheme, code in places:
+                            yield from self._read_row(row, kind, scheme, code, in_year, name)
 
     def _read_row(self, row, kind, scheme, code, year, label):
         for column, part in self._columns(kind).items():
@@ -129,8 +132,10 @@ _IDENTITY = {
 def _find_commune(row, year):
     department, number = row["dep"], row["icom"]
     # Overseas, the first digit of the number is the last one of the department.
-    start = "97" if department in _OVERSEAS else department[1:]
-    return [(_COMMUNE, start + number)]
+    if department in _OVERSEAS:
+        return [(_COMMUNE, "97" + number)]
+    # In 2011 only, some municipalities of the Pacific have other numbers, that say nothing.
+    return [(_COMMUNE, department[1:] + number)] if department.startswith("0") else []
 
 
 def _find_department(row, year):
