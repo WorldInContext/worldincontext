@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 
 import 'api.dart';
+import 'infrastructures_api.dart';
 
 /// `1er janvier 1980`.
 String formatDay(DateTime day) =>
@@ -288,6 +289,20 @@ String placeLevelLabel(String level) => switch (level) {
 
 String formatCompany(CompanyPoint company) =>
     company.name.isEmpty ? 'Société sans nom connu' : company.name;
+
+String formatInfrastructure(InfrastructurePoint point) => point.name.isEmpty
+    ? point.code.isEmpty
+          ? 'Sans nom connu'
+          : point.code
+    : point.name;
+
+/// `900 MW`. The zeros that end the decimals say nothing.
+String formatSize(String size, String unit) => [
+  formatNumber(
+    size.contains('.') ? size.replaceFirst(RegExp(r'\.?0+$'), '') : size,
+  ),
+  if (unit.isNotEmpty) unit,
+].join('\u00A0');
 
 /// `depuis le 1er mars 1962`, `de 1950 à 1985`, or what is known of it.
 String formatSpan(Bound from, Bound to) {

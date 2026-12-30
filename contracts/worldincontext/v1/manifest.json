@@ -622,6 +622,186 @@
         }
       }
     },
+    "django_infrastructures_category": {
+      "model": "django_infrastructures.Category",
+      "columns": {
+        "code": {
+          "type": "varchar(100)",
+          "null": false
+        },
+        "id": {
+          "type": "bigint",
+          "null": false
+        },
+        "kind_id": {
+          "type": "bigint",
+          "null": false
+        },
+        "name": {
+          "type": "varchar(200)",
+          "null": false
+        },
+        "position": {
+          "type": "smallint",
+          "null": false
+        }
+      }
+    },
+    "django_infrastructures_infrastructure": {
+      "model": "django_infrastructures.Infrastructure",
+      "columns": {
+        "category_id": {
+          "type": "bigint",
+          "null": false
+        },
+        "code": {
+          "type": "varchar(100)",
+          "null": false
+        },
+        "evidence": {
+          "type": "varchar(500)",
+          "null": false
+        },
+        "id": {
+          "type": "bigint",
+          "null": false
+        },
+        "known_to": {
+          "type": "timestamp with time zone",
+          "null": true
+        },
+        "name": {
+          "type": "varchar(300)",
+          "null": false
+        },
+        "owner": {
+          "type": "varchar(300)",
+          "null": false
+        },
+        "place": {
+          "type": "varchar(300)",
+          "null": false
+        },
+        "published_on": {
+          "type": "date",
+          "null": true
+        },
+        "rank": {
+          "type": "smallint",
+          "null": false
+        },
+        "seen_on": {
+          "type": "date",
+          "null": true
+        },
+        "shape": {
+          "type": "geometry(GEOMETRY,4326)",
+          "null": false
+        },
+        "size": {
+          "type": "numeric(14, 3)",
+          "null": true
+        },
+        "source_id": {
+          "type": "bigint",
+          "null": false
+        },
+        "valid_from_earliest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_from_latest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_from_precision": {
+          "type": "varchar(16)",
+          "null": false
+        },
+        "valid_to_earliest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_to_latest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_to_precision": {
+          "type": "varchar(16)",
+          "null": false
+        }
+      }
+    },
+    "django_infrastructures_kind": {
+      "model": "django_infrastructures.Kind",
+      "columns": {
+        "code": {
+          "type": "varchar(100)",
+          "null": false
+        },
+        "description": {
+          "type": "text",
+          "null": false
+        },
+        "id": {
+          "type": "bigint",
+          "null": false
+        },
+        "is_line": {
+          "type": "boolean",
+          "null": false
+        },
+        "name": {
+          "type": "varchar(200)",
+          "null": false
+        },
+        "position": {
+          "type": "smallint",
+          "null": false
+        },
+        "unit": {
+          "type": "varchar(50)",
+          "null": false
+        }
+      }
+    },
+    "django_infrastructures_source": {
+      "model": "django_infrastructures.Source",
+      "columns": {
+        "code": {
+          "type": "varchar(100)",
+          "null": false
+        },
+        "id": {
+          "type": "bigint",
+          "null": false
+        },
+        "is_published": {
+          "type": "boolean",
+          "null": false
+        },
+        "license": {
+          "type": "varchar(200)",
+          "null": false
+        },
+        "name": {
+          "type": "varchar(300)",
+          "null": false
+        },
+        "note": {
+          "type": "text",
+          "null": false
+        },
+        "publisher": {
+          "type": "varchar(200)",
+          "null": false
+        },
+        "url": {
+          "type": "varchar(500)",
+          "null": false
+        }
+      }
+    },
     "django_links_kind": {
       "model": "django_links.Kind",
       "columns": {

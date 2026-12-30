@@ -39,4 +39,14 @@ abstract final class AppIcons {
     'epidemic' => epidemic,
     _ => null,
   };
+
+  /// For the code of a kind of infrastructures.
+  static IconData ofInfrastructure(String kind) => switch (kind) {
+    'roads' => Icons.route,
+    'railways' => Icons.train,
+    'ports' => Icons.anchor,
+    'airports' => Icons.flight,
+    'power-plants' => Icons.bolt,
+    _ => Icons.place_outlined,
+  };
 }

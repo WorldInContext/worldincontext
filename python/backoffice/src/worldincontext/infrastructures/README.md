@@ -1,0 +1,38 @@
+# Les infrastructures
+
+Les routes, les voies ferrées, les ports, les aéroports et les centrales électriques du monde. Le modèle est dans [`django-infrastructures`](../../../../django-infrastructures/README.md).
+
+```sh
+python manage.py run_pipeline natural-earth-roads natural-earth-railways natural-earth-ports
+python manage.py run_pipeline ourairports wri-power-plants
+```
+
+| Import | Source | Licence | Contenu |
+|---|---|---|---|
+| `natural-earth-roads` | [Natural Earth](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/roads/) 5.1.2, 1:10m | Domaine public | 56 600 tronçons de routes et de bacs |
+| `natural-earth-railways` | [Natural Earth](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/railroads/) 5.1.2, 1:10m | Domaine public | 25 400 tronçons de voies ferrées |
+| `natural-earth-ports` | [Natural Earth](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/ports/) 5.1.2, 1:10m | Domaine public | 1 081 ports de mer |
+| `ourairports` | [OurAirports](https://ourairports.com/data/) | Domaine public | 6 350 aéroports, relus tous les 30 jours |
+| `wri-power-plants` | [World Resources Institute](https://github.com/wri/global-power-plant-database) 1.3.0 | CC BY 4.0 | 34 936 centrales : énergie, puissance, propriétaire, année de mise en service |
+
+Aucun compte, aucune clé, aucun coût. Ces imports ne dépendent pas des frontières et prennent moins d'une minute chacun.
+
+L'API les donne avec `/v1/infrastructures`. Des chiffres par pays, comme la longueur des voies ferrées ou le trafic des ports, sont dans le [catalogue sans code](../configured/catalogue/), sous le thème « Transports et réseaux ».
+
+## À savoir
+
+- **Peu de dates.** Seule la moitié des centrales a une année de mise en service. Tout le reste n'est montré qu'à partir d'un jour où la source l'a vu : mai 2022 pour Natural Earth, 2025 pour les aéroports, l'année du relevé ou fin 2021 pour les centrales. Avant ce jour, une carte vide ne veut pas dire qu'il n'y avait rien.
+- **2025 pour les aéroports** est une convention, celle des frontières actuelles : OurAirports ne dit pas depuis quand il connaît un aéroport. Un aéroport ouvert en 2026 est donc montré un peu trop tôt.
+- **Sources arrêtées.** Natural Earth date de 2022, et le World Resources Institute ne met plus sa base à jour. Ce qui a fermé depuis est encore montré, avec `certainly_valid` à faux : les centrales nucléaires allemandes arrêtées en 2023, par exemple.
+- **Tracés simplifiés.** Les routes et les voies ferrées sont dessinées à l'échelle d'un pays. Le monde ne montre que les principales. Le détail change d'un pays à l'autre : ne comparez pas des longueurs.
+- **Centrales agrandies.** La source donne la moyenne des années de leurs unités.
+- **Puissance, pas production.** Un mégawatt solaire produit bien moins dans l'année qu'un mégawatt nucléaire.
+- **Aéroports choisis.** Les grands, les moyens, et les petits qui ont des vols réguliers. Les 80 000 autres sont surtout des pistes privées et des héliports.
+- **Lieux déjà publics.** Toutes ces positions sont publiées par leurs sources, et bien moins précises qu'une carte routière.
+
+## Ajouter une source
+
+1. Écrivez dans `providers/` un fournisseur qui produit des `InfrastructureFact`. Chaque source a le sien : ce qui est propre à son format y reste.
+2. Ajoutez un `InfrastructurePipeline` dans `pipelines.py`. Un nouveau type s'ajoute dans `kinds.py`.
+
+Le modèle, l'API et l'application ne changent pas.

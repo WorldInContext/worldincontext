@@ -219,9 +219,13 @@ Pour ajouter une série de la Banque mondiale, écrivez un fournisseur de quelqu
 
 Alliances, sanctions, aide, commerce, armes, migrants et réfugiés : voir [`links`](src/worldincontext/links/README.md).
 
+## Les infrastructures
+
+Routes, voies ferrées, ports, aéroports et centrales électriques : voir [`infrastructures`](src/worldincontext/infrastructures/README.md).
+
 ## La société, les ressources et l'environnement
 
-Soixante indicateurs par pays, dont l'espérance de vie, sont livrés sans code, dans [`configured/catalogue`](src/worldincontext/configured/catalogue/) :
+Soixante-six indicateurs par pays, dont l'espérance de vie, sont livrés sans code, dans [`configured/catalogue`](src/worldincontext/configured/catalogue/) :
 
 | Thème | Indicateurs |
 |---|---|
@@ -235,6 +239,7 @@ Soixante indicateurs par pays, dont l'espérance de vie, sont livrés sans code,
 | Énergie et mines | énergie consommée par habitant, électricité consommée par habitant, accès à l'électricité, électricité renouvelable, électricité nucléaire, électricité du charbon, du gaz et du pétrole, dépendance énergétique, revenus des mines, revenus du pétrole |
 | Agriculture et eau | terres agricoles, place de l'agriculture dans l'économie, rendement des céréales, production de céréales, eau douce disponible par habitant, pression sur l'eau douce, accès à l'eau potable, accès à des toilettes |
 | Environnement | CO₂ émis par habitant, CO₂ émis par le pays, gaz à effet de serre par habitant, particules fines dans l'air, forêts, espaces protégés |
+| Transports et réseaux | qualité des infrastructures de transport, longueur des voies ferrées, voyages en train, passagers aériens, trafic des ports de conteneurs, Internet fixe à haut débit |
 
 `python manage.py add_catalogue` les ajoute à une base, prêts à importer avec les autres. Docker le fait à chaque démarrage. Une source déjà là n'est jamais modifiée ; `add_catalogue --replace world-bank-literacy` la reprend du catalogue, par exemple si son adresse a changé.
 
@@ -243,7 +248,7 @@ Soixante indicateurs par pays, dont l'espérance de vie, sont livrés sans code,
 - **Dates.** Beaucoup de séries s'arrêtent un à six ans avant aujourd'hui. Une enquête n'a pas lieu tous les ans : entre deux années d'enquête, la carte reste grise.
 - **Criminalité.** Seuls les homicides sont comparés : pour les vols ou les agressions, tout dépend des plaintes et des lois de chaque pays.
 - **Trous.** `missing-data` ne les cherche pas pour ces indicateurs : il y en aurait dix mille, que ces sources ne combleront pas (`is_expected_everywhere`).
-- **Budgets, dette et impôts** ne sont pas ici. Les séismes, les infrastructures, les médias et la culture non plus.
+- **Budgets, dette et impôts** ne sont pas ici. Les séismes, les médias et la culture non plus.
 
 Pour en ajouter une à la même source, copiez une entrée de `indicators` : ses `words` remplacent les mots entre accolades de `source`. Pour une autre API simple, ajoutez un fichier. Une source qui demande plus que cela a son propre fournisseur en Python.
 

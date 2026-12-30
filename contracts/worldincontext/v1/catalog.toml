@@ -1851,3 +1851,115 @@ timeout_ms = 2000
 output = { code = "text", name = "text", publisher = "text", url = "text", license = "text", note = "text" }
 [query.reads]
 django_links_source = ["code", "name", "publisher", "url", "license", "note", "is_published"]
+
+[[query]]
+id = "infrastructures"
+version = 1
+sql = "infrastructures.sql"
+parameters = [
+    { name = "valid_at", type = "date" },
+    { name = "kind", type = "text" },
+    { name = "territory_id", type = "uuid", required = false },
+    { name = "perspective", type = "text" },
+    { name = "limit", type = "integer" },
+]
+order_by = ["place_in_list"]
+max_rows = 10000
+timeout_ms = 10000
+[query.output]
+id = "integer"
+total = "integer"
+category = "text"
+code = "text"
+name = "text"
+place = "text"
+owner = "text"
+size = "text"
+longitude = "decimal"
+latitude = "decimal"
+valid_from_earliest = "date"
+valid_from_latest = "date"
+valid_from_precision = "text"
+valid_to_earliest = "date"
+valid_to_latest = "date"
+valid_to_precision = "text"
+seen_on = "date"
+certainly_valid = "boolean"
+evidence = "text"
+source = "text"
+[query.reads]
+django_infrastructures_infrastructure = [
+    "id", "source_id", "category_id", "code", "name", "place", "owner", "size", "rank", "shape",
+    "seen_on", "evidence", "valid_from_earliest", "valid_from_latest", "valid_from_precision",
+    "valid_to_earliest", "valid_to_latest", "valid_to_precision", "published_on", "known_to",
+]
+django_infrastructures_category = ["id", "kind_id", "code"]
+django_infrastructures_kind = ["id", "code", "is_line"]
+django_infrastructures_source = ["id", "code", "is_published"]
+geography_perspective = ["id", "key"]
+geography_geometryversion = [
+    "territory_id", "perspective_id", "geometry", "valid_from_earliest", "valid_to_latest",
+    "known_to",
+]
+
+[[query]]
+id = "infrastructure_lines"
+version = 1
+sql = "infrastructure_lines.sql"
+parameters = [
+    { name = "valid_at", type = "date" },
+    { name = "kind", type = "text" },
+    { name = "territory_id", type = "uuid", required = false },
+    { name = "perspective", type = "text" },
+]
+order_by = ["category", "source"]
+max_rows = 1000
+timeout_ms = 10000
+output = { category = "text", source = "text", lines = "integer", certainly_valid = "boolean", shape = "json" }
+[query.reads]
+django_infrastructures_infrastructure = [
+    "source_id", "category_id", "rank", "shape", "seen_on", "valid_from_earliest",
+    "valid_from_precision", "valid_to_latest", "valid_to_precision", "published_on", "known_to",
+]
+django_infrastructures_category = ["id", "kind_id", "code"]
+django_infrastructures_kind = ["id", "code", "is_line"]
+django_infrastructures_source = ["id", "code", "is_published"]
+geography_perspective = ["id", "key"]
+geography_geometryversion = [
+    "territory_id", "perspective_id", "geometry", "valid_from_earliest", "valid_to_latest",
+    "known_to",
+]
+
+[[query]]
+id = "infrastructure_kinds"
+version = 1
+sql = "infrastructure_kinds.sql"
+order_by = ["position", "code"]
+max_rows = 1000
+timeout_ms = 5000
+output = { code = "text", name = "text", description = "text", is_line = "boolean", unit = "text", position = "integer", categories = "json" }
+[query.reads]
+django_infrastructures_infrastructure = ["source_id", "category_id", "known_to"]
+django_infrastructures_category = ["id", "kind_id", "code", "name", "position"]
+django_infrastructures_kind = ["id", "code", "name", "description", "is_line", "unit", "position"]
+django_infrastructures_source = ["id", "is_published"]
+
+[[query]]
+id = "infrastructure_sources"
+version = 1
+sql = "infrastructure_sources.sql"
+parameters = [{ name = "kind", type = "text" }]
+order_by = ["code"]
+max_rows = 1000
+timeout_ms = 5000
+output = { code = "text", name = "text", publisher = "text", url = "text", license = "text", note = "text", first_day = "date" }
+[query.reads]
+django_infrastructures_infrastructure = [
+    "source_id", "category_id", "seen_on", "valid_from_earliest", "valid_from_precision",
+    "known_to",
+]
+django_infrastructures_category = ["id", "kind_id"]
+django_infrastructures_kind = ["id", "code"]
+django_infrastructures_source = [
+    "id", "code", "name", "publisher", "url", "license", "note", "is_published",
+]

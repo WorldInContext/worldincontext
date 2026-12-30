@@ -79,6 +79,35 @@ void main() {
     expect(chosen, ['open']);
   });
 
+  testWidgets('lines leave what is under them to be chosen', (tester) async {
+    final chosen = <String>[];
+    await show(
+      tester,
+      GeoMap(
+        features: features,
+        lines: [
+          MapLine(
+            shape: GeoShape.fromGeoJson(const {
+              'type': 'LineString',
+              'coordinates': [
+                [-10, 5],
+                [10, 5],
+              ],
+            }),
+            color: const Color(0xFFFF0000),
+            width: 200,
+          ),
+        ],
+        onSelected: chosen.add,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(PolylineLayer), findsNWidgets(2)); // with the grid
+    await tester.tapAt(right);
+    await tester.pump(kDoubleTapTimeout);
+    expect(chosen, ['open']);
+  });
+
   testWidgets('the pointer shows what can be chosen', (tester) async {
     await show(tester, GeoMap(features: features, onSelected: (_) {}));
     await tester.pumpAndSettle();

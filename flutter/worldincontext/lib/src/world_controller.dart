@@ -8,6 +8,7 @@ import 'config.dart';
 import 'events_controller.dart';
 import 'front_controller.dart';
 import 'hemicycle_controller.dart';
+import 'infrastructures_controller.dart';
 import 'links_controller.dart';
 import 'loaded.dart';
 import 'network_controller.dart';
@@ -21,6 +22,7 @@ class WorldController extends LoadingController {
     works.addListener(notify);
     companies.addListener(notify);
     events.addListener(notify);
+    infrastructures.addListener(notify);
     network.addListener(notify);
     hemicycle.addListener(notify);
     race.addListener(notify);
@@ -53,6 +55,12 @@ class WorldController extends LoadingController {
 
   /// The events, on the same day.
   late final events = EventsController(_api, day);
+
+  /// The roads, airports and others, on the same day.
+  late final infrastructures = InfrastructuresController(
+    _api.infrastructures,
+    day,
+  );
 
   /// Who declares what, on the same day. It takes the place of the map.
   late final network = NetworkController(politics, day);
@@ -145,13 +153,23 @@ class WorldController extends LoadingController {
   void toggleWorks() {
     companies.hide();
     events.hide();
+    infrastructures.hide();
     works.toggle();
   }
 
   void toggleOrganizations(OrganizationKind kind) {
     if (works.shown) works.toggle();
     events.hide();
+    infrastructures.hide();
     companies.toggle(kind, _drawn);
+  }
+
+  void toggleInfrastructures() {
+    if (infrastructures.shown) return infrastructures.hide();
+    if (works.shown) works.toggle();
+    companies.hide();
+    events.hide();
+    infrastructures.show(_drawn);
   }
 
   /// The last day to choose: today, or the end of the projections of the indicator.
@@ -175,6 +193,7 @@ class WorldController extends LoadingController {
     if (events.shown) return events.hide();
     if (works.shown) works.toggle();
     companies.hide();
+    infrastructures.hide();
     events.show();
   }
 
@@ -373,12 +392,13 @@ class WorldController extends LoadingController {
     notify();
   }
 
-  /// Nobody knows the works, companies, events or votes of the future: they stay on today.
+  /// Nobody knows the works, companies, infrastructures, events or votes of the future: they stay on today.
   void _followDay() {
     final known = isFuture ? today : day;
     works.goTo(known);
     companies.goTo(known);
     events.goTo(known);
+    infrastructures.goTo(known);
     network.goTo(known);
     hemicycle.goTo(known);
     front.goTo(known);
@@ -448,6 +468,7 @@ class WorldController extends LoadingController {
     works.clear();
     companies.clear();
     events.clear();
+    infrastructures.clear();
     network.clear();
     hemicycle.clear();
     race.clear();
@@ -642,6 +663,7 @@ class WorldController extends LoadingController {
     works.dispose();
     companies.dispose();
     events.dispose();
+    infrastructures.dispose();
     network.dispose();
     hemicycle.dispose();
     race.dispose();
