@@ -16,7 +16,7 @@ from django_parliament.loading import (
     ParliamentLoader,
     TextFact,
 )
-from django_parliament.models import Ballot, Chamber, Text
+from django_parliament.models import Ballot, Chamber, Text, TextStep
 
 CONTRACT = Path(__file__).parents[3] / "contracts" / "parliament" / f"v{SCHEMA_CONTRACT_VERSION}"
 DAY = date(2020, 3, 10)
@@ -133,6 +133,19 @@ def test_only_the_last_declaration_counts():
     ParliamentLoader("demo-minutes").apply(changes({"later": replaced}), {})
     kept = {row["organization"] for row in query("network_interests", DAY)}
     assert kept == {"DEMO BANK"}
+
+
+def test_a_part_that_applies_before_the_law_only_counts_if_there_is_no_other():
+    def start():
+        (law,) = query("laws", "city", "42", date(2020, 3, 15), 10)
+        return str(law["in_force_on"])
+
+    starts = TextStep.objects.filter(kind="in_force").order_by("happened_on")
+    first, last = starts
+    starts.filter(pk=first.pk).update(happened_on=date(2019, 1, 1))
+    assert start() == str(last.happened_on)
+    starts.update(happened_on=date(2019, 1, 1))
+    assert start() == "2019-01-01"
 
 
 def test_the_laws_of_a_place_and_the_texts_under_way():

@@ -7,11 +7,12 @@ python manage.py run_pipeline senat senat-reports     # Sénat, à charger avant
 python manage.py run_pipeline legi     # dates d'application des lois, après le Sénat
 python manage.py run_pipeline senat-reports-2023 senat-reports-2020 senat-reports-2017 senat-reports-2014 senat-reports-2011 senat-reports-2008 senat-reports-2004   # ses débats passés, une seule fois
 python manage.py run_pipeline bundestag bundestag-20 bundestag-19 bundestag-18 bundestag-17   # Bundestag, les anciennes périodes une seule fois
+python manage.py run_pipeline bundestag-texts bundestag-texts-20 bundestag-texts-19 bundestag-texts-18 bundestag-texts-17   # lois allemandes ; demande une clé, puis relance les votes
 python manage.py run_pipeline bundestag-reports bundestag-reports-20 bundestag-reports-19    # ses débats, après ses votes
 python manage.py run_pipeline us-bills-119 us-house-119 us-senate-119   # Congrès des États-Unis ; remplacez 119 par 116, 117 ou 118 pour les précédents
 ```
 
-Les sources sont [l'Assemblée nationale](https://data.assemblee-nationale.fr/) et [le Sénat](https://data.senat.fr/), sous Licence Ouverte, [le Bundestag](https://www.bundestag.de/services/opendata) et le Congrès des États-Unis ([Chambre](https://clerk.house.gov/Votes), [Sénat](https://www.senate.gov/legislative/votes_new.htm)), sans compte ni clé.
+Les sources sont [l'Assemblée nationale](https://data.assemblee-nationale.fr/) et [le Sénat](https://data.senat.fr/), sous Licence Ouverte, [le Bundestag](https://www.bundestag.de/services/opendata) et le Congrès des États-Unis ([Chambre](https://clerk.house.gov/Votes), [Sénat](https://www.senate.gov/legislative/votes_new.htm)), sans compte ni clé. Seules les lois allemandes, lues dans [DIP](https://dip.bundestag.de/), demandent une clé gratuite.
 
 **Load everything** les charge aussi. Ensuite, l'agenda et les scrutins sont redemandés toutes les 6 heures, et le reste chaque jour.
 
@@ -31,6 +32,8 @@ Les sources sont [l'Assemblée nationale](https://data.assemblee-nationale.fr/) 
 | `senat-reports-2004` à `senat-reports-2023` | Débats du Sénat depuis mars 2004, par période de trois ans environ | Ne changent plus |
 | `bundestag` | Bundestag : députés, groupes et votes nominatifs depuis mars 2025 | Redemandé chaque jour ; délai réel pas encore mesuré |
 | `bundestag-17` à `bundestag-20` | Votes nominatifs du Bundestag depuis octobre 2012, par période électorale | Ne changent plus |
+| `bundestag-texts` | Textes et lois du Bundestag et du Bundesrat depuis mars 2025, avec leur parcours et leurs dates d'application | Redemandé chaque jour ; délai réel pas encore mesuré |
+| `bundestag-texts-17` à `bundestag-texts-20` | Les mêmes depuis octobre 2009, par période électorale | Ne changent plus ; la 20e est redemandée tous les 30 jours |
 | `bundestag-reports` | Débats du Bundestag depuis mars 2025 | Redemandé chaque jour ; délai réel pas encore mesuré |
 | `bundestag-reports-19`, `bundestag-reports-20` | Débats du Bundestag d'octobre 2017 à mars 2025 | Ne changent plus |
 | `us-bills-116` à `us-bills-120` | Textes et lois du Congrès, avec leur résumé et leur parcours | Redemandé chaque jour pour les deux derniers ; délai réel pas encore mesuré |
@@ -56,6 +59,7 @@ Un texte porte son statut, son numéro de loi, le résumé de la source, un lien
 
 - **Dates d'application, en France.** `legi` les lit dans LEGI, la base officielle de la DILA : le premier jour de la loi, puis les articles qui s'appliquent plus tard. Un article qui ne fait que modifier un autre texte n'y a pas de date : l'étape le dit. Seules les lois publiées depuis 2008 sont lues : pour la plupart des précédentes, la source répète le jour de la publication. Beaucoup de lois qui autorisent un traité n'y sont pas.
 - **Dates d'application, aux États-Unis.** La source ne les publie pas. L'application le dit, et l'étape de signature rappelle la règle générale. Rien n'est calculé.
+- **Dates d'application, en Allemagne.** La source les donne pour presque toutes les lois, avec la partie du texte concernée. Pour 11 lois sur 2 193 depuis 2009, elle n'en donne pas, et l'application le dit.
 - **Premier import de `legi`.** La base entière pèse plus de 1,2 Go et son serveur est lent : comptez jusqu'à une heure. Ensuite, seuls les changements de chaque jour sont lus. Seules les dates sont gardées.
 - **Un texte, deux fiches.** En France, le Sénat tient le parcours complet. Le dossier de l'Assemblée y est relié par l'adresse qu'il donne. Pour les 160 lois de la 17e législature, en décembre 2026, 159 sont reliées, et leur numéro est le même des deux côtés ; l'Assemblée ne donne pas de lien pour la loi 2025-273.
 - **Résumés.** Ce sont ceux du Sénat ou du Congrès, dans leur langue, sans réécriture. Le Sénat en publie peu depuis 2023 : sur 4 361 lois depuis 1977, 1 024 en ont un.
@@ -86,6 +90,16 @@ La source est [le Bundestag](https://www.bundestag.de/services/opendata), qui ra
 - **Membres reconnus par leur nom.** Les listes n'ont pas d'identifiant commun avec le fichier des membres. Un nom absent ou porté par deux personnes compte dans le groupe, sans être rattaché à quelqu'un.
 - **Ce qui n'est pas lu.** La naissance, la religion, la famille, la profession, et ce qui dit pourquoi quelqu'un est absent, dans les listes de vote comme dans les comptes rendus. Les annexes des comptes rendus non plus.
 - **Une requête par seconde.** Au-delà, le site rend des fichiers vides, puis bloque. Une période prend jusqu'à vingt minutes. N'en lancez pas deux à la fois. Chaque jour, seules les listes des dix derniers votes sont redemandées.
+
+### Les lois allemandes
+
+`bundestag-texts` lit [DIP](https://dip.bundestag.de/), la base commune du Bundestag et du Bundesrat : chaque texte de loi, son résumé en allemand, ses étapes dans les deux chambres, sa publication et ses dates d'application.
+
+- **Une clé est nécessaire.** Elle est gratuite. [La page d'aide de DIP](https://dip.bundestag.de/%C3%BCber-dip/hilfe/api) publie une clé commune, qui change de temps en temps, et dit comment en demander une. Donnez-la dans la variable d'environnement `DATA_BRIDGE_DIP_API_KEY`, ou dans le fichier `.env` à la racine avec Docker. Elle ne doit jamais être dans le code. Sans elle, seul cet import échoue.
+- **Pas de numéro de loi.** L'Allemagne ne numérote pas ses lois : on les cite par leur place au journal officiel, comme « BGBl I 2026, 423 ».
+- **Votes reliés par leur document.** Le titre d'un vote nominatif cite des numéros de documents. Le projet de loi et chaque amendement ont le leur : le vote est relié au seul texte cité. Les motions votées à côté d'une loi ne sont pas reliées. Ni les votes du budget qui ne citent que l'avis de la commission.
+- **Bundesrat.** Ses décisions sont dans le parcours du texte. « Pas d'opposition à la loi » veut dire qu'il n'a pas demandé de conciliation, sans vote d'approbation.
+- **Statut vide.** Un texte réglé autrement, par exemple par une autre loi, n'a pas de statut.
 
 ## Le Congrès des États-Unis
 

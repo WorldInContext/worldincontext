@@ -5,6 +5,7 @@ import 'package:flutter/painting.dart';
 import 'package:flutter_api_sdk/flutter_api_sdk.dart';
 import 'package:flutter_geo_workspace/flutter_geo_workspace.dart';
 
+import 'heritage_api.dart';
 import 'elections_api.dart';
 import 'infrastructures_api.dart';
 import 'links_api.dart';
@@ -19,6 +20,7 @@ class WorldApi {
 
   late final politics = PoliticsApi(_client);
   late final links = LinksApi(_client);
+  late final heritage = HeritageApi(_client);
   late final infrastructures = InfrastructuresApi(_client);
 
   late final elections = ElectionsApi(_client);
@@ -497,7 +499,8 @@ class WorldEvent {
   /// Whether to say how many died, even if nobody knows. A treaty kills no one, and nearly all the
   /// earthquakes and eruptions without a number did not either.
   bool get tellsDeaths =>
-      kind != 'treaty' && (!isNatural || deaths != null || deathsBelow != null);
+      !const {'treaty', 'invention'}.contains(kind) &&
+      (!isNatural || deaths != null || deathsBelow != null);
 
   /// An earthquake is shown long after its day: only its own date tells.
   bool get hasUnknownDays =>

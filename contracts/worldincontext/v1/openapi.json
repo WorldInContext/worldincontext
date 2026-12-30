@@ -792,7 +792,7 @@
         "tags": [
           "events"
         ],
-        "summary": "What was happening in the world on a day: epidemics, wars, battles, revolutions, treaties,\neruptions.",
+        "summary": "What was happening in the world on a day: epidemics, wars, battles, revolutions, treaties,\ninventions, eruptions.",
         "description": "The earthquakes only last a moment: those of the 365 days before are given too, with their own\n`period`.\n\nAn empty area does not mean that nothing happened there.",
         "operationId": "of_day",
         "parameters": [
@@ -888,6 +888,163 @@
           },
           "401": {
             "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/v1/heritage": {
+      "get": {
+        "tags": [
+          "heritage"
+        ],
+        "summary": "The world heritage or the monuments of a day.",
+        "description": "An empty area does not mean that nothing stood there.",
+        "operationId": "sites",
+        "parameters": [
+          {
+            "name": "at",
+            "in": "query",
+            "description": "Day to show.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "1990-06-01"
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "description": "`code` of one of the `kinds`. The first one if it is left out.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "world-heritage"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sites"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_parameter`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`unknown_kind`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/v1/heritage/{id}": {
+      "get": {
+        "tags": [
+          "heritage"
+        ],
+        "summary": "A site of the heritage: when it was built, and what protects it.",
+        "operationId": "site",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "`id` of a site of `/v1/heritage`",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "description": "Day to judge whether the period is certain.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "1990-06-01"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_parameter`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`unknown_site`",
             "content": {
               "application/json": {
                 "schema": {
@@ -4285,7 +4442,7 @@
         "properties": {
           "category": {
             "type": "string",
-            "description": "What kind of event it is: `epidemic`, `war`, `revolution`, `treaty`, `conflict` for an\narmed conflict since 1989, `fight` for a battle or a siege, `earthquake`, `eruption`, or\n`volcanic-accident` for deaths on a volcano without a confirmed eruption. New ones can\nappear: show `category_name` for those that you do not know.",
+            "description": "What kind of event it is: `epidemic`, `war`, `revolution`, `treaty`, `invention`,\n`conflict` for an armed conflict since 1989, `fight` for a battle or a siege, `earthquake`, `eruption`, or\n`volcanic-accident` for deaths on a volcano without a confirmed eruption. New ones can\nappear: show `category_name` for those that you do not know.",
             "example": "epidemic"
           },
           "category_name": {
@@ -4882,6 +5039,40 @@
           }
         }
       },
+      "HeritageSource": {
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "publisher",
+          "url",
+          "license",
+          "note"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "license": {
+            "type": "string",
+            "description": "Empty if it is not known."
+          },
+          "name": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string",
+            "description": "What a reader must know, such as which sites the source leaves out."
+          },
+          "publisher": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "description": "Empty if there is none."
+          }
+        }
+      },
       "Holder": {
         "type": "object",
         "required": [
@@ -5373,6 +5564,36 @@
           }
         }
       },
+      "Kind": {
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "description"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "world-heritage"
+          },
+          "description": {
+            "type": "string"
+          },
+          "first_day": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "First day with sites. Null if some were always there, as far as the map goes."
+          },
+          "name": {
+            "type": "string",
+            "description": "In French.",
+            "example": "Patrimoine mondial"
+          }
+        }
+      },
       "Law": {
         "type": "object",
         "required": [
@@ -5401,7 +5622,7 @@
               "null"
             ],
             "format": "date",
-            "description": "First day from which it applies, at least in part. Null if the source does not say."
+            "description": "First day from which it applies, at least in part. A part that applies from a day before\nthe law only counts if there is no other. Null if the source does not say."
           },
           "kind": {
             "type": "string",
@@ -6395,6 +6616,24 @@
           }
         }
       },
+      "Protection": {
+        "type": "object",
+        "required": [
+          "name",
+          "since"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Monument historique"
+          },
+          "since": {
+            "type": "string",
+            "description": "In words. Empty if it is not known.",
+            "example": "1862"
+          }
+        }
+      },
       "QueryResult": {
         "type": "object",
         "description": "The result of a named query. The columns of a row depend on the query and its version.",
@@ -6623,6 +6862,153 @@
               null,
               "53731387"
             ]
+          }
+        }
+      },
+      "Site": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "nature",
+          "location",
+          "certainly_valid"
+        ],
+        "properties": {
+          "certainly_valid": {
+            "type": "boolean",
+            "description": "False when it is only possibly there, or listed, on that day."
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "location": {
+            "type": "string",
+            "description": "The town, the region or the country of today, not of the day asked."
+          },
+          "name": {
+            "type": "string",
+            "description": "In French if it is known."
+          },
+          "nature": {
+            "type": "string",
+            "description": "What it is, such as a castle. Empty if it is not known."
+          },
+          "point": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "number",
+              "format": "double"
+            },
+            "description": "Longitude and latitude of the mark to draw. Null if there is nothing to draw."
+          }
+        }
+      },
+      "SiteDetail": {
+        "type": "object",
+        "description": "Everything that is known of a site.",
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "nature",
+          "location",
+          "starts_when",
+          "built",
+          "protections",
+          "period",
+          "url",
+          "source"
+        ],
+        "properties": {
+          "built": {
+            "type": "string",
+            "description": "When it was built, in French words, even before the year 1. Empty if it is not known.",
+            "example": "XIIe siècle"
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "location": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "nature": {
+            "type": "string"
+          },
+          "period": {
+            "$ref": "#/components/schemas/Period",
+            "description": "To its destruction, or to the end of its protection."
+          },
+          "protections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Protection"
+            }
+          },
+          "source": {
+            "type": "string",
+            "description": "`code` of the source."
+          },
+          "starts_when": {
+            "type": "string",
+            "description": "What the start of `period` is: `built`, or `listed` for its protection. Then the site was\nalready there before: never say that it was built that day.",
+            "example": "built"
+          },
+          "url": {
+            "type": "string",
+            "description": "Its page in the source. Empty if there is none."
+          }
+        }
+      },
+      "Sites": {
+        "type": "object",
+        "description": "The sites of a kind on a day, the best known first.",
+        "required": [
+          "at",
+          "kind",
+          "kinds",
+          "sites",
+          "sources"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date"
+          },
+          "kind": {
+            "type": "string",
+            "description": "`code` of the kind that is given. Empty if there is none."
+          },
+          "kinds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Kind"
+            },
+            "description": "Every kind that has sites, whatever the day, in the order to show them."
+          },
+          "sites": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Site"
+            }
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HeritageSource"
+            },
+            "description": "Those of the kind. Always show them: some licences require it."
           }
         }
       },

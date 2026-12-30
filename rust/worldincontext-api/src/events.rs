@@ -50,8 +50,8 @@ pub struct Events {
 #[derive(Serialize, ToSchema)]
 struct Event {
     id: i64,
-    /// What kind of event it is: `epidemic`, `war`, `revolution`, `treaty`, `conflict` for an
-    /// armed conflict since 1989, `fight` for a battle or a siege, `earthquake`, `eruption`, or
+    /// What kind of event it is: `epidemic`, `war`, `revolution`, `treaty`, `invention`,
+    /// `conflict` for an armed conflict since 1989, `fight` for a battle or a siege, `earthquake`, `eruption`, or
     /// `volcanic-accident` for deaths on a volcano without a confirmed eruption. New ones can
     /// appear: show `category_name` for those that you do not know.
     #[schema(example = "epidemic")]
@@ -137,7 +137,7 @@ struct EventRow {
 }
 
 /// What was happening in the world on a day: epidemics, wars, battles, revolutions, treaties,
-/// eruptions.
+/// inventions, eruptions.
 ///
 /// The earthquakes only last a moment: those of the 365 days before are given too, with their own
 /// `period`.

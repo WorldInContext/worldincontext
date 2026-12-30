@@ -1,0 +1,30 @@
+{
+  "id": 3,
+  "kind": "monument",
+  "name": "Château d'Exemple",
+  "nature": "château",
+  "location": "Ville-Exemple, Pays-Exemple",
+  "starts_when": "built",
+  "built": "XIIe siècle",
+  "protections": [
+    {
+      "name": "Monument historique",
+      "since": "1862"
+    }
+  ],
+  "period": {
+    "from": {
+      "earliest": "1101-01-01",
+      "latest": "1200-12-31",
+      "precision": "century"
+    },
+    "to": {
+      "earliest": null,
+      "latest": null,
+      "precision": "open"
+    },
+    "certainly_valid": true
+  },
+  "url": "",
+  "source": "sample-heritage"
+}
