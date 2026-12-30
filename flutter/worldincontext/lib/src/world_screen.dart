@@ -102,58 +102,74 @@ class WorldScreen extends StatelessWidget {
     ),
   );
 
-  Widget _content() => world.front.shown
-      ? FrontView(
-          front: world.front,
-          indicators: world.indicators.value ?? const [],
-          cursor: DayCursor(world: world, days: world.days),
-          onBallot: world.openBallot,
-          onEvent: (event) {
-            world
-              ..showMap()
-              ..openEvent(event);
-          },
-          onRace: (territoryId) => world.showRace(follow: territoryId),
-        )
-      : world.progress.shown
-      ? _Progress(world: world)
-      : world.race.shown
-      ? _Race(world: world)
-      : world.hemicycle.shown
-      ? HemicycleView(
-          hemicycle: world.hemicycle,
-          api: world.politics,
-          cursor: DayCursor(world: world, days: world.days),
-          onDay: world.goTo,
-        )
-      : world.network.shown
-      ? NetworkView(
-          network: world.network,
-          api: world.politics,
-          cursor: DayCursor(world: world, days: world.days),
-        )
-      : SplitLayout(
-          main: MapView(
-            world: world,
-            // Without borders there is nothing to choose.
-            cursor: switch (world.period) {
-              final days? => DayCursor(world: world, days: days),
-              null => const SizedBox.shrink(),
-            },
-          ),
-          side: Padding(
-            padding: const EdgeInsets.all(12),
-            child: SidePanel(world: world),
-          ),
-        );
+  Widget _content() {
+    if (world.front.shown) {
+      return FrontView(
+        front: world.front,
+        indicators: world.indicators,
+        cursor: DayCursor(world: world, days: world.days),
+        onBallot: world.openBallot,
+        onEvent: (event) {
+          world
+            ..showMap()
+            ..openEvent(event);
+        },
+        onRace: (territoryId) => world.showRace(follow: territoryId),
+      );
+    }
+    if (world.progress.shown) {
+      return world.progress.perspective == null
+          ? _withoutCountries(world)
+          : ProgressView(progress: world.progress);
+    }
+    if (world.race.shown) {
+      // The race needs a map, that says which countries exist.
+      return world.race.at == null
+          ? _withoutCountries(world)
+          : RaceView(
+              race: world.race,
+              indicators: world.racing,
+              mapOf: world.mapOf,
+            );
+    }
+    if (world.hemicycle.shown) {
+      return HemicycleView(
+        hemicycle: world.hemicycle,
+        api: world.politics,
+        cursor: DayCursor(world: world, days: world.days),
+        onDay: world.goTo,
+      );
+    }
+    if (world.network.shown) {
+      return NetworkView(
+        network: world.network,
+        api: world.politics,
+        cursor: DayCursor(world: world, days: world.days),
+      );
+    }
+    return SplitLayout(
+      main: MapView(
+        world: world,
+        // Without borders there is nothing to choose.
+        cursor: switch (world.period) {
+          final days? => DayCursor(world: world, days: days),
+          null => const SizedBox.shrink(),
+        },
+      ),
+      side: Padding(
+        padding: const EdgeInsets.all(12),
+        child: SidePanel(world: world),
+      ),
+    );
+  }
 }
 
 /// While it is not known which countries exist.
 Widget _withoutCountries(WorldController world) {
-  final error = world.perspectives.error ?? world.map.error;
+  final error = world.error;
   return error != null
       ? Failure(error: error, onRetry: world.retry)
-      : world.perspective == null && world.perspectives.value != null
+      : world.perspective == null && world.perspectives != null
       ? Padding(
           padding: const EdgeInsets.all(12),
           child: PerspectivePanel(world: world),
@@ -161,36 +177,6 @@ Widget _withoutCountries(WorldController world) {
       : world.map.value != null
       ? const Empty('Aucune frontière n’est connue sur cette carte.')
       : const Waiting();
-}
-
-class _Progress extends StatelessWidget {
-  const _Progress({required this.world});
-
-  final WorldController world;
-
-  @override
-  Widget build(BuildContext context) => world.progress.perspective == null
-      ? _withoutCountries(world)
-      : ProgressView(progress: world.progress);
-}
-
-class _Race extends StatelessWidget {
-  const _Race({required this.world});
-
-  final WorldController world;
-
-  @override
-  Widget build(BuildContext context) {
-    // The race needs a map, that says which countries exist.
-    if (world.race.at == null) {
-      return _withoutCountries(world);
-    }
-    return RaceView(
-      race: world.race,
-      indicators: world.racing,
-      mapOf: world.mapOf,
-    );
-  }
 }
 
 class AppHeader extends StatelessWidget {

@@ -1,5 +1,3 @@
-import 'package:flutter_api_sdk/flutter_api_sdk.dart';
-
 import 'links_api.dart';
 import 'loaded.dart';
 
@@ -9,9 +7,7 @@ class LinksController extends LoadingController {
 
   final LinksApi _api;
 
-  Loaded<Links> _links = const Loaded.nothing();
-  Loaded<Links> get links => _links;
-  Cancellation? _request;
+  final links = Loaded<Links>();
 
   /// From the territory to the party whose links are listed: a media, its owner, the owner of
   /// this one. Empty for the links of the territory.
@@ -23,9 +19,7 @@ class LinksController extends LoadingController {
   /// The one before it. Null if it is the territory.
   Party? get previous => _path.length > 1 ? _path[_path.length - 2] : null;
 
-  Loaded<Links> _members = const Loaded.nothing();
-  Loaded<Links> get members => _members;
-  Cancellation? _membersRequest;
+  final members = Loaded<Links>();
 
   String? _territory;
   DateTime? _day;
@@ -35,7 +29,7 @@ class LinksController extends LoadingController {
 
   /// What the map shows in place of the indicator. Null if it is the indicator.
   LinkGroup? get drawn {
-    final found = (party == null ? _links : _members).value;
+    final found = (party == null ? links : members).value;
     return found?.groups.where((group) => group.id == _drawn).firstOrNull;
   }
 
@@ -43,12 +37,15 @@ class LinksController extends LoadingController {
     if (territory != _territory) {
       _path.clear();
       _drawn = null;
-      _members = const Loaded.nothing();
-      _membersRequest?.cancel();
+      members.clear();
     }
     _territory = territory;
     _day = day;
-    _load();
+    load(
+      links,
+      (request) =>
+          _api.of(Party.territory(territory), day: day, cancellation: request),
+    );
     if (party != null) _loadMembers();
   }
 
@@ -72,66 +69,30 @@ class LinksController extends LoadingController {
 
   /// Goes back to the party before this one, or to the territory.
   void leaveParty() {
-    _membersRequest?.cancel();
+    members.clear();
     _path.removeLast();
     _drawn = null;
     if (party != null) _loadMembers();
     notify();
   }
 
-  void close() {
-    _request?.cancel();
-    _membersRequest?.cancel();
+  @override
+  void clear() {
     _territory = null;
     _path.clear();
     _drawn = null;
-    _links = const Loaded.nothing();
-    _members = const Loaded.nothing();
-    notify();
+    super.clear();
   }
 
-  /// Asks again for what failed.
-  void retry() {
-    if (_territory != null && _links.error != null) _load();
-    if (party != null && _members.error != null) _loadMembers();
-    notify();
-  }
-
-  void _load() {
-    _request?.cancel();
-    final request = _request = Cancellation();
-    // Those of another day must not stay under the new one.
-    _links = const Loaded.loading();
-    follow(
-      request,
-      _api.of(Party.territory(_territory!), day: _day!, cancellation: request),
-      (result) => _links = result,
-    );
-  }
-
-  void _loadMembers() {
-    _membersRequest?.cancel();
-    final request = _membersRequest = Cancellation();
-    _members = const Loaded.loading();
-    follow(request, _api.of(party!, day: _day!, cancellation: request), (
-      result,
-    ) {
-      _members = result;
-      // The country of a media, alone, would say nothing on the map.
-      _drawn ??= result.value?.groups
-          .where(
-            (group) =>
-                group.links.where((l) => l.partner.isTerritory).length > 1,
-          )
-          .firstOrNull
-          ?.id;
-    });
-  }
-
-  @override
-  void dispose() {
-    _request?.cancel();
-    _membersRequest?.cancel();
-    super.dispose();
-  }
+  void _loadMembers() => load(
+    members,
+    (request) => _api.of(party!, day: _day!, cancellation: request),
+    // The country of a media, alone, would say nothing on the map.
+    then: () => _drawn ??= members.value?.groups
+        .where(
+          (group) => group.links.where((l) => l.partner.isTerritory).length > 1,
+        )
+        .firstOrNull
+        ?.id,
+  );
 }

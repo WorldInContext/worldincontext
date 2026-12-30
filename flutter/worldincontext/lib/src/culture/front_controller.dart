@@ -1,5 +1,3 @@
-import 'package:flutter_api_sdk/flutter_api_sdk.dart';
-
 import '../api.dart';
 import '../config.dart';
 import '../loaded.dart';
@@ -17,18 +15,13 @@ class FrontController extends LoadingController {
   bool _shown = false;
   bool get shown => _shown;
 
-  Loaded<Front> _front = const Loaded.nothing();
-  Loaded<Front> get front => _front;
+  final front = Loaded<Front>();
 
   /// What was happening in the world that day.
-  Loaded<Events> _events = const Loaded.nothing();
-  Loaded<Events> get events => _events;
+  final events = Loaded<Events>();
 
   /// The figures of the country of the main ballot. The page does without them if they fail.
-  Loaded<Profile> _profile = const Loaded.nothing();
-  Loaded<Profile> get profile => _profile;
-
-  Cancellation? _request;
+  final profile = Loaded<Profile>();
 
   void show() {
     if (_shown) return;
@@ -40,7 +33,7 @@ class FrontController extends LoadingController {
   void hide() {
     if (!_shown) return;
     _shown = false;
-    _request?.cancel();
+    cancelAll();
     notify();
   }
 
@@ -50,56 +43,32 @@ class FrontController extends LoadingController {
     if (_shown) _load();
   }
 
+  @override
   void clear() {
-    _request?.cancel();
     _shown = false;
-    _front = const Loaded.nothing();
-    _events = const Loaded.nothing();
-    _profile = const Loaded.nothing();
-    notify();
-  }
-
-  /// Asks again for what failed.
-  void retry() {
-    _load();
-    notify();
+    super.clear();
   }
 
   void _load() {
-    _request?.cancel();
-    final request = _request = Cancellation();
-    // The news of another day must not stay under the new one.
-    _front = const Loaded.loading();
-    _events = const Loaded.loading();
-    _profile = const Loaded.nothing();
-    follow(request, _api.politics.front(day: _day, cancellation: request), (
-      result,
-    ) {
-      _front = result;
-      if (result.value?.lead case final lead?) {
-        follow(
-          request,
-          _api.profile(
-            lead.territoryId,
-            day: _day,
-            language: language,
-            cancellation: request,
-          ),
-          (result) => _profile = result,
-        );
-      }
-    });
-    follow(
-      request,
-      _api.events(day: _day, cancellation: request),
-      (result) => _events = result,
+    profile.clear();
+    load(
+      front,
+      (request) => _api.politics.front(day: _day, cancellation: request),
+      then: () {
+        if (front.value?.lead case final lead?) {
+          load(
+            profile,
+            (request) => _api.profile(
+              lead.territoryId,
+              day: _day,
+              language: language,
+              cancellation: request,
+            ),
+          );
+        }
+      },
     );
-  }
-
-  @override
-  void dispose() {
-    _request?.cancel();
-    super.dispose();
+    load(events, (request) => _api.events(day: _day, cancellation: request));
   }
 }
 

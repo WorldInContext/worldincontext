@@ -1,4 +1,5 @@
 import 'api.dart';
+import 'json.dart';
 
 /// The figures of every country, year after year, and the rank that they give.
 class Race {
@@ -6,14 +7,11 @@ class Race {
     : this._(
         first: json['from'] as int? ?? 0,
         last: json['to'] as int? ?? -1,
-        runners: [
-          for (final country in json['countries']! as List<Object?>)
-            Runner._(country! as Json, json['from']! as int),
-        ],
-        sources: [
-          for (final source in json['sources']! as List<Object?>)
-            Source.fromJson(source! as Json),
-        ],
+        runners: readList(
+          json['countries'],
+          (country) => Runner._(country, json['from']! as int),
+        ),
+        sources: readList(json['sources'], Source.fromJson),
       );
 
   Race._({

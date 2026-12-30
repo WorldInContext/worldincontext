@@ -22,60 +22,37 @@ class TrafficSection extends StatelessWidget {
     final total = known
         .where((figure) => figure.dimensions.isEmpty)
         .firstOrNull;
-    final muted = TextStyle(
-      fontSize: 12,
-      color: ThemeTokens.of(context).palette.mutedText,
-    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 8,
       children: [
         const Divider(),
-        Semantics(
-          header: true,
-          child: Text(
-            indicator.name,
-            style: const TextStyle(fontWeight: FontWeight.w700),
-          ),
-        ),
+        Semantics(header: true, child: Text(indicator.name, style: bold)),
         if (total != null)
           SelectableText(
-            '${_format(total)}, ${formatPeriod(total.period)}'
+            '${formatFigure(total.value!, total.unit, indicator.decimals)}, ${formatPeriod(total.period)}'
             '${total.status == 'estimated' ? ' (estimation)' : ''}',
           ),
         for (final dimension in indicator.dimensions)
-          ..._parts(dimension, known.toList()),
+          ..._parts(dimension, known),
         if (traffic.lastDay != null)
-          Text('Dernier chiffre connu : rien de plus récent.', style: muted),
+          const Muted('Dernier chiffre connu : rien de plus récent.'),
         if (years.length > 1) _Years(years, indicator: indicator, day: day),
-        if (indicator.definition.isNotEmpty)
-          Text(indicator.definition, style: muted),
-        if (known.firstOrNull case final figure?) SourceCard(figure.source),
+        if (indicator.definition.isNotEmpty) Muted(indicator.definition),
+        if (known.firstOrNull case final figure?)
+          SourceCard(figure.source, showsAuthority: true),
       ],
     );
   }
 
-  String _format(Figure figure) =>
-      '${formatNumber(roundNumber(figure.value!, traffic.indicator.decimals))}'
-      '\u00A0${figure.unit.label}';
-
-  /// The highest first.
-  List<Widget> _parts(Dimension dimension, List<Figure> figures) {
-    double number(Figure figure) => double.parse(figure.value!);
-    final parts = [
-      for (final figure in figures)
-        if (figure.dimensions.containsKey(dimension.code)) figure,
-    ]..sort((a, b) => number(b).compareTo(number(a)));
+  List<Widget> _parts(Dimension dimension, Iterable<Figure> figures) {
+    final parts = largestFirst(
+      figures.where((one) => one.dimensions.containsKey(dimension.code)),
+    );
     if (parts.isEmpty) return const [];
-    final widest = number(parts.first);
     return [
       Text('${dimension.name}, ${formatPeriod(parts.first.period)}'),
-      for (final part in parts)
-        ShareBar(
-          name: dimension.nameOf('${part.dimensions[dimension.code]}'),
-          value: _format(part),
-          share: widest > 0 ? (number(part) / widest).clamp(0.0, 1.0) : 0.0,
-        ),
+      ...shareBars(parts, dimension, traffic.indicator.decimals),
     ];
   }
 }
@@ -93,7 +70,7 @@ class _Years extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = ThemeTokens.of(context).palette;
-    final small = TextStyle(fontSize: 12, color: palette.mutedText);
+    final small = mutedStyle(context);
     final byYear = {for (final one in years) one.year: one};
     final first = years.first.year;
     final last = years.last.year;
@@ -106,8 +83,8 @@ class _Years extends StatelessWidget {
         if (index > 0 && one.source != years[index - 1].source) one.year,
     ];
     String text(TrafficYear one) =>
-        '${one.year} : ${formatNumber(roundNumber(one.value, indicator.decimals))}'
-        '\u00A0${indicator.unit.label}';
+        '${one.year} : '
+        '${formatFigure(one.value, indicator.unit, indicator.decimals)}';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 4,

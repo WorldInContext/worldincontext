@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_api_sdk/flutter_api_sdk.dart';
 
 import 'api.dart';
+import 'json.dart';
 import 'config.dart';
 
 /// What ties the countries together: alliances, sanctions, trade, aid, migration. And who owns the media.
@@ -25,9 +26,9 @@ class LinksApi {
 
 class Links {
   Links.fromJson(Json json)
-    : groups = _list(json['groups'], LinkGroup.fromJson),
+    : groups = readList(json['groups'], LinkGroup.fromJson),
       sources = {
-        for (final source in _list(json['sources'], LinkSource.fromJson))
+        for (final source in readList(json['sources'], Source.fromJson))
           source.code: source,
       };
 
@@ -35,7 +36,7 @@ class Links {
   final List<LinkGroup> groups;
 
   /// By code.
-  final Map<String, LinkSource> sources;
+  final Map<String, Source> sources;
 }
 
 /// Links of one kind, in one direction, from one source.
@@ -50,7 +51,7 @@ class LinkGroup {
       unit = json['unit']! as String,
       period = _period(json['period']),
       total = json['total'] as int?,
-      links = _list(json['links'], Link.fromJson);
+      links = readList(json['links'], Link.fromJson);
 
   final String kind, theme, name, description;
   final bool isOrigin;
@@ -118,21 +119,5 @@ class Party {
   int get hashCode => Object.hash(kind, key);
 }
 
-class LinkSource {
-  LinkSource.fromJson(Json json)
-    : code = json['code']! as String,
-      name = json['name']! as String,
-      publisher = json['publisher']! as String,
-      url = json['url']! as String,
-      license = json['license']! as String,
-      note = json['note']! as String;
-
-  final String code, name, publisher, url, license, note;
-}
-
 Period? _period(Object? json) =>
     json == null ? null : Period.fromJson(json as Json);
-
-List<T> _list<T>(Object? json, T Function(Json) decode) => [
-  for (final item in json! as List<Object?>) decode(item! as Json),
-];

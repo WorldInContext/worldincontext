@@ -319,7 +319,7 @@ class _LinksKey extends StatelessWidget {
           '${sentence(of)} : ${group.name}',
           if (group.period case final period?) formatPeriod(period),
         ].join(', '),
-        style: const TextStyle(fontWeight: FontWeight.w700),
+        style: bold,
       ),
       if (group.total == null)
         _Swatch(
@@ -354,10 +354,7 @@ class _Scale extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 4,
       children: [
-        Text(
-          '${indicator.name} (${indicator.unit.label})',
-          style: const TextStyle(fontWeight: FontWeight.w700),
-        ),
+        Text('${indicator.name} (${indicator.unit.label})', style: bold),
         ScaleLegend(scale: scaleOf(context, indicator), format: formatShort),
         if (!short) _Swatch(style.land, style.landBorder, 'Aucun chiffre'),
       ],
@@ -404,7 +401,7 @@ class _Leaders extends StatelessWidget {
       children: [
         Text(
           'En tête : ${electionTitle(election.name, election.round)}',
-          style: const TextStyle(fontWeight: FontWeight.w700),
+          style: bold,
         ),
         if (leads != null && leads.isEmpty)
           const Text('Aucun résultat pour les territoires de cette carte'),
@@ -494,10 +491,7 @@ class _AboutMap extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 12,
       children: [
-        Text(
-          perspective.name,
-          style: const TextStyle(fontWeight: FontWeight.w700),
-        ),
+        Text(perspective.name, style: bold),
         if (perspective.description.isNotEmpty) Text(perspective.description),
         if (indicator case final indicator?) ...[
           _Scale(indicator: indicator),

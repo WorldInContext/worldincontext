@@ -19,18 +19,10 @@ List<Widget> governmentSection(
 }) {
   if (government.error case ApiException()) {
     return [
-      Notice(
-        icon: Icons.error_outline,
-        tone: Tone.danger,
+      RetryNotice(
         title: 'Dirigeants non chargés',
         message: 'La liste des dirigeants n’a pas pu être lue.',
-        action: ActionButton(
-          label: 'Réessayer',
-          variant: Variant.outlined,
-          tone: Tone.danger,
-          size: ControlSize.small,
-          onPressed: onRetry,
-        ),
+        onRetry: onRetry,
       ),
     ];
   }
@@ -68,7 +60,6 @@ class _OfficeCardState extends State<_OfficeCard> {
   Widget build(BuildContext context) {
     final Office(:name, :holders, :isShared) = widget.office;
     final shown = _all ? holders : holders.take(_few).toList();
-    final muted = ThemeTokens.of(context).palette.mutedText;
     final sources = {
       for (final holder in holders)
         for (final Term(:source) in holder.terms) source.name: source,
@@ -78,7 +69,7 @@ class _OfficeCardState extends State<_OfficeCard> {
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 6,
         children: [
-          Text(name, style: const TextStyle(fontWeight: FontWeight.w700)),
+          Text(name, style: bold),
           if (!isShared && holders.length > 1)
             const Notice(
               icon: Icons.info_outline,
@@ -98,7 +89,7 @@ class _OfficeCardState extends State<_OfficeCard> {
           Text(
             '${sources.length > 1 ? 'Sources' : 'Source'} : '
             '${[for (final source in sources) '${source.name} (${authorityLabel(source.authority).toLowerCase()})'].join(' ; ')}',
-            style: TextStyle(fontSize: 12, color: muted),
+            style: mutedStyle(context),
           ),
         ],
       ),
@@ -126,10 +117,7 @@ class _HolderRow extends StatelessWidget {
     final page = reference.evidence.isEmpty
         ? reference.source.url
         : reference.evidence;
-    final link = Uri.tryParse(page);
-    // The address comes from data: only open web pages.
-    final opens =
-        link != null && (link.isScheme('https') || link.isScheme('http'));
+    final link = webPage(page);
     return ListRow(
       label: holder.name,
       detail: [
@@ -139,12 +127,12 @@ class _HolderRow extends StatelessWidget {
       ].join(' · '),
       trailing: switch (holder.career) {
         _? => const Icon(Icons.chevron_right),
-        null when opens => const Icon(Icons.open_in_new, size: 16),
+        null when link != null => const Icon(Icons.open_in_new, size: 16),
         null => null,
       },
       onTap: switch (holder.career) {
         final person? => () => _open(context, person, reference.source, page),
-        null when opens => () => launchUrl(link),
+        null when link != null => () => launchUrl(link),
         null => null,
       },
     );
@@ -162,10 +150,7 @@ class _HolderRow extends StatelessWidget {
           children: [
             PersonPolitics(api: api, person: person, day: day),
             const Divider(),
-            Text(
-              'Source du mandat : ${source.name}',
-              style: const TextStyle(fontWeight: FontWeight.w700),
-            ),
+            Text('Source du mandat : ${source.name}', style: bold),
             SourceLink(page),
           ],
         ),

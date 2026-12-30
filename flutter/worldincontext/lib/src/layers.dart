@@ -267,8 +267,7 @@ class HeritageLayer extends Layer {
 
   @override
   Iterable<String> get sources => [
-    for (final source
-        in controller.sites.value?.sources ?? const <EventSource>[])
+    for (final source in controller.sites.value?.sources ?? const <Source>[])
       source.name,
   ];
 

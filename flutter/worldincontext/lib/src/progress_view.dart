@@ -14,11 +14,7 @@ const _wide = 840.0;
 const _mostRead = 6;
 
 const _title = TextStyle(fontSize: 20, fontWeight: FontWeight.w700);
-const _bold = TextStyle(fontWeight: FontWeight.w700);
 const _figures = TextStyle(fontFeatures: [FontFeature.tabularFigures()]);
-
-TextStyle _small(BuildContext context) =>
-    TextStyle(fontSize: 13, color: ThemeTokens.of(context).palette.mutedText);
 
 /// `2024`, or `15 mars 2026` for a day inside a year.
 String formatLastDay(DateTime day) =>
@@ -227,7 +223,7 @@ class _ReportState extends State<_Report> {
           '« À faire » veut dire qu’aucune donnée n’est enregistrée, pas '
           'que l’information n’existe pas. Ce que beaucoup de pays n’ont '
           'jamais, comme un volcan, ne compte pas dans les pourcentages.',
-          style: _small(context),
+          style: mutedStyle(context, 13),
         ),
       ],
     );
@@ -341,7 +337,7 @@ class _Sector extends StatelessWidget {
                           share.total == 0
                               ? '${formatCount(found, 'sujet', 'sujets')} sur $topics'
                               : '${share.percent} %',
-                          style: _bold.merge(_figures),
+                          style: bold.merge(_figures),
                         ),
                         if (onToggle != null)
                           Icon(
@@ -416,7 +412,7 @@ class _WorldLine extends StatelessWidget {
                       formatCount(topic.sources.length, 'source', 'sources'),
                     ].join(' · '),
                   ),
-            style: _small(context),
+            style: mutedStyle(context, 13),
           ),
         ],
       ),
@@ -482,10 +478,10 @@ class _CountryLine extends StatelessWidget {
                     Text(
                       '${formatReach(known.firstDay, known.lastDay)} · '
                       '${formatLevels(known)}',
-                      style: _small(context),
+                      style: mutedStyle(context, 13),
                     ),
                     if (_lastReading(value, known.sources) case final reading?)
-                      Text(sentence(reading), style: _small(context)),
+                      Muted(sentence(reading), size: 13),
                   ],
                 ],
               ),
@@ -518,15 +514,13 @@ class _Sources extends StatelessWidget {
             children: [
               Text(
                 source.publisher.isEmpty ? source.name : source.publisher,
-                style: _bold,
+                style: bold,
               ),
               if (source.publisher.isNotEmpty) Text(source.name),
               _Reading(source),
               Text(
-                source.license.isEmpty
-                    ? 'Licence non renseignée'
-                    : 'Licence : ${source.license}',
-                style: _small(context),
+                licenseLabel(source.license),
+                style: mutedStyle(context, 13),
               ),
               SourceLink(source.url),
             ],
@@ -546,7 +540,7 @@ class _Reading extends StatelessWidget {
     runSpacing: 4,
     crossAxisAlignment: WrapCrossAlignment.center,
     children: [
-      Text(formatReading(source), style: _small(context)),
+      Muted(formatReading(source), size: 13),
       if (source.isLate)
         const Tag('En retard', icon: Icons.schedule, tone: Tone.warning),
     ],
@@ -579,7 +573,7 @@ class _Readings extends StatelessWidget {
           ),
         ])
           if (sources.isNotEmpty) ...[
-            Semantics(header: true, child: Text(title, style: _bold)),
+            Semantics(header: true, child: Text(title, style: bold)),
             for (final source in sources)
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -726,7 +720,7 @@ class _Legend extends StatelessWidget {
             spacing: 6,
             children: [
               Container(width: 12, height: 12, color: colour),
-              Text(name, style: _small(context)),
+              Muted(name, size: 13),
             ],
           ),
       ],

@@ -1,7 +1,5 @@
 import 'dart:ui';
 
-import 'package:flutter_api_sdk/flutter_api_sdk.dart';
-
 import 'elections_api.dart';
 import '../loaded.dart';
 import 'politics_view.dart' show voteColours;
@@ -28,9 +26,7 @@ class ElectionsController extends LoadingController {
   bool _shown = false;
   bool get shown => _shown;
 
-  Loaded<Elections> _all = const Loaded.nothing();
-  Loaded<Elections> get all => _all;
-  Cancellation? _allRequest;
+  final all = Loaded<Elections>();
 
   ElectionPlace? _place;
 
@@ -45,28 +41,21 @@ class ElectionsController extends LoadingController {
   /// Null if none was held yet.
   Election? get election => _election;
 
-  Loaded<Map<String, Summary>> _leads = const Loaded.nothing();
-
   /// Who came first in the territories of the map.
-  Loaded<Map<String, Summary>> get leads => _leads;
-  Cancellation? _leadsRequest;
-
-  Loaded<ElectionResult> _whole = const Loaded.nothing();
+  final leads = Loaded<Map<String, Summary>>();
 
   /// In the whole territory that voted.
-  Loaded<ElectionResult> get whole => _whole;
-  Cancellation? _wholeRequest;
+  final whole = Loaded<ElectionResult>();
 
   String? _openId;
   String? get _localId => _openId ?? _place?.within;
 
-  Loaded<ElectionResult> _local = const Loaded.nothing();
+  final _local = Loaded<ElectionResult>();
 
   /// In the territory that is open, else in the one whose divisions are on the map, else in the
   /// whole one.
   Loaded<ElectionResult> get result =>
-      _localId == null || _localId == _election?.territoryId ? _whole : _local;
-  Cancellation? _localRequest;
+      _localId == null || _localId == _election?.territoryId ? whole : _local;
 
   /// Whether only the referendums are offered.
   bool _referendums = false;
@@ -75,7 +64,7 @@ class ElectionsController extends LoadingController {
     if (_shown && referendums == _referendums) return;
     _shown = true;
     _referendums = referendums;
-    if (_all.value == null) {
+    if (all.value == null) {
       _loadAll();
     } else {
       _follow();
@@ -85,7 +74,9 @@ class ElectionsController extends LoadingController {
 
   void hide() {
     if (!_shown) return;
-    _cancel();
+    all.cancel();
+    // What was loading is asked again when the elections come back.
+    _forget();
     _shown = false;
     notify();
   }
@@ -121,29 +112,19 @@ class ElectionsController extends LoadingController {
     notify();
   }
 
+  @override
   void clear() {
-    _cancel();
     _shown = false;
-    _all = const Loaded.nothing();
     _place = null;
     _chosen = null;
     _openId = null;
     _forget();
-    notify();
-  }
-
-  /// Asks again for what failed.
-  void retry() {
-    if (_all.error != null) _loadAll();
-    if (_leads.error != null) _loadLeads();
-    if (_whole.error != null) _loadWhole();
-    if (_local.error != null) _loadLocal();
-    notify();
+    super.clear();
   }
 
   /// The colour of each choice, by its code: the same on the whole map and in the panel.
   Map<String, Color> get colours {
-    final votes = _whole.value?.votes ?? const <Votes>[];
+    final votes = whole.value?.votes ?? const <Votes>[];
     var free = 0;
     return {
       for (final one in votes)
@@ -175,7 +156,7 @@ class ElectionsController extends LoadingController {
   Set<String> get _near => {...?_place?.entered, ?_openId};
 
   Iterable<Election> get _offered =>
-      (_all.value?.elections ?? const <Election>[]).where(
+      (all.value?.elections ?? const <Election>[]).where(
         (one) => !_referendums || one.kind == 'referendum',
       );
 
@@ -244,88 +225,60 @@ class ElectionsController extends LoadingController {
   }
 
   void _forget() {
-    _leadsRequest?.cancel();
-    _wholeRequest?.cancel();
-    _localRequest?.cancel();
     _election = null;
     _followed = null;
-    _leads = const Loaded.nothing();
-    _whole = const Loaded.nothing();
-    _local = const Loaded.nothing();
+    leads.clear();
+    whole.clear();
+    _local.clear();
   }
 
-  void _cancel() {
-    _allRequest?.cancel();
-    // What was loading is asked again when the elections come back.
-    _forget();
-  }
-
-  void _loadAll() {
-    _allRequest?.cancel();
-    final request = _allRequest = Cancellation();
-    _all = const Loaded.loading();
-    follow(request, _api.all(cancellation: request), (result) {
-      _all = result;
+  void _loadAll() => load(
+    all,
+    (request) => _api.all(cancellation: request),
+    then: () {
       _countries = {
-        for (final one in result.value?.elections ?? const <Election>[])
+        for (final one in all.value?.elections ?? const <Election>[])
           if (!const {'regional', 'local', 'municipal'}.contains(one.kind))
             ?one.territoryId,
       };
       _follow();
-    });
-  }
+    },
+  );
 
   void _loadLeads() {
-    _leadsRequest?.cancel();
-    final request = _leadsRequest = Cancellation();
+    final code = _election!.code;
     final place = _place!;
-    _leads = const Loaded.loading();
-    follow(
-      request,
-      _api.map(
-        _election!.code,
+    load(
+      leads,
+      (request) => _api.map(
+        code,
         day: place.day,
         perspective: place.perspective,
         within: place.within,
         cancellation: request,
       ),
-      (result) => _leads = result,
     );
   }
 
   void _loadWhole() {
-    _wholeRequest?.cancel();
     final Election(:code, :territoryId) = _election!;
     if (territoryId == null) return;
-    final request = _wholeRequest = Cancellation();
-    _whole = const Loaded.loading();
-    follow(
-      request,
-      _api.result(code, territoryId, cancellation: request),
-      (result) => _whole = result,
+    load(
+      whole,
+      (request) => _api.result(code, territoryId, cancellation: request),
     );
   }
 
   void _loadLocal() {
-    _localRequest?.cancel();
-    _local = const Loaded.nothing();
+    _local.clear();
     final election = _election;
     final place = _localId;
     if (election == null || place == null || place == election.territoryId) {
       return;
     }
-    final request = _localRequest = Cancellation();
-    _local = const Loaded.loading();
-    follow(
-      request,
-      _api.result(election.code, place, cancellation: request),
-      (result) => _local = result,
+    load(
+      _local,
+      (request) => _api.result(election.code, place, cancellation: request),
     );
-  }
-
-  @override
-  void dispose() {
-    _cancel();
-    super.dispose();
   }
 }

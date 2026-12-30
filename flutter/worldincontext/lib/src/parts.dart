@@ -7,7 +7,82 @@ import 'api.dart';
 import 'format.dart';
 import 'icons.dart';
 
-/// Opens the page of a source. Nothing if it is not a web page: the address comes from data.
+const bold = TextStyle(fontWeight: FontWeight.w700);
+
+/// Of a detail, smaller than the text around it.
+TextStyle mutedStyle(BuildContext context, [double size = 12]) =>
+    TextStyle(fontSize: size, color: ThemeTokens.of(context).palette.mutedText);
+
+class Muted extends StatelessWidget {
+  const Muted(this.text, {super.key, this.size = 12});
+
+  final String text;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) =>
+      Text(text, style: mutedStyle(context, size));
+}
+
+/// A button without words around the content, such as the one that closes a panel.
+class IconAction extends StatelessWidget {
+  const IconAction(
+    this.icon,
+    this.label, {
+    super.key,
+    required this.onPressed,
+    this.size = ControlSize.normal,
+  });
+
+  final IconData icon;
+
+  /// For the tooltip and the screen readers.
+  final String label;
+  final VoidCallback? onPressed;
+  final ControlSize size;
+
+  @override
+  Widget build(BuildContext context) => ActionButton(
+    label: label,
+    icon: icon,
+    iconOnly: true,
+    size: size,
+    variant: Variant.plain,
+    tone: Tone.neutral,
+    onPressed: onPressed,
+  );
+}
+
+/// Stops looking at one place, [name], in a list.
+class BackToWorld extends StatelessWidget {
+  const BackToWorld(this.name, {super.key, required this.onPressed});
+
+  final String name;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.centerLeft,
+    child: ActionButton(
+      label: '$name : revenir au monde',
+      icon: Icons.public,
+      size: ControlSize.small,
+      variant: Variant.outlined,
+      tone: Tone.neutral,
+      onPressed: onPressed,
+    ),
+  );
+}
+
+/// Null if [url] is not a web page: the address comes from data.
+Uri? webPage(String url) {
+  final link = Uri.tryParse(url);
+  return link != null && (link.isScheme('https') || link.isScheme('http'))
+      ? link
+      : null;
+}
+
+/// Opens the page of a source. Nothing if it is not a web page.
 class SourceLink extends StatelessWidget {
   const SourceLink(this.url, {super.key, this.label = 'Voir la source'});
 
@@ -15,10 +90,8 @@ class SourceLink extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final link = Uri.tryParse(url);
-    if (link == null || !(link.isScheme('https') || link.isScheme('http'))) {
-      return const SizedBox.shrink();
-    }
+    final link = webPage(url);
+    if (link == null) return const SizedBox.shrink();
     return ActionButton(
       label: label,
       icon: Icons.open_in_new,
@@ -29,73 +102,33 @@ class SourceLink extends StatelessWidget {
   }
 }
 
-/// The credit that a licence asks for.
+/// The credit that a licence asks for, and what a reader must know of a source.
 class SourceCard extends StatelessWidget {
-  const SourceCard(this.source, {super.key});
+  const SourceCard(this.source, {super.key, this.showsAuthority = false});
 
   final Source source;
 
+  /// Whether to say how official it is, even if nobody said it.
+  final bool showsAuthority;
+
   @override
-  Widget build(BuildContext context) {
-    final muted = ThemeTokens.of(context).palette.mutedText;
-    Widget detail(String text) =>
-        Text(text, style: TextStyle(fontSize: 12, color: muted));
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 6,
-      children: [
-        const Divider(),
-        Text(
-          'Source : ${source.publisher}',
-          style: const TextStyle(fontWeight: FontWeight.w700),
-        ),
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: 6,
+    children: [
+      const Divider(),
+      Text('Source : ${source.publisher}', style: bold),
+      if (showsAuthority)
         Tag(
           authorityLabel(source.authority),
           tone: source.isOfficial ? Tone.success : Tone.neutral,
         ),
-        detail(source.name),
-        detail(
-          source.license.isEmpty
-              ? 'Licence non renseignée'
-              : 'Licence : ${source.license}',
-        ),
-        SourceLink(source.url),
-      ],
-    );
-  }
-}
-
-/// The same for a source that says what a reader must know.
-class NotedSourceCard extends StatelessWidget {
-  const NotedSourceCard(this.source, {super.key});
-
-  final EventSource source;
-
-  @override
-  Widget build(BuildContext context) {
-    final muted = ThemeTokens.of(context).palette.mutedText;
-    Widget detail(String text) =>
-        Text(text, style: TextStyle(fontSize: 12, color: muted));
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 6,
-      children: [
-        const Divider(),
-        Text(
-          'Source : ${source.publisher}',
-          style: const TextStyle(fontWeight: FontWeight.w700),
-        ),
-        detail(source.name),
-        if (source.note.isNotEmpty) Text(source.note),
-        detail(
-          source.license.isEmpty
-              ? 'Licence non renseignée'
-              : 'Licence : ${source.license}',
-        ),
-        SourceLink(source.url),
-      ],
-    );
-  }
+      Muted(source.name),
+      if (source.note.isNotEmpty) Text(source.note),
+      Muted(licenseLabel(source.license)),
+      SourceLink(source.url),
+    ],
+  );
 }
 
 class Failure extends StatelessWidget {
@@ -113,9 +146,7 @@ class Failure extends StatelessWidget {
         message: 'Choisissez une autre date.',
       );
     }
-    return Notice(
-      icon: Icons.error_outline,
-      tone: Tone.danger,
+    return RetryNotice(
       title: 'Chargement impossible',
       message: switch (error) {
         ApiUnreachable() => 'Le serveur ne répond pas.',
@@ -123,15 +154,38 @@ class Failure extends StatelessWidget {
         ApiErrorResponse(:final code) => 'Le serveur a refusé ($code).',
         ApiCancelled() => 'La demande a été annulée.',
       },
-      action: ActionButton(
-        label: 'Réessayer',
-        variant: Variant.outlined,
-        tone: Tone.danger,
-        size: ControlSize.small,
-        onPressed: onRetry,
-      ),
+      onRetry: onRetry,
     );
   }
+}
+
+/// Something that could not be loaded.
+class RetryNotice extends StatelessWidget {
+  const RetryNotice({
+    super.key,
+    this.title,
+    required this.message,
+    required this.onRetry,
+  });
+
+  final String? title;
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) => Notice(
+    icon: Icons.error_outline,
+    tone: Tone.danger,
+    title: title,
+    message: message,
+    action: ActionButton(
+      label: 'Réessayer',
+      variant: Variant.outlined,
+      tone: Tone.danger,
+      size: ControlSize.small,
+      onPressed: onRetry,
+    ),
+  );
 }
 
 class Waiting extends StatelessWidget {

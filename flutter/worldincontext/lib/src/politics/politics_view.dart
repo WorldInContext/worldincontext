@@ -47,17 +47,9 @@ class _PoliticsLoaderState<T> extends State<PoliticsLoader<T>> {
         return const SizedBox.shrink();
       }
       if (answer.hasError) {
-        return Notice(
-          icon: Icons.error_outline,
-          tone: Tone.danger,
+        return RetryNotice(
           message: 'Ces données politiques n’ont pas pu être chargées.',
-          action: ActionButton(
-            label: 'Réessayer',
-            variant: Variant.outlined,
-            tone: Tone.danger,
-            size: ControlSize.small,
-            onPressed: () => setState(() => _answer = widget.load()),
-          ),
+          onRetry: () => setState(() => _answer = widget.load()),
         );
       }
       return widget.builder(context, answer.data as T);
@@ -142,12 +134,9 @@ class _ChamberCard extends StatelessWidget {
       for (final sitting in sittings)
         if (sitting.kind != 'plenary') sitting,
     ];
-    Widget step(String label, IconData icon, DateTime? target) => ActionButton(
-      label: label,
-      icon: icon,
-      iconOnly: true,
-      variant: Variant.plain,
-      tone: Tone.neutral,
+    Widget step(String label, IconData icon, DateTime? target) => IconAction(
+      icon,
+      label,
       onPressed: target == null ? null : () => onDay(target),
     );
     return Surface(
@@ -155,10 +144,10 @@ class _ChamberCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 8,
         children: [
-          Text(chamber.name, style: _bold),
+          Text(chamber.name, style: bold),
           if (chamber.legislature case final legislature?) Text(legislature),
           if (sittings.isNotEmpty) ...[
-            const Text('Séances à partir de cette date', style: _bold),
+            const Text('Séances à partir de cette date', style: bold),
             if (sittings.any((sitting) => sitting.timeKnown))
               const Text('Heures de votre appareil.'),
             for (final sitting in sittings)
@@ -189,7 +178,7 @@ class _ChamberCard extends StatelessWidget {
                   ballotsOn == null
                       ? 'Aucun scrutin connu à cette date'
                       : 'Scrutins du ${formatDay(ballotsOn)}',
-                  style: _bold,
+                  style: bold,
                 ),
               ),
               step(
@@ -263,7 +252,7 @@ class BallotView extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 12,
       children: [
-        Text(ballot.summary.title, style: _bold),
+        Text(ballot.summary.title, style: bold),
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -421,11 +410,11 @@ class _CareerSummary extends StatelessWidget {
       spacing: 8,
       children: [
         if (held.isNotEmpty) ...[
-          Text('Fonctions au ${formatDay(day)}', style: _bold),
+          Text('Fonctions au ${formatDay(day)}', style: bold),
           for (final role in held) _RoleRow(role),
         ],
         if (studies.isNotEmpty) ...[
-          const Text('Études', style: _bold),
+          const Text('Études', style: bold),
           for (final study in studies) _StudyRow(study),
         ],
         ListRow(
@@ -470,16 +459,16 @@ class _CareerView extends StatelessWidget {
                   .where((role) => role.isMain == isMain && !role.isStudy)
                   .toList()
               case final some when some.isNotEmpty) ...[
-            Text('$title (${some.length})', style: _bold),
+            Text('$title (${some.length})', style: bold),
             for (final role in some) _RoleRow(role),
           ],
         if (studies.isNotEmpty) ...[
-          Text('Études (${studies.length})', style: _bold),
+          Text('Études (${studies.length})', style: bold),
           for (final study in studies) _StudyRow(study),
         ],
         const Divider(),
         for (final source in sources.values) ...[
-          Text('Source : ${source.name}', style: _bold),
+          Text('Source : ${source.name}', style: bold),
           if (source.license.isNotEmpty) Text('Licence : ${source.license}'),
           SourceLink(source.url),
         ],
@@ -587,11 +576,11 @@ class _DeclarationView extends StatelessWidget {
         })
           if (interests.where((one) => one.kind == kind).toList()
               case final some when some.isNotEmpty) ...[
-            Text(interestKinds[kind] ?? 'Autres intérêts', style: _bold),
+            Text(interestKinds[kind] ?? 'Autres intérêts', style: bold),
             for (final interest in some) _interest(interest),
           ],
         const Divider(),
-        Text('Source : ${declaration.publisher}', style: _bold),
+        Text('Source : ${declaration.publisher}', style: bold),
         if (declaration.license.isNotEmpty)
           Text('Licence : ${declaration.license}'),
         SourceLink(declaration.url),
@@ -723,11 +712,11 @@ class _SittingViewState extends State<_SittingView> {
       children: [
         if (sitting.title.isNotEmpty) Text(sitting.title),
         if (sitting.agenda.isNotEmpty) ...[
-          const Text('Ordre du jour', style: _bold),
+          const Text('Ordre du jour', style: bold),
           for (final item in sitting.agenda) Text('• $item'),
         ],
         if (sitting.hasReport)
-          const Text('Compte rendu', style: _bold)
+          const Text('Compte rendu', style: bold)
         else
           const Text('Le compte rendu n’est pas encore publié ou importé.'),
         if (sitting.hasReport)
@@ -741,7 +730,7 @@ class _SittingViewState extends State<_SittingView> {
                 children: [
                   for (final passage in report.passages) ...[
                     if (passage.speaker.isNotEmpty)
-                      Text(passage.speaker, style: _bold),
+                      Text(passage.speaker, style: bold),
                     Text(passage.content),
                   ],
                   if (report.next case final next? when after == _parts.last)
@@ -787,8 +776,6 @@ class _Position extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Tag(positionLabel(position));
 }
-
-const _bold = TextStyle(fontWeight: FontWeight.w700);
 
 String positionLabel(String position) => switch (position) {
   'for' => 'Pour',

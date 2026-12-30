@@ -21,14 +21,9 @@ import 'race_controller.dart';
 /// What the screen shows: a day, the map of that day, and the territory that is open.
 class WorldController extends LoadingController {
   WorldController(this._api, {DateTime? today}) : today = today ?? _today() {
-    events.addListener(notify);
-    elections.addListener(notify);
-    network.addListener(notify);
-    hemicycle.addListener(notify);
-    race.addListener(notify);
-    progress.addListener(notify);
-    front.addListener(notify);
-    links.addListener(notify);
+    for (final part in _parts) {
+      part.addListener(notify);
+    }
   }
 
   final WorldApi _api;
@@ -71,6 +66,17 @@ class WorldController extends LoadingController {
 
   /// What ties the territory that is open to the others.
   late final links = LinksController(_api.links);
+
+  late final _parts = <LoadingController>[
+    events,
+    elections,
+    network,
+    hemicycle,
+    race,
+    progress,
+    front,
+    links,
+  ];
 
   void showMap() {
     network.hide();
@@ -125,7 +131,7 @@ class WorldController extends LoadingController {
 
   /// The indicators whose countries can be ranked.
   List<Indicator> get racing => [
-    for (final indicator in _indicators.value ?? const <Indicator>[])
+    for (final indicator in indicators)
       if (indicator.isYearly) indicator,
   ];
 
@@ -251,8 +257,12 @@ class WorldController extends LoadingController {
     }
   }
 
-  Loaded<List<Perspective>> _perspectives = const Loaded.nothing();
-  Loaded<List<Perspective>> get perspectives => _perspectives;
+  final _choices =
+      Loaded<({List<Perspective> perspectives, List<Indicator> indicators})>();
+
+  /// Null until they are known.
+  List<Perspective>? get perspectives => _choices.value?.perspectives;
+  List<Indicator> get indicators => _choices.value?.indicators ?? const [];
 
   /// Null until there is only one or the user chose: none is neutral, so none is a default.
   Perspective? _perspective;
@@ -265,67 +275,59 @@ class WorldController extends LoadingController {
   ({String id, Names names, Division division})? get inside =>
       _entered.lastOrNull;
 
-  Loaded<WorldMap> _map = const Loaded.nothing();
-  Loaded<WorldMap> get map => _map;
-  Cancellation? _mapRequest;
+  final map = Loaded<WorldMap>();
+
+  /// The days with data. A change of day waits for them, and then for the map.
+  final _dates = Loaded<Timeline>();
+
+  bool get loading => _dates.loading || map.loading;
+
+  /// Why there is no map.
+  ApiException? get error =>
+      loading ? null : _choices.error ?? _dates.error ?? map.error;
 
   String? _openId;
   String? get openId => _openId;
 
   /// The names it had when it was opened, for the days without a profile.
   Names _openNames = const Names([]);
-  Names get openNames => _profile.value?.names ?? _openNames;
+  Names get openNames => profile.value?.names ?? _openNames;
 
   /// The key of the perspective of the map.
   String get _drawn => inside?.division.perspective ?? _perspective!.key;
 
   /// What the territory that is open is divided into, on this day.
   List<Division> get openDivisions =>
-      _map.value?.territories
+      map.value?.territories
           .where((territory) => territory.id == _openId)
           .firstOrNull
           ?.divisions ??
       const [];
 
-  Loaded<Profile> _profile = const Loaded.nothing();
-  Loaded<Profile> get profile => _profile;
-  Cancellation? _profileRequest;
+  final profile = Loaded<Profile>();
 
   /// Where [openId] stands for each indicator. Loaded apart, and not needed to read the figures:
   /// nothing is said if it fails.
-  Loaded<Map<String, Rank>> _ranks = const Loaded.nothing();
+  final _ranks = Loaded<Map<String, Rank>>();
   Rank? rankOf(String indicator) => _ranks.value?[indicator];
-  Cancellation? _ranksRequest;
 
   /// Who governs [openId] that day. Loaded apart: one can be known without the other.
-  Loaded<List<Emblem>> _emblems = const Loaded.nothing();
-  Loaded<List<Emblem>> get emblems => _emblems;
-  Cancellation? _emblemsRequest;
-
-  Loaded<Government> _government = const Loaded.nothing();
-  Loaded<Government> get government => _government;
-  Cancellation? _governmentRequest;
+  final emblems = Loaded<List<Emblem>>();
+  final government = Loaded<Government>();
 
   /// What happened in [openId] at any time, inside its borders of that day. Loaded apart too.
-  Loaded<Events> _history = const Loaded.nothing();
-  Loaded<Events> get history => _history;
-  Cancellation? _historyRequest;
+  final history = Loaded<Events>();
 
   /// The elections held in [openId] until that day. Loaded apart too.
-  Loaded<List<PastResult>> _past = const Loaded.nothing();
-  Loaded<List<PastResult>> get past => _past;
-  Cancellation? _pastRequest;
+  final past = Loaded<List<PastResult>>();
 
   /// The subjects of the lines. Loaded apart: the map does not wait for them.
-  Loaded<List<Topic>> _topics = const Loaded.nothing();
-  Loaded<List<Topic>> get topics => _topics;
-  Cancellation? _topicsRequest;
+  final topics = Loaded<List<Topic>>();
 
   /// Those that can be looked at. An indicator is only there if it is published, and one that no
   /// import has counted yet is there too.
   List<Topic> get offered {
-    final indicators = _indicators.value ?? const <Indicator>[];
-    final all = _topics.value ?? const <Topic>[];
+    final all = topics.value ?? const <Topic>[];
     final codes = {for (final one in all) one.code};
     final lines = {for (final one in all) one.sector: one.line};
     return [
@@ -556,79 +558,68 @@ class WorldController extends LoadingController {
     open(territory);
   }
 
-  void _loadTopics() {
-    _topicsRequest?.cancel();
-    final request = _topicsRequest = Cancellation();
-    _topics = Loaded.loading(_topics.value);
-    follow(request, _api.topics(), (result) {
-      _topics = result;
-      // It was entered before its subjects were known.
-      if (_menu case final line?) _addFavourite(line);
-    });
-  }
+  void _loadTopics() => load(
+    topics,
+    (_) => _api.topics(),
+    keep: true,
+    // It was entered before its subjects were known.
+    then: _addMenuFavourite,
+  );
 
-  Loaded<List<Indicator>> _indicators = const Loaded.nothing();
-  Loaded<List<Indicator>> get indicators => _indicators;
+  void _addMenuFavourite() {
+    if (_menu case final line?) _addFavourite(line);
+  }
 
   /// What the map compares. Null if none is published.
   Indicator? _indicator;
   Indicator? get indicator => _indicator;
 
   Indicator? indicatorOf(String? code) =>
-      _indicators.value?.where((one) => one.code == code).firstOrNull;
+      indicators.where((one) => one.code == code).firstOrNull;
 
   /// Loads what can be chosen, then the map. Also used to try again.
-  Future<void> start() async {
-    _perspectives = const Loaded.loading();
-    _indicators = const Loaded.loading();
-    if (_topics.value == null) _loadTopics();
+  Future<void> start() {
+    if (topics.value == null) _loadTopics();
+    final started = load(_choices, (_) async {
+      final perspectives = _api.perspectives();
+      final indicators = _api.indicators();
+      await Future.wait([perspectives, indicators]);
+      return (
+        perspectives: [
+          for (final perspective in await perspectives)
+            if (!perspective.byParent) perspective,
+        ],
+        indicators: await indicators,
+      );
+    }, then: _choose);
     notify();
-    try {
-      final (all, indicators) = await (
-        _api.perspectives(),
-        _api.indicators(),
-      ).wait;
-      final found = [
-        for (final perspective in all)
-          if (!perspective.byParent) perspective,
-      ];
-      _perspectives = Loaded.value(found);
-      _indicators = Loaded.value(indicators);
-      // The one chosen before may be gone.
-      final before = _indicator?.code;
-      _indicator = indicatorOf(before) ?? indicators.firstOrNull;
-      if (before == null || _colour == 'indicator:$before') {
-        _colour = switch (_indicator) {
-          final one? => 'indicator:${one.code}',
-          null => null,
-        };
-      }
-      final only = found.length == 1 ? found.single : _perspective;
-      if (only != null) return choosePerspective(only);
-    } on ParallelWaitError<
-      (List<Perspective>?, List<Indicator>?),
-      (AsyncError?, AsyncError?)
-    > catch (failures) {
-      final (first, second) = failures.errors;
-      final failure = (first ?? second)!;
-      final error = failure.error;
-      if (error is! ApiException) {
-        Error.throwWithStackTrace(error, failure.stackTrace);
-      }
-      _perspectives = Loaded.failed(error);
-      _indicators = Loaded.failed(error);
+    return started;
+  }
+
+  void _choose() {
+    final found = perspectives;
+    if (found == null) return;
+    // The one chosen before may be gone.
+    final before = _indicator?.code;
+    _indicator = indicatorOf(before) ?? indicators.firstOrNull;
+    if (before == null || _colour == 'indicator:$before') {
+      _colour = switch (_indicator) {
+        final one? => 'indicator:${one.code}',
+        null => null,
+      };
     }
-    notify();
+    final only = found.length == 1 ? found.single : _perspective;
+    if (only != null) choosePerspective(only);
   }
 
   void choosePerspective(Perspective perspective) {
     _perspective = perspective;
     _entered.clear();
     _timeline = null;
-    _map = const Loaded.nothing();
+    map.clear();
     _loadTimeline();
     // It was entered before anything could be drawn.
-    if (_menu case final line?) _addFavourite(line);
+    _addMenuFavourite();
     notify();
   }
 
@@ -647,7 +638,7 @@ class WorldController extends LoadingController {
     _day = day;
     _followDay();
     // Otherwise the map follows the timeline.
-    if (_perspective != null && !_timelineLoading) _loadMap();
+    if (_perspective != null && !_dates.loading) _loadMap();
     if (_openId != null) _loadOpened();
     notify();
   }
@@ -689,64 +680,45 @@ class WorldController extends LoadingController {
   void _changeMap() {
     close();
     // What was on the other map cannot be opened from this one.
-    _map = const Loaded.nothing();
+    map.clear();
     _loadMap();
     notify();
   }
 
   void close() {
-    _profileRequest?.cancel();
-    _ranksRequest?.cancel();
-    _governmentRequest?.cancel();
-    _emblemsRequest?.cancel();
-    _historyRequest?.cancel();
-    _pastRequest?.cancel();
+    for (final answer in [
+      profile,
+      _ranks,
+      emblems,
+      government,
+      history,
+      past,
+    ]) {
+      answer.clear();
+    }
     _openId = null;
     elections.openPlace(null);
-    links.close();
+    links.clear();
     notify();
   }
 
   /// Forgets everything but the day, when the user leaves.
+  @override
   void clear() {
-    _mapRequest?.cancel();
-    _topicsRequest?.cancel();
-    _timelineLoading = false;
-    _profileRequest?.cancel();
-    _ranksRequest?.cancel();
-    _governmentRequest?.cancel();
-    _emblemsRequest?.cancel();
-    _historyRequest?.cancel();
-    _pastRequest?.cancel();
-    _perspectives = const Loaded.nothing();
     _perspective = null;
     _entered.clear();
     _clearLayers();
-    _topics = const Loaded.nothing();
     _colour = null;
     _menu = null;
     _focus = null;
-    _indicators = const Loaded.nothing();
     _indicator = null;
     _timeline = null;
-    _map = const Loaded.nothing();
     _openId = null;
     _openNames = const Names([]);
-    _profile = const Loaded.nothing();
-    _ranks = const Loaded.nothing();
-    _government = const Loaded.nothing();
-    _emblems = const Loaded.nothing();
-    _history = const Loaded.nothing();
-    _past = const Loaded.nothing();
-    events.clear();
-    elections.clear();
-    network.clear();
-    hemicycle.clear();
-    race.clear();
-    progress.clear();
-    front.clear();
-    links.close();
-    notify();
+    for (final part in _parts) {
+      part.clear();
+    }
+    super.clear();
   }
 
   void _clearLayers() {
@@ -756,97 +728,69 @@ class WorldController extends LoadingController {
     _layers.clear();
   }
 
-  /// Asks again for what failed.
+  @override
   void retry() {
-    if (_topics.error != null) _loadTopics();
-    final gone = switch (_map.error) {
-      ApiErrorResponse(code: 'unknown_indicator') => true,
-      _ => false,
-    };
-    if (_perspectives.error != null || gone) {
+    if (error case ApiErrorResponse(code: 'unknown_indicator')) {
       start();
       return;
     }
-    if (_map.error != null) _loadTimeline();
-    if (_openId != null && _profile.error != null) _loadProfile();
-    if (_openId != null && _government.error != null) _loadGovernment();
-    if (_openId != null && _emblems.error != null) _loadEmblems();
-    if (_openId != null && _history.error != null) _loadHistory();
-    if (_openId != null && _past.error != null) _loadPast();
-    if (links.links.error != null) links.retry();
-    notify();
+    links.retry();
+    super.retry();
   }
-
-  /// A change of day waits for the timeline, that loads the map.
-  bool _timelineLoading = false;
 
   /// Finds the days with data, then loads the map of one of them.
   void _loadTimeline() {
-    _mapRequest?.cancel();
-    final request = _mapRequest = Cancellation();
-    _map = Loaded.loading(_map.value);
-    _timelineLoading = true;
-    follow(
-      request,
-      _api.timeline(
+    map.cancel();
+    load(
+      _dates,
+      (request) => _api.timeline(
         perspective: _perspective!.key,
         indicator: _indicator?.code,
         cancellation: request,
       ),
-      (result) {
-        _timelineLoading = false;
-        final timeline = result.value;
-        if (timeline == null) {
-          _map = Loaded.failed(result.error!);
-          return;
-        }
-        _timeline = timeline;
-        if (period case (:final first, :final last)) {
-          var day = _day ?? _timeline!.startDay ?? last;
-          final from = _timeline!.figures.firstOrNull?.from;
-          // Everything is projected: before, the map would be empty.
-          if (from != null && from.isAfter(today) && day.isBefore(from)) {
-            day = from;
-          }
-          _day = day.isBefore(first)
-              ? first
-              : day.isAfter(last)
-              ? last
-              : day;
-          _followDay();
-          // The countries of today, or the last ones of borders that stop before.
-          progress.setPerspective(_perspective!.key);
-          race.setMap(_perspective!.key, last.isAfter(today) ? today : last);
-        }
-        _loadMap();
-      },
+      then: _followTimeline,
     );
   }
 
-  void _loadMap() {
-    _mapRequest?.cancel();
-    final request = _mapRequest = Cancellation();
-    _map = Loaded.loading(_map.value);
-    follow(
-      request,
-      _api.map(
-        day: day,
-        perspective: _drawn,
-        within: inside?.id,
-        indicator: _indicator?.code,
-        language: language,
-        cancellation: request,
-      ),
-      (result) {
-        _map = result;
-        _followMap();
-      },
-    );
+  void _followTimeline() {
+    final timeline = _dates.value;
+    if (timeline == null) return map.clear();
+    _timeline = timeline;
+    if (period case (:final first, :final last)) {
+      var day = _day ?? timeline.startDay ?? last;
+      final from = timeline.figures.firstOrNull?.from;
+      // Everything is projected: before, the map would be empty.
+      if (from != null && from.isAfter(today) && day.isBefore(from)) day = from;
+      _day = day.isBefore(first)
+          ? first
+          : day.isAfter(last)
+          ? last
+          : day;
+      _followDay();
+      // The countries of today, or the last ones of borders that stop before.
+      progress.setPerspective(_perspective!.key);
+      race.setMap(_perspective!.key, last.isAfter(today) ? today : last);
+    }
+    _loadMap();
   }
+
+  void _loadMap() => load(
+    map,
+    (request) => _api.map(
+      day: day,
+      perspective: _drawn,
+      within: inside?.id,
+      indicator: _indicator?.code,
+      language: language,
+      cancellation: request,
+    ),
+    keep: true,
+    then: _followMap,
+  );
 
   /// The elections are coloured on the map that is drawn, never on the one to come.
   void _followMap() {
-    final map = _map.value;
+    final map = this.map.value;
     if (map == null) return;
     elections.see((
       day: isFuture ? today : day,
@@ -858,133 +802,59 @@ class WorldController extends LoadingController {
   }
 
   void _loadOpened() {
-    _loadProfile();
-    _loadRanks();
-    _loadGovernment();
-    _loadEmblems();
-    _loadHistory();
-    _loadPast();
-    // Nobody knows the links of the future.
-    isFuture ? links.close() : links.open(_openId!, day);
-  }
-
-  void _loadPast() {
-    _pastRequest?.cancel();
-    final request = _pastRequest = Cancellation();
-    _past = const Loaded.loading();
-    follow(
-      request,
-      _api.elections.of(
-        _openId!,
-        day: isFuture ? today : day,
-        cancellation: request,
-      ),
-      (result) => _past = result,
+    final id = _openId!;
+    load(
+      profile,
+      (request) =>
+          _api.profile(id, day: day, language: language, cancellation: request),
     );
-  }
-
-  void _loadRanks() {
-    _ranksRequest?.cancel();
-    final request = _ranksRequest = Cancellation();
-    // The ranks of another day must not stay under the new one.
-    _ranks = const Loaded.loading();
-    follow(
-      request,
-      _api.ranks(
-        _openId!,
+    load(
+      _ranks,
+      (request) => _api.ranks(
+        id,
         day: day,
         perspective: _drawn,
         within: inside?.id,
         cancellation: request,
       ),
-      (result) => _ranks = result,
     );
-  }
-
-  void _loadHistory() {
-    _historyRequest?.cancel();
-    final request = _historyRequest = Cancellation();
-    _history = const Loaded.loading();
-    follow(
-      request,
-      _api.eventsOf(
-        _openId!,
+    load(
+      history,
+      (request) => _api.eventsOf(
+        id,
         day: day,
         perspective: _drawn,
         cancellation: request,
       ),
-      (result) => _history = result,
     );
-  }
-
-  void _loadEmblems() {
-    _emblemsRequest?.cancel();
+    load(
+      past,
+      (request) => _api.elections.of(id, day: _known, cancellation: request),
+    );
+    // Nobody knows who will govern, nor the links of the future.
     if (isFuture) {
-      _emblems = const Loaded.nothing();
+      government.clear();
+      emblems.clear();
+      links.clear();
       return;
     }
-    final request = _emblemsRequest = Cancellation();
-    // The flag of another day must not stay under the new one.
-    _emblems = const Loaded.loading();
-    follow(
-      request,
-      _api.emblems(_openId!, day: day, cancellation: request),
-      (result) => _emblems = result,
+    load(
+      government,
+      (request) => _api.government(id, day: day, cancellation: request),
     );
-  }
-
-  void _loadGovernment() {
-    _governmentRequest?.cancel();
-    if (isFuture) {
-      _government = const Loaded.nothing();
-      return;
-    }
-    final request = _governmentRequest = Cancellation();
-    // Those of another day must not stay under the new one.
-    _government = const Loaded.loading();
-    follow(
-      request,
-      _api.government(_openId!, day: day, cancellation: request),
-      (result) => _government = result,
+    load(
+      emblems,
+      (request) => _api.emblems(id, day: day, cancellation: request),
     );
-  }
-
-  void _loadProfile() {
-    _profileRequest?.cancel();
-    final request = _profileRequest = Cancellation();
-    // The figures of another day must not stay under the new one.
-    _profile = const Loaded.loading();
-    follow(
-      request,
-      _api.profile(
-        _openId!,
-        day: day,
-        language: language,
-        cancellation: request,
-      ),
-      (result) => _profile = result,
-    );
+    links.open(id, day);
   }
 
   @override
   void dispose() {
-    _mapRequest?.cancel();
-    _topicsRequest?.cancel();
     _clearLayers();
-    _profileRequest?.cancel();
-    _ranksRequest?.cancel();
-    _governmentRequest?.cancel();
-    _emblemsRequest?.cancel();
-    _historyRequest?.cancel();
-    _pastRequest?.cancel();
-    events.dispose();
-    elections.dispose();
-    network.dispose();
-    hemicycle.dispose();
-    race.dispose();
-    progress.dispose();
-    front.dispose();
-    links.dispose();
+    for (final part in _parts) {
+      part.dispose();
+    }
     super.dispose();
   }
 }

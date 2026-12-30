@@ -1,6 +1,7 @@
 import 'package:flutter_workspace_kit/flutter_workspace_kit.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../api.dart' show Source;
 import '../format.dart';
 import '../icons.dart';
 import 'infrastructures_api.dart';
@@ -81,16 +82,9 @@ class _ListPanelState extends State<_ListPanel> {
               ),
             if (kind.description.isNotEmpty) Text(kind.description),
             if (territory != null)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: ActionButton(
-                  label: '${formatNames(territory.names)} : revenir au monde',
-                  icon: Icons.public,
-                  size: ControlSize.small,
-                  variant: Variant.outlined,
-                  tone: Tone.neutral,
-                  onPressed: () => infrastructures.lookIn(null),
-                ),
+              BackToWorld(
+                formatNames(territory.names),
+                onPressed: () => infrastructures.lookIn(null),
               )
             else
               Text(
@@ -123,7 +117,7 @@ class _ListPanelState extends State<_ListPanel> {
       if (all.isNotEmpty)
         Text(
           '${kind.name} : ${formatNumber('${infrastructures.category == null ? found.total : all.length}')}',
-          style: const TextStyle(fontWeight: FontWeight.w700),
+          style: bold,
         )
       else if (infrastructures.lines.isEmpty) ...[
         const Empty('Rien de connu ici à cette date.'),
@@ -186,15 +180,10 @@ class _ListPanelState extends State<_ListPanel> {
           'Affichage de $_rows sur ${formatNumber('${points.length}')}, les plus importants '
           'd’abord.',
         ),
-      for (final source in found.sources) ..._source(source),
+      for (final source in found.sources) SourceCard(source),
     ];
   }
 }
-
-List<Widget> _source(InfrastructureSource source) => [
-  SourceCard(source),
-  if (source.note.isNotEmpty) Text(source.note),
-];
 
 class _PointPanel extends StatelessWidget {
   const _PointPanel({
@@ -214,12 +203,9 @@ class _PointPanel extends StatelessWidget {
       title: formatInfrastructure(point),
       scrollable: true,
       actions: [
-        ActionButton(
-          label: 'Revenir à la liste',
-          icon: Icons.close,
-          iconOnly: true,
-          variant: Variant.plain,
-          tone: Tone.neutral,
+        IconAction(
+          Icons.close,
+          'Revenir à la liste',
           onPressed: infrastructures.close,
         ),
       ],
@@ -252,9 +238,8 @@ class _PointPanel extends StatelessWidget {
           if (point.evidence.isNotEmpty)
             SourceLink(point.evidence, label: 'En savoir plus'),
           for (final source
-              in infrastructures.found.value?.sources ??
-                  const <InfrastructureSource>[])
-            if (source.code == point.source) ..._source(source),
+              in infrastructures.found.value?.sources ?? const <Source>[])
+            if (source.code == point.source) SourceCard(source),
         ],
       ),
     );

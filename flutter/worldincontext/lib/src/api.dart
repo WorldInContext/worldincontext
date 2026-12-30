@@ -8,6 +8,7 @@ import 'package:flutter_geo_workspace/flutter_geo_workspace.dart';
 import 'culture/heritage_api.dart';
 import 'politics/elections_api.dart';
 import 'networks/infrastructures_api.dart';
+import 'json.dart';
 import 'links_api.dart';
 import 'politics/politics_api.dart';
 import 'lines.dart';
@@ -33,19 +34,19 @@ class WorldApi {
     'v1',
     'queries',
     'perspectives',
-  ], decode: (json) => _list(json['rows'], Perspective.fromJson));
+  ], decode: (json) => readList(json['rows'], Perspective.fromJson));
 
   /// What can be shown, in the order to offer it.
   Future<List<Indicator>> indicators() => _client.get([
     'v1',
     'indicators',
-  ], decode: (json) => _list(json['indicators'], Indicator.fromJson));
+  ], decode: (json) => readList(json['indicators'], Indicator.fromJson));
 
   /// Every subject, in the order of the lines of the application.
   Future<List<Topic>> topics() => _client.get([
     'v1',
     'topics',
-  ], decode: (json) => _list(json['topics'], Topic.fromJson));
+  ], decode: (json) => readList(json['topics'], Topic.fromJson));
 
   /// [indicator] is null when none is published.
   Future<Timeline> timeline({
@@ -123,7 +124,7 @@ class WorldApi {
     ['v1', 'territories', territoryId, 'ranks'],
     query: {'at': isoDay(day), 'perspective': perspective, 'within': ?within},
     decode: (json) => {
-      for (final rank in _list(json['ranks'], Rank.fromJson))
+      for (final rank in readList(json['ranks'], Rank.fromJson))
         rank.indicator: rank,
     },
     cancellation: cancellation,
@@ -149,7 +150,7 @@ class WorldApi {
   }) => _client.get(
     ['v1', 'territories', territoryId, 'emblems'],
     query: {'at': isoDay(day)},
-    decode: (json) => _list(json['emblems'], Emblem.fromJson),
+    decode: (json) => readList(json['emblems'], Emblem.fromJson),
     cancellation: cancellation,
   );
 
@@ -246,32 +247,10 @@ class WorldApi {
     Cancellation? cancellation,
   }) => _client.get(
     ['v1', kind.name, id],
-    decode: (json) => _list(json['facts'], CompanyFact.fromJson),
+    decode: (json) => readList(json['facts'], CompanyFact.fromJson),
     cancellation: cancellation,
   );
 }
-
-typedef Json = Map<String, Object?>;
-
-String isoDay(DateTime day) => day.toIso8601String().substring(0, 10);
-
-List<T> _list<T>(Object? json, T Function(Json) decode) => [
-  for (final item in json! as List<Object?>) decode(item! as Json),
-];
-
-List<String> _strings(Object? json) => (json! as List<Object?>).cast<String>();
-
-DateTime? _day(Object? json) => switch (json) {
-  null => null,
-  final String day => DateTime.parse('${day}T00:00:00Z'),
-  _ => throw FormatException('Not a day: $json'),
-};
-
-LatLng? _point(Object? json) => json == null
-    ? null
-    : GeoShape.fromGeoJson({'type': 'Point', 'coordinates': json})
-          .points
-          .single;
 
 class Perspective {
   const Perspective({
@@ -306,12 +285,12 @@ class Indicator {
       unit = Unit.fromJson(json['unit']! as Json),
       decimals = json['decimals'] as int?,
       limits = [
-        for (final limit in _strings(scale['limits'])) num.parse(limit),
+        for (final limit in readStrings(scale['limits'])) num.parse(limit),
       ],
-      high = _color(scale['high']),
-      low = _color(scale['low']),
+      high = readColor(scale['high']),
+      low = readColor(scale['low']),
       isYearly = json['is_yearly']! as bool,
-      dimensions = _list(json['dimensions'], Dimension.fromJson);
+      dimensions = readList(json['dimensions'], Dimension.fromJson);
 
   final String code, name;
 
@@ -346,7 +325,7 @@ class Dimension {
     : code = json['code']! as String,
       name = json['name']! as String,
       _names = {
-        for (final value in _list(json['values'], (value) => value))
+        for (final value in readList(json['values'], (value) => value))
           value['code']! as String: value['name']! as String,
       };
 
@@ -358,14 +337,6 @@ class Dimension {
   /// The name of a value of [Figure.dimensions]. The code itself if it was added since.
   String nameOf(String code) => _names[code] ?? code;
 }
-
-Color? _color(Object? json) => switch (json) {
-  null => null,
-  final String color => Color(
-    0xFF000000 | int.parse(color.substring(1), radix: 16),
-  ),
-  _ => throw FormatException('Not a colour: $json'),
-};
 
 class Unit {
   Unit.fromJson(Json json)
@@ -384,12 +355,12 @@ class Unit {
 /// The days worth offering to the user.
 class Timeline {
   Timeline.fromJson(Json json)
-    : firstDay = _day(json['first_day']),
-      lastDay = _day(json['last_day']),
-      startDay = _day(json['start_day']),
-      figures = _list(
+    : firstDay = readDay(json['first_day']),
+      lastDay = readDay(json['last_day']),
+      startDay = readDay(json['start_day']),
+      figures = readList(
         json['figures'],
-        (range) => (from: _day(range['from']), to: _day(range['to'])),
+        (range) => (from: readDay(range['from']), to: readDay(range['to'])),
       );
 
   /// The days with borders. No first day if there are none, no last day if some still stand.
@@ -406,16 +377,16 @@ class WorldMap {
   WorldMap.fromJson(Json json)
     : this._(
         json['context']! as Json,
-        _list(json['features'], Territory.fromJson),
+        readList(json['features'], Territory.fromJson),
       );
 
   WorldMap._(Json context, this.territories)
-    : day = _day(context['at'])!,
+    : day = readDay(context['at'])!,
       perspective = Perspective.fromJson(context['perspective']! as Json),
       indicator = context['indicator'] as String?,
       within = context['within'] as String?,
-      sources = _strings(context['sources']),
-      figureSources = _list(context['figure_sources'], Source.fromJson);
+      sources = readStrings(context['sources']),
+      figureSources = readList(context['figure_sources'], Source.fromJson);
 
   final DateTime day;
   final Perspective perspective;
@@ -439,21 +410,21 @@ class WorldMap {
 /// What happened: epidemics, wars, battles, revolutions, treaties, earthquakes, eruptions.
 class Events {
   Events.fromJson(Json json)
-    : events = _list(json['events'], WorldEvent.fromJson),
-      sources = _list(json['sources'], EventSource.fromJson),
-      pointSources = _strings(json['point_sources']);
+    : events = readList(json['events'], WorldEvent.fromJson),
+      sources = readList(json['sources'], Source.fromJson),
+      pointSources = readStrings(json['point_sources']);
 
   /// The oldest first.
   final List<WorldEvent> events;
 
   /// Every one, even without events.
-  final List<EventSource> sources;
+  final List<Source> sources;
 
   /// Citations of the sources of the points. Some licences require to show them.
   final List<String> pointSources;
 
   /// The sources of [events].
-  Iterable<EventSource> get used => sources.where(
+  Iterable<Source> get used => sources.where(
     (source) => events.any((event) => event.source == source.code),
   );
 }
@@ -465,7 +436,7 @@ class WorldEvent {
       category = json['category_name']! as String,
       title = json['title']! as String,
       location = json['location']! as String,
-      places = _list(json['places'], EventPlace.fromJson),
+      places = readList(json['places'], EventPlace.fromJson),
       deaths = json['deaths'] as int?,
       deathsBelow = json['deaths_below'] as int?,
       citation = json['citation']! as String,
@@ -499,7 +470,7 @@ class WorldEvent {
 
   final Period period;
 
-  /// The code of its [EventSource].
+  /// The code of its [Source].
   final String source;
 
   bool get isEarthquake => kind == 'earthquake';
@@ -522,16 +493,16 @@ class WorldEvent {
 /// Where the fighting was around a day, war by war.
 class ConflictZones {
   ConflictZones.fromJson(Json json)
-    : zones = _list(json['zones'], ConflictZone.fromJson),
-      sources = _list(json['sources'], EventSource.fromJson);
+    : zones = readList(json['zones'], ConflictZone.fromJson),
+      sources = readList(json['sources'], Source.fromJson);
 
   final List<ConflictZone> zones;
 
   /// Every source of events. Some licences require to show those of the zones.
-  final List<EventSource> sources;
+  final List<Source> sources;
 
   /// The sources of [zones].
-  Iterable<EventSource> get used => sources.where(
+  Iterable<Source> get used => sources.where(
     (source) => zones.any((zone) => zone.source == source.code),
   );
 }
@@ -568,7 +539,7 @@ class ConflictZone {
   /// The same for the fights of that day, or of that month. Null if there is none.
   final GeoShape? ongoingShape;
 
-  /// The code of its [EventSource].
+  /// The code of its [Source].
   final String source;
 }
 
@@ -576,7 +547,7 @@ class EventPlace {
   EventPlace.fromJson(Json json)
     : id = json['id']! as int,
       name = json['name']! as String,
-      point = _point(json['point']);
+      point = readPoint(json['point']);
 
   final int id;
 
@@ -587,19 +558,6 @@ class EventPlace {
   final LatLng? point;
 }
 
-class EventSource {
-  EventSource.fromJson(Json json)
-    : code = json['code']! as String,
-      name = json['name']! as String,
-      publisher = json['publisher']! as String,
-      url = json['url']! as String,
-      license = json['license']! as String,
-      note = json['note']! as String;
-
-  /// Empty when it is not known.
-  final String code, name, publisher, url, license, note;
-}
-
 /// What the API lists in the same form: organizations, where they sat on a day.
 enum OrganizationKind { companies, institutions }
 
@@ -607,8 +565,8 @@ enum OrganizationKind { companies, institutions }
 class Companies {
   Companies.fromJson(Json json)
     : total = json['total']! as int,
-      companies = _list(json['companies'], CompanyPoint.fromJson),
-      sources = _list(json['sources'], Source.fromJson);
+      companies = readList(json['companies'], CompanyPoint.fromJson),
+      sources = readList(json['sources'], Source.fromJson);
 
   /// More than [companies] when the list was cut.
   final int total;
@@ -677,8 +635,8 @@ class Names {
   /// In the language asked if the API has one. Otherwise in one other language, that must be
   /// told to the user: English if possible, since it is the most widely read.
   factory Names.fromJson(Json json) {
-    final names = _strings(json['names']);
-    final others = _list(
+    final names = readStrings(json['names']);
+    final others = readList(
       json['other_names'],
       (name) => (name['language']! as String, name['name']! as String),
     );
@@ -712,8 +670,8 @@ class Territory {
         final figure => MapFigure.fromJson(figure as Json),
       },
       coverage = Coverage.fromJson(properties['coverage']! as Json),
-      divisions = _list(properties['divisions'], Division.fromJson),
-      openDomains = _strings(properties['open_domains']),
+      divisions = readList(properties['divisions'], Division.fromJson),
+      openDomains = readStrings(properties['open_domains']),
       shape = GeoShape.fromGeoJson(geometry);
 
   final String id;
@@ -777,7 +735,7 @@ class MapFigure {
 class Coverage {
   Coverage.fromJson(Json json)
     : status = json['status']! as String,
-      lastDay = _day(json['last_day']);
+      lastDay = readDay(json['last_day']);
 
   /// Only describes the data. What can be done is in [Territory.canOpen].
   final String status;
@@ -789,7 +747,7 @@ class Coverage {
 class Profile {
   Profile.fromJson(Json json)
     : names = Names.fromJson(json),
-      indicators = _list(json['indicators'], IndicatorFigures.fromJson);
+      indicators = readList(json['indicators'], IndicatorFigures.fromJson);
 
   final Names names;
 
@@ -820,8 +778,8 @@ class Rank {
 class IndicatorFigures {
   IndicatorFigures.fromJson(Json json)
     : indicator = json['indicator']! as String,
-      lastDay = _day(json['last_day']),
-      figures = _list(json['figures'], Figure.fromJson);
+      lastDay = readDay(json['last_day']),
+      figures = readList(json['figures'], Figure.fromJson);
 
   /// The code of an [Indicator].
   final String indicator;
@@ -846,7 +804,7 @@ class Figure {
       dimensions = json['dimensions']! as Json,
       period = Period.fromJson(json['period']! as Json),
       isEarlier = json['is_earlier']! as bool,
-      publishedOn = _day(json['published_on']),
+      publishedOn = readDay(json['published_on']),
       method = switch (json['method']) {
         null => null,
         final method => '${(method as Json)['code']} ${method['version']}',
@@ -888,7 +846,7 @@ class Emblem {
       author = image['author']! as String,
       license = image['license']! as String,
       pageUrl = image['page_url']! as String,
-      restrictions = _strings(image['restrictions']);
+      restrictions = readStrings(image['restrictions']);
 
   /// Otherwise a coat of arms: never call it a flag.
   final bool isFlag;
@@ -913,7 +871,7 @@ class Emblem {
 
 class Government {
   Government.fromJson(Json json)
-    : offices = _list(json['offices'], Office.fromJson);
+    : offices = readList(json['offices'], Office.fromJson);
 
   final List<Office> offices;
 }
@@ -923,7 +881,7 @@ class Office {
     : role = json['role']! as String,
       name = json['role_name']! as String,
       isShared = json['is_shared']! as bool,
-      holders = _list(json['holders'], Holder.fromJson);
+      holders = readList(json['holders'], Holder.fromJson);
 
   final String role, name;
 
@@ -946,7 +904,7 @@ class Holder {
         ),
         _ => null,
       },
-      terms = _list(json['terms'], Term.fromJson);
+      terms = readList(json['terms'], Term.fromJson);
 
   final String id, name;
 
@@ -989,8 +947,8 @@ class Period {
 
 class Bound {
   Bound.fromJson(Json json)
-    : earliest = _day(json['earliest']),
-      latest = _day(json['latest']),
+    : earliest = readDay(json['earliest']),
+      latest = readDay(json['latest']),
       precision = json['precision']! as String;
 
   final DateTime? earliest, latest;
@@ -999,17 +957,27 @@ class Bound {
 
 class Source {
   Source.fromJson(Json json)
-    : name = json['name']! as String,
+    : code = json['code'] as String? ?? '',
+      name = json['name']! as String,
       publisher = json['publisher']! as String,
       url = json['url']! as String,
       license = json['license']! as String,
-      authority = json['authority'] as String?;
+      note = json['note'] as String? ?? '',
+      authority = json['authority'] as String?,
+      firstDay = readDay(json['first_day']),
+      lastDay = readDay(json['last_day']);
 
   /// Empty when it is not known.
-  final String name, publisher, url, license;
+  final String code, name, publisher, url, license;
+
+  /// What a reader must know, such as what is left out. Can be empty.
+  final String note;
 
   /// `official`, `international` or `community` for this territory. Null if it was not said.
   final String? authority;
+
+  /// The days with something to show, both included. Null if there is no limit.
+  final DateTime? firstDay, lastDay;
 
   bool get isOfficial => authority == 'official';
 }
@@ -1019,13 +987,13 @@ enum WorkNature { works, purchases, grants }
 
 class WorkPlaces {
   WorkPlaces.fromJson(Json json)
-    : sources = _list(json['sources'], WorkSource.fromJson),
-      pointSources = _strings(json['point_sources']),
-      places = _list(json['places'], WorkPlace.fromJson),
+    : sources = readList(json['sources'], Source.fromJson),
+      pointSources = readStrings(json['point_sources']),
+      places = readList(json['places'], WorkPlace.fromJson),
       withoutPlace = json['works_without_place']! as int;
 
   /// Every one, even without works on that day.
-  final List<WorkSource> sources;
+  final List<Source> sources;
 
   /// Citations of the sources of the points. Some licences require to show them.
   final List<String> pointSources;
@@ -1038,36 +1006,13 @@ class WorkPlaces {
   int get count => places.fold(withoutPlace, (sum, place) => sum + place.works);
 }
 
-class WorkSource {
-  WorkSource.fromJson(Json json)
-    : code = json['code']! as String,
-      name = json['name']! as String,
-      publisher = json['publisher']! as String,
-      url = json['url']! as String,
-      license = json['license']! as String,
-      note = json['note']! as String,
-      firstDay = _day(json['first_day']),
-      lastDay = _day(json['last_day']);
-
-  final String code;
-
-  /// Empty when it is not known.
-  final String name, publisher, url, license;
-
-  /// What a reader must know, such as which works are left out.
-  final String note;
-
-  /// The days with works, both included. Null if there is no limit.
-  final DateTime? firstDay, lastDay;
-}
-
 class WorkPlace {
   WorkPlace.fromJson(Json json)
     : id = json['id']! as int,
       code = json['code']! as String,
       name = json['name']! as String,
       level = json['level']! as String,
-      point = _point(json['point']),
+      point = readPoint(json['point']),
       works = json['works']! as int;
 
   final int id;
@@ -1087,8 +1032,8 @@ class WorkPlace {
 
 class PlaceWorks {
   PlaceWorks.fromJson(Json json)
-    : amountKinds = _list(json['amount_kinds'], AmountKind.fromJson),
-      works = _list(json['works'], Work.fromJson),
+    : amountKinds = readList(json['amount_kinds'], AmountKind.fromJson),
+      works = readList(json['works'], Work.fromJson),
       total = json['total']! as int;
 
   /// In the order to show them.
@@ -1120,8 +1065,8 @@ class Work {
       owner = json['owner']! as String,
       program = json['program']! as String,
       reference = json['reference']! as String,
-      amounts = _list(json['amounts'], Amount.fromJson),
-      contractors = _list(json['contractors'], Contractor.fromJson),
+      amounts = readList(json['amounts'], Amount.fromJson),
+      contractors = readList(json['contractors'], Contractor.fromJson),
       period = Period.fromJson(json['period']! as Json),
       source = json['source']! as String;
 
@@ -1136,7 +1081,7 @@ class Work {
 
   final Period period;
 
-  /// The code of a [WorkSource].
+  /// The code of a [Source].
   final String source;
 }
 

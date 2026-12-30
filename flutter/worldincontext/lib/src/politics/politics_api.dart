@@ -2,6 +2,7 @@ import 'package:flutter/painting.dart';
 import 'package:flutter_api_sdk/flutter_api_sdk.dart';
 
 import '../api.dart';
+import '../json.dart';
 
 /// The routes of the Rust API about parliaments.
 class PoliticsApi {
@@ -14,7 +15,7 @@ class PoliticsApi {
       _client.get(
         ['v1', 'territories', territoryId, 'parliament'],
         query: {'at': isoDay(day)},
-        decode: (json) => _list(json['chambers'], Chamber.fromJson),
+        decode: (json) => readList(json['chambers'], Chamber.fromJson),
       );
 
   /// The last ballots of every chamber until [day], with or without a known territory.
@@ -24,7 +25,7 @@ class PoliticsApi {
   }) => _client.get(
     ['v1', 'chambers'],
     query: {'at': isoDay(day)},
-    decode: (json) => _list(json['chambers'], ChamberBallots.fromJson),
+    decode: (json) => readList(json['chambers'], ChamberBallots.fromJson),
     cancellation: cancellation,
   );
 
@@ -71,7 +72,7 @@ class PoliticsApi {
       _client.get(
         ['v1', 'people', person.scheme, person.code, 'career'],
         query: {'at': isoDay(day)},
-        decode: (json) => _list(json['roles'], CareerRole.fromJson),
+        decode: (json) => readList(json['roles'], CareerRole.fromJson),
       );
 
   /// The last ones until [until].
@@ -79,7 +80,7 @@ class PoliticsApi {
       _client.get(
         ['v1', 'people', person.scheme, person.code, 'votes'],
         query: {'until': isoDay(until)},
-        decode: (json) => _list(json['votes'], PersonVote.fromJson),
+        decode: (json) => readList(json['votes'], PersonVote.fromJson),
       );
 
   /// The organizations that several people declare, with what was public on [day].
@@ -101,15 +102,6 @@ class PoliticsApi {
         decode: Report.fromJson,
       );
 }
-
-List<T> _list<T>(Object? json, T Function(Json) decode) => [
-  for (final item in json! as List<Object?>) decode(item! as Json),
-];
-
-DateTime? _day(Object? json) => switch (json) {
-  null => null,
-  final Object day => DateTime.parse('${day}T00:00:00Z'),
-};
 
 /// Someone whose career, votes and declaration can be asked.
 abstract interface class Person {
@@ -137,11 +129,11 @@ class Chamber {
         null => null,
         final legislature => (legislature as Json)['name']! as String,
       },
-      ballotsOn = _day(json['ballots_on']),
-      previousBallotsOn = _day(json['previous_ballots_on']),
-      nextBallotsOn = _day(json['next_ballots_on']),
-      ballots = _list(json['ballots'], BallotSummary.fromJson),
-      sittings = _list(json['sittings'], Sitting.fromJson);
+      ballotsOn = readDay(json['ballots_on']),
+      previousBallotsOn = readDay(json['previous_ballots_on']),
+      nextBallotsOn = readDay(json['next_ballots_on']),
+      ballots = readList(json['ballots'], BallotSummary.fromJson),
+      sittings = readList(json['sittings'], Sitting.fromJson);
 
   final String code, name;
   final String? legislature;
@@ -158,10 +150,10 @@ class ChamberBallots {
   ChamberBallots.fromJson(Json json)
     : code = json['code']! as String,
       name = json['name']! as String,
-      day = _day(json['ballots_on'])!,
-      previousDay = _day(json['previous_ballots_on']),
-      nextDay = _day(json['next_ballots_on']),
-      ballots = _list(json['ballots'], BallotSummary.fromJson);
+      day = readDay(json['ballots_on'])!,
+      previousDay = readDay(json['previous_ballots_on']),
+      nextDay = readDay(json['next_ballots_on']),
+      ballots = readList(json['ballots'], BallotSummary.fromJson);
 
   final String code, name;
 
@@ -181,8 +173,8 @@ class Front {
         final Json lead => Story.fromJson(lead),
         _ => null,
       },
-      others = _list(json['others'], FrontBallot.fromJson),
-      sources = _list(
+      others = readList(json['others'], FrontBallot.fromJson),
+      sources = readList(
         json['sources'],
         (source) => (
           publisher: source['publisher']! as String,
@@ -204,7 +196,7 @@ class Story {
   Story.fromJson(Json json)
     : ballot = FrontBallot.fromJson(json['ballot']! as Json),
       territoryId = json['territory_id']! as String,
-      before = _list(json['before'], FrontBallot.fromJson),
+      before = readList(json['before'], FrontBallot.fromJson),
       changes = switch (json['changes']) {
         final Json changes => VoteChanges.fromJson(changes),
         _ => null,
@@ -224,7 +216,7 @@ class Story {
 class FrontBallot {
   FrontBallot.fromJson(Json json)
     : id = json['id']! as String,
-      day = _day(json['held_on'])!,
+      day = readDay(json['held_on'])!,
       chamber = json['chamber']! as String,
       chamberName = json['chamber_name']! as String,
       subject = json['subject']! as String,
@@ -252,7 +244,7 @@ class VoteChanges {
     : since = json['since']! as String,
       people = json['people']! as int,
       same = json['same']! as int,
-      moves = _list(
+      moves = readList(
         json['moves'],
         (move) => (
           was: move['was']! as String,
@@ -302,7 +294,7 @@ class Sitting {
       timeKnown = json['time_known']! as bool,
       status = json['status']! as String,
       hasReport = json['has_report']! as bool,
-      agenda = _list(json['agenda'], (item) => item['title']! as String);
+      agenda = readList(json['agenda'], (item) => item['title']! as String);
 
   final String code, kind, title, status;
   final DateTime startsAt;
@@ -316,7 +308,7 @@ class Sitting {
 class Ballot {
   Ballot.fromJson(Json json)
     : summary = BallotSummary.fromJson(json),
-      heldOn = _day(json['held_on'])!,
+      heldOn = readDay(json['held_on'])!,
       kind = json['kind']! as String,
       detail = json['detail']! as String,
       required = json['required'] as int?,
@@ -325,8 +317,8 @@ class Ballot {
       url = json['url']! as String,
       publisher = json['source_publisher']! as String,
       license = json['source_license']! as String,
-      groups = _list(json['groups'], GroupResult.fromJson),
-      votes = _list(json['votes'], Vote.fromJson);
+      groups = readList(json['groups'], GroupResult.fromJson),
+      votes = readList(json['votes'], Vote.fromJson);
 
   final BallotSummary summary;
   final DateTime heldOn;
@@ -345,8 +337,8 @@ class Ballot {
 
 class Laws {
   Laws.fromJson(Json json)
-    : laws = _list(json['laws'], Law.fromJson),
-      moving = _list(json['moving'], MovingText.fromJson);
+    : laws = readList(json['laws'], Law.fromJson),
+      moving = readList(json['moving'], MovingText.fromJson);
 
   /// The latest first.
   final List<Law> laws;
@@ -361,8 +353,8 @@ class Law {
       code = json['code']! as String,
       title = json['title']! as String,
       number = json['law_number']! as String,
-      enactedOn = _day(json['enacted_on'])!,
-      inForceOn = _day(json['in_force_on']);
+      enactedOn = readDay(json['enacted_on'])!,
+      inForceOn = readDay(json['in_force_on']);
 
   final String chamber, code, title, number;
   final DateTime enactedOn;
@@ -376,7 +368,7 @@ class MovingText {
     : chamber = json['chamber']! as String,
       code = json['code']! as String,
       title = json['title']! as String,
-      movedOn = _day(json['moved_on'])!,
+      movedOn = readDay(json['moved_on'])!,
       step = json['step']! as String,
       body = json['body']! as String;
 
@@ -395,15 +387,15 @@ class LawText {
       documentUrl = json['document_url']! as String,
       publisher = json['source_publisher']! as String,
       license = json['source_license']! as String,
-      pages = _list(
+      pages = readList(
         json['pages'],
         (page) => (
           chamberName: page['chamber_name']! as String,
           url: page['url']! as String,
         ),
       ),
-      steps = _list(json['steps'], TextStep.fromJson),
-      ballots = _list(json['ballots'], TextBallot.fromJson);
+      steps = readList(json['steps'], TextStep.fromJson),
+      ballots = readList(json['ballots'], TextBallot.fromJson);
 
   final String title, kind, status, number, summary, documentUrl;
   final String publisher, license;
@@ -416,7 +408,7 @@ class LawText {
 
 class TextStep {
   TextStep.fromJson(Json json)
-    : happenedOn = _day(json['happened_on'])!,
+    : happenedOn = readDay(json['happened_on'])!,
       kind = json['kind']! as String,
       title = json['title']! as String,
       body = json['body']! as String,
@@ -432,7 +424,7 @@ class TextBallot {
   TextBallot.fromJson(Json json)
     : id = json['id']! as String,
       chamberName = json['chamber_name']! as String,
-      heldOn = _day(json['held_on'])!,
+      heldOn = readDay(json['held_on'])!,
       number = json['number'] as int?,
       title = json['title']! as String,
       outcome = json['outcome']! as String,
@@ -449,7 +441,7 @@ class GroupResult {
     : code = json['code']! as String,
       name = json['name']! as String,
       position = json['position']! as String,
-      color = _color(json['color'] as String?),
+      color = readColor(json['color']),
       place = json['place'] as int?,
       members = json['members'] as int?,
       tally = Tally.fromJson(json);
@@ -492,12 +484,12 @@ class Vote implements Person {
 class Declaration {
   Declaration.fromJson(Json json)
     : role = json['role']! as String,
-      filedOn = _day(json['filed_on'])!,
-      publishedOn = _day(json['published_on']),
+      filedOn = readDay(json['filed_on'])!,
+      publishedOn = readDay(json['published_on']),
       url = json['url']! as String,
       publisher = json['source_publisher']! as String,
       license = json['source_license']! as String,
-      interests = _list(json['interests'], Interest.fromJson);
+      interests = readList(json['interests'], Interest.fromJson);
 
   final String role, url, publisher, license;
   final DateTime filedOn;
@@ -518,7 +510,7 @@ class CareerRole {
       constituencyNumber = json['constituency_number']! as String,
       from = Bound.fromJson((json['period']! as Json)['from']! as Json),
       to = Bound.fromJson((json['period']! as Json)['to']! as Json),
-      source = CareerSource.fromJson(json['source']! as Json);
+      source = Source.fromJson(json['source']! as Json);
 
   /// Empty when the source does not say.
   final String title,
@@ -539,22 +531,11 @@ class CareerRole {
 
   /// [from] is included, [to] is not.
   final Bound from, to;
-  final CareerSource source;
+  final Source source;
 
   /// Whether the role was held, or may have been, on [day].
   bool heldOn(DateTime day) =>
       to.latest?.isAfter(day) ?? to.precision == 'open';
-}
-
-class CareerSource {
-  CareerSource.fromJson(Json json)
-    : name = json['name']! as String,
-      publisher = json['publisher']! as String,
-      url = json['url']! as String,
-      license = json['license']! as String;
-
-  /// All but [name] can be empty.
-  final String name, publisher, url, license;
 }
 
 class Interest {
@@ -571,7 +552,7 @@ class Interest {
 
 class PersonVote {
   PersonVote.fromJson(Json json)
-    : heldOn = _day(json['held_on'])!,
+    : heldOn = readDay(json['held_on'])!,
       title = json['title']! as String,
       outcome = json['outcome']! as String,
       group = json['group_name'] as String?,
@@ -585,7 +566,7 @@ class PersonVote {
 
 class Report {
   Report.fromJson(Json json)
-    : passages = _list(
+    : passages = readList(
         json['passages'],
         (item) => (
           speaker: item['speaker']! as String,
@@ -612,16 +593,16 @@ class Network {
   });
 
   factory Network.fromJson(Json json) {
-    final people = _list(json['people'], NetworkPerson.fromJson);
+    final people = readList(json['people'], NetworkPerson.fromJson);
     return Network(
-      since: _day(json['since'])!,
+      since: readDay(json['since'])!,
       declared: json['declared']! as int,
       people: people,
-      organizations: _list(
+      organizations: readList(
         json['organizations'],
         (item) => NetworkOrganization(
           item['name']! as String,
-          _list(
+          readList(
             item['links'],
             (link) => (
               person: people[link['person']! as int],
@@ -630,7 +611,7 @@ class Network {
           ),
         ),
       ),
-      sources: _list(
+      sources: readList(
         json['sources'],
         (item) => (
           publisher: item['publisher']! as String,
@@ -677,7 +658,7 @@ class NetworkPerson implements NetworkNode, Person {
       null => null,
       final name => NetworkGroup(
         name as String,
-        _color(json['group_color'] as String?),
+        readColor(json['group_color']),
       ),
     },
   );
@@ -690,12 +671,6 @@ class NetworkPerson implements NetworkNode, Person {
   /// The one of their last vote.
   final NetworkGroup? group;
 }
-
-/// `#rrggbb`, or null for anything else.
-Color? _color(String? text) =>
-    text != null && RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(text)
-    ? Color(0xFF000000 | int.parse(text.substring(1), radix: 16))
-    : null;
 
 class NetworkGroup implements NetworkNode {
   const NetworkGroup(this.name, this.color);

@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../api.dart';
 import '../format.dart';
 import '../loaded.dart';
+import '../parts.dart';
 
 /// The flags and coats of arms of that day. Nothing at all when none is known.
 List<Widget> emblemsSection(
@@ -13,18 +14,10 @@ List<Widget> emblemsSection(
 }) {
   if (emblems.error != null) {
     return [
-      Notice(
-        icon: Icons.error_outline,
-        tone: Tone.danger,
+      RetryNotice(
         title: 'Drapeau non chargé',
         message: 'Le drapeau de ce territoire n’a pas pu être lu.',
-        action: ActionButton(
-          label: 'Réessayer',
-          variant: Variant.outlined,
-          tone: Tone.danger,
-          size: ControlSize.small,
-          onPressed: onRetry,
-        ),
+        onRetry: onRetry,
       ),
     ];
   }
@@ -60,11 +53,8 @@ class _EmblemRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = ThemeTokens.of(context).palette;
-    final small = TextStyle(fontSize: 12, color: palette.mutedText);
-    final link = Uri.tryParse(emblem.pageUrl);
-    // The address comes from data: only open web pages.
-    final opens =
-        link != null && (link.isScheme('https') || link.isScheme('http'));
+    final small = mutedStyle(context);
+    final link = webPage(emblem.pageUrl);
     final author = emblem.author.isEmpty ? 'auteur non indiqué' : emblem.author;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -98,13 +88,13 @@ class _EmblemRow extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: 2,
             children: [
-              Text(_name, style: const TextStyle(fontWeight: FontWeight.w700)),
+              Text(_name, style: bold),
               Text(_dates),
               if (emblem.restrictions.contains('nazi'))
                 const Text(
                   'Symbole nazi, montré ici comme document historique.',
                 ),
-              if (opens)
+              if (link != null)
                 InkWell(
                   onTap: () => launchUrl(link),
                   child: Text(

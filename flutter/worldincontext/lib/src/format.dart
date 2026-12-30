@@ -22,6 +22,10 @@ String formatNumber(String number) {
   ].join();
 }
 
+/// Rounded for the reader, with its unit.
+String formatFigure(String value, Unit unit, int? decimals) =>
+    '${formatNumber(roundNumber(value, decimals))}\u00A0${unit.label}';
+
 /// Rounds a number to at most [decimals], without converting it.
 String roundNumber(String number, int? decimals) {
   final match = RegExp(r'^(-?)(\d+)\.(\d+)$').firstMatch(number);
@@ -249,6 +253,9 @@ String roleLabel(String role) => switch (role) {
   'validation' => 'Vérification',
   _ => role,
 };
+
+String licenseLabel(String license) =>
+    license.isEmpty ? 'Licence non renseignée' : 'Licence : $license';
 
 String authorityLabel(String? authority) => switch (authority) {
   'official' => 'Source officielle',

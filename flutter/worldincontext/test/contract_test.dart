@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:worldincontext/src/api.dart';
+import 'package:worldincontext/src/json.dart';
 
 typedef Json = Map<String, Object?>;
 

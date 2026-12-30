@@ -95,7 +95,7 @@ class MapView extends StatelessWidget {
                   bottom: 16,
                   child: Legend(world: world, map: map),
                 ),
-              if (world.map.loading ||
+              if (world.loading ||
                   elections.shown &&
                       (elections.all.loading || elections.leads.loading) ||
                   layers.any((layer) => layer.loading))
@@ -203,13 +203,10 @@ class _Shown extends StatelessWidget {
                   tone: Tone.neutral,
                   onPressed: () => world.reveal(topic.code),
                 ),
-                ActionButton(
-                  label: 'Retirer ${topic.name}',
-                  icon: Icons.close,
-                  iconOnly: true,
+                IconAction(
+                  Icons.close,
+                  'Retirer ${topic.name}',
                   size: ControlSize.small,
-                  variant: Variant.plain,
-                  tone: Tone.neutral,
                   onPressed: () => world.remove(topic.code),
                 ),
               ],

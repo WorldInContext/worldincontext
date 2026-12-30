@@ -1,5 +1,3 @@
-import 'package:flutter_api_sdk/flutter_api_sdk.dart';
-
 import '../loaded.dart';
 import 'politics_api.dart';
 
@@ -65,9 +63,7 @@ class NetworkController extends LoadingController {
   bool _shown = false;
   bool get shown => _shown;
 
-  Loaded<Network> _network = const Loaded.nothing();
-  Loaded<Network> get network => _network;
-  Cancellation? _request;
+  final network = Loaded<Network>();
 
   /// Those that can be chosen, by code. The one with the most people comes first.
   Map<String, String> get chambers => _chambers;
@@ -105,7 +101,7 @@ class NetworkController extends LoadingController {
   void hide() {
     if (!_shown) return;
     _shown = false;
-    _request?.cancel();
+    cancelAll();
     notify();
   }
 
@@ -143,36 +139,26 @@ class NetworkController extends LoadingController {
     notify();
   }
 
+  @override
   void clear() {
-    _request?.cancel();
     _shown = false;
-    _network = const Loaded.nothing();
+    super.clear();
     _cut();
-    notify();
-  }
-
-  /// Asks again for what failed.
-  void retry() {
-    _load();
-    notify();
   }
 
   void _load() {
-    _request?.cancel();
-    final request = _request = Cancellation();
-    // The links of another day must not stay under the new one.
-    _network = const Loaded.loading();
+    load(
+      network,
+      (request) => _api.network(day: _day, cancellation: request),
+      then: _cut,
+    );
     _cut();
-    follow(request, _api.network(day: _day, cancellation: request), (result) {
-      _network = result;
-      _cut();
-    });
   }
 
   void _cut() {
     // Nothing says that what was open is still in it.
     _path.clear();
-    final network = _network.value;
+    final network = this.network.value;
     if (network == null) {
       _part = null;
       _chambers = const {};
@@ -194,11 +180,5 @@ class NetworkController extends LoadingController {
           if (link.person.chamber == chamber) link.kind,
     };
     _part = NetworkPart(network, chamber: chamber, kind: kind);
-  }
-
-  @override
-  void dispose() {
-    _request?.cancel();
-    super.dispose();
   }
 }

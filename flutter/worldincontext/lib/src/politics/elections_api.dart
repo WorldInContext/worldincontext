@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter_api_sdk/flutter_api_sdk.dart';
 
 import '../api.dart';
+import '../json.dart';
 
 /// The routes of the Rust API about elections and referendums.
 class ElectionsApi {
@@ -55,22 +56,22 @@ class ElectionsApi {
   }) => _client.get(
     ['v1', 'territories', territoryId, 'elections'],
     query: {'at': isoDay(day)},
-    decode: (json) => _list(json['results'], PastResult.fromJson),
+    decode: (json) => readList(json['results'], PastResult.fromJson),
     cancellation: cancellation,
   );
 }
 
 class Elections {
   Elections.fromJson(Json json)
-    : elections = _list(json['elections'], Election.fromJson),
-      sources = _list(json['sources'], ElectionSource.fromJson);
+    : elections = readList(json['elections'], Election.fromJson),
+      sources = readList(json['sources'], Source.fromJson);
 
   /// The latest first.
   final List<Election> elections;
 
-  final List<ElectionSource> sources;
+  final List<Source> sources;
 
-  ElectionSource? sourceOf(Election election) =>
+  Source? sourceOf(Election election) =>
       sources.where((one) => one.code == election.source).firstOrNull;
 }
 
@@ -82,7 +83,7 @@ class Election {
       name = json['name']! as String,
       round = json['round'] as int?,
       question = json['question']! as String,
-      heldOn = DateTime.parse('${json['held_on']! as String}T00:00:00Z'),
+      heldOn = readDay(json['held_on'])!,
       territoryId = json['territory_id'] as String?,
       note = json['note']! as String,
       source = json['source']! as String;
@@ -106,20 +107,8 @@ class Election {
   /// What a reader must know. Often empty.
   final String note;
 
-  /// The code of an [ElectionSource].
+  /// The code of an [Source].
   final String source;
-}
-
-class ElectionSource {
-  ElectionSource.fromJson(Json json)
-    : code = json['code']! as String,
-      name = json['name']! as String,
-      publisher = json['publisher']! as String,
-      url = json['url']! as String,
-      license = json['license']! as String,
-      note = json['note']! as String;
-
-  final String code, name, publisher, url, license, note;
 }
 
 /// Who voted in a place, and who came first there.
@@ -128,7 +117,7 @@ class Summary {
     : registered = json['registered'] as int?,
       voters = json['voters'] as int?,
       expressed = json['expressed'] as int?,
-      leading = _list(json['leading'], Votes.fromJson);
+      leading = readList(json['leading'], Votes.fromJson);
 
   /// Null if the source does not say, like the two others.
   final int? registered, voters, expressed;
@@ -143,7 +132,7 @@ class Votes {
     : code = json['code']! as String,
       name = json['name']! as String,
       affiliation = json['affiliation'] as String?,
-      color = _color(json['color']! as String),
+      color = readColor(json['color']),
       votes = json['votes']! as int;
 
   final String code, name;
@@ -166,7 +155,7 @@ class ElectionResult {
       blank = json['blank'] as int?,
       spoiled = json['spoiled'] as int?,
       expressed = json['expressed'] as int?,
-      votes = _list(json['votes'], Votes.fromJson);
+      votes = readList(json['votes'], Votes.fromJson);
 
   /// Name of the place in the source.
   final String label;
@@ -184,7 +173,7 @@ class PastResult {
     : election = json['election']! as String,
       name = json['name']! as String,
       round = json['round'] as int?,
-      heldOn = DateTime.parse('${json['held_on']! as String}T00:00:00Z'),
+      heldOn = readDay(json['held_on'])!,
       summary = Summary.fromJson(json);
 
   /// The code of an [Election].
@@ -195,12 +184,3 @@ class PastResult {
   final DateTime heldOn;
   final Summary summary;
 }
-
-List<T> _list<T>(Object? json, T Function(Json json) read) => [
-  for (final one in json! as List<Object?>) read(one! as Json),
-];
-
-/// `#1F6FB2`. Null if it is empty.
-Color? _color(String text) => text.isEmpty
-    ? null
-    : Color(0xFF000000 | int.parse(text.substring(1), radix: 16));
