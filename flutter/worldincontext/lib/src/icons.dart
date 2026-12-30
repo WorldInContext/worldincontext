@@ -1,3 +1,4 @@
+import 'package:flutter_workspace_kit/flutter_workspace_kit.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The icons drawn for this application. Like any icon, they take the colour of their theme.
@@ -15,6 +16,8 @@ abstract final class AppIcons {
   static const flood = IconData(0xe007, fontFamily: _family);
   static const power = IconData(0xe00b, fontFamily: _family);
   static const works = IconData(0xe012, fontFamily: _family);
+  static const earthquake = IconData(0xe013, fontFamily: _family);
+  static const volcano = IconData(0xe014, fontFamily: _family);
   static const company = IconData(0xe002, fontFamily: _family);
 
   // The themes.
@@ -26,9 +29,42 @@ abstract final class AppIcons {
   static const society = IconData(0xe010, fontFamily: _family);
   static const resources = IconData(0xe00e, fontFamily: _family);
   static const environment = IconData(0xe005, fontFamily: _family);
+  static const economy = IconData(0xe017, fontFamily: _family);
+  static const climate = IconData(0xe016, fontFamily: _family);
+  static const health = IconData(0xe01a, fontFamily: _family);
+  static const security = IconData(0xe01d, fontFamily: _family);
+  static const languages = IconData(0xe01b, fontFamily: _family);
+  static const agriculture = IconData(0xe015, fontFamily: _family);
+  static const employment = IconData(0xe019, fontFamily: _family);
+  static const education = IconData(0xe018, fontFamily: _family);
+  static const sanctions = IconData(0xe01c, fontFamily: _family);
+  static const trade = IconData(0xe01e, fontFamily: _family);
 
   // The logo, in one colour.
   static const logo = IconData(0xe009, fontFamily: _family);
+
+  /// For the name of a theme of the indicators or of the links between countries. Null for one
+  /// that has no icon: an administrator can write any name.
+  static IconData? ofTheme(String name) => switch (foldText(name)) {
+    'population' => society,
+    'economie et niveau de vie' => economy,
+    'argent public' || 'argent' => publicMoney,
+    'emploi' => employment,
+    'sante' => health,
+    'education' => education,
+    'securite' => security,
+    'libertes et institutions' => power,
+    'langues' => languages,
+    'climat' => climate,
+    'environnement' => environment,
+    'agriculture et eau' => agriculture,
+    'energie et mines' => resources,
+    'alliances' => relations,
+    'sanctions' => sanctions,
+    'commerce' => trade,
+    'migrations' => migrations,
+    _ => null,
+  };
 
   /// For the code of a category of events. Null for one that has no icon yet.
   static IconData? ofEvent(String kind) => switch (kind) {
@@ -37,6 +73,8 @@ abstract final class AppIcons {
     'treaty' => treaty,
     'revolution' => revolution,
     'epidemic' => epidemic,
+    'earthquake' => earthquake,
+    'eruption' || 'volcanic-accident' => volcano,
     _ => null,
   };
 }

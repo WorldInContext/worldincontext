@@ -370,7 +370,8 @@ class _MapArea extends StatelessWidget {
                               world.indicators.value!.length > 1)
                         ActionButton(
                           label: chosen.name,
-                          icon: Icons.bar_chart,
+                          icon:
+                              AppIcons.ofTheme(chosen.theme) ?? Icons.bar_chart,
                           variant: Variant.glass,
                           tone: Tone.neutral,
                           onPressed: () => showModal<void>(
@@ -646,16 +647,19 @@ List<MapMark> _eventMarks(EventsController events) {
   final kept = _eventMarksOf[events.zones.value ?? found];
   if (kept != null) return kept;
   final kinds = <int, Set<String>>{};
+  final titles = <int, String>{};
   for (final event in found.events) {
     for (final place in event.places) {
       (kinds[place.id] ??= {}).add(event.kind);
+      // An epicentre has no name that means something. The latest one comes last.
+      if (event.isEarthquake) titles[place.id] = event.title;
     }
   }
   return _eventMarksOf[events.zones.value ?? found] = [
     for (final MapEntry(key: id, value: place) in _eventPlaces(events).entries)
       MapMark(
         id: id,
-        label: place.name,
+        label: titles[place.id] ?? place.name,
         point: place.point!,
         // One drawing cannot say that there was both a treaty and an epidemic.
         icon: kinds[place.id]!.length == 1

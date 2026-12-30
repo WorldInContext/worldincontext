@@ -13,6 +13,7 @@ import 'package:worldincontext/src/config.dart';
 import 'package:worldincontext/src/format.dart';
 import 'package:worldincontext/src/front_controller.dart';
 import 'package:worldincontext/src/front_view.dart';
+import 'package:worldincontext/src/icons.dart';
 import 'package:worldincontext/src/parts.dart';
 import 'package:worldincontext/src/politics_api.dart';
 import 'package:worldincontext/src/race_controller.dart';
@@ -700,6 +701,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.widgetWithText(ThemeTitle, 'Population'), findsOneWidget);
     expect(find.widgetWithText(ThemeTitle, 'Santé'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.widgetWithText(ThemeTitle, 'Santé'),
+        matching: find.byIcon(AppIcons.health),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('a profile says where the territory stands', (tester) async {
@@ -1261,7 +1269,7 @@ void main() {
 
     testWidgets('one subject is shown at a time', (tester) async {
       await show(tester);
-      await tester.tap(find.text('Travaux publics'));
+      await tester.tap(find.text('Travaux et subventions'));
       await tester.pumpAndSettle();
       expect(world.elections.shown, isFalse);
       await tester.tap(find.text('Élections'));
@@ -1723,6 +1731,101 @@ void main() {
       expect(world.day, DateTime.utc(1720, 7));
       expect(world.events.shown, isTrue);
       expect(client.requests, contains('events 1720-07-01'));
+    });
+
+    testWidgets('earthquakes and volcanoes are listed apart', (tester) async {
+      Json natural(int id, String kind, String title, {int? deaths}) => {
+        'id': id,
+        'category': kind,
+        'category_name': kind == 'eruption' ? 'Éruption volcanique' : 'Séisme',
+        'title': title,
+        'location': 'JAPAN: HONSHU',
+        'places': [
+          {
+            'id': id,
+            'name': 'Lieu $id',
+            'point': [142.4, 38.3],
+          },
+        ],
+        'deaths': deaths,
+        'deaths_below': null,
+        'citation': 'NOAA',
+        'note': '',
+        'period': {
+          'from': {
+            'earliest': '2019-03-11',
+            'latest': '2019-03-11',
+            'precision': 'day',
+          },
+          'to': {
+            'earliest': '2019-03-12',
+            'latest': '2019-03-12',
+            'precision': 'day',
+          },
+          // Neither goes on, on the day shown.
+          'certainly_valid': false,
+        },
+        'source': 'sample-events',
+      };
+
+      final natures = [
+        natural(100, 'eruption', 'Etna'),
+        for (var id = 101; id < 110; id++)
+          natural(id, 'earthquake', 'Séisme $id'),
+        natural(110, 'earthquake', 'Japon, magnitude 9,1', deaths: 18423),
+      ];
+      final json = fixture('events');
+      client.overrides['events'] = {
+        ...json,
+        'events': [...json['events']! as List<Object?>, ...natures],
+      };
+      client.overrides['history'] = {
+        ...fixture('history'),
+        'events': [
+          ...fixture('history')['events']! as List<Object?>,
+          ...natures,
+        ],
+      };
+      await show(tester);
+      // The others keep their count.
+      expect(find.text('3 événements connus'), findsOneWidget);
+      expect(find.text('Volcans actifs : 1'), findsOneWidget);
+      expect(find.text('Séismes depuis un an : 10'), findsOneWidget);
+      expect(find.text('Et 2 autres sur la carte.'), findsOneWidget);
+      expect(
+        find.text('Séisme, 11 mars 2019 · 18\u00A0423 morts'),
+        findsOneWidget,
+      );
+      // Deaths that nobody counted are not announced.
+      expect(find.text('Éruption volcanique, 11 mars 2019'), findsOneWidget);
+
+      final map = tester.widget<GeoMap>(find.byType(GeoMap));
+      final mark = map.marks.singleWhere((mark) => mark.id == '110');
+      expect(mark.label, 'Japon, magnitude 9,1');
+      expect(mark.icon, AppIcons.earthquake);
+      await tester.ensureVisible(find.text('Japon, magnitude 9,1'));
+      await tester.tap(find.text('Japon, magnitude 9,1'));
+      await tester.pumpAndSettle();
+      expect(find.text('1 événement connu'), findsOneWidget);
+      expect(find.text('Lieu : Lieu 110'), findsOneWidget);
+      expect(find.text('Jours exacts inconnus'), findsNothing);
+
+      // Without any other event, nothing says that there is none.
+      client.overrides['events'] = {...json, 'events': natures};
+      world.goTo(DateTime.utc(2019, 6));
+      await tester.pumpAndSettle();
+      expect(find.text('Volcans actifs : 1'), findsOneWidget);
+      expect(find.textContaining('Aucun événement connu'), findsNothing);
+
+      world.goTo(DateTime.utc(2020));
+      await tester.tap(find.text('Événements'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ListRow, 'France'));
+      await tester.pumpAndSettle();
+      expect(find.text('Événements de son histoire'), findsOneWidget);
+      expect(find.text('Séismes et éruptions'), findsOneWidget);
+      // Of the second list only.
+      expect(find.text('Afficher les 11'), findsOneWidget);
     });
 
     testWidgets('a failure can be retried', (tester) async {

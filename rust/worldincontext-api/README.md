@@ -80,7 +80,7 @@ Les comptes sont ceux du back-office. Tous les comptes actifs lisent les mêmes 
 | `GET /v1/companies/{id}` | Toute l'histoire d'une société, avec la source de chaque fait |
 | `GET /v1/institutions?at&perspective&territory_id&limit` | Les lieux de pouvoir de ce jour, dans la même forme que les sociétés |
 | `GET /v1/institutions/{id}` | Toute l'histoire d'une institution |
-| `GET /v1/events?at` | Ce qui se passait dans le monde ce jour-là : épidémies, guerres, batailles, révolutions et traités, avec leurs lieux et leurs sources |
+| `GET /v1/events?at` | Ce qui se passait dans le monde ce jour-là : épidémies, guerres, batailles, révolutions, traités et éruptions, avec leurs lieux et leurs sources ; et les séismes des 365 jours précédents |
 | `GET /v1/conflict-zones?at` | Où l'on se battait autour de ce jour, guerre par guerre, en GeoJSON |
 | `GET /v1/territories/{id}/events?at&perspective` | Les événements de toute l'histoire d'un territoire, dans ses frontières de ce jour |
 | `GET /v1/elections` | Les élections et les référendums connus, avec leur résultat général et leurs sources |
