@@ -24,11 +24,11 @@ _LAWS = "laws.json"
 _NO_DATE = (1980, 1, 1, 0, 0, 0)
 #: More than the whole database, that grows slowly.
 _LARGEST = 4 << 30
-#: What the source writes when it gives no day.
+#: What the source writes when it gives no day. It writes 2222-02-22 for one still to be decided.
 _NEVER = "2999-01-01"
-#: Before this rule of the civil code, the day depended on the place: the source only repeats the
-#: one of the publication.
-_FIRST_LAWS = "2004-06-01"
+_UNDECIDED = "2222-01-01"
+#: For most of the older ones, the source only repeats the day of the publication.
+_FIRST_LAWS = "2008-01-01"
 _SOURCE = "D'après LEGI, la base officielle des textes en vigueur."
 
 
@@ -136,12 +136,12 @@ def _get_law(laws, code, number, published):
 def _make_steps(code, law):
     """The first day of the law, then those of its articles that start later."""
     days = {}
+    silent = []
     for number, day in law["articles"].items():
-        days.setdefault(day, []).append(number)
-    silent = days.pop(_NEVER, [])
+        (days.setdefault(day, []) if day < _UNDECIDED else silent).append(number)
     # The day of the whole text can be the one of its last version: the articles know better.
     start = min(days, default=law["start"])
-    if start == _NEVER:
+    if start >= _UNDECIDED:
         return ()
     days.pop(start, None)
     notes = [_SOURCE]

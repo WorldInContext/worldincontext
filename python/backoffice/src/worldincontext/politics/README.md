@@ -26,7 +26,7 @@ Les sources sont [l'Assemblée nationale](https://data.assemblee-nationale.fr/) 
 | `assemblee-14`, `assemblee-15`, `assemblee-16` | Dossiers, agenda et scrutins depuis 2012 | Ne changent plus |
 | `assemblee-reports-15`, `assemblee-reports-16` | Comptes rendus depuis 2017 | Ne changent plus |
 | `senat` | Sénat : groupes, textes et lois depuis 1977 avec leur parcours, séances passées et à venir, scrutins depuis 2006 avec le vote de chaque sénateur | Fichiers refaits chaque nuit |
-| `legi` | Dates d'application des lois françaises depuis juin 2004 | Un fichier par jour |
+| `legi` | Dates d'application des lois françaises depuis 2008 | Un fichier par jour |
 | `senat-reports` | Débats du Sénat depuis octobre 2026 | Un jour environ après la séance |
 | `senat-reports-2004` à `senat-reports-2023` | Débats du Sénat depuis mars 2004, par période de trois ans environ | Ne changent plus |
 | `bundestag` | Bundestag : députés, groupes et votes nominatifs depuis mars 2025 | Redemandé chaque jour ; délai réel pas encore mesuré |
@@ -54,9 +54,9 @@ Les sources sont [l'Assemblée nationale](https://data.assemblee-nationale.fr/) 
 
 Un texte porte son statut, son numéro de loi, le résumé de la source, un lien vers le texte complet et chaque étape de son parcours. Ses scrutins y sont reliés, dans les deux chambres.
 
-- **Dates d'application, en France.** `legi` les lit dans LEGI, la base officielle de la DILA : le premier jour de la loi, puis les articles qui s'appliquent plus tard. Un article qui ne fait que modifier un autre texte n'y a pas de date : l'étape le dit. Seules les lois publiées depuis juin 2004 sont datées. Avant, la date dépendait du lieu, et la source répète celle de la publication.
+- **Dates d'application, en France.** `legi` les lit dans LEGI, la base officielle de la DILA : le premier jour de la loi, puis les articles qui s'appliquent plus tard. Un article qui ne fait que modifier un autre texte n'y a pas de date : l'étape le dit. Seules les lois publiées depuis 2008 sont lues : pour la plupart des précédentes, la source répète le jour de la publication. Beaucoup de lois qui autorisent un traité n'y sont pas.
 - **Dates d'application, aux États-Unis.** La source ne les publie pas. L'application le dit, et l'étape de signature rappelle la règle générale. Rien n'est calculé.
-- **Premier import de `legi`.** La base entière pèse plus de 1,2 Go et son serveur est lent : comptez environ une heure. Ensuite, seuls les changements de chaque jour sont lus. Seules les dates sont gardées.
+- **Premier import de `legi`.** La base entière pèse plus de 1,2 Go et son serveur est lent : comptez jusqu'à une heure. Ensuite, seuls les changements de chaque jour sont lus. Seules les dates sont gardées.
 - **Un texte, deux fiches.** En France, le Sénat tient le parcours complet. Le dossier de l'Assemblée y est relié par l'adresse qu'il donne. Pour les 160 lois de la 17e législature, en décembre 2026, 159 sont reliées, et leur numéro est le même des deux côtés ; l'Assemblée ne donne pas de lien pour la loi 2025-273.
 - **Résumés.** Ce sont ceux du Sénat ou du Congrès, dans leur langue, sans réécriture. Le Sénat en publie peu depuis 2023 : sur 4 361 lois depuis 1977, 1 024 en ont un.
 - **Dates étonnantes.** Pour 14 lois, le Sénat donne une signature antérieure à la dernière adoption. Elles sont gardées comme la source les écrit.

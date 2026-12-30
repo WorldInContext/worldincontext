@@ -69,7 +69,7 @@ def site(monkeypatch):
                 ("3", "JORF", "2021-01-01"),
                 ("4", "LEGI", "2025-01-01"),  # Added by another law
             ),
-            law("2020-2", NEVER),
+            law("2020-2", "2222-02-22"),
             law("2020-3", "2020-01-20", nature="DECRET"),
             law("2020-4", "2020-01-20"),
             law("99-1", "1999-01-20", published="1999-01-20"),
