@@ -96,11 +96,22 @@ DateTime? _day(Object? json) => switch (json) {
   final Object day => DateTime.parse('${day}T00:00:00Z'),
 };
 
-/// Someone whose votes and declaration can be asked.
+/// Someone whose career, votes and declaration can be asked.
 abstract interface class Person {
   String get scheme;
   String get code;
   String get name;
+}
+
+class KnownPerson implements Person {
+  const KnownPerson({
+    required this.scheme,
+    required this.code,
+    required this.name,
+  });
+
+  @override
+  final String scheme, code, name;
 }
 
 class Chamber {

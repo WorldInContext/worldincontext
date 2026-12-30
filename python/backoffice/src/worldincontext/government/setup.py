@@ -14,6 +14,7 @@ ROLES = {
 IDENTIFIER_SCHEMES = {
     "wikidata": "Wikidata",
     "govtrack": "GovTrack.us",
+    "assemblee-nationale": "Assemblée nationale",
     "gouvernements-5e-republique": "Gouvernements de la Ve République (data.gouv.fr)",
 }
 

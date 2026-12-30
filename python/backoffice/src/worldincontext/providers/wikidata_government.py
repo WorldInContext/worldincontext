@@ -11,6 +11,7 @@ from django_temporal_core import PartialDate
 
 from worldincontext.government.records import EXECUTIVE, OfficeRecord
 
+from .assemblee import CHAMBER
 from .wikidata_query import WikidataQueryProvider, values_of
 
 _ITEM = re.compile(r"Q[1-9][0-9]*")
@@ -35,6 +36,7 @@ _DATES = """
   OPTIONAL { ?s pqv:P582 [ wikibase:timeValue ?end ; wikibase:timePrecision ?endPrecision ] }
   OPTIONAL { ?s pq:P582 ?anyEnd }
   OPTIONAL { ?person wdt:P570 ?died }
+  OPTIONAL { ?person wdt:P4123 ?deputy }
 """
 #: Fills ``?xLabel`` for each ``?x`` that is selected. An item without a label gives its number.
 _LABELS = f'SERVICE wikibase:label {{ bd:serviceParam wikibase:language "{",".join(_LANGUAGES)}" }}'
@@ -72,6 +74,8 @@ class WikidataGovernmentProvider(WikidataQueryProvider):
             "end_precision": row.get("endPrecision", ""),
             "has_ended": "anyEnd" in row,
             "ended_by": forgotten[:10] if re.match(r"\d{4}-", forgotten) else "",
+            # The number of the person in the files of the National Assembly of France.
+            "deputy": row.get("deputy", ""),
         }
 
     def read(self, path):
@@ -94,7 +98,7 @@ class WikidataGovernmentProvider(WikidataQueryProvider):
                 label=label,
                 role=row["role"],
                 person=row["person_label"],
-                codes=(("wikidata", person),),
+                codes=_codes(person, row["deputy"]),
                 start=start,
                 end=end,
                 has_ended=row["has_ended"],
@@ -121,7 +125,7 @@ class WikidataHeadsProvider(WikidataGovernmentProvider):
                     "SELECT ?place ?placeLabel ?code ?s ?person ?personLabel "
                     "?position ?positionLabel"
                 )
-                dates = " ?start ?startPrecision ?end ?endPrecision ?anyEnd ?died WHERE {"
+                dates = " ?start ?startPrecision ?end ?endPrecision ?anyEnd ?died ?deputy WHERE {"
                 says = (
                     f" ?place p:{property_} ?s . ?s ps:{property_} ?person ."
                     f" OPTIONAL {{ ?s pq:P39 ?position }} {_DATES} {_LABELS} }}"
@@ -173,7 +177,7 @@ class WikidataMinistersProvider(WikidataGovernmentProvider):
                     session,
                     "SELECT ?position ?s ?person ?personLabel "
                     "?start ?startPrecision ?end ?endPrecision "
-                    f"?anyEnd ?died WHERE {{ VALUES ?position {{ {values_of(batch)} }} "
+                    f"?anyEnd ?died ?deputy WHERE {{ VALUES ?position {{ {values_of(batch)} }} "
                     f"?s ps:P39 ?position . ?person p:P39 ?s . {_DATES} {_LABELS} }}",
                 )
                 rows += [
@@ -185,6 +189,12 @@ class WikidataMinistersProvider(WikidataGovernmentProvider):
 
     def _evidence(self, row):
         return f"https://www.wikidata.org/wiki/{row['person']}#P39"
+
+
+def _codes(person, deputy):
+    codes = (("wikidata", person),)
+    # The code that leads to the votes and to the career.
+    return (*codes, (CHAMBER, f"PA{deputy}")) if re.fullmatch(r"\d+", deputy) else codes
 
 
 def _named(row, name):

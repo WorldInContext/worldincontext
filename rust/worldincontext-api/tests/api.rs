@@ -1006,6 +1006,17 @@ async fn who_governed_a_country_on_a_day() {
             json!(["government-member", [["Christian Bonnet", decrees]]]),
         ]
     );
+    // Only the person whose career is known leads to one, through a code.
+    let giscard = &old["offices"][0]["holders"][0]["career"];
+    assert_eq!(giscard, &json!({"scheme": "wikidata", "code": "Q2124"}));
+    assert_eq!(old["offices"][1]["holders"][0]["career"], Value::Null);
+    let career = "/v1/people/wikidata/Q2124/career?at=1980-06-01";
+    let (_, career) = get(&app, career).await;
+    let titles = career["roles"].as_array().unwrap().iter();
+    let titles: Vec<_> = titles.map(|role| &role["title"]).collect();
+    let president = "Président de la République française";
+    assert_eq!(titles, [president, "Ministre des Finances"]);
+
     let interior = &old["offices"][2];
     assert_eq!(interior["is_shared"], true);
     let term = &interior["holders"][0]["terms"][0];
@@ -1025,6 +1036,21 @@ async fn who_governed_a_country_on_a_day() {
     );
     let castex = &recent["offices"][1]["holders"][1]["terms"][0];
     assert_eq!(castex["period"]["certainly_valid"], false);
+
+    // Wikidata repeats a statement, and has no name for an office: neither is shown as it is.
+    let again = "INSERT INTO django_organizationatlas_organizationatlaspartyrole
+        SELECT (jsonb_populate_record(role, jsonb_build_object('id', role.id + more.id,
+            'title', more.title, 'organization_id', NULL))).*
+        FROM django_organizationatlas_organizationatlaspartyrole AS role,
+            (VALUES (1000, 'Président de la République française'), (2000, 'Q11606454'))
+                AS more (id, title)
+        WHERE role.title = 'Président de la République française'";
+    database.execute(again).await.unwrap();
+    let career = "/v1/people/wikidata/Q2124/career?at=1980-06-01";
+    let (_, career) = get(&app, career).await;
+    let titles = career["roles"].as_array().unwrap().iter();
+    let titles: Vec<_> = titles.map(|role| &role["title"]).collect();
+    assert_eq!(titles, [president, "", "Ministre des Finances"]);
 
     // Nothing is recorded for 1800, nor for a territory that does not exist.
     let unknown = "00000000-0000-4000-8000-000000000000";

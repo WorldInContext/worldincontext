@@ -1,5 +1,7 @@
 //! The offices that a person held, and the studies. Nothing else of the person is read: see `person_career.sql`.
 
+use std::collections::HashSet;
+
 use axum::Json;
 use axum::extract::State;
 use django_rust_bridge::{ApiError, ApiPath, ApiQuery, Bridge};
@@ -60,7 +62,7 @@ struct CareerSource {
     license: String,
 }
 
-#[derive(Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, Deserialize)]
 struct RoleRow {
     title: String,
     role: String,
@@ -81,6 +83,13 @@ struct RoleRow {
     source_publisher: String,
     source_url: String,
     source_license: String,
+}
+
+/// Whether a title is only the number of a Wikidata item, which has no name in our languages.
+fn is_item(title: &str) -> bool {
+    title.strip_prefix('Q').is_some_and(|number| {
+        !number.is_empty() && number.bytes().all(|digit| digit.is_ascii_digit())
+    })
 }
 
 /// The dated roles of someone who votes or speaks, studies included.
@@ -110,8 +119,17 @@ pub async fn career(
             &[("scheme", &scheme), ("code", &code), ("day", &request.at)],
         )
         .await?;
+    let mut said = HashSet::new();
     let roles = rows
         .into_iter()
+        .map(|mut row| {
+            if is_item(&row.title) {
+                row.title.clear();
+            }
+            row
+        })
+        // Wikidata can say the same thing in two statements.
+        .filter(|row| said.insert(row.clone()))
         .map(|row| CareerRole {
             title: row.title,
             role: row.role,

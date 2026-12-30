@@ -6,6 +6,12 @@ from types import SimpleNamespace
 from django_data_coverage.models import Authority, Role
 from django_mandates.loading import TermFact, TermLoader
 from django_mandates.models import Source
+from django_organizationatlas.managers.party_role import party_role
+from django_organizationatlas.models import (
+    OrganizationAtlasOrganization,
+    OrganizationAtlasPartyRole,
+    OrganizationAtlasPerson,
+)
 from django_temporal_core import PartialDate, TemporalRange
 
 from .publication import KIND, publish
@@ -41,6 +47,8 @@ _TERMS = [
         "Ministre de l'Intérieur",
     ),
 ]
+#: Who has a career in OrganizationAtlas.
+_CODES = {"Valéry Giscard d'Estaing": (("wikidata", "Q2124"),)}
 
 
 def load_government(territory):
@@ -53,6 +61,43 @@ def load_government(territory):
         if role != "government-member"
     ]
     _load(territory, "demo-almanac", "Almanach (démonstration)", Authority.COMMUNITY, years)
+    _load_career()
+
+
+def _load_career():
+    """Two offices of Valéry Giscard d'Estaing. The careers of the others are not known."""
+    person = OrganizationAtlasPerson.objects.create(
+        usual_name="Valéry Giscard d'Estaing", source="wikidata", code="Q2124"
+    )
+    for role, title, body, start, end in [
+        (
+            "minister",
+            "Ministre des Finances",
+            "Ministère des Finances",
+            date(1962, 1, 18),
+            date(1966, 1, 8),
+        ),
+        (
+            "head_of_state",
+            "Président de la République française",
+            None,
+            date(1974, 5, 27),
+            date(1981, 5, 21),
+        ),
+    ]:
+        OrganizationAtlasPartyRole.objects.create(
+            party=person,
+            subject=body
+            and OrganizationAtlasOrganization.objects.create(
+                denomination=body, code=body, source="wikidata"
+            ),
+            role=party_role(role),
+            title=title,
+            is_main=True,
+            source="wikidata",
+            valid_from=start,
+            valid_to=end,
+        )
 
 
 def _year(bound):
@@ -69,6 +114,7 @@ def _load(territory, code, name, authority, terms):
             office_name=f"{ROLES[role][0]} : France",
             is_shared=ROLES[role][2],
             person=person,
+            codes=_CODES.get(person, ()),
             valid=TemporalRange(start, end),
             title=title,
         )

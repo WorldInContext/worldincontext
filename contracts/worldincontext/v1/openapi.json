@@ -2371,6 +2371,23 @@
           }
         }
       },
+      "CareerCode": {
+        "type": "object",
+        "required": [
+          "scheme",
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "Q2124"
+          },
+          "scheme": {
+            "type": "string",
+            "example": "wikidata"
+          }
+        }
+      },
       "CareerRole": {
         "type": "object",
         "required": [
@@ -3829,6 +3846,17 @@
           "terms"
         ],
         "properties": {
+          "career": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/CareerCode",
+                "description": "What to ask `/v1/people/{scheme}/{code}/career` for. Null if no career is known by then."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "name": {
             "type": "string",
             "example": "Valéry Giscard d'Estaing"

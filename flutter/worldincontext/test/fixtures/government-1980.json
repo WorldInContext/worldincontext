@@ -11,6 +11,10 @@
         {
           "person_id": "4175e060-c072-454a-8d71-43d85058f872",
           "name": "Valéry Giscard d'Estaing",
+          "career": {
+            "scheme": "wikidata",
+            "code": "Q2124"
+          },
           "terms": [
             {
               "title": "",
@@ -81,6 +85,7 @@
         {
           "person_id": "700fce3a-9380-47d3-aab6-19c37ec1b433",
           "name": "Raymond Barre",
+          "career": null,
           "terms": [
             {
               "title": "",
@@ -151,6 +156,7 @@
         {
           "person_id": "abb45dc2-3378-4774-9234-cf2ccd60e71d",
           "name": "Christian Bonnet",
+          "career": null,
           "terms": [
             {
               "title": "Ministre de l'Intérieur",
