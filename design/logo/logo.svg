@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <linearGradient id="sea" x2="0" y2="1">
+    <stop stop-color="#2A80C8"/>
+    <stop offset="1" stop-color="#17578F"/>
+  </linearGradient>
+  <rect width="1024" height="1024" fill="url(#sea)"/>
+  <g fill="none" stroke="#fff" stroke-width="58" stroke-linecap="round">
+    <circle cx="512" cy="424" r="256"/>
+    <ellipse cx="512" cy="424" rx="108" ry="256"/>
+    <path d="M256 424H768M242 806H782"/>
+  </g>
+  <circle cx="642" cy="806" r="70" fill="#FFC145"/>
+</svg>

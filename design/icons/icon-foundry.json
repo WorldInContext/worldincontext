@@ -1,0 +1,24 @@
+{
+  "id": "worldincontext",
+  "family": "WorldInContext Icons",
+  "description": "Repères de la carte et thèmes de WorldInContext",
+  "cssPrefix": "wic",
+  "grid": 24,
+  "unitsPerEm": 1200,
+  "ascent": 1000,
+  "codepointStart": "E001",
+  "formats": [
+    "ttf"
+  ],
+  "ligatures": false,
+  "requireMatchingVariants": true,
+  "registry": "codepoints.json",
+  "metadata": "metadata.json",
+  "variants": [
+    {
+      "id": "regular",
+      "label": "Regular",
+      "source": "regular"
+    }
+  ]
+}

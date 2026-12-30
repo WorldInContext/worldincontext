@@ -8,6 +8,7 @@ import 'companies_controller.dart';
 import 'companies_panel.dart';
 import 'events_controller.dart';
 import 'format.dart';
+import 'icons.dart';
 import 'front_view.dart';
 import 'hemicycle_view.dart';
 import 'network_view.dart';
@@ -182,6 +183,7 @@ class AppHeader extends StatelessWidget {
     child: Row(
       spacing: 8,
       children: [
+        if (!narrow) const Icon(AppIcons.logo),
         if (views.isEmpty)
           const Expanded(child: _title)
         else ...[
@@ -356,7 +358,7 @@ class _MapArea extends StatelessWidget {
                       for (final (label, icon, shown, toggle) in [
                         (
                           'Travaux publics',
-                          Icons.construction,
+                          AppIcons.works,
                           works.shown,
                           world.toggleWorks,
                         ),
@@ -487,6 +489,7 @@ List<MapMark> _marks(WorksController works) {
           label: formatPlace(place),
           point: point,
           count: place.works,
+          icon: AppIcons.works,
         ),
   ];
 }
@@ -502,6 +505,7 @@ List<MapMark> _companyMarks(CompaniesController companies) {
         id: company.id,
         label: formatCompany(company),
         point: company.point,
+        icon: OrganizationTexts.of(companies.kind!).icon,
       ),
   ];
 }
@@ -530,9 +534,25 @@ List<MapMark> _eventMarks(EventsController events) {
   // The marks also depend on the zones.
   final found = events.events.value;
   if (found == null || events.zones.loading) return const [];
-  return _eventMarksOf[events.zones.value ?? found] ??= [
+  final kept = _eventMarksOf[events.zones.value ?? found];
+  if (kept != null) return kept;
+  final kinds = <int, Set<String>>{};
+  for (final event in found.events) {
+    for (final place in event.places) {
+      (kinds[place.id] ??= {}).add(event.kind);
+    }
+  }
+  return _eventMarksOf[events.zones.value ?? found] = [
     for (final MapEntry(key: id, value: place) in _eventPlaces(events).entries)
-      MapMark(id: id, label: place.name, point: place.point!),
+      MapMark(
+        id: id,
+        label: place.name,
+        point: place.point!,
+        // One drawing cannot say that there was both a treaty and an epidemic.
+        icon: kinds[place.id]!.length == 1
+            ? AppIcons.ofEvent(kinds[place.id]!.single)
+            : null,
+      ),
   ];
 }
 
@@ -618,7 +638,9 @@ class _Legend extends StatelessWidget {
                     ])
                       _Swatch(color, color.withValues(alpha: 1), text),
                   if (counted != null)
-                    Text('Dans chaque cercle, le nombre de $counted.')
+                    Text(
+                      'Dans chaque cercle, le nombre de $counted. Un dessin vaut 1.',
+                    )
                   else if (indicator case final indicator?)
                     _Scale(indicator: indicator, short: !wide)
                   else if (wide)
