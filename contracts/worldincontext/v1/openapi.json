@@ -2493,6 +2493,21 @@
               "type": "string"
             },
             "example": "rond-point, giratoire"
+          },
+          {
+            "name": "nature",
+            "in": "query",
+            "description": "What to show: public works if it is not said.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "What public money pays for. The three are never added: a grant can pay for a contract.",
+              "enum": [
+                "works",
+                "purchases",
+                "grants"
+              ]
+            }
           }
         ],
         "responses": {
@@ -2572,6 +2587,21 @@
               "type": "string"
             },
             "example": "rond-point, giratoire"
+          },
+          {
+            "name": "nature",
+            "in": "query",
+            "description": "What to show: public works if it is not said.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "What public money pays for. The three are never added: a grant can pay for a contract.",
+              "enum": [
+                "works",
+                "purchases",
+                "grants"
+              ]
+            }
           }
         ],
         "responses": {
@@ -5873,7 +5903,8 @@
         "required": [
           "at",
           "amount_kinds",
-          "works"
+          "works",
+          "total"
         ],
         "properties": {
           "amount_kinds": {
@@ -5887,12 +5918,17 @@
             "type": "string",
             "format": "date"
           },
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many there are, with those that are not given."
+          },
           "works": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Work"
             },
-            "description": "Several can describe the same works, such as two phases or two grants: never add them."
+            "description": "The 1000 with the largest amounts at most, from the largest. Several can describe the same\nworks, such as two phases or two grants: never add them."
           }
         }
       },
@@ -6831,7 +6867,7 @@
             "items": {
               "$ref": "#/components/schemas/Contractor"
             },
-            "description": "The companies chosen for the works. Empty if the source gives none."
+            "description": "The companies chosen for the works, or who receives the grant. Empty if the source gives\nnone."
           },
           "id": {
             "type": "integer",
@@ -6953,7 +6989,7 @@
             "items": {
               "$ref": "#/components/schemas/WorkSource"
             },
-            "description": "Every published source, even without works on that day. Always show those of the works:\nsome licences require it."
+            "description": "Every published source of this nature, even without works on that day. Always show those of the works:\nsome licences require it."
           },
           "works_without_place": {
             "type": "integer",

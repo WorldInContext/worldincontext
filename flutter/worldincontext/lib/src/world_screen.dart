@@ -21,6 +21,7 @@ import 'parts.dart';
 import 'race_view.dart';
 import 'side_panel.dart';
 import 'works_controller.dart';
+import 'works_panel.dart' show WorkTexts;
 import 'world_controller.dart';
 
 class WorldScreen extends StatelessWidget {
@@ -385,7 +386,7 @@ class _MapArea extends StatelessWidget {
                         ),
                       for (final (label, icon, shown, toggle) in [
                         (
-                          'Travaux publics',
+                          'Travaux et subventions',
                           AppIcons.works,
                           works.shown,
                           world.toggleWorks,
@@ -434,7 +435,7 @@ class _MapArea extends StatelessWidget {
                         world.links.organization?.name ??
                         formatNames(world.openNames),
                     counted: works.shown
-                        ? 'projets'
+                        ? WorkTexts.of(works.nature).many
                         : companies.shown
                         ? OrganizationTexts.of(companies.kind!).many
                         : events.shown

@@ -350,19 +350,29 @@ L'API les donne avec `/v1/events` et `/v1/territories/{id}/events`, et les zones
 
 Pour ajouter une source ou un type d'événement, écrivez un fournisseur qui produit des `EventFact`, puis un `EventPipeline` avec ses catégories dans `events/pipelines.py`. Le modèle, l'API et l'application ne changent pas. Voir [`django-events`](../django-events/README.md).
 
-## Les travaux publics
+## Les travaux, les achats et les subventions
 
 | Import | Source | Conditions | Contenu |
 |---|---|---|---|
 | `dgcl-works` | [DGCL, projets aidés par l'État](https://www.data.gouv.fr/datasets/6176785207139a929a2776fe) | Sans compte ni clé ; Licence Ouverte 2.0 | 214 000 projets des collectivités françaises, de 2018 à 2025, du rond-point au groupe scolaire : intitulé, coût hors taxe, subvention, maître d'ouvrage |
 | `decp-works` | [Données essentielles de la commande publique](https://www.data.gouv.fr/datasets/608c055b35eb4e6ee20eb325) | Sans compte ni clé ; Licence Ouverte 2.0 | 753 800 marchés publics de travaux signés en France, surtout depuis 2019 : intitulé, montant hors taxe, montant après modification, acheteur, entreprises, dates |
+| `decp-purchases` | La même que `decp-works` | Sans compte ni clé ; Licence Ouverte 2.0 | Les autres marchés publics d'au moins 40 000 € : fournitures et services (832 516 contrats au 30 décembre 2026) |
+| `french-state-grants` | [Direction du Budget, annexes « jaunes »](https://data.economie.gouv.fr/explore/?q=jaune+associations) | Sans compte ni clé ; Licence Ouverte 2.0 | 622 000 versements de l'État aux associations, de 2016 à 2023 sauf 2022 : association, montant, objet, programme du budget |
 | `ign-places` | [IGN, ADMIN EXPRESS](https://www.data.gouv.fr/datasets/admin-express/) | Sans compte ni clé ; Licence Ouverte 2.0 | Nom des communes et des départements, et point de chaque mairie |
 | `oeffentliche-vergabe-works` | [Datenservice Öffentlicher Einkauf](https://oeffentlichevergabe.de/) | Sans compte ni clé ; CC0 | 64 800 marchés publics de travaux attribués en Allemagne depuis décembre 2022 : intitulé, montant du marché, acheteur, dates prévues |
 | `usaspending-highway-works` | [USAspending.gov](https://www.usaspending.gov/) | Sans compte ni clé ; domaine public | 293 800 travaux routiers aidés par l'État fédéral américain depuis octobre 2017 : intitulé, financement, aide fédérale, maître d'ouvrage |
 | `bkg-places` | [BKG, VG250](https://gdz.bkg.bund.de/) | Sans compte ni clé ; dl-de/by-2-0 | Nom des communes et des arrondissements d'Allemagne, et un point par commune |
 | `census-places` | [Census Bureau, Gazetteer](https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.html) | Sans compte ni clé ; domaine public | Nom des comtés des États-Unis, et un point dans chacun |
 
-Les travaux ne dépendent pas des frontières. L'API les donne avec `/v1/works` et `/v1/works/places/{id}` ; `search=rond-point,giratoire` cherche dans les intitulés.
+Les travaux ne dépendent pas des frontières. L'API les donne avec `/v1/works` et `/v1/works/places/{id}` ; `search=rond-point,giratoire` cherche dans les intitulés, et `nature=purchases` ou `nature=grants` montre les achats ou les subventions au lieu des travaux. Les trois ne se mélangent jamais : une subvention peut payer un marché.
+
+À savoir sur les subventions :
+
+- **L'État seulement.** Celles des communes, des départements, des régions et de la Sécurité sociale n'y sont pas.
+- **Lieu.** C'est le siège de l'association ou de l'établissement payé, pas l'endroit de l'action.
+- **Personnes.** Un bénéficiaire dont la forme juridique n'est pas une association, une fondation ou un syndicat est compté dans les lignes mises de côté, sans son nom.
+- **Programmes.** Les listes n'en donnent que le numéro. Le nom vient du budget 2025, ou à défaut de celui de 2014 : il a pu changer entre-temps.
+- **Nouvelle année.** Chaque liste a sa forme et son adresse : ajoutez-la à `_LISTS` dans [`french_grants.py`](src/worldincontext/providers/french_grants.py).
 
 À savoir pour la France :
 
