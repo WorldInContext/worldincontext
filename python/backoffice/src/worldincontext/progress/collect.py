@@ -154,16 +154,25 @@ class World:
             cursor.execute(
                 """
                 CREATE TEMPORARY TABLE progress_outline AS
-                SELECT
-                    shape.territory_id,
-                    ST_Area(shape.geometry::geography) / 1000000 AS area_km2,
-                    ST_Subdivide(shape.geometry, 64) AS geometry
-                FROM geography_geometryversion AS shape
-                JOIN geography_perspective AS perspective ON perspective.id = shape.perspective_id
-                WHERE perspective.key = %(perspective)s
-                  AND shape.known_to IS NULL
-                  AND (shape.valid_from_earliest IS NULL OR shape.valid_from_earliest <= %(day)s)
-                  AND (shape.valid_to_latest IS NULL OR shape.valid_to_latest > %(day)s)
+                -- Otherwise the area would be computed again for each piece.
+                WITH outline AS MATERIALIZED (
+                    SELECT
+                        shape.territory_id,
+                        shape.geometry,
+                        ST_Area(shape.geometry::geography) / 1000000 AS area_km2
+                    FROM geography_geometryversion AS shape
+                    JOIN geography_perspective AS perspective
+                      ON perspective.id = shape.perspective_id
+                    WHERE perspective.key = %(perspective)s
+                      AND shape.known_to IS NULL
+                      AND (
+                          shape.valid_from_earliest IS NULL
+                          OR shape.valid_from_earliest <= %(day)s
+                      )
+                      AND (shape.valid_to_latest IS NULL OR shape.valid_to_latest > %(day)s)
+                )
+                SELECT territory_id, area_km2, ST_Subdivide(geometry, 64) AS geometry
+                FROM outline
                 """,
                 {"perspective": self.perspective, "day": self.today},
             )

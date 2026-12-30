@@ -321,7 +321,6 @@ class _Sector extends StatelessWidget {
         // One button, that says its name and its share.
         MergeSemantics(
           child: Semantics(
-            header: true,
             button: onToggle != null,
             expanded: isOpen,
             child: InkWell(
