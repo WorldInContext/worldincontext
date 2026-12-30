@@ -6,18 +6,20 @@ from pathlib import Path
 import pytest
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
+from django.core.management import CommandError, call_command
 from django.urls import reverse
 from django_data_bridge import get_pipelines
 from django_data_bridge.engine import create_run, execute
 from django_data_bridge.models import Issue, PipelineState, Snapshot
 from django_data_coverage.models import CoverageRecord, SourceRule
 from django_data_coverage.ranking import SourceRanking
-from django_indicators.models import IndicatorDisplay, Observation
+from django_indicators.models import IndicatorDefinition, IndicatorDisplay, Observation
 from django_providerkit.sources import ApiSource
 from providerkit.api.client import Answer, Client
 from test_population import countries, insee, world_bank  # noqa: F401 - a fixture
 
 from worldincontext import configured
+from worldincontext.configured.catalogue import get_descriptions
 from worldincontext.configured.models import FigureSource
 from worldincontext.gaps.pipelines import _expected
 
@@ -177,7 +179,8 @@ def test_one_page_describes_tries_and_exports(client, answers, countries):  # no
     exported = client.get(
         reverse("admin:django_providerkit_apisource_export_view", args=[api.pk])
     ).json()
-    assert exported["figures"] == data["figures"]
+    assert exported["figures"].pop("display")["is_published"]
+    assert exported["figures"] == data["figures"] | {"is_expected_everywhere": True}
 
 
 def test_another_indicator_has_its_own_days_and_gaps(answers, countries):  # noqa: F811
@@ -201,3 +204,62 @@ def test_another_indicator_has_its_own_days_and_gaps(answers, countries):  # noq
     assert (display.is_published, display.unit.name) == (False, "ans")
     assert display.limits == "83000000"
     assert IndicatorDisplay.objects.get(is_published=True).indicator.code == "population"
+
+
+def test_a_description_chooses_how_an_indicator_is_first_shown(answers, countries):  # noqa: F811
+    data = description("world-bank-population") | {"name": "life"}
+    data["figures"] |= {
+        "indicator": {"code": "life", "name": "Espérance de vie", "definition": "En années."},
+        "unit": {"code": "year", "name": "années", "symbol": "ans"},
+        "display": {"is_published": True, "theme": "Santé", "position": 3, "limits": "50 60.5"},
+        "is_expected_everywhere": False,
+    }
+    source = FigureSource.load(data, activate=True)
+    display = IndicatorDisplay.objects.get(indicator__code="life")
+    assert (display.is_published, display.theme, display.position) == (True, "Santé", 3)
+    assert (display.scale, display.limits, display.unit.symbol) == ("manual", "50 60.5", "ans")
+    assert display.indicator.definition == "En années."
+    exported = source.export()
+    assert exported["indicator"] == data["figures"]["indicator"]
+    assert exported["display"].items() >= data["figures"]["display"].items()
+
+    # What an administrator chose stays, and countries without a figure are not a gap.
+    display.theme = "Autre"
+    display.save()
+    FigureSource.load(data, activate=True)
+    run("life")
+    display.refresh_from_db()
+    assert (display.theme, display.limits) == ("Autre", "50 60.5")
+    assert "life" not in {domain for domain, *_ in _expected()}
+
+    for wrong in ({"colour": "#000000"}, "red", {"limits": "3 2"}):
+        data["figures"]["indicator"] = {"code": "other", "name": "Other"}
+        data["figures"]["display"] = wrong
+        with pytest.raises(ValidationError):
+            FigureSource.load(data)
+    assert not IndicatorDefinition.objects.filter(code="other").exists()
+
+
+def test_the_catalogue_is_added_once(db, capsys):
+    descriptions = get_descriptions()
+    call_command("add_catalogue")
+    assert FigureSource.objects.filter(is_active=True).count() == len(descriptions)
+    displays = IndicatorDisplay.objects.exclude(indicator__code="population")
+    # Every indicator is its own, explained and with a theme.
+    assert displays.count() == len(descriptions)
+    assert not displays.filter(theme="").exists()
+    assert not displays.filter(indicator__definition="").exists()
+    assert {data["name"] for data in descriptions.values()} <= set(get_pipelines())
+
+    source = ApiSource.objects.get(code="world-bank-literacy")
+    source.url = "https://example.org/moved"
+    source.save()
+    call_command("add_catalogue")
+    source.refresh_from_db()
+    assert source.url == "https://example.org/moved"
+    assert f"0 sources added, {len(descriptions)} kept." in capsys.readouterr().out
+    call_command("add_catalogue", replace=["world-bank-literacy"])
+    source.refresh_from_db()
+    assert source.url.endswith("SE.ADT.LITR.ZS")
+    with pytest.raises(CommandError, match="Not in the catalogue: x"):
+        call_command("add_catalogue", replace=["x"])

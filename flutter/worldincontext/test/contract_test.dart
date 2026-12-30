@@ -102,6 +102,7 @@ void main() {
     ('network', 'Network'),
     ('chambers', 'Chambers'),
     ('race', 'Race'),
+    ('ranks', 'Ranks'),
     ('front', 'Front'),
     ('report', 'Report'),
     ('government-1980', 'Government'),
@@ -144,6 +145,7 @@ void main() {
     expect(required('/v1/timeline'), {'perspective'});
     expect(required('/v1/territories/{id}'), {'id', 'at', 'language'});
     expect(required('/v1/queries/{id}'), {'id'});
+    expect(required('/v1/territories/{id}/ranks'), {'id', 'at', 'perspective'});
     expect(required('/v1/territories/{id}/parliament'), {'id', 'at'});
     expect(required('/v1/territories/{id}/emblems'), {'id', 'at'});
     expect(required('/v1/links/{kind}/{key}'), {

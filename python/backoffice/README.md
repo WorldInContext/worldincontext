@@ -16,6 +16,7 @@ python -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
 (cd .. && docker compose up -d --wait postgres)
 python manage.py migrate      # crée la base worldincontext et le compte admin / admin
+python manage.py add_catalogue   # ajoute les sources livrées sans code
 python manage.py run_pipeline --all   # charge toutes les sources, dans le bon ordre
 python manage.py runserver    # http://localhost:8000
 python manage.py db_worker    # dans un autre terminal : exécute les imports demandés dans l'administration
@@ -218,6 +219,66 @@ Pour ajouter une série de la Banque mondiale, écrivez un fournisseur de quelqu
 
 Alliances, sanctions, aide, commerce, armes, migrants et réfugiés : voir [`links`](src/worldincontext/links/README.md).
 
+## La société, les ressources et l'environnement
+
+Soixante indicateurs par pays, dont l'espérance de vie, sont livrés sans code, dans [`configured/catalogue`](src/worldincontext/configured/catalogue/) :
+
+| Thème | Indicateurs |
+|---|---|
+| Population | enfants par femme, population des villes |
+| Économie et niveau de vie | développement humain (IDH), extrême pauvreté, inégalités de revenu (indice de Gini), part du revenu des 10 % les plus riches, utilisateurs d'Internet |
+| Emploi | chômage, chômage des jeunes, personnes qui ont un emploi, femmes qui travaillent ou cherchent un emploi |
+| Éducation | adultes qui savent lire et écrire, niveau des élèves en mathématiques (PISA), niveau des élèves en lecture (PISA), adultes ayant fini le lycée, inscrits dans le supérieur, enfants qui finissent l'école primaire |
+| Santé | espérance de vie, mortalité des enfants, mortalité des mères, médecins, lits d'hôpital, dépenses de santé, sous-alimentation, adultes en surpoids, adultes qui fument, suicides |
+| Sécurité | homicides, stabilité politique, morts sur la route |
+| Libertés et institutions | démocratie électorale, liberté d'expression, libertés civiles, lutte contre la corruption, état de droit, libertés et participation des citoyens, femmes au parlement |
+| Énergie et mines | énergie consommée par habitant, électricité consommée par habitant, accès à l'électricité, électricité renouvelable, électricité nucléaire, électricité du charbon, du gaz et du pétrole, dépendance énergétique, revenus des mines, revenus du pétrole |
+| Agriculture et eau | terres agricoles, place de l'agriculture dans l'économie, rendement des céréales, production de céréales, eau douce disponible par habitant, pression sur l'eau douce, accès à l'eau potable, accès à des toilettes |
+| Environnement | CO₂ émis par habitant, CO₂ émis par le pays, gaz à effet de serre par habitant, particules fines dans l'air, forêts, espaces protégés |
+
+`python manage.py add_catalogue` les ajoute à une base, prêts à importer avec les autres. Docker le fait à chaque démarrage. Une source déjà là n'est jamais modifiée ; `add_catalogue --replace world-bank-literacy` la reprend du catalogue, par exemple si son adresse a changé.
+
+- **Sources.** La Banque mondiale (CC BY 4.0), qui reprend l'OIT, l'Unesco, l'OMS, la FAO, l'Agence internationale de l'énergie ou l'ONUDC. Our World in Data pour l'IDH (PNUD, CC BY 3.0 IGO), la démocratie et les libertés (V-Dem, CC BY-SA 4.0 : une copie modifiée se partage sous la même licence) et PISA (OCDE, à citer).
+- **Des avis, pas des mesures.** Les notes de démocratie, de libertés, de corruption et de stabilité viennent d'experts et d'enquêtes. L'application le dit.
+- **Dates.** Beaucoup de séries s'arrêtent un à six ans avant aujourd'hui. Une enquête n'a pas lieu tous les ans : entre deux années d'enquête, la carte reste grise.
+- **Criminalité.** Seuls les homicides sont comparés : pour les vols ou les agressions, tout dépend des plaintes et des lois de chaque pays.
+- **Trous.** `missing-data` ne les cherche pas pour ces indicateurs : il y en aurait dix mille, que ces sources ne combleront pas (`is_expected_everywhere`).
+- **Budgets, dette et impôts** ne sont pas ici. Les séismes, les infrastructures, les médias et la culture non plus.
+
+Pour en ajouter une à la même source, copiez une entrée de `indicators` : ses `words` remplacent les mots entre accolades de `source`. Pour une autre API simple, ajoutez un fichier. Une source qui demande plus que cela a son propre fournisseur en Python.
+
+### La criminalité et le chômage dans les régions
+
+| Import | Source | Conditions | Contenu |
+|---|---|---|---|
+| `ssmsi-*` | [Ministère de l'Intérieur (SSMSI)](https://www.data.gouv.fr/datasets/bases-statistiques-communale-departementale-et-regionale-de-la-delinquance-enregistree-par-la-police-et-la-gendarmerie-nationales) | Licence Ouverte 2.0 | Régions et départements de France depuis 2016 : homicides, vols avec violence, cambriolages, vols de véhicules, violences, escroqueries |
+| `eurostat-robberies`, `-burglaries`, `-vehicle-thefts` | [Eurostat, crim_gen_reg](https://ec.europa.eu/eurostat/databrowser/view/crim_gen_reg/default/table) | CC BY 4.0 | Une trentaine de pays d'Europe depuis 2008 |
+| `eurostat-*-germany` | La même, et [lfst_r_lfu3rt](https://ec.europa.eu/eurostat/databrowser/view/lfst_r_lfu3rt/default/table) | CC BY 4.0 | Länder et Kreise d'Allemagne depuis 2012, sans 2020 à 2022 ; chômage des Länder depuis 1999 |
+| `insee-unemployment-divisions` | [Insee, BDM](https://bdm.insee.fr/series/sdmx/data/TAUX-CHOMAGE) | Réutilisation libre | Chômage des régions et départements de France, par trimestre depuis 1982 |
+| `cdc-homicides` | [CDC](https://data.cdc.gov/d/psx4-wq38) | Domaine public | Homicides des États et comtés des États-Unis depuis 2019 |
+
+- **Ce que la police sait.** Ces chiffres comptent les faits enregistrés, pas tous les faits : une hausse peut venir de plaintes plus nombreuses.
+- **Une région est la somme de ses départements**, rapportée à ses habitants. Les trafics et l'usage de stupéfiants ne sont pas importés : ils mesurent surtout l'activité de la police.
+- **Pour 100 000 habitants**, cambriolages compris. Un lieu très visité, comme Paris, a donc un taux élevé.
+- **Pas les mêmes définitions.** Les homicides et le chômage d'un pays viennent de l'ONU et de l'OIT ; ceux de ses régions, de son administration ou d'Eurostat. Ne comparez pas une région à un pays au dixième près.
+- **Les violences et les escroqueries** n'existent que pour la France : les autres pays ne comptent pas pareil.
+- **Comtés américains.** Quand il y a de 1 à 9 morts, le CDC ne donne qu'une estimation, ou rien. Le chômage des États manque.
+- **Codes allemands.** `providers/german_nuts.csv` relie les codes européens aux codes officiels, d'après le BKG (VG250, 2026).
+
+Pour ajouter une source, écrivez un fournisseur qui donne des `PopulationRecord` avec un taux, puis un import dans `society/pipelines.py`.
+
+### Les langues
+
+| Import | Source | Conditions | Contenu |
+|---|---|---|---|
+| `unicode-english`, `-french`, `-spanish`, `-portuguese`, `-arabic`, `-russian`, `-chinese` | [Unicode CLDR](https://cldr.unicode.org/) 49 | Sans compte ni clé ; [licence Unicode](https://www.unicode.org/license.txt) | Part des habitants qui parlent la langue, première langue ou non |
+
+- **Un ordre de grandeur.** La source réunit des recensements et des estimations d'âges différents, sans les dater : ils sont enregistrés à l'année de l'édition, 2026.
+- **Un pays absent n'est pas un zéro.** La source ne le cite pas pour cette langue.
+- **Arabe.** C'est l'arabe standard : la source compte à part l'arabe parlé de chaque pays.
+
+Pour ajouter une langue, ajoutez un import de quelques lignes dans `languages/pipelines.py`.
+
 ## Les maladies
 
 Des totaux par territoire, jamais des données sur des personnes. Chaque chiffre est rapporté à la population : un nombre de cas montrerait surtout où vivent les gens.
@@ -386,7 +447,7 @@ Dans l'administration, **Django ProviderKit › Providers** réunit les sources.
 2. **Try** interroge l'API et montre, pour quelques lignes, le territoire et la période trouvés, ou ce qui manque. Rien n'est enregistré. **Paths** liste tous les chemins de la réponse, à copier dans les champs.
 3. Cochez **active**, puis **Import** mène à la page de l'import.
 
-Trois exemples sont dans [`configured/examples`](src/worldincontext/configured/examples/). La population de la Banque mondiale et de l'Insee existe aussi en code, et les deux façons donnent exactement les mêmes chiffres. L'espérance de vie n'existe que sans code. En ligne de commande :
+Deux exemples sont dans [`configured/examples`](src/worldincontext/configured/examples/) : la population de la Banque mondiale et de l'Insee, qui existe aussi en code. Les deux façons donnent exactement les mêmes chiffres. En ligne de commande :
 
 ```sh
 python manage.py configure_source src/worldincontext/configured/examples/*.json   # après les frontières
@@ -404,6 +465,7 @@ python manage.py configure_source src/worldincontext/configured/examples/*.json 
 
 - **Ce qui demande encore du code.** Un classeur Excel, une archive, plusieurs fichiers à assembler ou un lien à trouver dans une page (Destatis, Census Bureau), des contours (IGN, BKG, Natural Earth, Cliopatria), et une requête qui dépend de la base (Wikidata).
 - **Clé.** Elle se tape dans un compte (**Accounts**) ; l'import utilise le compte par défaut. Elle est chiffrée avec `SECRET_KEY`, qui est publique dans ces réglages de développement : n'y mettez pas une clé précieuse.
+- **Affichage.** `figures.display` dit comment l'indicateur est montré la première fois : `is_published`, `theme`, `position`, `decimals`, `limits`, `color`… Il ne sert qu'à créer l'affichage : ce qu'un administrateur a choisi reste.
 - **Changer une description** corrige les chiffres au prochain import. L'autorité et le rôle ne servent qu'à créer la règle de source : ensuite, changez-les dans « Source rules ».
 - **Désactiver** arrête les imports et garde les chiffres déjà enregistrés.
 
@@ -419,8 +481,9 @@ Tout indicateur importé peut s'afficher sur la carte et dans la fiche des pays,
 
 | Réglage | Effet |
 |---|---|
-| Published | Tant que la case est vide, l'API répond comme si l'indicateur n'existait pas |
+| Published | Tant que la case est vide, l'API répond comme si l'indicateur n'existait pas. De même tant qu'il n'a aucun chiffre |
 | Order | Le plus petit nombre est en premier, et s'affiche à l'ouverture |
+| Theme | Les indicateurs d'un même thème sont montrés ensemble. Les thèmes suivent l'ordre de leur premier indicateur |
 | Label, Definition | Nom et explication pour les lecteurs, dans la langue de l'application |
 | Unit | Écrite après chaque chiffre : son symbole, sinon son nom. La carte ne compare que les chiffres dans cette unité |
 | Decimals | Arrondi à l'affichage. La fiche donne aussi la valeur publiée |

@@ -293,6 +293,7 @@ async fn an_indicator_added_by_an_administrator_is_shown_without_code() {
         body["indicators"][1],
         json!({
             "code": "life", "name": "Life", "definition": "What it means",
+            "theme": "",
             "unit": {"code": "life", "name": "years", "symbol": "y"}, "decimals": 1,
             "scale": {"limits": ["60", "70.5"], "high": "#2E9E5B", "low": null},
             "is_yearly": true, "dimensions": []
@@ -1758,6 +1759,66 @@ async fn the_front_page_tells_the_story_of_a_text() {
     let (_, body) = get(&app, "/v1/front?at=2020-03-17").await;
     assert_eq!(body["lead"], Value::Null);
     assert_eq!(get(&app, "/v1/front?at=now").await.0, 400);
+}
+
+#[tokio::test]
+async fn a_territory_is_ranked_among_those_of_its_map() {
+    let (app, mut database) = start("ranks").await;
+    let id = territory(&app, "1980-06-01", "France").await;
+    let west = territory(&app, "1980-06-01", "Allemagne de l'Ouest").await;
+    let ranks =
+        |id: &str, day: &str| format!("/v1/territories/{id}/ranks?at={day}&perspective=demo");
+    let (status, body) = get(&app, &ranks(&id, "1980-06-01")).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["territory_id"], id);
+    let alone = json!([{"indicator": "population", "rank": 1, "among": 1, "tied": 0}]);
+    assert_eq!(body["ranks"], alone);
+    // Without a figure, there is no rank: the territory is not the last one.
+    let (status, body) = get(&app, &ranks(&west, "1980-06-01")).await;
+    assert_eq!((status, &body["ranks"]), (200, &json!([])));
+
+    // Another indicator has its own rank, and an old figure soon has none.
+    add_indicator(
+        &mut database,
+        "life",
+        "true, 5, 'Life', 1, 'manual', 6, '60', '', ''",
+    )
+    .await;
+    let (_, body) = get(&app, &ranks(&id, "1980-06-01")).await;
+    assert_eq!(body["ranks"][1]["indicator"], "life");
+    let count = async |day: &str| {
+        let (_, body) = get(&app, &ranks(&id, day)).await;
+        let ranks = body["ranks"].as_array().unwrap();
+        ranks
+            .iter()
+            .filter(|rank| rank["indicator"] == "life")
+            .count()
+    };
+    assert_eq!(
+        (count("1990-06-01").await, count("1995-06-01").await),
+        (1, 0)
+    );
+
+    for (uri, status, code) in [
+        (ranks(&id, "june"), 400, "invalid_parameter"),
+        (
+            ranks(&id, "1980-06-01").replace("demo", "x"),
+            404,
+            "unknown_perspective",
+        ),
+    ] {
+        let (found, body) = get(&app, &uri).await;
+        assert_eq!(
+            (found, &body["error"]["code"]),
+            (status, &json!(code)),
+            "{uri}"
+        );
+    }
+    // What has no figure yet is not offered.
+    let forget = "DELETE FROM django_data_coverage_coveragerecord WHERE domain = 'life'";
+    database.execute(forget).await.unwrap();
+    let (_, body) = get(&app, "/v1/indicators").await;
+    assert_eq!(body["indicators"].as_array().unwrap().len(), 1);
 }
 
 #[tokio::test]

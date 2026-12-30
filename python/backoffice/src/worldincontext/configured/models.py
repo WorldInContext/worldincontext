@@ -4,8 +4,14 @@ from django_data_bridge.audit import AuditedModel
 from django_data_bridge.models import PipelineState
 from django_data_coverage.models import Authority, Role
 from django_geography_core.models import CodeScheme
-from django_indicators.models import IndicatorDefinition, Unit
+from django_indicators.models import IndicatorDefinition, IndicatorDisplay, Scale, Unit
 from django_providerkit.sources import ApiSource
+
+#: What a description can say of the display, besides its unit.
+_DISPLAY = (
+    "is_published", "position", "label", "theme", "decimals", "scale", "classes", "limits",
+    "color", "low_color", "keeps_last",
+)  # fmt: skip
 
 
 class FigureSource(AuditedModel):
@@ -50,6 +56,12 @@ class FigureSource(AuditedModel):
         help_text="Codes of the countries for which the source is used, such as FRA, DEU. "
         "Empty for all.",
     )
+    is_expected_everywhere = models.BooleanField(
+        "expected everywhere",
+        default=True,
+        help_text="Untick it if many countries never have this figure: they are not listed among "
+        "the missing data.",
+    )
     refresh_days = models.PositiveSmallIntegerField(
         null=True, blank=True, default=7, help_text="Days between two imports."
     )
@@ -74,13 +86,15 @@ class FigureSource(AuditedModel):
         return [code.strip() for code in self.official_for.split(",") if code.strip()]
 
     def export(self):
-        names = ("period", "authority", "support", "refresh_days")
+        names = ("period", "authority", "support", "is_expected_everywhere", "refresh_days")
+        display = IndicatorDisplay.objects.filter(indicator=self.indicator).first()
         return {
-            "indicator": {"code": self.indicator.code, "name": self.indicator.name},
-            "unit": {"code": self.unit.code, "name": self.unit.name},
+            "indicator": _describe(self.indicator, "definition"),
+            "unit": _describe(self.unit, "symbol"),
             "code_scheme": self.code_scheme.key,
             "official_for": self.country_codes,
             **{name: getattr(self, name) for name in names},
+            **({"display": {name: getattr(display, name) for name in _DISPLAY}} if display else {}),
         }
 
     @classmethod
@@ -88,7 +102,9 @@ class FigureSource(AuditedModel):
     def load(cls, data, *, activate=False):
         """Create or replace a whole source, from what ``ConfiguredSourceAdmin`` exports.
 
-        It has to be activated again, once it has been tried. Raises ``ValidationError``.
+        It has to be activated again, once it has been tried. The indicator, its unit and its
+        display are only created: what an administrator chose for them stays. Raises
+        ``ValidationError``.
         """
         if not isinstance(data, dict) or not isinstance(data.get("figures"), dict):
             raise ValidationError("The description needs an object called “figures”.")
@@ -99,9 +115,13 @@ class FigureSource(AuditedModel):
             values = {name: figures[name] for name in ("period", "authority", "support")}
             scheme = CodeScheme.objects.get(key=figures["code_scheme"])
             codes = [str(code) for code in figures.get("official_for", [])]
-            for model, name in ((IndicatorDefinition, "indicator"), (Unit, "unit")):
+            for model, name, more in (
+                (IndicatorDefinition, "indicator", "definition"),
+                (Unit, "unit", "symbol"),
+            ):
                 code, label = str(figures[name]["code"]), str(figures[name]["name"])
-                values[name], _ = model.objects.get_or_create(code=code, defaults={"name": label})
+                defaults = {"name": label, more: str(figures[name].get(more, ""))}
+                values[name], _ = model.objects.get_or_create(code=code, defaults=defaults)
         except (KeyError, TypeError) as error:
             raise ValidationError(f"“figures” is not complete: {error}.") from None
         except CodeScheme.DoesNotExist:
@@ -111,11 +131,14 @@ class FigureSource(AuditedModel):
         source = cls.objects.filter(api=api).first() or cls(api=api)
         source.is_active = activate
         source.refresh_days = figures.get("refresh_days")
+        source.is_expected_everywhere = figures.get("is_expected_everywhere", True)
         source.code_scheme, source.official_for = scheme, ", ".join(codes)
         for name, value in values.items():
             setattr(source, name, value)
         source.full_clean()
         source.save()
+        if "display" in figures:
+            _show(source.indicator, source.unit, figures["display"])
         return source
 
     def save(self, *args, **kwargs):
@@ -125,6 +148,28 @@ class FigureSource(AuditedModel):
             PipelineState.objects.update_or_create(
                 code=self.api.code, defaults={"name": self.api.display_name}
             )
+
+
+def _describe(named, more):
+    """Its code and its name, and ``more`` unless it is empty."""
+    extra = {more: getattr(named, more)} if getattr(named, more) else {}
+    return {"code": named.code, "name": named.name, **extra}
+
+
+def _show(indicator, unit, choices):
+    """Create the display of an indicator that has none."""
+    if not isinstance(choices, dict) or (unknown := sorted(set(choices) - set(_DISPLAY))):
+        reason = (
+            f"unknown entries: {', '.join(unknown)}" if isinstance(choices, dict) else "no object"
+        )
+        raise ValidationError(f"“display” cannot be used: {reason}.")
+    if IndicatorDisplay.objects.filter(indicator=indicator).exists():
+        return
+    # Limits that are given are not computed.
+    scale = Scale.MANUAL if choices.get("limits") else Scale.QUANTILES
+    display = IndicatorDisplay(indicator=indicator, unit=unit, **{"scale": scale, **choices})
+    display.full_clean()
+    display.save()
 
 
 def _coded():

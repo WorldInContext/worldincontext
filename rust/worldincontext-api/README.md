@@ -62,10 +62,11 @@ Les comptes sont ceux du back-office. Tous les comptes actifs lisent les mêmes 
 | `POST /v1/auth/login` | Connexion, avec `username` et `password` |
 | `POST /v1/auth/refresh` | Nouveaux jetons, avec `refresh_token` |
 | `POST /v1/auth/logout` | Déconnexion, avec `refresh_token` |
-| `GET /v1/indicators` | Les indicateurs publiés, dans l'ordre : nom, unité, décimales et couleurs |
+| `GET /v1/indicators` | Les indicateurs publiés qui ont des chiffres, dans l'ordre : nom, thème, unité, décimales et couleurs |
 | `GET /v1/map?at&perspective&indicator&language&within` | Les territoires de ce jour, en GeoJSON, avec le chiffre de l'indicateur et ce qui s'ouvre. `within` ne garde que les parties d'un territoire |
 | `GET /v1/timeline?perspective&indicator` | La période couverte par les frontières, celles où l'indicateur a des chiffres, et le jour à montrer en premier |
 | `GET /v1/territories/{id}?at&language` | La fiche : noms, puis chiffres et sources de chaque indicateur |
+| `GET /v1/territories/{id}/ranks?at&perspective&within` | Le rang du territoire pour chaque indicateur, 1 pour le chiffre le plus élevé, et le nombre de territoires classés. `within` compare les parties d'un territoire |
 | `GET /v1/territories/{id}/government?at` | Qui gouverne ce jour-là : les fonctions, leurs titulaires, le code qui mène à leur carrière et les sources qui le disent |
 | `GET /v1/territories/{id}/emblems?at` | Les drapeaux et blasons de ce jour, avec l'image, son auteur et sa licence |
 | `GET /v1/territories/{id}/parliament?at` | Les assemblées du territoire : derniers scrutins et séances autour de ce jour |
