@@ -5,10 +5,15 @@ import 'package:crypto/crypto.dart';
 
 /// How a user can sign in, besides with a password.
 class SignInOptions {
-  const SignInOptions({this.canSignUp = false, this.providers = const []});
+  const SignInOptions({
+    this.canSignUp = false,
+    this.hasEmails = false,
+    this.providers = const [],
+  });
 
   SignInOptions.fromJson(Map<String, Object?> json)
     : canSignUp = json['sign_up']! as bool,
+      hasEmails = json['emails']! as bool,
       providers = [
         for (final provider in json['providers']! as List<Object?>)
           SignInProvider.fromJson(provider! as Map<String, Object?>),
@@ -16,6 +21,9 @@ class SignInOptions {
 
   /// Whether anyone can create an account.
   final bool canSignUp;
+
+  /// Whether links can be sent by e-mail.
+  final bool hasEmails;
   final List<SignInProvider> providers;
 }
 
@@ -26,6 +34,38 @@ class SignInProvider {
       name = json['name']! as String;
 
   final String id, name;
+}
+
+/// What the reader of an e-mail can do with its link.
+enum LinkKind {
+  signIn('sign_in'),
+  resetPassword('reset_password'),
+  verifyEmail('verify_email');
+
+  const LinkKind(this.code);
+
+  final String code;
+}
+
+/// A link received by e-mail, which works once.
+class EmailLink {
+  const EmailLink(this.kind, this.token);
+
+  /// From the address that opened the application, such as `https://example.org/#sign_in=…`. Null
+  /// if it is not one of these links.
+  static EmailLink? parse(Uri address) {
+    for (final kind in LinkKind.values) {
+      final start = '${kind.code}=';
+      if (address.fragment.startsWith(start) &&
+          address.fragment.length > start.length) {
+        return EmailLink(kind, address.fragment.substring(start.length));
+      }
+    }
+    return null;
+  }
+
+  final LinkKind kind;
+  final String token;
 }
 
 /// What a device keeps while its user is on the page of a provider. It proves, on the way back,

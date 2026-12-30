@@ -1,5 +1,6 @@
 //! The accounts of a Django project, without calling Django: signing in with a password or with
-//! a service configured in django-allauth, creating an account, and changing a password.
+//! a service configured in django-allauth, creating an account, and changing a password. Django
+//! is only asked to send e-mails, if you want links to sign in.
 //!
 //! Everything is read and written in the database of the project. Django describes its tables in
 //! the manifest of `django-rust-bridge`, and its admin still manages the accounts.
@@ -7,10 +8,12 @@
 mod accounts;
 mod change;
 mod limiter;
+mod links;
 mod password;
 mod session;
 mod sign_up;
 mod social;
 
 pub use accounts::Accounts;
+pub use links::EmailOptions;
 pub use session::{Auth, AuthOptions, StartError};

@@ -37,7 +37,6 @@ pub(crate) struct Social {
     addresses: Mutex<HashMap<String, (Addresses, Instant)>>,
     apps: String,
     linked: String,
-    by_email: String,
 }
 
 /// An application, as entered in the admin of Django.
@@ -74,6 +73,8 @@ struct Provider {
 struct Options {
     /// Whether anyone can create an account.
     sign_up: bool,
+    /// Whether links can be sent by e-mail.
+    emails: bool,
     providers: Vec<Provider>,
 }
 
@@ -131,30 +132,33 @@ enum Audience {
     Several(Vec<String>),
 }
 
+/// To call other servers with a secret.
+pub(crate) fn http_client() -> Result<reqwest::Client, reqwest::Error> {
+    // Only the first call matters; an application may have made its own choice before. sqlx uses
+    // the same provider. It is deprecated for not resisting quantum computers: change both
+    // together, since the other one is written in C and more difficult to compile.
+    #[allow(deprecated)]
+    let _ = rustls::crypto::ring::default_provider().install_default();
+    reqwest::Client::builder()
+        .timeout(Duration::from_secs(10))
+        // The secret must not follow a redirection.
+        .redirect(reqwest::redirect::Policy::none())
+        .build()
+}
+
 impl Social {
     /// None if the Django project does not use the social accounts of allauth.
     pub fn new(names: &Accounts) -> Result<Option<Self>, reqwest::Error> {
         let Some(tables) = &names.social else {
             return Ok(None);
         };
-        // Only the first call matters; an application may have made its own choice before. sqlx uses
-        // the same provider. It is deprecated for not resisting quantum computers: change both
-        // together, since the other one is written in C and more difficult to compile.
-        #[allow(deprecated)]
-        let _ = rustls::crypto::ring::default_provider().install_default();
-        let http = reqwest::Client::builder()
-            .timeout(Duration::from_secs(10))
-            // The secret must not follow a redirection.
-            .redirect(reqwest::redirect::Policy::none())
-            .build()?;
         let app = quote(&tables.app_table);
         let account = quote(&tables.account_table);
-        let email = quote(&tables.email_table);
         let user = quote(&names.user_table);
         let id = quote(&names.user_columns.id);
         let columns = account_columns(names);
         Ok(Some(Self {
-            http,
+            http: http_client()?,
             addresses: Mutex::default(),
             // allauth writes the same id in the accounts that come from the application.
             apps: format!(
@@ -176,10 +180,6 @@ impl Social {
             linked: format!(
                 "SELECT {columns} FROM {user} AS u JOIN {account} AS a ON a.user_id = u.{id}
                  WHERE a.provider = $1 AND a.uid = $2"
-            ),
-            by_email: format!(
-                "SELECT {columns} FROM {user} AS u JOIN {email} AS e ON e.user_id = u.{id}
-                 WHERE e.verified AND e.email = $1 LIMIT 2"
             ),
         }))
     }
@@ -422,8 +422,7 @@ impl Auth {
         let mut account = self.find_account(social, &app, &uid, &claims).await?;
         if let (None, Some(sign_up)) = (&account, self.sign_up_rules()) {
             let newcomer = Newcomer {
-                provider: &app.id,
-                uid: &uid,
+                service: Some((&app.id, &uid)),
                 email: claims.verified_email(),
             };
             account = Some(self.welcome(sign_up, newcomer, client).await?);
@@ -459,13 +458,7 @@ impl Auth {
         let (None, Some(email)) = (&linked, email) else {
             return Ok(linked);
         };
-        let mut accounts: Vec<Account> = sqlx::query_as(AssertSqlSafe(social.by_email.as_str()))
-            .bind(email)
-            .fetch_all(self.pool())
-            .await
-            .map_err(failed)?;
-        // Never choose between two accounts.
-        Ok(accounts.pop().filter(|_| accounts.is_empty()))
+        Ok(self.owner_of(&email).await?.map(|owner| owner.account))
     }
 }
 
@@ -485,6 +478,7 @@ async fn options(State(auth): State<Auth>) -> Result<Json<Options>, ApiError> {
     providers.sort_by(|a, b| a.name.cmp(&b.name));
     Ok(Json(Options {
         sign_up: auth.sign_up_rules().is_some(),
+        emails: auth.email_links().is_some(),
         providers,
     }))
 }

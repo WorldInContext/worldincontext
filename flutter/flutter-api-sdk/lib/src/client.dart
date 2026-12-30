@@ -71,12 +71,15 @@ class ApiClient {
     decode,
   );
 
-  /// Sends [body] to [path], when the answer has no content.
+  /// Sends [body] to [path], when the answer has no content. [token] replaces that of [session].
   Future<void> send(
     List<String> path, {
     required Map<String, Object?> body,
     Cancellation? cancellation,
-  }) => _authorized('POST', _url(path, const {}), cancellation, body);
+    String? token,
+  }) => token == null
+      ? _authorized('POST', _url(path, const {}), cancellation, body)
+      : _request('POST', _url(path, const {}), cancellation, body, token);
 
   static T _decode<T>(
     String body,

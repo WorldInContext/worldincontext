@@ -21,4 +21,4 @@ SQL
 }
 
 give_access wic_api grants
-give_access wic_auth auth-grants sign-up-grants
+give_access wic_auth auth-grants sign-up-grants email-grants

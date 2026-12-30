@@ -2,7 +2,7 @@
 
 Les comptes d'un projet Django, sans appeler Django : se connecter avec un mot de passe ou avec un service configuré dans [django-allauth](https://docs.allauth.org/), créer un compte et changer son mot de passe.
 
-Tout est lu et écrit dans la base PostgreSQL du projet. Django peut donc être arrêté. Il garde les migrations et l'administration, et la commande `export_manifest` de [`django-rust-bridge`](../../python/django-rust-bridge/) décrit ses tables.
+Tout est lu et écrit dans la base PostgreSQL du projet. Django peut donc être arrêté. Seule exception, facultative : [les e-mails](#liens-par-e-mail), que Django envoie. Il garde les migrations et l'administration, et la commande `export_manifest` de [`django-rust-bridge`](../../python/django-rust-bridge/) décrit ses tables.
 
 ## Démarrage
 
@@ -20,13 +20,14 @@ axum::serve(listener, app.into_make_service_with_connect_info::<SocketAddr>()).a
 
 | Requête | Corps | Réponse |
 |---|---|---|
-| `GET /v1/auth/options` | | Si l'on peut créer un compte, et les services proposés |
+| `GET /v1/auth/options` | | Si l'on peut créer un compte ou recevoir un lien par e-mail, et les services proposés |
 | `POST /v1/auth/login` | `{"username": "…", "password": "…"}` | `access_token` (15 minutes) et `refresh_token` (30 jours) |
 | `POST /v1/auth/refresh` | `{"refresh_token": "…"}` | Deux nouveaux jetons ; les anciens ne marchent plus |
 | `POST /v1/auth/logout` | `{"refresh_token": "…"}` | 204 ; les deux jetons ne marchent plus |
 | `POST /v1/auth/signup` | `{"username": "…", "password": "…"}` | Comme `login` |
 | `POST /v1/auth/password` | `{"current_password": "…", "new_password": "…"}`, avec le jeton d'accès | Comme `login` ; toutes les autres sessions sont fermées |
 | `POST /v1/auth/providers/{id}/authorize`, puis `login` | Voir [Services externes](#services-externes) | L'adresse à ouvrir, puis comme `login` |
+| `/v1/auth/email-links` et `/v1/auth/email` | Voir [Liens par e-mail](#liens-par-e-mail) | |
 
 Les autres requêtes portent `Authorization: Bearer <access_token>`.
 
@@ -67,6 +68,31 @@ Fermée par défaut, elle s'ouvre avec `AuthOptions::sign_up`.
 
 Si le modèle d'utilisateur a un champ obligatoire sans valeur par défaut, seul Django peut créer un compte, et l'API refuse de démarrer avec `sign_up`.
 
+## Liens par e-mail
+
+Un lien permet de se connecter, de remplacer un mot de passe oublié ou de confirmer une adresse. Il faut django-allauth, qui garde les adresses vérifiées, et [l'envoi d'e-mails côté Django](../../python/django-rust-bridge/README.md#e-mails) :
+
+```rust
+let emails = EmailOptions { url: "http://emails:8000/emails/".parse()?, secret };
+let options = AuthOptions { emails: Some(emails), ..AuthOptions::default() };
+```
+
+| Requête | Corps | Réponse |
+|---|---|---|
+| `POST /v1/auth/email-links` | `{"kind": "sign_in", "email": "…"}`, ou `"reset_password"` | 202, que l'adresse soit connue ou non |
+| `POST /v1/auth/email-links/login` | `{"token": "…"}` | Comme `login` |
+| `POST /v1/auth/email-links/password` | `{"token": "…", "new_password": "…"}` | Comme `login` ; toutes les autres sessions sont fermées |
+| `POST /v1/auth/email` | `{"email": "…", "current_password": "…"}`, avec le jeton d'accès | 202 ; envoie un lien pour ajouter cette adresse au compte |
+| `POST /v1/auth/email/verify` | `{"token": "…"}`, avec le jeton d'accès | 204 ; l'adresse est ajoutée |
+
+- **Django n'apprend rien au client :** Rust lui donne la sorte de lien et l'adresse, et il répond seulement par un code. Rust ne voit le lien qu'au moment où l'utilisateur s'en sert, et n'a pas le droit d'en créer.
+- **Usage unique :** un lien marche une fois, pendant 15 minutes. La base ne contient que son empreinte.
+- **Attendez un clic :** certaines messageries ouvrent les liens pour les contrôler. L'application doit montrer un bouton avant d'envoyer le jeton.
+- **Création de compte :** si elle est ouverte, un lien de connexion crée un compte sans mot de passe pour une adresse inconnue.
+- **Ajout d'une adresse :** il faut le mot de passe actuel, car une adresse ouvre le compte. Le lien ne marche qu'avec le compte qui l'a demandé, pour que personne n'ajoute l'adresse d'un autre au sien.
+- **Essais :** 5 demandes par adresse e-mail et par client, et 50 par client, en 15 minutes. Django envoie en plus 3 messages au maximum par adresse e-mail en 15 minutes.
+- **Réseau :** sans HTTPS, n'appelez Django que sur un réseau privé, car le secret passe dans chaque requête.
+
 ## Services externes
 
 Dans l'administration de Django, ajoutez une *Social application* :
@@ -98,15 +124,17 @@ Donnez à cette bibliothèque son propre compte, différent de celui des requêt
 
 - `Accounts::grants("role")` : lire les comptes et les services, changer un mot de passe, écrire les sessions.
 - `Accounts::sign_up_grants("role")` : créer des comptes. Ce SQL donne aussi leur valeur par défaut aux colonnes de la table des comptes.
+- `Accounts::email_grants("role")` : utiliser les liens reçus par e-mail et ajouter une adresse vérifiée.
 
 `connect` vérifie ces droits au démarrage. Gardez l'accès à ce compte aussi secret que celui d'un administrateur : il peut changer tous les mots de passe et lire les secrets des services, qu'allauth enregistre en clair.
 
 ## Limites de cette version
 
-- Pas d'e-mail : ni vérification d'adresse à l'inscription, ni mot de passe oublié. Un administrateur peut donner un nouveau mot de passe dans Django.
+- Un compte créé avec un identifiant n'a pas d'adresse tant que l'utilisateur n'en ajoute pas une. Sans elle, seul un administrateur peut remplacer un mot de passe oublié.
+- Ajouter une adresse ne change pas le champ `email` du compte dans Django, seulement ses *Email addresses*.
 - Pas de double authentification : les comptes qui en ont une sont refusés.
 - Seulement les services OpenID Connect. GitHub, par exemple, demande du code en plus.
-- Un compte sans mot de passe ne peut pas en ajouter un, ni relier un second service.
+- Un compte sans mot de passe peut en choisir un avec un lien « mot de passe oublié », mais ne peut pas relier un second service.
 - Pas de groupes ni de permissions : tous les comptes actifs ont le même accès.
 - `django.contrib.sites` n'est pas pris en charge.
 

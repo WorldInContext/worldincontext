@@ -96,6 +96,53 @@ La première connexion crée un compte sans droits d'administration. Pour ouvrir
 
 Tout le monde peut créer un compte. Pour l'interdire, écrivez `SIGN_UP=closed` dans `.env`, puis relancez la commande de démarrage.
 
+## Envoyer de vrais e-mails
+
+L'application propose un lien de connexion et un mot de passe oublié. Au départ, aucun message ne part : ouvrez-le dans l'administration, dans les [*missives*](http://localhost:8000/admin/django_pymissive/missive/), et copiez son lien.
+
+Pour de vrais envois, il y a deux possibilités. Dans les deux cas, écrivez les réglages dans un fichier `.env` à la racine, à ne jamais versionner, puis relancez la commande de démarrage. Le texte des messages n'est alors plus gardé dans l'administration.
+
+> **Cette suite n'est pas prête à être mise en ligne.** Le compte `admin` / `admin`, les mots de passe de la base et les secrets par défaut, dont `EMAIL_API_SECRET`, sont publics. Ces réglages servent à essayer les envois.
+
+### Avec notre serveur Postfix
+
+Le service `mail` livre lui-même les messages, signés avec DKIM. Il n'en reçoit aucun et n'a pas de port sur votre machine.
+
+```sh
+COMPOSE_PROFILES=smtp
+EMAIL_PROVIDER=smtp
+MAIL_DOMAIN=mon-domaine.org
+EMAIL_SENDER=bonjour@mon-domaine.org  # une adresse de ce domaine
+APP_URL=https://app.mon-domaine.org/  # l'adresse de l'application, où mènent les liens
+```
+
+**Il faut un serveur avec une adresse IP fixe et un nom de domaine.** Depuis un ordinateur personnel, les messages ne partent en général pas : la plupart des box bloquent le port 25, et Gmail ou Outlook refusent les adresses des particuliers.
+
+1. Vérifiez que l'hébergeur autorise les connexions sortantes vers le port 25. Beaucoup le ferment par défaut et l'ouvrent sur demande.
+2. `docker compose logs mail` affiche les enregistrements à publier dans le DNS du domaine : adresse du serveur, SPF, DKIM et DMARC. Gardez les enregistrements SPF et DMARC existants, s'il y en a, et complétez-les.
+3. Chez l'hébergeur, réglez le DNS inverse de l'adresse IP sur `mail.mon-domaine.org`, ou sur la valeur de `MAIL_HOST` si vous l'avez choisie.
+4. Envoyez-vous un message d'essai avec `docker compose exec mail send-test moi@exemple.org`, puis regardez dans les détails du message reçu que SPF, DKIM et DMARC sont acceptés. S'il n'arrive pas, `docker compose logs mail` dit pourquoi.
+
+Le service `mail` peut tourner seul, par exemple pour cet essai : `docker compose up --build --detach mail`, avec seulement `MAIL_DOMAIN` dans `.env`.
+
+La clé DKIM est dans le volume `mail-keys` : si vous l'effacez, il faut publier la nouvelle. Dans l'administration, un message « envoyé » a été remis à Postfix ; la suite est dans `docker compose logs mail`. Un message qui ne peut pas être livré est abandonné après une heure.
+
+### Avec un autre service
+
+N'importe quel serveur SMTP convient :
+
+```sh
+EMAIL_PROVIDER=smtp
+EMAIL_SENDER=bonjour@mon-domaine.org  # une adresse acceptée par ce serveur
+SMTP_HOST=smtp.example.org
+SMTP_PORT=587
+SMTP_SECURITY=starttls  # ou tls, souvent avec le port 465
+SMTP_USER=…
+SMTP_PASSWORD=…
+```
+
+Pymissive connaît aussi Brevo (`EMAIL_PROVIDER=brevo` et `BREVO_EMAIL_API_KEY`) et Scaleway (`EMAIL_PROVIDER=scaleway`, `SCALEWAY_SECRET_ACCESS_KEY` et `SCALEWAY_PROJECT_ID`).
+
 ## Se passer de la connexion
 
 Sur le web, recharger la page déconnecte. Pour l'éviter pendant vos vérifications, écrivez `AUTH=off-in-container` dans un fichier `.env` à la racine, puis relancez la commande de démarrage. Les appels à l'API n'ont alors plus besoin de jeton.
@@ -109,5 +156,7 @@ Sur le web, recharger la page déconnecte. Pour l'éviter pendant vos vérificat
 ## Fonctionnement
 
 `migrate` crée la base, ses tables et le compte `admin`. `api-access` crée ensuite deux comptes PostgreSQL pour l'API : `wic_api`, qui lit seulement les colonnes du [manifeste](../contracts/worldincontext/README.md), et `wic_auth`, qui sert à la connexion et à la création de compte. L'application ne parle qu'à l'API.
+
+`emails` reçoit les demandes d'e-mails de l'API. Il n'a pas de port sur votre machine, et refuse tout appel sans le secret `EMAIL_API_SECRET`. `mailer` envoie ensuite les messages.
 
 `worker` exécute les imports, demandés dans l'administration ou par `scheduler`. Les fichiers téléchargés sont gardés dans `python/backoffice/media`.

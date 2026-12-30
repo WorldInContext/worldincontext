@@ -4,6 +4,8 @@ import 'package:flutter_api_sdk/flutter_api_sdk.dart';
 import 'package:flutter_workspace_kit/flutter_workspace_kit.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'email_form.dart';
+import 'link_screen.dart';
 import 'login_screen.dart';
 import 'provider_sign_in.dart';
 import 'world_controller.dart';
@@ -16,6 +18,7 @@ class WorldApp extends StatelessWidget {
     required this.session,
     required this.world,
     this.providers,
+    this.link,
   });
 
   final ThemeController themes;
@@ -24,6 +27,9 @@ class WorldApp extends StatelessWidget {
 
   /// Null where only a password can be used.
   final ProviderSignIn? providers;
+
+  /// The link received by e-mail that opened the application.
+  final EmailLink? link;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -44,6 +50,7 @@ class WorldApp extends StatelessWidget {
       session: session,
       world: world,
       providers: providers,
+      link: link,
     ),
   );
 }
@@ -57,12 +64,14 @@ class _Entrance extends StatefulWidget {
     required this.session,
     required this.world,
     required this.providers,
+    required this.link,
   });
 
   final ThemeController themes;
   final ApiSession session;
   final WorldController world;
   final ProviderSignIn? providers;
+  final EmailLink? link;
 
   @override
   State<_Entrance> createState() => _EntranceState();
@@ -70,18 +79,31 @@ class _Entrance extends StatefulWidget {
 
 class _EntranceState extends State<_Entrance> {
   late final StreamSubscription<SessionStatus> _changes;
+  late EmailLink? _link = widget.link;
+  bool _hasEmails = false;
 
   @override
   void initState() {
     super.initState();
     _changes = widget.session.changes.listen(_follow);
     unawaited(widget.world.start());
+    if (widget.session.status == SessionStatus.signedIn) unawaited(_ask());
+  }
+
+  Future<void> _ask() async {
+    try {
+      final options = await widget.session.options();
+      if (mounted) setState(() => _hasEmails = options.hasEmails);
+    } on ApiException {
+      // Only the button to add an address is missing.
+    }
   }
 
   void _follow(SessionStatus status) {
     switch (status) {
       case SessionStatus.signedIn:
         unawaited(widget.world.start());
+        unawaited(_ask());
       case SessionStatus.signInNeeded || SessionStatus.expired:
         // Closes the windows that are open over the map.
         Navigator.of(context).popUntil((route) => route.isFirst);
@@ -100,16 +122,31 @@ class _EntranceState extends State<_Entrance> {
   @override
   Widget build(BuildContext context) {
     final session = widget.session;
+    final isSignedIn = session.status == SessionStatus.signedIn;
+    final link = _link;
+    // Adding an address needs its account first.
+    if (link != null && (isSignedIn || link.kind != LinkKind.verifyEmail)) {
+      return LinkScreen(
+        themes: widget.themes,
+        session: session,
+        link: link,
+        onDone: () => setState(() => _link = null),
+      );
+    }
     return switch (session.status) {
       SessionStatus.signInNeeded || SessionStatus.expired => LoginScreen(
         themes: widget.themes,
         session: session,
         providers: widget.providers,
+        isForLink: link != null,
       ),
-      final status => WorldScreen(
+      _ => WorldScreen(
         themes: widget.themes,
         world: widget.world,
-        onSignOut: status == SessionStatus.signedIn ? session.signOut : null,
+        onSignOut: isSignedIn ? session.signOut : null,
+        onEmail: isSignedIn && _hasEmails
+            ? () => showEmailForm(context, session)
+            : null,
       ),
     };
   }

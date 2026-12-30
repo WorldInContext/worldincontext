@@ -21,6 +21,7 @@ class WorldScreen extends StatelessWidget {
     required this.themes,
     required this.world,
     this.onSignOut,
+    this.onEmail,
   });
 
   final ThemeController themes;
@@ -28,6 +29,9 @@ class WorldScreen extends StatelessWidget {
 
   /// Null when there is no user.
   final VoidCallback? onSignOut;
+
+  /// Adds an address to the account. Null if the API sends no e-mail.
+  final VoidCallback? onEmail;
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -39,6 +43,7 @@ class WorldScreen extends StatelessWidget {
             AppHeader(
               themes: themes,
               onSignOut: onSignOut,
+              onEmail: onEmail,
               views: [
                 ShownButton(
                   label: 'Carte',
@@ -188,11 +193,12 @@ class AppHeader extends StatelessWidget {
     super.key,
     required this.themes,
     this.onSignOut,
+    this.onEmail,
     this.views = const [],
   });
 
   final ThemeController themes;
-  final VoidCallback? onSignOut;
+  final VoidCallback? onSignOut, onEmail;
 
   /// The ways to look at the data. On a phone, they take the place of the title.
   final List<ShownButton> views;
@@ -260,6 +266,15 @@ class AppHeader extends StatelessWidget {
             ),
           ),
         ),
+        if (onEmail != null)
+          ActionButton(
+            label: 'Ajouter mon adresse e-mail',
+            icon: Icons.alternate_email,
+            iconOnly: true,
+            variant: Variant.outlined,
+            tone: Tone.neutral,
+            onPressed: onEmail,
+          ),
         if (onSignOut != null)
           ActionButton(
             label: 'Se déconnecter',

@@ -8,11 +8,24 @@ x-backoffice: &backoffice
     context: .
     dockerfile: docker/backoffice.Dockerfile
   init: true
-  environment: &database
-    PGHOST: db
-    PGUSER: postgres
-    PGPASSWORD: postgres
-    PGDATABASE: worldincontext
+  environment:
+    <<: &database
+      PGHOST: db
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: worldincontext
+    EMAIL_API_SECRET: &email-secret ${EMAIL_API_SECRET:-development-only-0123456789abcdef}
+    APP_URL: ${APP_URL:-http://localhost:${WEB_PORT:-8090}/}  # where the links of the e-mails lead
+    EMAIL_PROVIDER: ${EMAIL_PROVIDER:-fake}  # keeps the messages in the admin. See docker/README.md
+    EMAIL_SENDER: ${EMAIL_SENDER:-}
+    SMTP_HOST: ${SMTP_HOST:-mail}  # with EMAIL_PROVIDER=smtp
+    SMTP_PORT: ${SMTP_PORT:-25}
+    SMTP_SECURITY: ${SMTP_SECURITY:-none}
+    SMTP_USER: ${SMTP_USER:-}
+    SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+    BREVO_EMAIL_API_KEY: ${BREVO_EMAIL_API_KEY:-}
+    SCALEWAY_SECRET_ACCESS_KEY: ${SCALEWAY_SECRET_ACCESS_KEY:-}
+    SCALEWAY_PROJECT_ID: ${SCALEWAY_PROJECT_ID:-}
     DATA_BRIDGE_DIP_API_KEY: ${DATA_BRIDGE_DIP_API_KEY:-}  # for the German laws
   volumes:
     - ./python:/app/python
@@ -58,6 +71,31 @@ services:
     depends_on:
       migrate: {condition: service_completed_successfully}
 
+  # Lets the API ask for an e-mail. It has no port: nobody else can reach it.
+  emails:
+    <<: *backoffice
+    command: python manage.py runserver 0.0.0.0:8000 --settings internal_settings
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+
+  # Sends the e-mails, apart from the imports, which can take hours.
+  mailer:
+    <<: *backoffice
+    command: python manage.py db_worker --queue-name emails
+    restart: unless-stopped
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+
+  # Delivers the e-mails itself. Only started with COMPOSE_PROFILES=smtp. See docker/README.md.
+  mail:
+    build: docker/mail
+    profiles: [smtp]
+    environment:
+      MAIL_DOMAIN: ${MAIL_DOMAIN:-}
+      MAIL_HOST: ${MAIL_HOST:-}
+    volumes: ["mail-keys:/etc/dkimkeys", "mail-queue:/var/spool/postfix"]
+    restart: unless-stopped
+
   # Refreshes each source at its own rhythm, once the data has been loaded.
   scheduler:
     <<: *backoffice
@@ -86,6 +124,8 @@ services:
       SIGN_UP: ${SIGN_UP:-open}  # closed leaves the creation of accounts to the admin
       DATABASE_URL: postgres://wic_api:wic_api@db/worldincontext
       AUTH_DATABASE_URL: postgres://wic_auth:wic_auth@db/worldincontext
+      EMAIL_API_URL: http://emails:8000/emails/
+      EMAIL_API_SECRET: *email-secret
       LISTEN: 0.0.0.0:8080  # inside the container
       ALLOWED_ORIGINS: http://localhost:${WEB_PORT:-8090},http://127.0.0.1:${WEB_PORT:-8090}
     ports: ["127.0.0.1:${API_PORT:-8080}:8080"]
@@ -108,3 +148,5 @@ services:
 
 volumes:
   db:
+  mail-keys:
+  mail-queue:

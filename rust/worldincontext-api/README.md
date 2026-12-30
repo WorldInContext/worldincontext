@@ -24,6 +24,8 @@ Dans un conteneur, l'API doit écouter sur `0.0.0.0`. Utilisez alors `AUTH=off-i
 | `AUTH_DATABASE_URL` | La même base, avec le compte qui connecte les utilisateurs | `DATABASE_URL` |
 | `AUTH` | `required`, ou `off` et `off-in-container` pour le développement local | `required` |
 | `SIGN_UP` | `open` laisse chacun créer un compte ; `closed` réserve cela à l'administration | `closed` |
+| `EMAIL_API_URL` | Adresse interne de Django qui [envoie les liens](../django-rust-auth/README.md#liens-par-e-mail) | aucune : pas de lien |
+| `EMAIL_API_SECRET` | Le secret partagé avec Django, de 32 caractères ou plus | aucun |
 | `LISTEN` | Adresse d'écoute | `127.0.0.1:8080` |
 | `ALLOWED_ORIGINS` | Origines des clients web, séparées par des virgules | aucune |
 | `CLIENT_IP_HEADER` | En-tête où votre proxy écrit l'adresse du client, par exemple `x-real-ip` | aucun |
@@ -38,6 +40,7 @@ Dans un conteneur, l'API doit écouter sur `0.0.0.0`. Utilisez alors `AUTH=off-i
    cargo run --manifest-path rust/Cargo.toml -p worldincontext-api -- grants wic_lecture          # DATABASE_URL
    cargo run --manifest-path rust/Cargo.toml -p worldincontext-api -- auth-grants wic_connexion   # AUTH_DATABASE_URL
    cargo run --manifest-path rust/Cargo.toml -p worldincontext-api -- sign-up-grants wic_connexion   # en plus, avec SIGN_UP=open
+   cargo run --manifest-path rust/Cargo.toml -p worldincontext-api -- email-grants wic_connexion   # en plus, avec EMAIL_API_URL
    ```
 
 2. Placez l'API derrière un proxy HTTPS : elle ne chiffre pas elle-même, et les mots de passe y transitent.

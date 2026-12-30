@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:worldincontext/src/api.dart';
 import 'package:worldincontext/src/app.dart';
 import 'package:worldincontext/src/config.dart';
+import 'package:worldincontext/src/email_form.dart';
 import 'package:worldincontext/src/login_screen.dart';
 import 'package:worldincontext/src/provider_sign_in.dart';
 import 'package:worldincontext/src/world_controller.dart';
@@ -24,6 +25,7 @@ class FakeApi {
   final routes = <String>[];
 
   bool canSignUp = false;
+  bool hasEmails = false;
 
   /// The last body sent.
   Object? sent;
@@ -40,6 +42,7 @@ class FakeApi {
         return _ok(
           jsonEncode({
             'sign_up': canSignUp,
+            'emails': hasEmails,
             'providers': [
               {'id': 'google', 'name': 'Google'},
             ],
@@ -65,6 +68,22 @@ class FakeApi {
           return _ok(fixture('tokens'));
         }
         return error(401, 'invalid_credentials');
+      case '/v1/auth/email-links':
+        return http.Response('', 202);
+      case '/v1/auth/email-links/login' || '/v1/auth/email-links/password':
+        final body = jsonDecode(request.body) as Map<String, Object?>;
+        if (body['token'] != 'good') return error(410, 'invalid_link');
+        if (body['new_password'] == 'weak') return error(422, 'weak_password');
+        open = true;
+        return _ok(fixture('tokens'));
+      case '/v1/auth/email' || '/v1/auth/email/verify':
+        if (!request.headers.containsKey('Authorization')) {
+          return error(401, 'unauthenticated');
+        }
+        final body = jsonDecode(request.body) as Map<String, Object?>;
+        return body['current_password'] == 'wrong'
+            ? error(401, 'invalid_credentials')
+            : http.Response('', 204);
       case '/v1/auth/refresh':
         return open
             ? _ok(fixture('tokens'))
@@ -119,6 +138,7 @@ void main() {
     ThemeSettings settings = const ThemeSettings(),
     ProviderSignIn Function(ApiSession session)? browser,
     Uri? address,
+    EmailLink? link,
   }) async {
     tester.view
       ..physicalSize = size
@@ -143,6 +163,7 @@ void main() {
         session: session,
         world: world,
         providers: providers,
+        link: link,
       ),
     );
     await tester.pumpAndSettle();
@@ -225,6 +246,109 @@ void main() {
     expect(find.text('Cet identifiant est déjà pris.'), findsOneWidget);
     await create('grace');
     expect(france, findsOneWidget);
+  });
+
+  group('by e-mail', () {
+    setUp(() => api.hasEmails = true);
+
+    Future<void> tap(WidgetTester tester, String label) async {
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('is only offered if the API sends e-mails', (tester) async {
+      api.hasEmails = false;
+      await start(tester);
+      expect(find.text('Recevoir un lien par e-mail'), findsNothing);
+      expect(find.text('Mot de passe oublié'), findsNothing);
+      await signIn(tester, 'right');
+      expect(find.bySemanticsLabel('Ajouter mon adresse e-mail'), findsNothing);
+    });
+
+    for (final (button, kind) in [
+      ('Recevoir un lien par e-mail', 'sign_in'),
+      ('Mot de passe oublié', 'reset_password'),
+    ]) {
+      testWidgets('asks for a link: $kind', (tester) async {
+        await start(tester);
+        await tap(tester, button);
+        await tap(tester, 'Recevoir un lien');
+        expect(find.text('Ce champ est obligatoire.'), findsOneWidget);
+        await tester.enterText(find.byType(EditableText), ' ada@example.org ');
+        await tap(tester, 'Recevoir un lien');
+        expect(api.sent, {'kind': kind, 'email': 'ada@example.org'});
+        // Nobody learns whether the address is known.
+        expect(find.textContaining('Si un compte utilise'), findsOneWidget);
+        await tap(tester, 'Revenir au mot de passe');
+        await signIn(tester, 'right');
+        expect(france, findsOneWidget);
+      });
+    }
+
+    testWidgets('a link signs in, but not by itself', (tester) async {
+      await start(tester, link: const EmailLink(LinkKind.signIn, 'good'));
+      expect(api.routes, isNot(contains('/v1/auth/email-links/login')));
+      await tap(tester, 'Me connecter');
+      expect(france, findsOneWidget);
+    });
+
+    testWidgets('an old link leads to the login', (tester) async {
+      await start(tester, link: const EmailLink(LinkKind.signIn, 'old'));
+      await tap(tester, 'Me connecter');
+      expect(find.textContaining('ne fonctionne plus'), findsOneWidget);
+      await tap(tester, 'Ne pas utiliser ce lien');
+      expect(find.byType(LoginScreen), findsOneWidget);
+    });
+
+    testWidgets('replaces a forgotten password', (tester) async {
+      await start(
+        tester,
+        link: const EmailLink(LinkKind.resetPassword, 'good'),
+      );
+      await tester.enterText(find.byType(EditableText), 'weak');
+      await tap(tester, 'Enregistrer');
+      expect(find.textContaining('plus difficile à deviner'), findsOneWidget);
+      await tester.enterText(find.byType(EditableText), 'battery staple');
+      await tap(tester, 'Enregistrer');
+      expect(api.sent, {'token': 'good', 'new_password': 'battery staple'});
+      expect(france, findsOneWidget);
+    });
+
+    testWidgets('an address is added with the password', (tester) async {
+      await start(tester);
+      await signIn(tester, 'right');
+      await tester.tap(find.bySemanticsLabel('Ajouter mon adresse e-mail'));
+      await tester.pumpAndSettle();
+      final fields = find.descendant(
+        of: find.byType(EmailForm),
+        matching: find.byType(EditableText),
+      );
+      await tester.enterText(fields.at(0), 'ada@example.org');
+      await tester.enterText(fields.at(1), 'wrong');
+      await tap(tester, 'Recevoir le lien');
+      expect(find.text('Mot de passe incorrect.'), findsOneWidget);
+      await tester.enterText(fields.at(1), 'right');
+      await tap(tester, 'Recevoir le lien');
+      expect(api.sent, {
+        'email': 'ada@example.org',
+        'current_password': 'right',
+      });
+      expect(find.textContaining('un message vient de partir'), findsOneWidget);
+    });
+
+    testWidgets('an address is confirmed by its account', (tester) async {
+      await start(tester, link: const EmailLink(LinkKind.verifyEmail, 'good'));
+      expect(
+        find.textContaining('pour confirmer votre adresse'),
+        findsOneWidget,
+      );
+      await signIn(tester, 'right');
+      expect(france, findsNothing);
+      await tap(tester, 'Relier cette adresse à mon compte');
+      expect(api.sent, {'token': 'good'});
+      await tap(tester, 'Continuer');
+      expect(france, findsOneWidget);
+    });
   });
 
   group('with a provider', () {

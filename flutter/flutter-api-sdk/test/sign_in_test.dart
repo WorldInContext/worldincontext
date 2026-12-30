@@ -28,4 +28,14 @@ void main() {
     });
     expect(pending.challenge, 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM');
   });
+
+  test('reads the link of an e-mail', () {
+    EmailLink? parse(String address) => EmailLink.parse(Uri.parse(address));
+    final link = parse('https://example.org/#reset_password=a-_9')!;
+    expect((link.kind, link.token), (LinkKind.resetPassword, 'a-_9'));
+    expect(parse('https://example.org/'), isNull);
+    expect(parse('https://example.org/#/'), isNull);
+    expect(parse('https://example.org/#sign_in='), isNull);
+    expect(parse('https://example.org/?sign_in=a'), isNull);
+  });
 }

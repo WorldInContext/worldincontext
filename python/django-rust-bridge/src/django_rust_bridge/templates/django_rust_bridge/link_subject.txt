@@ -1,0 +1,1 @@
+{% autoescape off %}{% if kind == "sign_in" %}Votre lien de connexion à {{ app_name }}{% elif kind == "reset_password" %}Votre nouveau mot de passe {{ app_name }}{% else %}Confirmez votre adresse e-mail pour {{ app_name }}{% endif %}{% endautoescape %}

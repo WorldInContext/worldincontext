@@ -1,5 +1,5 @@
 {
-  "manifest_version": 3,
+  "manifest_version": 4,
   "database": "postgresql",
   "tables": {
     "stock_part": {
@@ -42,6 +42,7 @@
       "is_active": "is_active"
     },
     "session_table": "django_rust_bridge_session",
+    "email_link_table": "django_rust_bridge_emaillink",
     "social": {
       "app_table": "socialaccount_socialapp",
       "account_table": "socialaccount_socialaccount",
@@ -129,6 +130,43 @@
           }
         }
       },
+      "django_rust_bridge_emaillink": {
+        "model": "django_rust_bridge.EmailLink",
+        "columns": {
+          "created_at": {
+            "type": "timestamp with time zone",
+            "null": false
+          },
+          "email": {
+            "type": "varchar(254)",
+            "null": false
+          },
+          "expires_at": {
+            "type": "timestamp with time zone",
+            "null": false
+          },
+          "id": {
+            "type": "bigint",
+            "null": false
+          },
+          "kind": {
+            "type": "varchar(20)",
+            "null": false
+          },
+          "token_hash": {
+            "type": "varchar(64)",
+            "null": false
+          },
+          "used_at": {
+            "type": "timestamp with time zone",
+            "null": true
+          },
+          "user_id": {
+            "type": "integer",
+            "null": true
+          }
+        }
+      },
       "socialaccount_socialapp": {
         "model": "socialaccount.SocialApp",
         "columns": {
@@ -184,6 +222,10 @@
         "columns": {
           "email": {
             "type": "varchar(254)",
+            "null": false
+          },
+          "primary": {
+            "type": "boolean",
             "null": false
           },
           "user_id": {

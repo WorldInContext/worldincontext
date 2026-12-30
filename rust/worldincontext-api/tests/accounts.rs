@@ -13,7 +13,7 @@ use axum::{Form, Json, Router};
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use common::{catalog, copy};
-use django_rust_auth::{Accounts, Auth, AuthOptions};
+use django_rust_auth::{Accounts, Auth, AuthOptions, EmailOptions};
 use django_rust_bridge::Bridge;
 use serde_json::{Value, json};
 use sqlx::{AssertSqlSafe, Connection, Executor, PgConnection};
@@ -45,12 +45,17 @@ fn quick_manifest(name: &str) -> PathBuf {
 }
 
 async fn start(name: &str, sign_up: bool) -> Test {
+    start_with(name, sign_up, None).await
+}
+
+async fn start_with(name: &str, sign_up: bool, emails: Option<EmailOptions>) -> Test {
     let (url, mut database) = copy("wic_demo", name).await;
     let accounts = Accounts::load(catalog().with_file_name("manifest.json")).unwrap();
     let role = format!("wic_test_{name}");
     let sql = format!(
-        "DROP ROLE IF EXISTS {role}; CREATE ROLE {role} LOGIN PASSWORD 'role'; {} {}",
+        "DROP ROLE IF EXISTS {role}; CREATE ROLE {role} LOGIN PASSWORD 'role'; {} {} {}",
         accounts.grants(&role),
+        accounts.email_grants(&role),
         accounts.sign_up_grants(&role).unwrap(),
     );
     database.execute(AssertSqlSafe(sql)).await.unwrap();
@@ -58,6 +63,7 @@ async fn start(name: &str, sign_up: bool) -> Test {
     let limited = format!("postgres://{role}:role@{server}");
     let options = AuthOptions {
         sign_up,
+        emails,
         ..AuthOptions::default()
     };
     let auth = Auth::connect(&limited, &quick_manifest(name), options)
@@ -127,7 +133,13 @@ fn code(answer: &(u16, Value)) -> (u16, &str) {
 async fn anyone_can_create_an_account_without_rights() {
     let mut test = start("account_new", true).await;
     let options = test.get("/v1/auth/options", &Value::Null).await;
-    assert_eq!(options, (200, json!({"sign_up": true, "providers": []})));
+    assert_eq!(
+        options,
+        (
+            200,
+            json!({"sign_up": true, "emails": false, "providers": []})
+        )
+    );
 
     let (status, tokens) = test.sign_up("ada", "correct horse").await;
     assert_eq!(status, 200, "{tokens}");
@@ -363,7 +375,7 @@ async fn a_service_of_allauth_opens_the_linked_account() {
     )
     .await;
     let (_, options) = test.get("/v1/auth/options", &Value::Null).await;
-    let expected = json!({"sign_up": false, "providers": [{"id": "example", "name": "Example"}]});
+    let expected = json!({"sign_up": false, "emails": false, "providers": [{"id": "example", "name": "Example"}]});
     assert_eq!(options, expected);
 
     let departure = json!({"redirect_uri": REDIRECT, "state": "s1", "nonce": "n1",
@@ -477,4 +489,331 @@ async fn a_service_can_create_an_account() {
     // Another user of the service cannot take this address.
     service.says(&url, "43", "admin@example.org", true);
     assert_eq!(code(&test.come_back("good").await), (409, "email_taken"));
+}
+
+const SECRET: &str = "0123456789abcdef0123456789abcdef";
+
+/// The internal API of Django, which only keeps what it is asked and answers `status`.
+#[derive(Clone)]
+struct Mailer {
+    asked: Arc<Mutex<Vec<Value>>>,
+    status: Arc<Mutex<StatusCode>>,
+}
+
+impl Mailer {
+    async fn start() -> (Self, EmailOptions) {
+        let mailer = Self {
+            asked: Arc::default(),
+            status: Arc::new(Mutex::new(StatusCode::ACCEPTED)),
+        };
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}/emails/", listener.local_addr().unwrap());
+        let router = Router::new()
+            .route("/emails/", post(Self::send))
+            .with_state(mailer.clone());
+        tokio::spawn(async move { axum::serve(listener, router).await });
+        let options = EmailOptions {
+            url: url.parse().unwrap(),
+            secret: SECRET.into(),
+        };
+        (mailer, options)
+    }
+
+    async fn send(
+        State(mailer): State<Self>,
+        headers: axum::http::HeaderMap,
+        Json(message): Json<Value>,
+    ) -> StatusCode {
+        assert_eq!(headers["authorization"], format!("Bearer {SECRET}"));
+        mailer.asked.lock().unwrap().push(message);
+        *mailer.status.lock().unwrap()
+    }
+
+    fn last(&self) -> Value {
+        self.asked.lock().unwrap().pop().unwrap_or_default()
+    }
+}
+
+impl Test {
+    /// Creates a link, as Django does.
+    async fn link(&mut self, kind: &str, email: &str, username: Option<&str>, token: &str) {
+        sqlx::query(
+            "INSERT INTO django_rust_bridge_emaillink
+                 (kind, email, user_id, token_hash, created_at, expires_at)
+             SELECT $1, $2, (SELECT id FROM auth_user WHERE username = $3),
+                 encode(sha256(convert_to($4, 'UTF8')), 'hex'), now(),
+                 now() + interval '15 minutes'",
+        )
+        .bind(kind)
+        .bind(email)
+        .bind(username)
+        .bind(token)
+        .execute(&mut self.database)
+        .await
+        .unwrap();
+    }
+
+    async fn follow(&self, token: &str) -> (u16, Value) {
+        let body = json!({"token": token});
+        self.post("email-links/login", &Value::Null, body).await
+    }
+}
+
+const ADDRESS_OF_ADMIN: &str =
+    "INSERT INTO account_emailaddress (user_id, email, verified, \"primary\")
+     SELECT id, 'ada@example.org', true, true FROM auth_user WHERE username = 'admin'";
+
+#[tokio::test]
+async fn django_is_only_asked_to_send_a_link() {
+    let (mailer, options) = Mailer::start().await;
+    let test = start_with("link_ask", true, Some(options)).await;
+    let answer = test.get("/v1/auth/options", &Value::Null).await.1;
+    assert_eq!(answer["emails"], true);
+
+    let ask = |kind: &str, email: &str| json!({"kind": kind, "email": email});
+    for kind in ["sign_in", "reset_password"] {
+        let answer = test
+            .post("email-links", &Value::Null, ask(kind, " Ada@Example.org "))
+            .await;
+        assert_eq!(answer, (202, Value::Null));
+        let expected = json!({"kind": kind, "email": "ada@example.org", "sign_up": true});
+        assert_eq!(mailer.last(), expected);
+    }
+    // Adding an address goes through another route, which needs an account.
+    let answer = test
+        .post("email-links", &Value::Null, ask("verify_email", "a@b.org"))
+        .await;
+    assert_eq!(answer.0, 422);
+
+    for (status, expected) in [
+        (StatusCode::BAD_REQUEST, (422, "invalid_email")),
+        (StatusCode::FORBIDDEN, (503, "emails_unavailable")),
+        (StatusCode::OK, (503, "emails_unavailable")),
+    ] {
+        *mailer.status.lock().unwrap() = status;
+        let answer = test
+            .post(
+                "email-links",
+                &Value::Null,
+                ask("sign_in", "ada@example.org"),
+            )
+            .await;
+        assert_eq!(code(&answer), expected);
+    }
+    let answer = test
+        .post(
+            "email-links",
+            &Value::Null,
+            ask("sign_in", "ada@example.org"),
+        )
+        .await;
+    assert_eq!(code(&answer), (429, "too_many_attempts"));
+}
+
+#[tokio::test]
+async fn links_need_the_e_mails_of_django() {
+    let test = start("link_none", true).await;
+    let body = json!({"kind": "sign_in", "email": "ada@example.org"});
+    let answer = test.post("email-links", &Value::Null, body).await;
+    assert_eq!(code(&answer), (404, "not_found"));
+    assert_eq!(code(&test.follow("t").await), (404, "not_found"));
+}
+
+#[tokio::test]
+async fn a_link_signs_in_once() {
+    let (_, options) = Mailer::start().await;
+    let mut test = start_with("link_login", false, Some(options)).await;
+    test.sql(ADDRESS_OF_ADMIN).await;
+    test.link("sign_in", "ada@example.org", None, "t1").await;
+    test.link("reset_password", "ada@example.org", None, "t2")
+        .await;
+    assert_eq!(code(&test.follow("wrong").await), (410, "invalid_link"));
+    assert_eq!(code(&test.follow("t2").await), (410, "invalid_link"));
+    let (status, tokens) = test.follow("t1").await;
+    assert_eq!(status, 200, "{tokens}");
+    assert!(test.reads(&tokens).await);
+    assert_eq!(code(&test.follow("t1").await), (410, "invalid_link"));
+
+    test.link("sign_in", "ada@example.org", None, "late").await;
+    test.sql("UPDATE django_rust_bridge_emaillink SET expires_at = now()")
+        .await;
+    assert_eq!(code(&test.follow("late").await), (410, "invalid_link"));
+    // Nobody has this address, and only the admin creates accounts here.
+    test.link("sign_in", "new@example.org", None, "new").await;
+    assert_eq!(code(&test.follow("new").await), (410, "invalid_link"));
+    test.link("sign_in", "ada@example.org", None, "off").await;
+    test.sql("UPDATE auth_user SET is_active = false").await;
+    assert_eq!(code(&test.follow("off").await), (410, "invalid_link"));
+
+    // This server cannot give itself a link.
+    let error = test
+        .limited
+        .execute(
+            "INSERT INTO django_rust_bridge_emaillink
+                 (kind, email, token_hash, created_at, expires_at)
+             VALUES ('sign_in', 'ada@example.org', 'x', now(), now())",
+        )
+        .await
+        .unwrap_err()
+        .to_string();
+    assert!(error.contains("permission denied"), "{error}");
+}
+
+#[tokio::test]
+async fn a_link_can_create_an_account() {
+    let (_, options) = Mailer::start().await;
+    let mut test = start_with("link_new", true, Some(options)).await;
+    test.link("sign_in", "ada@example.org", None, "t1").await;
+    test.link("sign_in", "ada@example.org", None, "t2").await;
+    let (status, tokens) = test.follow("t1").await;
+    assert_eq!(status, 200, "{tokens}");
+    let account = test
+        .value(
+            "SELECT username, u.email, is_staff, is_superuser, password LIKE '!%' AS no_password,
+                 verified, \"primary\"
+             FROM auth_user AS u JOIN account_emailaddress AS e ON e.user_id = u.id",
+        )
+        .await;
+    let expected = json!({"username": "ada", "email": "ada@example.org", "is_staff": false,
+        "is_superuser": false, "no_password": true, "verified": true, "primary": true});
+    assert_eq!(account, expected);
+    // The second link opens the same account.
+    assert_eq!(test.follow("t2").await.0, 200);
+    let accounts = test.value("SELECT count(*) FROM auth_user").await;
+    assert_eq!(accounts, json!({"count": 2}));
+}
+
+#[tokio::test]
+async fn a_forgotten_password_is_replaced() {
+    let (_, options) = Mailer::start().await;
+    let mut test = start_with("link_reset", true, Some(options)).await;
+    let (_, old) = test.sign_up("ada", "correct horse").await;
+    test.sql(
+        "INSERT INTO account_emailaddress (user_id, email, verified, \"primary\")
+         SELECT id, 'ada@example.org', true, true FROM auth_user WHERE username = 'ada'",
+    )
+    .await;
+    test.link("reset_password", "ada@example.org", None, "t1")
+        .await;
+    test.link("sign_in", "ada@example.org", None, "other").await;
+    let reset = |password: &str| json!({"token": "t1", "new_password": password});
+    let route = "email-links/password";
+    let answer = test.post(route, &Value::Null, reset("Ada")).await;
+    assert_eq!(code(&answer), (422, "weak_password"));
+    let (status, new) = test
+        .post(route, &Value::Null, reset("battery staple"))
+        .await;
+    assert_eq!(status, 200, "{new}");
+    assert_eq!(
+        (test.reads(&old).await, test.reads(&new).await),
+        (false, true)
+    );
+    assert_eq!(test.login("ada", "correct horse").await, 401);
+    assert_eq!(test.login("ada", "battery staple").await, 200);
+    let answer = test.post(route, &Value::Null, reset("other secret")).await;
+    assert_eq!(code(&answer), (410, "invalid_link"));
+    assert_eq!(code(&test.follow("other").await), (410, "invalid_link"));
+
+    test.link("reset_password", "ada@example.org", None, "t3")
+        .await;
+    test.link("sign_in", "ada@example.org", None, "t4").await;
+    test.sql(
+        "INSERT INTO mfa_authenticator (user_id, type, data, created_at)
+         SELECT id, 'totp', '{}', now() FROM auth_user WHERE username = 'ada'",
+    )
+    .await;
+    let body = json!({"token": "t3", "new_password": "other secret"});
+    let answer = test.post(route, &Value::Null, body).await;
+    assert_eq!(code(&answer), (403, "second_factor_required"));
+    assert_eq!(
+        code(&test.follow("t4").await),
+        (403, "second_factor_required")
+    );
+}
+
+#[tokio::test]
+async fn an_address_is_added_by_its_owner_only() {
+    let (mailer, options) = Mailer::start().await;
+    let mut test = start_with("link_verify", true, Some(options)).await;
+    let (_, ada) = test.sign_up("ada", "correct horse").await;
+    let (_, eve) = test.sign_up("eve", "correct horse").await;
+    let add = |password: &str| json!({"email": "Ada@example.org", "current_password": password});
+    let answer = test.post("email", &Value::Null, add("correct horse")).await;
+    assert_eq!(code(&answer), (401, "unauthenticated"));
+    // A stolen token is not enough.
+    let answer = test.post("email", &ada, add("wrong")).await;
+    assert_eq!(code(&answer), (401, "invalid_credentials"));
+    assert_eq!(mailer.last(), Value::Null);
+    let answer = test.post("email", &ada, add("correct horse")).await;
+    assert_eq!(answer.0, 202);
+    let id = test
+        .value("SELECT id::text FROM auth_user WHERE username = 'ada'")
+        .await;
+    let expected = json!({"kind": "verify_email", "email": "ada@example.org", "user_id": id["id"]});
+    assert_eq!(mailer.last(), expected);
+
+    test.link("verify_email", "ada@example.org", Some("ada"), "t1")
+        .await;
+    let link = json!({"token": "t1"});
+    assert_eq!(code(&test.follow("t1").await), (410, "invalid_link"));
+    let answer = test.post("email/verify", &eve, link.clone()).await;
+    assert_eq!(code(&answer), (403, "other_account"));
+    let answer = test.post("email/verify", &ada, link.clone()).await;
+    assert_eq!(answer.0, 204, "{}", answer.1);
+    let answer = test.post("email/verify", &ada, link).await;
+    assert_eq!(code(&answer), (410, "invalid_link"));
+    let address = "SELECT email, verified, \"primary\" FROM account_emailaddress";
+    let expected = json!({"email": "ada@example.org", "verified": true, "primary": true});
+    assert_eq!(test.value(address).await, expected);
+
+    // Someone else cannot take it, but a second address is possible.
+    test.link("verify_email", "ada@example.org", Some("eve"), "t2")
+        .await;
+    let answer = test
+        .post("email/verify", &eve, json!({"token": "t2"}))
+        .await;
+    assert_eq!(code(&answer), (409, "email_taken"));
+    test.link("verify_email", "other@example.org", Some("ada"), "t3")
+        .await;
+    let answer = test
+        .post("email/verify", &ada, json!({"token": "t3"}))
+        .await;
+    assert_eq!(answer.0, 204);
+    let primary = "SELECT count(*), count(*) FILTER (WHERE \"primary\") AS main
+                   FROM account_emailaddress";
+    assert_eq!(test.value(primary).await, json!({"count": 2, "main": 1}));
+}
+
+#[tokio::test]
+async fn emails_are_checked_at_startup() {
+    let (url, mut database) = copy("wic_demo", "link_rights").await;
+    let accounts = Accounts::load(catalog().with_file_name("manifest.json")).unwrap();
+    let role = "wic_test_link_rights";
+    let sql = format!(
+        "DROP ROLE IF EXISTS {role}; CREATE ROLE {role} LOGIN PASSWORD 'role'; {}",
+        accounts.grants(role)
+    );
+    database.execute(AssertSqlSafe(sql)).await.unwrap();
+    let limited = format!("postgres://{role}:role@{}", url.rsplit_once('@').unwrap().1);
+    for (secret, expected) in [
+        (
+            SECRET,
+            "django_rust_bridge_emaillink.used_at cannot be written",
+        ),
+        ("short", "32 characters or more"),
+    ] {
+        let options = AuthOptions {
+            emails: Some(EmailOptions {
+                url: "http://localhost/".parse().unwrap(),
+                secret: secret.into(),
+            }),
+            ..AuthOptions::default()
+        };
+        assert!(!format!("{options:?}").contains(secret));
+        let error = Auth::connect(&limited, &catalog(), options)
+            .await
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains(expected), "{error}");
+    }
 }

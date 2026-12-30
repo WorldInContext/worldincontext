@@ -133,6 +133,44 @@ class ApiSession {
     },
   );
 
+  /// Asks for a link to sign in or to replace a forgotten password. Succeeds even if no account
+  /// has this address. Fails with the code `invalid_email`, `emails_unavailable` or
+  /// `too_many_attempts`.
+  Future<void> sendLink(LinkKind kind, String email) {
+    assert(kind != LinkKind.verifyEmail, 'Use addEmail.');
+    return _client.send(
+      [...path, 'email-links'],
+      body: {'kind': kind.code, 'email': email},
+    );
+  }
+
+  /// Signs in with a link. Fails with the code `invalid_link` or `second_factor_required`.
+  Future<void> signInWithLink(EmailLink link) =>
+      _open(['email-links', 'login'], {'token': link.token});
+
+  /// Replaces a forgotten password, then signs in. Fails with the code `invalid_link`,
+  /// `weak_password`, after which the link still works, or `second_factor_required`.
+  Future<void> resetPassword(EmailLink link, String password) => _open(
+    ['email-links', 'password'],
+    {'token': link.token, 'new_password': password},
+  );
+
+  /// Sends a link to an address that the user wants to add to the account. Fails with the code
+  /// `invalid_credentials`, `no_password`, or like [sendLink].
+  Future<void> addEmail(String email, String password) async => _client.send(
+    [...path, 'email'],
+    body: {'email': email, 'current_password': password},
+    token: await token(),
+  );
+
+  /// Adds the address to the account that asked for the link. Fails with the code `invalid_link`,
+  /// `other_account` or `email_taken`.
+  Future<void> verifyEmail(EmailLink link) async => _client.send(
+    [...path, 'email', 'verify'],
+    body: {'token': link.token},
+    token: await token(),
+  );
+
   Future<void> _open(List<String> route, Map<String, Object?> body) async {
     final tokens = await _client.post(
       [...path, ...route],

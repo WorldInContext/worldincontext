@@ -44,7 +44,7 @@ use politics::{career, elections, government, laws, network, parliament};
                        has no `/v1/auth` routes."
     ),
     paths(
-        login, refresh, logout, options, sign_up, change_password, authorize, login_with, indicators::indicators, map::map, race::race, profile::profile, ranks::ranks, government::government, emblems::emblems, links::links, timeline::timeline,
+        login, refresh, logout, options, sign_up, change_password, authorize, login_with, ask_link, use_link, reset_password, add_email, verify_email, indicators::indicators, map::map, race::race, profile::profile, ranks::ranks, government::government, emblems::emblems, links::links, timeline::timeline,
         parliament::parliament, laws::laws, laws::text, parliament::ballot, parliament::votes, parliament::chambers, parliament::declaration, career::career, parliament::report,
         network::network, front::front,
         heritage::sites, heritage::site,
@@ -163,6 +163,8 @@ fn logout() {}
 struct SignInOptions {
     /// Whether anyone can create an account.
     sign_up: bool,
+    /// Whether links can be sent by e-mail.
+    emails: bool,
     /// The other services that can sign a user in, as configured in the back office.
     providers: Vec<SignInProvider>,
 }
@@ -290,6 +292,136 @@ fn authorize() {}
 )]
 #[allow(dead_code)]
 fn login_with() {}
+
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "snake_case")]
+#[allow(dead_code)]
+enum LinkKind {
+    SignIn,
+    ResetPassword,
+}
+
+#[derive(Serialize, ToSchema)]
+#[allow(dead_code)]
+struct WantedLink {
+    kind: LinkKind,
+    #[schema(example = "ada@example.org")]
+    email: String,
+}
+
+/// What comes after `#sign_in=`, `#reset_password=` or `#verify_email=` in the link.
+#[derive(Serialize, ToSchema)]
+#[allow(dead_code)]
+struct LinkToken {
+    token: String,
+}
+
+#[derive(Serialize, ToSchema)]
+#[allow(dead_code)]
+struct ForgottenPassword {
+    token: String,
+    new_password: String,
+}
+
+#[derive(Serialize, ToSchema)]
+#[allow(dead_code)]
+struct NewEmail {
+    #[schema(example = "ada@example.org")]
+    email: String,
+    current_password: String,
+}
+
+/// Send a link by e-mail, which works once, for 15 minutes.
+///
+/// The answer does not tell whether an account has this address. If accounts can be created here,
+/// a link to sign in also creates one.
+#[utoipa::path(
+    post,
+    path = "/v1/auth/email-links",
+    request_body = WantedLink,
+    responses(
+        (status = 202, description = "The link is sent if it can be of any use"),
+        (status = 404, body = ErrorBody, description = "This server sends no e-mail"),
+        (status = 422, body = ErrorBody, description = "`invalid_email`"),
+        (status = 429, body = ErrorBody, description = "`too_many_attempts`: see `Retry-After`"),
+        (status = 503, body = ErrorBody, description = "`emails_unavailable`"),
+    )
+)]
+#[allow(dead_code)]
+fn ask_link() {}
+
+/// Sign in with a link. Wait for the user to confirm: some mailboxes open the links by themselves.
+#[utoipa::path(
+    post,
+    path = "/v1/auth/email-links/login",
+    request_body = LinkToken,
+    responses(
+        (status = 200, body = Tokens),
+        (status = 403, body = ErrorBody, description = "`second_factor_required`"),
+        (status = 404, body = ErrorBody, description = "This server sends no e-mail"),
+        (status = 409, body = ErrorBody, description = "`email_taken`: by several accounts"),
+        (status = 410, body = ErrorBody, description = "`invalid_link`: ask for another one"),
+        (status = 429, body = ErrorBody, description = "`too_many_attempts`: see `Retry-After`"),
+    )
+)]
+#[allow(dead_code)]
+fn use_link() {}
+
+/// Replace a forgotten password. All the sessions end: the answer is a new one.
+#[utoipa::path(
+    post,
+    path = "/v1/auth/email-links/password",
+    request_body = ForgottenPassword,
+    responses(
+        (status = 200, body = Tokens),
+        (status = 403, body = ErrorBody, description = "`second_factor_required`"),
+        (status = 404, body = ErrorBody, description = "This server sends no e-mail"),
+        (status = 410, body = ErrorBody, description = "`invalid_link`: ask for another one"),
+        (status = 422, body = ErrorBody, description = "`weak_password`: the link still works"),
+    )
+)]
+#[allow(dead_code)]
+fn reset_password() {}
+
+/// Send a link to an address that the user wants to add to the account.
+#[utoipa::path(
+    post,
+    path = "/v1/auth/email",
+    request_body = NewEmail,
+    responses(
+        (status = 202, description = "The link is sent, unless an account already has this address"),
+        (status = 401, body = ErrorBody, description = "`unauthenticated`, or \
+            `invalid_credentials` if the current password is wrong"),
+        (status = 403, body = ErrorBody, description = "`second_factor_required`"),
+        (status = 404, body = ErrorBody, description = "This server sends no e-mail"),
+        (status = 409, body = ErrorBody, description = "`no_password`: choose one first, with a \
+            link to reset it"),
+        (status = 422, body = ErrorBody, description = "`invalid_email`"),
+        (status = 429, body = ErrorBody, description = "`too_many_attempts`: see `Retry-After`"),
+        (status = 503, body = ErrorBody, description = "`emails_unavailable`"),
+    ),
+    security(("bearer" = []))
+)]
+#[allow(dead_code)]
+fn add_email() {}
+
+/// Add the address that received the link to the account that asked for it.
+#[utoipa::path(
+    post,
+    path = "/v1/auth/email/verify",
+    request_body = LinkToken,
+    responses(
+        (status = 204, description = "The address can now sign in and replace a password"),
+        (status = 401, body = ErrorBody, description = "`unauthenticated`"),
+        (status = 403, body = ErrorBody, description = "`other_account`"),
+        (status = 404, body = ErrorBody, description = "This server sends no e-mail"),
+        (status = 409, body = ErrorBody, description = "`email_taken`: by another account"),
+        (status = 410, body = ErrorBody, description = "`invalid_link`: ask for another one"),
+    ),
+    security(("bearer" = []))
+)]
+#[allow(dead_code)]
+fn verify_email() {}
 
 /// The result of a named query. The columns of a row depend on the query and its version.
 #[derive(Serialize, ToSchema)]
