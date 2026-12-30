@@ -129,6 +129,18 @@ class TextFact:
 
 
 @dataclass(frozen=True, kw_only=True)
+class StepsFact:
+    """The last steps of a law that another source already records, such as when it applies.
+
+    They come after those of the other source, that can change without losing them.
+    """
+
+    chamber: str
+    law_number: str
+    steps: tuple[Step, ...]
+
+
+@dataclass(frozen=True, kw_only=True)
 class SittingFact:
     chamber: str
     code: str
@@ -192,14 +204,18 @@ class DeclarationFact:
     interests: tuple[DeclaredInterest, ...] = ()
 
 
+#: Position of the first step that comes from another source than the text.
+_LAST_STEPS = 1001
+
+
 class _Unknown(Exception):
     """The fact refers to something that does not exist."""
 
 
 #: In the order in which facts refer to each other.
 _ORDER = (
-    PersonFact, LegislatureFact, GroupFact, TextFact, SittingFact, ReportFact, BallotFact,
-    DeclarationFact,
+    PersonFact, LegislatureFact, GroupFact, TextFact, StepsFact, SittingFact, ReportFact,
+    BallotFact, DeclarationFact,
 )  # fmt: skip
 
 
@@ -251,6 +267,8 @@ class ParliamentLoader:
             self._current_ballot(target).retract()
         elif name == "declaration":
             models.Declaration.objects.filter(pk=pk).delete()
+        elif name == "steps":
+            models.TextStep.objects.filter(text=pk, source=self.source_id).delete()
         elif name == "report":
             models.Speech.objects.filter(sitting=pk).delete()
         elif name in ("person", "group", "text", "legislature", "sitting"):
@@ -373,12 +391,26 @@ class ParliamentLoader:
                 **{name: getattr(fact, name) for name in names},
             },
         )
-        models.TextStep.objects.filter(text=text).delete()
-        models.TextStep.objects.bulk_create(
-            models.TextStep(text_id=text, position=position, **step._asdict())
-            for position, step in enumerate(fact.steps, 1)
-        )
+        self._replace_steps(text, fact.steps, 1)
         return text
+
+    def _write_steps(self, fact, _):
+        laws = models.Text.objects.filter(law_number=fact.law_number)
+        text = laws.filter(chamber=self._chamber(fact.chamber)).values_list("pk", flat=True).first()
+        if text is None or not fact.law_number:
+            raise _Unknown(f"Unknown law: {fact.law_number}")
+        self._replace_steps(text, fact.steps, _LAST_STEPS)
+        return text
+
+    def _replace_steps(self, text, steps, first):
+        """Those of the other sources stay."""
+        models.TextStep.objects.filter(text=text, source=self.source_id).delete()
+        models.TextStep.objects.bulk_create(
+            models.TextStep(
+                text_id=text, source_id=self.source_id, position=position, **step._asdict()
+            )
+            for position, step in enumerate(steps, first)
+        )
 
     def _elsewhere(self, chamber):
         """The texts that the other chambers follow themselves, by address."""

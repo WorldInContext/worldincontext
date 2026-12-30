@@ -1,0 +1,89 @@
+{
+  "elections": [
+    {
+      "code": "sample-2",
+      "kind": "president",
+      "name": "Élection présidentielle de 2020",
+      "round": 2,
+      "question": "",
+      "held_on": "2020-04-19",
+      "territory_id": "851a7847-a947-4788-828a-e200b9cc543e",
+      "note": "",
+      "source": "sample-elections",
+      "summary": {
+        "registered": 1000,
+        "voters": 850,
+        "expressed": 800,
+        "leading": [
+          {
+            "code": "1",
+            "name": "Camille Exemple",
+            "affiliation": "Parti bleu",
+            "color": "#1F6FB2",
+            "votes": 401
+          }
+        ]
+      }
+    },
+    {
+      "code": "sample-1",
+      "kind": "president",
+      "name": "Élection présidentielle de 2020",
+      "round": 1,
+      "question": "",
+      "held_on": "2020-04-05",
+      "territory_id": "851a7847-a947-4788-828a-e200b9cc543e",
+      "note": "",
+      "source": "sample-elections",
+      "summary": {
+        "registered": 1000,
+        "voters": 800,
+        "expressed": 750,
+        "leading": [
+          {
+            "code": "2",
+            "name": "Dominique Modèle",
+            "affiliation": "Parti vert",
+            "color": "#2E9E5B",
+            "votes": 350
+          }
+        ]
+      }
+    },
+    {
+      "code": "sample-referendum",
+      "kind": "referendum",
+      "name": "Référendum de 2018",
+      "round": null,
+      "question": "Faut-il un exemple ?",
+      "held_on": "2018-09-16",
+      "territory_id": "851a7847-a947-4788-828a-e200b9cc543e",
+      "note": "",
+      "source": "sample-elections",
+      "summary": {
+        "registered": 990,
+        "voters": 610,
+        "expressed": 600,
+        "leading": [
+          {
+            "code": "yes",
+            "name": "Oui",
+            "affiliation": null,
+            "color": "",
+            "votes": 450
+          }
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "code": "sample-elections",
+      "name": "Sample elections",
+      "publisher": "Nobody",
+      "url": "https://example.org/elections",
+      "license": "CC0",
+      "note": "Made up."
+    }
+  ]
+}

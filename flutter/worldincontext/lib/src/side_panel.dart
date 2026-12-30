@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'api.dart';
 import 'breakdown_section.dart';
 import 'companies_panel.dart';
+import 'elections_panel.dart';
 import 'emblems_section.dart';
 import 'events_panel.dart';
 import 'format.dart';
@@ -16,7 +17,7 @@ import 'politics_view.dart';
 import 'works_panel.dart';
 import 'world_controller.dart';
 
-/// The public works, the companies or the events if they are shown, the profile that is open, or the list of territories.
+/// The public works, the companies, the events or the elections if they are shown, the profile that is open, or the list of territories.
 class SidePanel extends StatelessWidget {
   const SidePanel({super.key, required this.world});
 
@@ -31,6 +32,10 @@ class SidePanel extends StatelessWidget {
       return CompaniesPanel(companies: world.companies);
     }
     if (world.events.shown) return EventsPanel(events: world.events);
+    // Before that, the panel asks for a perspective.
+    if (world.elections.shown && world.perspective != null) {
+      return ElectionsPanel(world: world);
+    }
     if (world.openId != null) return _ProfilePanel(world: world);
     final perspectives = world.perspectives;
     if (world.perspective == null && perspectives.value != null) {
@@ -319,6 +324,7 @@ class _ProfilePanel extends StatelessWidget {
             ..._figures(profile)
           else
             const Waiting(),
+          ElectionsSection(world: world),
           LinksSection(
             links: world.links,
             onOpen: (key) => switch (world.map.value?.territories

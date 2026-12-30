@@ -6,6 +6,7 @@
 -e ../django-mandates
 -e ../django-parliament
 -e ../django-public-works
+-e ../django-elections
 -e ../django-data-coverage
 -e ../django-rust-bridge
 -e ../python-data-bridge

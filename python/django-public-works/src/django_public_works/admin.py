@@ -21,8 +21,8 @@ class ReferenceAdmin(AuditedAdmin):
 
 @admin.register(Source)
 class SourceAdmin(ReferenceAdmin):
-    list_display = ["code", "name", "publisher", "is_published"]
-    list_filter = ["is_published"]
+    list_display = ["code", "name", "nature", "publisher", "is_published"]
+    list_filter = ["nature", "is_published"]
     search_fields = ["code", "name"]
     works = related_list_link("Works", "django_public_works.work", "source")
 

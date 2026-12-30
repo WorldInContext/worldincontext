@@ -58,9 +58,9 @@ Le rang 1 est toujours le chiffre le plus élevé, que ce soit une bonne nouvell
 
 Les couleurs sont calculées d'après l'apparence choisie, en clair comme en sombre, avec la `ColorScale` de [`flutter-workspace-kit`](../flutter-workspace-kit/). Leurs limites viennent de l'API et ne changent pas avec la date.
 
-## Travaux publics
+## Travaux, achats et subventions
 
-Le bouton **Travaux publics** remplace les fiches par les travaux connus à la date choisie. Les repères proches se regroupent et s'écartent quand on zoome. Le panneau cherche dans les titres, liste les lieux, y compris ceux sans repère, et ouvre leurs travaux avec chaque montant donné par la source. Un coût absent est écrit « Coût non communiqué », et rien n'est additionné.
+Le bouton **Travaux et subventions** remplace les fiches par les travaux connus à la date choisie, ou par les autres achats publics, ou par les subventions aux associations. Les repères proches se regroupent et s'écartent quand on zoome. Le panneau cherche dans les titres, liste les lieux, y compris ceux sans repère, et ouvre leurs travaux avec chaque montant donné par la source. Un coût absent est écrit « Coût non communiqué », et rien n'est additionné. Un lieu montre ses 1 000 montants les plus élevés.
 
 Les recherches proposées sont dans la liste `workSearches` de [`config.dart`](lib/src/config.dart). Un nouveau pays ou une nouvelle source n'a rien à changer ici : l'API donne les sources, les niveaux de lieu et le sens des montants. Un niveau inconnu s'affiche tel quel, à traduire dans [`format.dart`](lib/src/format.dart).
 
@@ -75,6 +75,15 @@ Le bouton **Lieux de pouvoir** montre de la même façon les parlements, les min
 Le bouton **Événements** montre ce qui se passait à la date choisie : épidémies, guerres, batailles, révolutions et traités, avec un repère par lieu touché. Les zones de conflit sont en rouge, plus foncé là où l'on se battait ce jour-là. Elles remplacent les repères des batailles et de leurs guerres. Un clic sur un repère ne garde que les événements de ce lieu. Ceux qui n'ont pas de lieu précis, comme la grippe espagnole, sont dans la liste. Un nombre de morts absent est écrit « Nombre de morts inconnu ».
 
 La fiche d'un territoire donne les événements de toute son histoire ; un clic mène à leur époque sur la carte.
+
+## Élections
+
+Le bouton **Élections** colore la carte selon le choix arrivé en tête à la dernière élection tenue avant la date choisie, et le panneau donne le résultat complet : participation, blancs et nuls, voix et part de chaque choix. On descend comme sur le reste de la carte, du pays à la commune. La liste mène aux autres élections : en choisir une change la date. La fiche d'un territoire rappelle ses trois dernières.
+
+- Une couleur vaut pour toute l'élection. C'est celle que donne l'API ; à défaut, le bleu du « oui », l'orange du « non », ou une couleur selon le rang dans le résultat général.
+- Le gris soutenu est une égalité, ou un choix absent du résultat général. Le gris clair veut dire « aucun résultat connu ».
+- La couleur ne dit pas l'écart : une commune gagnée d'une voix a la même qu'une commune unanime.
+- Une élection vient du territoire où l'on est entré, sinon de ceux de la carte.
 
 ## Liens entre pays
 

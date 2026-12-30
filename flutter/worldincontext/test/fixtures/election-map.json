@@ -1,0 +1,20 @@
+{
+  "election": "sample-2",
+  "territories": [
+    {
+      "territory_id": "851a7847-a947-4788-828a-e200b9cc543e",
+      "registered": 1000,
+      "voters": 850,
+      "expressed": 800,
+      "leading": [
+        {
+          "code": "1",
+          "name": "Camille Exemple",
+          "affiliation": "Parti bleu",
+          "color": "#1F6FB2",
+          "votes": 401
+        }
+      ]
+    }
+  ]
+}
