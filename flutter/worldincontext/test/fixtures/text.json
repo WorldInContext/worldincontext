@@ -1,0 +1,100 @@
+{
+    "chamber": "demo-council",
+    "chamber_name": "Demonstration council",
+    "code": "t1",
+    "title": "Budget 2020 (demo)",
+    "kind": "Budget",
+    "status": "enacted",
+    "law_number": "2020-1",
+    "summary": "It pays for a new bridge.\nThe rest does not change.",
+    "document_url": "https://example.org/texts/1/last",
+    "source_name": "Invented minutes",
+    "source_publisher": "Demonstration",
+    "source_license": "",
+    "pages": [
+        {
+            "chamber_name": "Demonstration council",
+            "url": "https://example.org/texts/1"
+        }
+    ],
+    "steps": [
+        {
+            "happened_on": "2020-02-20",
+            "kind": "introduced",
+            "title": "Introduced",
+            "body": "Demonstration council",
+            "stage": "",
+            "detail": "",
+            "url": ""
+        },
+        {
+            "happened_on": "2020-03-10",
+            "kind": "adopted",
+            "title": "Adopted",
+            "body": "Demonstration council",
+            "stage": "First reading",
+            "detail": "",
+            "url": "https://example.org/texts/1/adopted"
+        },
+        {
+            "happened_on": "2020-03-15",
+            "kind": "enacted",
+            "title": "Signed",
+            "body": "The mayor",
+            "stage": "",
+            "detail": "",
+            "url": ""
+        },
+        {
+            "happened_on": "2020-03-16",
+            "kind": "published",
+            "title": "Published",
+            "body": "",
+            "stage": "",
+            "detail": "",
+            "url": ""
+        },
+        {
+            "happened_on": "2020-03-17",
+            "kind": "in_force",
+            "title": "Applies",
+            "body": "",
+            "stage": "",
+            "detail": "Except article 3.",
+            "url": ""
+        },
+        {
+            "happened_on": "2021-01-01",
+            "kind": "in_force",
+            "title": "Applies",
+            "body": "",
+            "stage": "",
+            "detail": "Article 3.",
+            "url": ""
+        }
+    ],
+    "ballots": [
+        {
+            "id": "f3182cb4-8518-4849-8447-66e4488b862c",
+            "held_on": "2020-03-10",
+            "chamber_name": "Demonstration council",
+            "number": 2,
+            "title": "Amendment (demo)",
+            "outcome": "rejected",
+            "votes_for": null,
+            "votes_against": null,
+            "abstentions": null
+        },
+        {
+            "id": "7ae630b4-45f7-4bca-bd5b-776d1f711077",
+            "held_on": "2020-03-10",
+            "chamber_name": "Demonstration council",
+            "number": 1,
+            "title": "Budget 2020 (demo)",
+            "outcome": "adopted",
+            "votes_for": 1,
+            "votes_against": 1,
+            "abstentions": 1
+        }
+    ]
+}

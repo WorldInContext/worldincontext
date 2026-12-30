@@ -18,6 +18,8 @@ SELECT
     chamber.name AS chamber_name,
     legislature.name AS legislature,
     sitting.code AS sitting,
+    text_chamber.code AS text_chamber,
+    text.code AS text_code,
     text.title AS text_title,
     text.url AS text_url,
     source.code AS source,
@@ -31,4 +33,5 @@ JOIN django_parliament_chamber AS chamber ON chamber.id = legislature.chamber_id
 JOIN django_parliament_source AS source ON source.id = ballot.source_id
 LEFT JOIN django_parliament_sitting AS sitting ON sitting.id = ballot.sitting_id
 LEFT JOIN django_parliament_text AS text ON text.id = ballot.text_id
+LEFT JOIN django_parliament_chamber AS text_chamber ON text_chamber.id = text.chamber_id
 WHERE ballot.record_id = $1 AND ballot.known_to IS NULL

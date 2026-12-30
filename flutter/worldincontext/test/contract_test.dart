@@ -94,6 +94,8 @@ void main() {
     ('france-2020', 'Profile'),
     ('parliament', 'Parliament'),
     ('ballots', 'Ballot'),
+    ('laws', 'Laws'),
+    ('text', 'Text'),
     ('votes', 'PersonVotes'),
     ('declaration', 'Declaration'),
     ('career', 'Career'),
@@ -145,6 +147,11 @@ void main() {
     expect(required('/v1/territories/{id}/parliament'), {'id', 'at'});
     expect(required('/v1/territories/{id}/emblems'), {'id', 'at'});
     expect(required('/v1/ballots/{id}'), {'id'});
+    expect(required('/v1/territories/{id}/laws'), {'id', 'at'});
+    expect(required('/v1/chambers/{chamber}/texts/{code}'), {
+      'chamber',
+      'code',
+    });
     expect(required('/v1/people/{scheme}/{code}/career'), {
       'scheme',
       'code',

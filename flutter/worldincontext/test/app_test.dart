@@ -132,6 +132,7 @@ class FakeClient implements ApiClient {
       'government' => 'government',
       'events' when path.contains('territories') => 'history',
       _ when path.contains('places') => 'works-town',
+      _ when path.contains('texts') => 'text',
       _
           when path.length == 3 &&
               (path[1] == 'companies' || path[1] == 'institutions') =>
@@ -163,7 +164,7 @@ class FakeClient implements ApiClient {
       'companies' => 'companies-1980',
       _ => kind,
     };
-    if (kind == 'parliament' && !politics) {
+    if ((kind == 'parliament' || kind == 'laws') && !politics) {
       throw const ApiErrorResponse(
         status: 404,
         code: 'profile_unavailable',
@@ -262,7 +263,8 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    await tap(find.widgetWithText(ListRow, 'Budget 2020 (demo)'));
+    // The first one is the law.
+    await tap(find.widgetWithText(ListRow, 'Budget 2020 (demo)').last);
     expect(find.text('Ben'), findsNothing);
     await tap(find.widgetWithText(ListRow, 'Reds'));
     expect(
@@ -310,6 +312,59 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('a law shows what it does, its steps and its ballots', (
+    tester,
+  ) async {
+    client.politics = true;
+    await start(tester);
+    await openFrance(tester);
+    Future<void> tap(Finder finder) async {
+      await tester.ensureVisible(finder);
+      await tester.pumpAndSettle();
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    expect(find.text('Textes en cours d’examen'), findsOneWidget);
+    expect(find.text('Night buses (demo)'), findsOneWidget);
+    await tap(find.textContaining('Loi n° 2020-1 · signée le 15 mars 2020'));
+    expect(find.text('Ce que dit le résumé officiel'), findsOneWidget);
+    expect(find.text('Article 3.'), findsOneWidget);
+    expect(find.textContaining('ne donne pas la date'), findsNothing);
+    // From the law to a ballot, then back to the text.
+    expect(find.text('Ses scrutins (2)'), findsOneWidget);
+    await tap(find.textContaining('10 mars 2020 · Demonstration council').last);
+    expect(find.text('Reds'), findsOneWidget);
+    await tap(find.widgetWithText(ListRow, 'Le texte voté'));
+    expect(client.requests.last, 'text');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a law without a known day of application says so', (
+    tester,
+  ) async {
+    final text = fixture('text');
+    client
+      ..politics = true
+      ..overrides['text'] = {
+        ...text,
+        'summary': '',
+        'steps': [
+          for (final step in text['steps']! as List<Object?>)
+            if ((step! as Json)['kind'] != 'in_force') step,
+        ],
+      };
+    await start(tester);
+    await openFrance(tester);
+    final law = find.textContaining('Loi n° 2020-1');
+    await tester.ensureVisible(law);
+    await tester.pumpAndSettle();
+    await tester.tap(law);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('ne donne pas la date'), findsOneWidget);
+    expect(find.textContaining('ne publie pas de résumé'), findsOneWidget);
+  });
+
   testWidgets('nothing is said of a career that is not known', (tester) async {
     client
       ..politics = true
@@ -317,7 +372,7 @@ void main() {
     await start(tester);
     await openFrance(tester);
     for (final label in ['Budget 2020 (demo)', 'Reds', 'Ada']) {
-      final row = find.widgetWithText(ListRow, label);
+      final row = find.widgetWithText(ListRow, label).last;
       await tester.ensureVisible(row);
       await tester.pumpAndSettle();
       await tester.tap(row);

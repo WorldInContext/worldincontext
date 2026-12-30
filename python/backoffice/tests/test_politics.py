@@ -18,7 +18,9 @@ from django_parliament.models import (
     Group,
     Participant,
     Sitting,
+    Source,
     Speech,
+    Text,
     Vote,
 )
 from django_temporal_core import PartialDate, TemporalRange
@@ -83,6 +85,72 @@ TEXT = {
         ]
     },
 }
+
+
+def act(code, kind, day, *inner, **more):
+    """A step of a text, that can hold others."""
+    acts = {"acteLegislatif": list(inner) if len(inner) > 1 else inner[0]} if inner else None
+    name = {"nomCanonique": more.pop("name", "")}
+    day = day and f"{day}T00:00:00.000+01:00"
+    return {
+        "codeActe": code, "@xsi:type": f"{kind}_Type", "dateActe": day, "libelleActe": name,
+        "actesLegislatifs": acts, **more,
+    }  # fmt: skip
+
+
+def decision(code, day, result):
+    return act(code, "Decision", day, statutConclusion={"libelle": result})
+
+
+LAW = {
+    **TEXT,
+    "uid": "DLR18",
+    "titreDossier": {
+        "titre": "Loi promulguée",
+        "titreChemin": "loi_promulguee",
+        "senatChemin": "http://www.senat.fr/dossier-legislatif/ppl24-1.html",
+    },
+    "actesLegislatifs": {
+        "acteLegislatif": [
+            act(
+                "AN1",
+                "Etape",
+                None,
+                act("AN1-DEPOT", "DepotInitiative", "2025-01-10"),
+                act("AN1-COM", "Etape", None, act(
+                    "AN1-COM-FOND", "Etape", None,
+                    act("AN1-COM-FOND-REUNION", "DiscussionCommission", "2025-01-20"),
+                    act("AN1-COM-FOND-RAPPORT", "DepotRapport", "2025-01-21"),
+                )),
+                decision("AN1-DEBATS-DEC", "2025-02-01", "rejeté"),
+                name="deuxième lecture",
+            ),
+            act(
+                "CMP",
+                "Etape",
+                None,
+                decision("CMP-DEC", "2025-03-01", "Accord"),
+                decision("CMP-DEBATS-SN-DEC", "2025-03-05", "considéré comme adopté"),
+                name="Commission Mixte Paritaire",
+            ),
+            act(
+                "CC",
+                "Etape",
+                None,
+                act("CC-SAISIE-AN", "SaisineConseilConstit", "2025-03-06",
+                    casSaisine={"libelle": "Premier Ministre"}),
+                act("CC-CONCLUSION", "ConclusionEtapeCC", "2025-03-20",
+                    statutConclusion={"libelle": "Conforme"}, urlConclusion="http://cc.example/1"),
+                name="Conseil constitutionnel",
+            ),
+            act(
+                "PROM", "Etape", None,
+                act("PROM-PUB", "Promulgation", "2025-03-21", codeLoi="2025-7",
+                    infoJO={"dateJO": "2025-03-22+01:00", "urlLegifrance": "http://jo.example/1"}),
+            ),
+        ]
+    },
+}  # fmt: skip
 
 
 def meeting(code, kind, state="Confirmé", **more):
@@ -240,6 +308,48 @@ def test_the_agenda(source, tmp_path):
     assert [tuple(item) for item in committee.agenda] == [("Audition", "")]
     # The booking of a room and the sitting of the Senate are not there.
     assert isinstance(unknown, Rejection) and "Autre" in unknown.reason
+
+
+def test_the_steps_of_a_law(source, tmp_path):
+    source["Dossiers"]["json/dossierParlementaire/DLR18.json"] = {"dossierParlementaire": LAW}
+    pending, law = read(tmp_path, "texts")
+    assert (pending.status, pending.law_number, pending.steps) == ("", "", ())
+    assert (law.status, law.law_number) == ("enacted", "2025-7")
+    assert law.same_as == "https://www.senat.fr/dossier-legislatif/ppl24-1.html"
+    assembly, court = "Assemblée nationale", "Conseil constitutionnel"
+    reading, joint = "Deuxième lecture", "Commission Mixte Paritaire"
+    steps = [(step.kind, step.title, step.body, step.stage, step.detail) for step in law.steps]
+    assert steps[:-1] == [
+        ("introduced", "Dépôt", assembly, reading, ""),
+        ("committee", "Rapport de la commission", assembly, reading, ""),
+        ("rejected", "Rejet", assembly, reading, "rejeté"),
+        ("adopted", "Accord", "Commission mixte paritaire", joint, ""),
+        ("adopted", "Adoption", "Sénat", joint, "considéré comme adopté"),
+        ("review", "Saisine", court, "", "Premier Ministre"),
+        ("review", "Décision", court, "", "Conforme"),
+        ("enacted", "Promulgation de la loi n° 2025-7", "Président de la République", "", ""),
+    ]  # fmt: skip
+    assert law.steps[-2].happened_on == date(2025, 3, 21)
+    assert law.steps[-1].kind == "published" and "lendemain" in law.steps[-1].detail
+    assert law.steps[-1].url == "https://jo.example/1"
+
+
+@pytest.mark.django_db
+def test_a_law_that_the_senate_follows_too_is_the_same(source, world_loaded):
+    call_command("run_pipeline", "assemblee-people")
+    source["Dossiers"] = {"json/dossierParlementaire/DLR18.json": {"dossierParlementaire": LAW}}
+    call_command("run_pipeline", "assemblee-texts")
+    assert Text.objects.get().same_as is None  # The Senate is not there yet.
+    chamber = Chamber.objects.create(code="senat", name="Sénat")
+    followed = Text.objects.create(
+        chamber=chamber,
+        source=Source.objects.get(code="assemblee-texts"),
+        code="1",
+        title="Loi",
+        url="https://www.senat.fr/dossier-legislatif/ppl24-1.html",
+    )
+    call_command("run_pipeline", "assemblee-texts")
+    assert Text.objects.get(code="DLR18").same_as == followed
 
 
 def test_before_2017_only_dissenters_are_named(source, tmp_path):

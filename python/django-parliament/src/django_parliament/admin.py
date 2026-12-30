@@ -20,6 +20,7 @@ from .models import (
     Source,
     Speech,
     Text,
+    TextStep,
     Vote,
 )
 
@@ -95,11 +96,20 @@ class ParticipantAdmin(IdentityAdmin):
 @admin.register(Text)
 class TextAdmin(IdentityAdmin):
     identity = ["chamber", "code"]
-    list_display = ["title", "kind", "opened_on", "chamber"]
-    list_filter = ["chamber"]
+    list_display = ["title", "kind", "status", "law_number", "opened_on", "chamber"]
+    list_filter = ["chamber", "status"]
     list_select_related = ["chamber"]
-    search_fields = ["code", "title"]
+    raw_id_fields = ["same_as"]
+    search_fields = ["code", "title", "law_number"]
+    steps = related_list_link("Steps", "django_parliament.textstep", "text")
     ballots = related_list_link("Ballots", "django_parliament.ballot", "text")
+
+
+@admin.register(TextStep)
+class TextStepAdmin(ReadOnlyAdmin):
+    list_display = ["position", "happened_on", "kind", "title", "body", "text"]
+    list_filter = ["kind"]
+    list_select_related = ["text"]
 
 
 @admin.register(Sitting)

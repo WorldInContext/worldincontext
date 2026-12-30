@@ -924,6 +924,55 @@ async fn a_territory_leads_to_ballots_votes_and_debates() {
     }
 }
 
+#[tokio::test]
+async fn a_territory_leads_to_its_laws_and_their_ballots() {
+    let (app, _) = start("laws").await;
+    let id = territory(&app, "2020-06-01", "France").await;
+    let laws = format!("/v1/territories/{id}/laws?at=2020");
+    let (status, body) = get(&app, &format!("{laws}-06-01")).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["laws"][0]["law_number"], "2020-1");
+    assert_eq!(body["laws"][0]["enacted_on"], "2020-03-15");
+    assert_eq!(body["laws"][0]["in_force_on"], "2020-03-17");
+    assert_eq!(body["moving"].as_array().unwrap().len(), 1);
+    assert_eq!(body["moving"][0]["step"], "Report");
+    // The budget is not a law yet.
+    let (_, before) = get(&app, &format!("{laws}-03-12")).await;
+    assert_eq!(before["laws"], json!([]));
+    assert_eq!(before["moving"][0]["code"], "t1");
+
+    let (chamber, code) = (&body["laws"][0]["chamber"], &body["laws"][0]["code"]);
+    let uri = format!(
+        "/v1/chambers/{}/texts/{}",
+        chamber.as_str().unwrap(),
+        code.as_str().unwrap()
+    );
+    let (status, text) = get(&app, &uri).await;
+    assert_eq!(status, 200, "{text}");
+    assert_eq!(text["status"], "enacted");
+    assert_eq!(text["steps"].as_array().unwrap().len(), 6);
+    assert_eq!(text["steps"][5]["detail"], "Article 3.");
+    assert_eq!(text["pages"][0]["url"], "https://example.org/texts/1");
+    assert_eq!(text["ballots"].as_array().unwrap().len(), 2);
+    let ballot = text["ballots"][0]["id"].as_str().unwrap();
+    let (_, ballot) = get(&app, &format!("/v1/ballots/{ballot}")).await;
+    assert_eq!(
+        (&ballot["text_chamber"], &ballot["text_code"]),
+        (chamber, code)
+    );
+
+    for (uri, code) in [
+        (
+            format!("/v1/territories/{id}/laws?at=2019-06-01"),
+            "profile_unavailable",
+        ),
+        ("/v1/chambers/demo-council/texts/t9".into(), "unknown_text"),
+    ] {
+        let (status, body) = get(&app, &uri).await;
+        assert_eq!((status, &body["error"]["code"]), (404, &json!(code)));
+    }
+}
+
 #[test]
 fn the_committed_openapi_is_up_to_date() {
     let path = contracts().join("worldincontext/v1/openapi.json");

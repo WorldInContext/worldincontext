@@ -1,13 +1,15 @@
 """The Congress of the United States, with invented members and votes."""
 
+import io
+import zipfile
 from datetime import date
 
 import pytest
 from django.core.management import call_command
 from django_data_bridge.models import Issue
-from django_parliament.models import Ballot, Legislature, Participant, Vote
+from django_parliament.models import Ballot, Legislature, Participant, Text, Vote
 
-from worldincontext.providers import congress, files
+from worldincontext.providers import congress, congress_bills, files
 
 MEMBERS = """<MemberData><members><member><member-info><bioguideID>A000001</bioguideID>
 <official-name>Ann B. Example</official-name></member-info></member></members></MemberData>"""
@@ -43,6 +45,54 @@ SENATE_VOTE = """<roll_call_vote><vote_date>January 9, 2025,  05:31 PM</vote_dat
 </members></roll_call_vote>"""
 
 
+def bill(kind, number, *actions, more=""):
+    """The files start with the last action."""
+    rows = "".join(
+        f"<item><actionDate>{day}</actionDate><text>{text}</text><actionCode>{code}</actionCode>"
+        f"<sourceSystem><code>{system}</code></sourceSystem></item>"
+        for day, code, text, system in reversed(actions)
+    )
+    return f"""<billStatus><bill><number>{number}</number><type>{kind}</type>
+<introducedDate>2025-01-03</introducedDate><title>Example  Act</title><actions>{rows}</actions>
+<legislationUrl>https://www.congress.gov/{kind}{number}</legislationUrl>{more}</bill></billStatus>"""
+
+
+START = ("2025-01-03", "1000", "Introduced in House", 9)
+BILLS = {
+    "HR7": bill(
+        "HR", 7, START,
+        ("2025-01-05", "H11100", "Referred to a committee.", 2),
+        ("2025-01-08", "8000", "Passed House.", 9),
+        ("2025-01-09", "18000", "Failed in Senate.", 9),
+        # The source writes them in this order, on a same day.
+        ("2025-01-20", "28000", "Presented to President.", 9),
+        ("2025-01-20", "17000", "Passed Senate.", 9),
+        ("2025-02-01", "36000", "Signed by President.", 9),
+        ("2025-02-01", "36000", "Became Public Law No: 119-1.", 9),
+        more="""<laws><item><type>Public Law</type><number>119-1</number></item></laws><summaries>
+<summary><actionDate>2025-02-01</actionDate><text>&lt;p&gt;&lt;b&gt;Example&lt;/b&gt;&lt;/p&gt;
+&lt;p&gt;It  helps.&lt;/p&gt;</text></summary>
+<summary><actionDate>2025-01-03</actionDate><text>Old</text></summary></summaries>
+<textVersions><item><formats><item><url>https://www.govinfo.gov/content/pkg/BILLS-119hr7enr/xml/
+BILLS-119hr7enr.xml</url></item></formats></item></textVersions>""",
+    ),
+    "HR8": bill("HR", 8, START),
+    "HR9": "<billStatus/>",
+    "S1": bill("S", 1, ("2025-01-03", "10000", "", 9), ("2025-01-08", "14000", "Reported.", 9)),
+    "SRES2": bill("SRES", 2, ("2025-01-04", "17000", "Agreed to.", 9)),
+}  # fmt: skip
+
+
+def zipped(kind):
+    file = io.BytesIO()
+    with zipfile.ZipFile(file, "w") as archive:
+        archive.writestr("readme.txt", "")
+        for name, content in BILLS.items():
+            if name.rstrip("0123456789").lower() == kind:
+                archive.writestr(f"BILLSTATUS-{name}.xml", content)
+    return file.getvalue()
+
+
 @pytest.fixture
 def sites(monkeypatch):
     pages = {
@@ -59,6 +109,9 @@ def sites(monkeypatch):
     }
 
     def download(url, path, **options):
+        if url.endswith(".zip"):
+            path.write_bytes(zipped(url.rpartition("-")[2].removesuffix(".zip")))
+            return
         [content] = [content for name, content in pages.items() if url.endswith(name)]
         path.write_text(content, encoding="utf-8")
 
@@ -70,6 +123,7 @@ def sites(monkeypatch):
     monkeypatch.setattr(files, "download", download)
     monkeypatch.setattr(files.time, "sleep", lambda seconds: None)
     monkeypatch.setattr(congress, "date", Today)
+    monkeypatch.setattr(congress_bills, "date", Today)
     return pages
 
 
@@ -116,8 +170,52 @@ def test_the_votes_of_the_senate(sites, world_loaded):
 
 
 @pytest.mark.django_db
+def test_the_laws_of_a_congress_and_the_votes_of_both_chambers(sites, world_loaded):
+    sites["vote_119_1_00001.xml"] = SENATE_VOTE.replace(
+        "<count>", "<document><document_name>H.R. 7</document_name></document><count>"
+    )
+    call_command("run_pipeline", "us-bills-119", "us-house-119", "us-senate-119")
+    assert "text/BILLSTATUS-HR9.xml" in Issue.objects.values_list("key", flat=True)
+    texts = {text.code: text for text in Text.objects.all()}
+    # Nothing happened to the other one after it was introduced.
+    assert texts.keys() == {"119-hr-7", "119-s-1", "119-sres-2"}
+    law, pending, resolution = (texts[code] for code in sorted(texts))
+    assert (law.title, law.law_number) == ("H.R. 7 · Example Act", "Public Law 119-1")
+    assert (law.status, pending.status, resolution.status) == ("enacted", "pending", "adopted")
+    assert (law.chamber.code, pending.chamber.code) == ("us-house", "us-senate")
+    assert law.summary == "Example\nIt helps."
+    assert law.document_url.endswith("/BILLS-119hr7enr/html/BILLS-119hr7enr.htm")
+    assert list(law.steps.values_list("kind", "body", "detail"))[:-1] == [
+        ("introduced", "Chambre des représentants", "Introduced in House"),
+        ("adopted", "Chambre des représentants", "Passed House."),
+        ("rejected", "Sénat", "Failed in Senate."),
+        ("adopted", "Sénat", "Passed Senate."),
+        ("other", "", "Presented to President."),
+    ]
+    signed = law.steps.get(kind="enacted")
+    assert signed.happened_on == date(2025, 2, 1) and "dès ce jour" in signed.detail
+    chambers = law.ballots.values_list("legislature__chamber__code", flat=True)
+    assert sorted(chambers) == ["us-house", "us-house", "us-senate"]
+
+
+@pytest.mark.parametrize(
+    ("name", "found"),
+    [
+        ("H R 7", ("us-house", "119-hr-7")),
+        ("S.J.Res. 3", ("us-senate", "119-sjres-3")),
+        ("H CON RES 14", ("us-house", "119-hconres-14")),
+        ("PN11-1", ("", "")),
+        ("QUORUM", ("", "")),
+        (None, ("", "")),
+    ],
+)
+def test_the_name_of_a_text(name, found):
+    assert congress_bills.find_text(119, name) == found
+
+
+@pytest.mark.django_db
 def test_a_congress_that_has_not_started_has_no_vote(sites, world_loaded):
-    call_command("run_pipeline", "us-senate-120", "us-house-120")
+    call_command("run_pipeline", "us-bills-120", "us-senate-120", "us-house-120")
     assert not Ballot.objects.exists()
     names = set(Legislature.objects.values_list("name", "starts_on"))
     assert names == {("120th Congress", date(2027, 1, 3))}

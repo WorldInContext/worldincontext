@@ -9,8 +9,14 @@ from council.data import ADA, changes, load
 from django.db import connection
 
 from django_parliament import SCHEMA_CONTRACT_VERSION
-from django_parliament.loading import DeclarationFact, ParliamentLoader
-from django_parliament.models import Ballot
+from django_parliament.loading import (
+    BallotFact,
+    DeclarationFact,
+    LegislatureFact,
+    ParliamentLoader,
+    TextFact,
+)
+from django_parliament.models import Ballot, Chamber, Text
 
 CONTRACT = Path(__file__).parents[3] / "contracts" / "parliament" / f"v{SCHEMA_CONTRACT_VERSION}"
 DAY = date(2020, 3, 10)
@@ -57,6 +63,7 @@ def test_a_ballot_with_its_votes():
     key = field.get_db_prep_value(Ballot.objects.get(code="b1").record_id, connection)
     (row,) = query("ballot", key)
     assert (row["title"], row["sitting"], row["detail"]) == ("Budget 2020 (demo)", "s1", "full")
+    assert (row["text_chamber"], row["text_code"]) == ("demo-council", "t1")
     assert row["source_publisher"] == "Demonstration"
     assert {(g["name"], g["position"]) for g in query("ballot_groups", key)} == {
         ("Reds", "for"),
@@ -126,3 +133,55 @@ def test_only_the_last_declaration_counts():
     ParliamentLoader("demo-minutes").apply(changes({"later": replaced}), {})
     kept = {row["organization"] for row in query("network_interests", DAY)}
     assert kept == {"DEMO BANK"}
+
+
+def test_the_laws_of_a_place_and_the_texts_under_way():
+    place = ("city", "42")
+    (law,) = query("laws", *place, date(2020, 3, 15), 10)
+    assert (law["law_number"], str(law["enacted_on"])) == ("2020-1", "2020-03-15")
+    assert str(law["in_force_on"]) == "2020-03-17"
+    assert query("laws", *place, date(2020, 3, 14), 10) == []
+
+    def moving(day, since=date(2020, 1, 1)):
+        rows = query("moving_texts", *place, day, since, 10)
+        return [(row["code"], row["step"], str(row["moved_on"])) for row in rows]
+
+    assert moving(date(2020, 3, 4)) == []  # Only introduced.
+    # The budget became a law later: on that day it was still under way.
+    assert moving(date(2020, 3, 12)) == [
+        ("t1", "Adopted", "2020-03-10"),
+        ("t2", "Report", "2020-03-05"),
+    ]
+    assert moving(date(2020, 3, 15)) == [("t2", "Report", "2020-03-05")]
+    assert moving(date(2021, 3, 15), date(2020, 9, 15)) == []
+
+
+def test_a_text_that_two_chambers_follow_is_one():
+    other = Chamber.objects.create(code="other", name="Other", place_kind="city", place_key="42")
+    loader = ParliamentLoader("demo-minutes")
+    twin = TextFact(chamber="other", code="x", title="Twin", same_as="https://example.org/texts/1")
+    vote = BallotFact(
+        chamber="other", legislature="1", code="o1", held_on=date(2020, 3, 11), title="Twin vote",
+        outcome="adopted", text="x",
+    )  # fmt: skip
+    period = LegislatureFact(chamber="other", code="1", name="1")
+    _, failures = loader.apply(changes({"twin": twin, "vote": vote, "period": period}), {})
+    assert not failures and Text.objects.get(chamber=other).same_as.code == "t1"
+
+    (text,) = query("text", "other", "x")
+    assert (text["chamber"], text["code"], text["status"]) == ("demo-council", "t1", "enacted")
+    assert query("text", "demo-council", "t1") == [text]
+    ballots = query("text_ballots", text["version"])
+    assert {(row["chamber_name"], row["title"]) for row in ballots} == {
+        ("Demonstration council", "Budget 2020 (demo)"),
+        ("Demonstration council", "Amendment (demo)"),
+        ("Other", "Twin vote"),
+    }
+    assert query("text_pages", text["version"]) == [
+        {"chamber_name": "Demonstration council", "url": "https://example.org/texts/1"}
+    ]
+    assert len(query("laws", "city", "42", date(2021, 1, 1), 10)) == 1
+    steps = sorted(query("text_steps", text["version"]), key=lambda row: row["position"])
+    assert [step["kind"] for step in steps] == [
+        "introduced", "adopted", "enacted", "published", "in_force", "in_force",
+    ]  # fmt: skip
