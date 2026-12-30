@@ -306,7 +306,7 @@ Pour ajouter une source, écrivez un fournisseur qui produit des `PopulationReco
 
 ## Les événements
 
-Ce qui s'est passé, avec ses dates et ses lieux : épidémies, guerres, révolutions, traités et batailles. Le modèle convient aussi à des catastrophes.
+Ce qui s'est passé, avec ses dates et ses lieux : épidémies, guerres, révolutions, traités, batailles, séismes et éruptions.
 
 | Import | Source | Conditions | Contenu |
 |---|---|---|---|
@@ -314,6 +314,10 @@ Ce qui s'est passé, avec ses dates et ses lieux : épidémies, guerres, révolu
 | `wikidata-events` | [Wikidata](https://www.wikidata.org/) | Sans compte ni clé ; CC0 | Fin 2026 : 903 guerres, 71 révolutions, 460 traités, et 10 700 batailles et sièges situés sur la carte |
 | `ucdp-conflicts` | [UCDP, université d'Uppsala](https://ucdp.uu.se/downloads/) | Sans compte ni clé ; CC BY 4.0 | Combats de 1989 à la fin du mois dernier : conflits armés, puis morts et lieux mois par mois |
 | `ucdp-cells` | Calculé | | Milieu des cases où ces combats sont comptés |
+| `earthquakes` | [NOAA](https://www.ngdc.noaa.gov/hazel/view/hazards/earthquake/search) et [USGS](https://earthquake.usgs.gov/fdsnws/event/1/) | Sans compte ni clé ; CC0 et domaine public | Fin 2026 : 9 700 séismes depuis l'an 1, avec leurs morts |
+| `earthquake-epicentres` | Calculé | | Point de chaque séisme |
+| `volcanic-eruptions` | [Smithsonian Institution](https://volcano.si.edu/) et [NOAA](https://www.ngdc.noaa.gov/hazel/view/hazards/volcano/event-search/) | Sans compte ni clé ; CC0 | Fin 2026 : 7 000 éruptions depuis l'an 1, avec leurs morts, et 90 accidents sans éruption confirmée |
+| `volcanoes` | [Smithsonian Institution](https://volcano.si.edu/) | Sans compte ni clé ; CC0 | Nom et point de ces volcans |
 | `event-places` | [Wikidata](https://www.wikidata.org/) | Sans compte ni clé ; CC0 | Nom, point et surface des lieux des événements |
 
 L'API les donne avec `/v1/events` et `/v1/territories/{id}/events`, et les zones de conflit avec `/v1/conflict-zones`.
@@ -347,22 +351,47 @@ L'API les donne avec `/v1/events` et `/v1/territories/{id}/events`, et les zones
 - **Noms.** [`ucdp_names.csv`](src/worldincontext/providers/ucdp_names.csv) traduit les pays et les enjeux. Les groupes gardent leur nom.
 - **Doublons.** Une même guerre peut venir de Wikidata et de l'UCDP, comme celle de Syrie : rien ne les rapproche.
 
+### Les séismes
+
+- **Choix.** La NOAA retient ceux qui ont tué, fait de gros dégâts, provoqué un tsunami ou dépassé une magnitude de 7,5. L'USGS y ajoute ceux de magnitude 6,5 ou plus depuis 1900, même au milieu de l'océan.
+- **Doublons.** Un séisme des deux listes n'est gardé qu'une fois, celui de la NOAA : à moins de 10 minutes et de 1 000 km l'un de l'autre. Les répliques restent. Au début du XXe siècle, quelques séismes dont les deux sources ne donnent pas la même heure peuvent rester en double.
+- **Sur la carte.** Un séisme ne dure qu'un instant : `/v1/events` donne ceux des 365 jours précédents, avec leur vraie date.
+- **Fiche d'un territoire.** Un séisme sous la mer est dans celle des côtes à moins de 1 degré, environ 110 km : c'est le cas de celui de 2011 au Japon.
+- **Morts.** Ils comptent aussi ceux du tsunami. Quand la source n'a qu'un ordre de grandeur, la remarque le donne.
+- **Noms.** [`earthquake_countries.csv`](src/worldincontext/providers/earthquake_countries.csv) traduit les pays. Un pays absent de cette liste met le séisme de côté, dans les problèmes de l'import.
+
+### Les volcans
+
+- **Éruptions.** Seules celles que la Smithsonian Institution dit confirmées sont là. Celles d'avant l'an 1, ou dont l'année n'est pas connue à dix ans près, sont mises de côté.
+- **Fin.** Une éruption en cours n'a pas de fin. Quand la source ne la connaît pas, l'éruption est possible jusqu'à la fin de l'année de son début, et la remarque le dit.
+- **Morts.** Ils viennent de la NOAA, rapprochés par le volcan et la date. S'il y en a eu plusieurs fois pendant une même éruption, ils sont dans la remarque, sans total.
+- **Accidents.** Des morts sur un volcan sans éruption confirmée ce jour-là, comme au lac Nyos en 1986, ont leur propre catégorie.
 
 Pour ajouter une source ou un type d'événement, écrivez un fournisseur qui produit des `EventFact`, puis un `EventPipeline` avec ses catégories dans `events/pipelines.py`. Le modèle, l'API et l'application ne changent pas. Voir [`django-events`](../django-events/README.md).
 
-## Les travaux publics
+## Les travaux, les achats et les subventions
 
 | Import | Source | Conditions | Contenu |
 |---|---|---|---|
 | `dgcl-works` | [DGCL, projets aidés par l'État](https://www.data.gouv.fr/datasets/6176785207139a929a2776fe) | Sans compte ni clé ; Licence Ouverte 2.0 | 214 000 projets des collectivités françaises, de 2018 à 2025, du rond-point au groupe scolaire : intitulé, coût hors taxe, subvention, maître d'ouvrage |
 | `decp-works` | [Données essentielles de la commande publique](https://www.data.gouv.fr/datasets/608c055b35eb4e6ee20eb325) | Sans compte ni clé ; Licence Ouverte 2.0 | 753 800 marchés publics de travaux signés en France, surtout depuis 2019 : intitulé, montant hors taxe, montant après modification, acheteur, entreprises, dates |
+| `decp-purchases` | La même que `decp-works` | Sans compte ni clé ; Licence Ouverte 2.0 | Les autres marchés publics d'au moins 40 000 € : fournitures et services (832 516 contrats au 30 décembre 2026) |
+| `french-state-grants` | [Direction du Budget, annexes « jaunes »](https://data.economie.gouv.fr/explore/?q=jaune+associations) | Sans compte ni clé ; Licence Ouverte 2.0 | 622 000 versements de l'État aux associations, de 2016 à 2023 sauf 2022 : association, montant, objet, programme du budget |
 | `ign-places` | [IGN, ADMIN EXPRESS](https://www.data.gouv.fr/datasets/admin-express/) | Sans compte ni clé ; Licence Ouverte 2.0 | Nom des communes et des départements, et point de chaque mairie |
 | `oeffentliche-vergabe-works` | [Datenservice Öffentlicher Einkauf](https://oeffentlichevergabe.de/) | Sans compte ni clé ; CC0 | 64 800 marchés publics de travaux attribués en Allemagne depuis décembre 2022 : intitulé, montant du marché, acheteur, dates prévues |
 | `usaspending-highway-works` | [USAspending.gov](https://www.usaspending.gov/) | Sans compte ni clé ; domaine public | 293 800 travaux routiers aidés par l'État fédéral américain depuis octobre 2017 : intitulé, financement, aide fédérale, maître d'ouvrage |
 | `bkg-places` | [BKG, VG250](https://gdz.bkg.bund.de/) | Sans compte ni clé ; dl-de/by-2-0 | Nom des communes et des arrondissements d'Allemagne, et un point par commune |
 | `census-places` | [Census Bureau, Gazetteer](https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.html) | Sans compte ni clé ; domaine public | Nom des comtés des États-Unis, et un point dans chacun |
 
-Les travaux ne dépendent pas des frontières. L'API les donne avec `/v1/works` et `/v1/works/places/{id}` ; `search=rond-point,giratoire` cherche dans les intitulés.
+Les travaux ne dépendent pas des frontières. L'API les donne avec `/v1/works` et `/v1/works/places/{id}` ; `search=rond-point,giratoire` cherche dans les intitulés, et `nature=purchases` ou `nature=grants` montre les achats ou les subventions au lieu des travaux. Les trois ne se mélangent jamais : une subvention peut payer un marché.
+
+À savoir sur les subventions :
+
+- **L'État seulement.** Celles des communes, des départements, des régions et de la Sécurité sociale n'y sont pas.
+- **Lieu.** C'est le siège de l'association ou de l'établissement payé, pas l'endroit de l'action.
+- **Personnes.** Un bénéficiaire dont la forme juridique n'est pas une association, une fondation ou un syndicat est compté dans les lignes mises de côté, sans son nom.
+- **Programmes.** Les listes n'en donnent que le numéro. Le nom vient du budget 2025, ou à défaut de celui de 2014 : il a pu changer entre-temps.
+- **Nouvelle année.** Chaque liste a sa forme et son adresse : ajoutez-la à `_LISTS` dans [`french_grants.py`](src/worldincontext/providers/french_grants.py).
 
 À savoir pour la France :
 

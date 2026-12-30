@@ -24,6 +24,16 @@
     "category": "Repères de la carte",
     "tags": "maladie virus santé"
   },
+  "earthquake": {
+    "label": "Séisme",
+    "category": "Repères de la carte",
+    "tags": "tremblement de terre secousse magnitude"
+  },
+  "volcano": {
+    "label": "Volcan",
+    "category": "Repères de la carte",
+    "tags": "éruption lave cratère"
+  },
   "flood": {
     "label": "Inondation",
     "category": "Repères de la carte",

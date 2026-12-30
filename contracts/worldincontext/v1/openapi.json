@@ -792,8 +792,8 @@
         "tags": [
           "events"
         ],
-        "summary": "What was happening in the world on a day: epidemics, wars, battles, revolutions, treaties.",
-        "description": "An empty area does not mean that nothing happened there.",
+        "summary": "What was happening in the world on a day: epidemics, wars, battles, revolutions, treaties,\neruptions.",
+        "description": "The earthquakes only last a moment: those of the 365 days before are given too, with their own\n`period`.\n\nAn empty area does not mean that nothing happened there.",
         "operationId": "of_day",
         "parameters": [
           {
@@ -1979,7 +1979,7 @@
           "events"
         ],
         "summary": "Everything that is known to have happened in a territory, inside its outline on a day.",
-        "description": "An event is given if one of its places is there: it can have happened elsewhere too. One of a\nlarger place, such as a country for one of its towns, is not given.\n\nThe answer is the same, without any event, for a territory that does not exist.",
+        "description": "An event is given if one of its places is there: it can have happened elsewhere too. One of a\nlarger place, such as a country for one of its towns, is not given. An earthquake or a volcano\nunder the sea is given to the coasts less than 1 degree away.\n\nThe answer is the same, without any event, for a territory that does not exist.",
         "operationId": "of_territory",
         "parameters": [
           {
@@ -2493,6 +2493,21 @@
               "type": "string"
             },
             "example": "rond-point, giratoire"
+          },
+          {
+            "name": "nature",
+            "in": "query",
+            "description": "What to show: public works if it is not said.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "What public money pays for. The three are never added: a grant can pay for a contract.",
+              "enum": [
+                "works",
+                "purchases",
+                "grants"
+              ]
+            }
           }
         ],
         "responses": {
@@ -2572,6 +2587,21 @@
               "type": "string"
             },
             "example": "rond-point, giratoire"
+          },
+          {
+            "name": "nature",
+            "in": "query",
+            "description": "What to show: public works if it is not said.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "What public money pays for. The three are never added: a grant can pay for a contract.",
+              "enum": [
+                "works",
+                "purchases",
+                "grants"
+              ]
+            }
           }
         ],
         "responses": {
@@ -4109,7 +4139,7 @@
         "properties": {
           "category": {
             "type": "string",
-            "description": "What kind of event it is: `epidemic`, `war`, `revolution`, `treaty`, `conflict` for an\narmed conflict since 1989, or `fight` for a battle or a siege. New ones can appear: show `category_name` for those that you do not\nknow.",
+            "description": "What kind of event it is: `epidemic`, `war`, `revolution`, `treaty`, `conflict` for an\narmed conflict since 1989, `fight` for a battle or a siege, `earthquake`, `eruption`, or\n`volcanic-accident` for deaths on a volcano without a confirmed eruption. New ones can\nappear: show `category_name` for those that you do not know.",
             "example": "epidemic"
           },
           "category_name": {
@@ -5873,7 +5903,8 @@
         "required": [
           "at",
           "amount_kinds",
-          "works"
+          "works",
+          "total"
         ],
         "properties": {
           "amount_kinds": {
@@ -5887,12 +5918,17 @@
             "type": "string",
             "format": "date"
           },
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many there are, with those that are not given."
+          },
           "works": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Work"
             },
-            "description": "Several can describe the same works, such as two phases or two grants: never add them."
+            "description": "The 1000 with the largest amounts at most, from the largest. Several can describe the same\nworks, such as two phases or two grants: never add them."
           }
         }
       },
@@ -6831,7 +6867,7 @@
             "items": {
               "$ref": "#/components/schemas/Contractor"
             },
-            "description": "The companies chosen for the works. Empty if the source gives none."
+            "description": "The companies chosen for the works, or who receives the grant. Empty if the source gives\nnone."
           },
           "id": {
             "type": "integer",
@@ -6953,7 +6989,7 @@
             "items": {
               "$ref": "#/components/schemas/WorkSource"
             },
-            "description": "Every published source, even without works on that day. Always show those of the works:\nsome licences require it."
+            "description": "Every published source of this nature, even without works on that day. Always show those of the works:\nsome licences require it."
           },
           "works_without_place": {
             "type": "integer",

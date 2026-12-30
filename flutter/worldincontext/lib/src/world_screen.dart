@@ -21,6 +21,7 @@ import 'parts.dart';
 import 'race_view.dart';
 import 'side_panel.dart';
 import 'works_controller.dart';
+import 'works_panel.dart' show WorkTexts;
 import 'world_controller.dart';
 
 class WorldScreen extends StatelessWidget {
@@ -385,7 +386,7 @@ class _MapArea extends StatelessWidget {
                         ),
                       for (final (label, icon, shown, toggle) in [
                         (
-                          'Travaux publics',
+                          'Travaux et subventions',
                           AppIcons.works,
                           works.shown,
                           world.toggleWorks,
@@ -434,7 +435,7 @@ class _MapArea extends StatelessWidget {
                         world.links.organization?.name ??
                         formatNames(world.openNames),
                     counted: works.shown
-                        ? 'projets'
+                        ? WorkTexts.of(works.nature).many
                         : companies.shown
                         ? OrganizationTexts.of(companies.kind!).many
                         : events.shown
@@ -645,16 +646,19 @@ List<MapMark> _eventMarks(EventsController events) {
   final kept = _eventMarksOf[events.zones.value ?? found];
   if (kept != null) return kept;
   final kinds = <int, Set<String>>{};
+  final titles = <int, String>{};
   for (final event in found.events) {
     for (final place in event.places) {
       (kinds[place.id] ??= {}).add(event.kind);
+      // An epicentre has no name that means something. The latest one comes last.
+      if (event.isEarthquake) titles[place.id] = event.title;
     }
   }
   return _eventMarksOf[events.zones.value ?? found] = [
     for (final MapEntry(key: id, value: place) in _eventPlaces(events).entries)
       MapMark(
         id: id,
-        label: place.name,
+        label: titles[place.id] ?? place.name,
         point: place.point!,
         // One drawing cannot say that there was both a treaty and an epidemic.
         icon: kinds[place.id]!.length == 1

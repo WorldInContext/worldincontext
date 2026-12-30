@@ -9,6 +9,16 @@ from .amounts import problem
 from .text import SearchableField
 
 
+class Nature(models.TextChoices):
+    """What the lines of a source are."""
+
+    WORKS = "works", "public works"
+    #: What public bodies buy, apart from works: supplies and services.
+    PURCHASES = "purchases", "purchases"
+    #: Money given without anything in return, such as to an association.
+    GRANTS = "grants", "grants"
+
+
 class Source(AuditedModel):
     """A published dataset, precise enough for a reader to find the works again."""
 
@@ -17,6 +27,13 @@ class Source(AuditedModel):
     publisher = models.CharField(max_length=200)
     url = models.URLField(max_length=500, blank=True)
     license = models.CharField(max_length=200, blank=True)
+    nature = models.CharField(
+        max_length=20,
+        choices=Nature,
+        default=Nature.WORKS,
+        db_default=Nature.WORKS,
+        db_comment="What its lines are: works, purchases or grants.",
+    )
     note = models.TextField(
         blank=True, db_comment="What a reader must know about this source, such as its scope."
     )

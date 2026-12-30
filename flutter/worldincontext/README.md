@@ -58,9 +58,9 @@ Le rang 1 est toujours le chiffre le plus élevé, que ce soit une bonne nouvell
 
 Les couleurs sont calculées d'après l'apparence choisie, en clair comme en sombre, avec la `ColorScale` de [`flutter-workspace-kit`](../flutter-workspace-kit/). Leurs limites viennent de l'API et ne changent pas avec la date.
 
-## Travaux publics
+## Travaux, achats et subventions
 
-Le bouton **Travaux publics** remplace les fiches par les travaux connus à la date choisie. Les repères proches se regroupent et s'écartent quand on zoome. Le panneau cherche dans les titres, liste les lieux, y compris ceux sans repère, et ouvre leurs travaux avec chaque montant donné par la source. Un coût absent est écrit « Coût non communiqué », et rien n'est additionné.
+Le bouton **Travaux et subventions** remplace les fiches par les travaux connus à la date choisie, ou par les autres achats publics, ou par les subventions aux associations. Les repères proches se regroupent et s'écartent quand on zoome. Le panneau cherche dans les titres, liste les lieux, y compris ceux sans repère, et ouvre leurs travaux avec chaque montant donné par la source. Un coût absent est écrit « Coût non communiqué », et rien n'est additionné. Un lieu montre ses 1 000 montants les plus élevés.
 
 Les recherches proposées sont dans la liste `workSearches` de [`config.dart`](lib/src/config.dart). Un nouveau pays ou une nouvelle source n'a rien à changer ici : l'API donne les sources, les niveaux de lieu et le sens des montants. Un niveau inconnu s'affiche tel quel, à traduire dans [`format.dart`](lib/src/format.dart).
 

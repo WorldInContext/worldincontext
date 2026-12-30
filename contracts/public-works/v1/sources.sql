@@ -1,4 +1,5 @@
 -- Public works SQL contract, version 1: the published sources and the period of their works.
+-- $1 text: nature of the sources, works, purchases or grants, or NULL for all of them.
 -- The days are NULL when the works have no limit on that side. Show the sources with the works:
 -- their licences require it.
 SELECT
@@ -8,6 +9,7 @@ SELECT
     source.url,
     source.license,
     source.note,
+    source.nature,
     CASE WHEN bool_or(work.valid_from_earliest IS NULL) THEN NULL
          ELSE min(work.valid_from_earliest) END AS first_day,
     CASE WHEN bool_or(work.valid_to_latest IS NULL) THEN NULL
@@ -15,5 +17,6 @@ SELECT
 FROM django_public_works_source AS source
 JOIN django_public_works_work AS work ON work.source_id = source.id
 WHERE source.is_published
+  AND ($1 IS NULL OR source.nature = $1)
   AND work.known_to IS NULL
 GROUP BY source.id

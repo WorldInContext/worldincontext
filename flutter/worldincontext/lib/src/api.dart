@@ -140,14 +140,19 @@ class WorldApi {
     cancellation: cancellation,
   );
 
-  /// Where there are public works. [search] is empty for all of them.
+  /// Where there are works, or other lines of this [nature]. [search] is empty for all of them.
   Future<WorkPlaces> workPlaces({
     required DateTime day,
+    required WorkNature nature,
     required String search,
     Cancellation? cancellation,
   }) => _client.get(
     ['v1', 'works'],
-    query: {'at': isoDay(day), if (search.isNotEmpty) 'search': search},
+    query: {
+      'at': isoDay(day),
+      'nature': nature.name,
+      if (search.isNotEmpty) 'search': search,
+    },
     decode: WorkPlaces.fromJson,
     cancellation: cancellation,
   );
@@ -155,11 +160,16 @@ class WorldApi {
   Future<PlaceWorks> worksOf(
     int placeId, {
     required DateTime day,
+    required WorkNature nature,
     required String search,
     Cancellation? cancellation,
   }) => _client.get(
     ['v1', 'works', 'places', '$placeId'],
-    query: {'at': isoDay(day), if (search.isNotEmpty) 'search': search},
+    query: {
+      'at': isoDay(day),
+      'nature': nature.name,
+      if (search.isNotEmpty) 'search': search,
+    },
     decode: PlaceWorks.fromJson,
     cancellation: cancellation,
   );
@@ -413,7 +423,7 @@ class WorldMap {
   final List<Territory> territories;
 }
 
-/// What happened: epidemics, wars, battles, revolutions, treaties.
+/// What happened: epidemics, wars, battles, revolutions, treaties, earthquakes, eruptions.
 class Events {
   Events.fromJson(Json json)
     : events = _list(json['events'], WorldEvent.fromJson),
@@ -475,6 +485,21 @@ class WorldEvent {
 
   /// The code of its [EventSource].
   final String source;
+
+  bool get isEarthquake => kind == 'earthquake';
+
+  /// Neither made nor carried by people.
+  bool get isNatural =>
+      isEarthquake || kind == 'eruption' || kind == 'volcanic-accident';
+
+  /// Whether to say how many died, even if nobody knows. A treaty kills no one, and nearly all the
+  /// earthquakes and eruptions without a number did not either.
+  bool get tellsDeaths =>
+      kind != 'treaty' && (!isNatural || deaths != null || deathsBelow != null);
+
+  /// An earthquake is shown long after its day: only its own date tells.
+  bool get hasUnknownDays =>
+      isEarthquake ? period.from.precision != 'day' : !period.certain;
 }
 
 /// Where the fighting was around a day, war by war.
@@ -972,6 +997,9 @@ class Source {
   bool get isOfficial => authority == 'official';
 }
 
+/// What public money pays for: public works, other contracts or grants.
+enum WorkNature { works, purchases, grants }
+
 class WorkPlaces {
   WorkPlaces.fromJson(Json json)
     : sources = _list(json['sources'], WorkSource.fromJson),
@@ -1043,13 +1071,17 @@ class WorkPlace {
 class PlaceWorks {
   PlaceWorks.fromJson(Json json)
     : amountKinds = _list(json['amount_kinds'], AmountKind.fromJson),
-      works = _list(json['works'], Work.fromJson);
+      works = _list(json['works'], Work.fromJson),
+      total = json['total']! as int;
 
   /// In the order to show them.
   final List<AmountKind> amountKinds;
 
-  /// Several can describe the same works: never add them.
+  /// From the largest amount. Several can describe the same works: never add them.
   final List<Work> works;
+
+  /// How many there are. Beyond a thousand, [works] only has the largest ones.
+  final int total;
 }
 
 class AmountKind {
@@ -1082,7 +1114,7 @@ class Work {
   /// One of each kind at most, only those that the source gives.
   final List<Amount> amounts;
 
-  /// The companies chosen for the works. Empty if the source gives none.
+  /// The companies chosen for the works, or who receives the grant. Empty if the source gives none.
   final List<Contractor> contractors;
 
   final Period period;

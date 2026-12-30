@@ -2066,6 +2066,10 @@
           "type": "varchar(300)",
           "null": false
         },
+        "nature": {
+          "type": "varchar(20)",
+          "null": false
+        },
         "note": {
           "type": "text",
           "null": false
