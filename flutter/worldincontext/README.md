@@ -129,6 +129,10 @@ Le bouton **Apparence** choisit clair, sombre ou système, un thème, les deux c
 
 Pour ajouter un thème, complétez la liste `themes` de [`config.dart`](lib/src/config.dart) : aucun écran n'est à modifier. Voir [`flutter-workspace-kit`](../flutter-workspace-kit/#créer-un-thème).
 
+## Icônes et logo
+
+Les icônes propres à l'application sont dans [`icons.dart`](lib/src/icons.dart), avec les noms des thèmes et des repères. Elles suivent les couleurs du thème, comme celles de Material. Voir [`design`](../../design/) pour en ajouter une ou changer le logo.
+
 ## Tests
 
 ```sh

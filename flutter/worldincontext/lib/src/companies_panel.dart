@@ -4,13 +4,14 @@ import 'package:material_ui/material_ui.dart';
 import 'api.dart';
 import 'companies_controller.dart';
 import 'format.dart';
+import 'icons.dart';
 import 'parts.dart';
 
 /// What changes from one kind of organization to the other.
 enum OrganizationTexts {
   companies(
     title: 'Sociétés',
-    icon: Icons.business,
+    icon: AppIcons.company,
     one: 'société',
     many: 'sociétés',
     known: 'connue',
@@ -23,7 +24,7 @@ enum OrganizationTexts {
   ),
   institutions(
     title: 'Lieux de pouvoir',
-    icon: Icons.account_balance,
+    icon: AppIcons.power,
     one: 'lieu',
     many: 'lieux',
     known: 'connu',

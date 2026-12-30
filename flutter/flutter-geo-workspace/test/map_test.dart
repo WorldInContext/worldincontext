@@ -204,6 +204,28 @@ void main() {
       await tester.pumpAndSettle();
       expect(chosen, ['a']);
     });
+
+    testWidgets('an icon takes the place of the number 1 only', (tester) async {
+      MapMark drawn(String id, double longitude, {int count = 1}) => MapMark(
+        id: id,
+        label: id,
+        point: LatLng(5, longitude),
+        count: count,
+        icon: Icons.star,
+      );
+      await show(
+        tester,
+        GeoMap(
+          features: features,
+          onSelected: (_) {},
+          marks: [drawn('a', -9), drawn('b', 9, count: 2)],
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.star), findsOneWidget);
+      expect(find.text('1'), findsNothing);
+      expect(find.text('2'), findsOneWidget);
+    });
   });
 
   test('outlines are visible in every theme', () {
