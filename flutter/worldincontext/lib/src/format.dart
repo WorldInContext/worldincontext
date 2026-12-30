@@ -399,7 +399,7 @@ String formatShare(double share) => share < 0.01
 
 /// `depuis le 4 avril 1949`, or what is known of it.
 String formatMembership(Period period) =>
-    // Without a date of entry, the bounds only say when it was possible.
+    // Without a date, the bounds only say when it was possible.
     period.from.precision == 'approximate'
-    ? 'date d’entrée non indiquée par la source'
+    ? 'date de début non indiquée par la source'
     : formatTerm(period);

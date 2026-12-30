@@ -80,7 +80,7 @@ Les comptes sont ceux du back-office. Tous les comptes actifs lisent les mêmes 
 | `GET /v1/events?at` | Ce qui se passait dans le monde ce jour-là : épidémies, guerres, batailles, révolutions et traités, avec leurs lieux et leurs sources |
 | `GET /v1/conflict-zones?at` | Où l'on se battait autour de ce jour, guerre par guerre, en GeoJSON |
 | `GET /v1/territories/{id}/events?at&perspective` | Les événements de toute l'histoire d'un territoire, dans ses frontières de ce jour |
-| `GET /v1/links/{kind}/{key}?at&language` | Ce qui lie un pays (`territory` et son identifiant) ou une organisation (`organization`) aux autres : alliances, aide… avec leurs sources |
+| `GET /v1/links/{kind}/{key}?at&language` | Ce qui lie un pays (`territory` et son identifiant) ou une organisation (`organization`) aux autres : alliances, sanctions, aide, commerce, réfugiés… avec leurs sources |
 | `GET /v1/queries/perspectives` | Les perspectives proposées pour la carte |
 | `GET /v1/openapi.json` | Le [contrat complet](../../contracts/worldincontext/v1/openapi.json) |
 | `GET /healthz` | L'état du service |

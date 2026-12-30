@@ -216,7 +216,7 @@ Pour ajouter une série de la Banque mondiale, écrivez un fournisseur de quelqu
 
 ## Les liens entre pays
 
-Alliances, organisations et aide au développement : voir [`links`](src/worldincontext/links/README.md).
+Alliances, sanctions, aide, commerce, armes, migrants et réfugiés : voir [`links`](src/worldincontext/links/README.md).
 
 ## Les maladies
 

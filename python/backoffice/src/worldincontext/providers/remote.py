@@ -57,6 +57,12 @@ class RemoteFile(io.RawIOBase):
         self.position += len(answer.content)
         return answer.content
 
+    def readinto(self, buffer):
+        """Used by ``io.BufferedReader``, to ask for large parts at a time."""
+        content = self.read(len(buffer))
+        buffer[: len(content)] = content
+        return len(content)
+
     def close(self):
         self.session.close()
         super().close()

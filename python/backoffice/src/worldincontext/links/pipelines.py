@@ -15,6 +15,10 @@ from django_links.models import Kind, Source
 
 from worldincontext.links.records import ORGANIZATION
 from worldincontext.population.pipelines import KIND, find_country
+from worldincontext.providers.cepii import ARMS, EXPORTS, BaciProvider
+from worldincontext.providers.eu_sanctions import SANCTIONS, EuSanctionsProvider
+from worldincontext.providers.un_migrants import MIGRANTS, UnitedNationsMigrantsProvider
+from worldincontext.providers.unhcr import ASYLUM, PROTECTED, REFUGEES, UnhcrProvider
 from worldincontext.providers.wikidata_memberships import (
     MEMBER,
     MILITARY,
@@ -171,4 +175,129 @@ class Aid(LinkPipeline):
         "En dollars de l'année. Seuls les pays donateurs du comité d'aide de l'OCDE sont comptés : "
         "ni la Chine, ni la Turquie, ni les pays du Golfe. L'aide versée à la Banque mondiale ou à "
         "l'ONU n'y est pas. Un chiffre négatif veut dire que les remboursements ont dépassé l'aide."
+    )
+
+
+class Sanctions(LinkPipeline):
+    code = "eu-sanctions"
+    name = "Sanctions de l'Union européenne et de l'ONU"
+    provider = EuSanctionsProvider()
+    refresh_every = timedelta(days=7)
+    keep_files = 1
+    kinds = (
+        LinkKind(
+            SANCTIONS,
+            "Sanctions",
+            "Sanctions prises",
+            "Sanctions liées à ce pays",
+            "Elles visent souvent des personnes ou des sociétés précises, pas tous les habitants.",
+            20,
+        ),
+    )
+    note = (
+        "Seulement les sanctions encore en vigueur à la dernière mise à jour : celles qui ont été "
+        "levées n'y sont pas, ni celles d'un seul pays, comme les États-Unis. L'année de début est "
+        "celle du plus ancien texte cité par la source."
+    )
+
+
+class Trade(LinkPipeline):
+    code = "cepii-trade"
+    name = "Commerce et ventes d'armes entre pays (CEPII)"
+    provider = BaciProvider()
+    refresh_every = None  # The edition is chosen in the provider.
+    keep_files = 1
+    max_duration = timedelta(hours=3)
+    kinds = (
+        LinkKind(
+            EXPORTS,
+            "Commerce",
+            "Exportations",
+            "Importations",
+            "Les marchandises vendues, sans les services comme le tourisme ou la banque.",
+            40,
+            "USD",
+        ),
+        LinkKind(
+            ARMS,
+            "Commerce",
+            "Armes exportées",
+            "Armes importées",
+            "Armes, munitions et véhicules blindés, armes de chasse comprises. Les avions et les "
+            "navires de guerre n'y sont pas.",
+            41,
+            "USD",
+        ),
+    )
+    note = (
+        "En dollars de l'année. Le CEPII rapproche ce que déclarent la douane du vendeur et celle "
+        "de l'acheteur. Une vente d'armes gardée secrète n'y est pas. Les échanges de moins de "
+        "10 000 dollars par an ne sont pas gardés."
+    )
+
+
+class Migrants(LinkPipeline):
+    code = "un-migrants"
+    name = "Migrants par pays d'origine et de résidence (ONU)"
+    provider = UnitedNationsMigrantsProvider()
+    refresh_every = None  # The edition is chosen in the provider.
+    kinds = (
+        LinkKind(
+            MIGRANTS,
+            "Migrations",
+            "Partis vivre dans un autre pays",
+            "Venus d'un autre pays",
+            "Des personnes qui vivent hors de leur pays de naissance, quelle que soit l'année du "
+            "départ.",
+            50,
+            "person",
+        ),
+    )
+    note = (
+        "Des estimations au 1er juillet, tous les cinq ans depuis 1990, puis en 2024. Là où le "
+        "lieu de naissance est inconnu, c'est la nationalité qui compte."
+    )
+
+
+class Refugees(LinkPipeline):
+    code = "unhcr-refugees"
+    name = "Réfugiés et demandeurs d'asile (HCR)"
+    provider = UnhcrProvider()
+    refresh_every = timedelta(days=30)
+    keep_files = 1
+    max_duration = timedelta(hours=1)
+    kinds = (
+        LinkKind(
+            REFUGEES,
+            "Migrations",
+            "Réfugiés partis de ce pays",
+            "Réfugiés accueillis",
+            "Des personnes protégées parce qu'elles sont en danger dans leur pays.",
+            51,
+            "person",
+        ),
+        LinkKind(
+            ASYLUM,
+            "Migrations",
+            "Demandeurs d'asile partis de ce pays",
+            "Demandeurs d'asile accueillis",
+            "Des personnes qui attendent une réponse à leur demande de protection.",
+            52,
+            "person",
+        ),
+        LinkKind(
+            PROTECTED,
+            "Migrations",
+            "Autres personnes à protéger parties de ce pays",
+            "Autres personnes à protéger accueillies",
+            "Des personnes qui ont besoin de protection sans être reconnues comme réfugiées. "
+            "Surtout des Vénézuéliens.",
+            53,
+            "person",
+        ),
+    )
+    note = (
+        "Au 31 décembre. Les Palestiniens aidés par l'UNRWA n'y sont pas, ni les personnes "
+        "déplacées dans leur propre pays. Les très petits nombres sont arrondis par le HCR pour "
+        "que personne ne soit reconnu."
     )
