@@ -30,19 +30,19 @@ enum Line {
     'Économie',
     AppIcons.economy,
     Color(0xFFA16207),
-    favourites: ['indicator:gdp', 'companies'],
+    favourites: ['indicator', 'companies'],
   ),
   society(
     'Société',
     AppIcons.society,
     Color(0xFFBE185D),
-    favourites: ['indicator:population', 'event:epidemic'],
+    favourites: ['indicator', 'event:epidemic'],
   ),
   nature(
     'Nature',
     AppIcons.environment,
     Color(0xFF15803D),
-    favourites: ['event:earthquake', 'indicator:temperature'],
+    favourites: ['event:earthquake', 'indicator'],
   ),
   networks(
     'Réseaux',
@@ -65,7 +65,8 @@ enum Line {
   /// Of its marks, on any theme.
   final Color color;
 
-  /// The codes of the topics shown when the line is entered: the first one that is known.
+  /// The codes of the topics shown when the line is entered: the first one that is known. No code of
+  /// an indicator is written here: `indicator` is the first one that the line has.
   final List<String> favourites;
 
   /// [color], changed as little as needed to be seen on the panels.

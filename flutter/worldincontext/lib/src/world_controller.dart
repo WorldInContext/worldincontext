@@ -437,7 +437,7 @@ class WorldController extends LoadingController {
     ];
     final favourites = [
       for (final code in line.favourites)
-        ...all.where((topic) => topic.code == code),
+        ...all.where((topic) => topic.code == code || topic.family == code),
     ];
     final found =
         favourites.where((topic) => topic.isKnown).firstOrNull ??

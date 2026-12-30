@@ -38,6 +38,19 @@ En ligne, `API_URL` doit être une adresse HTTPS : le mot de passe y transite.
 
 Pour compiler la version Linux, installez aussi `libsecret-1-dev`.
 
+## Les grandes lignes
+
+L'application s'ouvre par huit lignes, à gauche ou en haut d'un petit écran : Géographie, Histoire, Politique, Économie, Société, Nature, Réseaux, Culture et médias.
+
+- **Le nom** d'une ligne la montre seule : les autres quittent la carte, et le panneau donne ses thèmes, puis leurs sujets.
+- **Le plus** à côté du nom ajoute la ligne à ce qui est déjà sur la carte. La coche la retire.
+- Un sujet se touche pour l'ajouter ou le retirer. Repères, tracés et zones se superposent, avec la couleur de leur ligne. Les territoires, eux, n'ont qu'une couleur à la fois : un indicateur ou une élection.
+- Les étiquettes au-dessus de la carte disent ce qu'elle montre. Le nom ouvre la liste du sujet, la croix le retire.
+- Tous les sujets suivent la même date.
+- Certains sujets ouvrent une page, comme les votes au parlement, d'autres se lisent dans la fiche de chaque pays.
+
+L'API donne les sujets, leurs thèmes et leur ligne avec `/v1/topics`, d'après [`themes.py`](../../python/backoffice/src/worldincontext/themes.py). Le nom, l'icône, la couleur et le premier sujet de chaque ligne sont dans [`lines.dart`](lib/src/lines.dart). Pour mettre un nouveau genre de sujet sur la carte, écrivez sa couche dans [`layers.dart`](lib/src/layers.dart).
+
 ## Dates
 
 Le curseur va du premier au dernier jour que couvrent les frontières du point de vue choisi, d'après l'API. L'année se tape aussi au clavier. Les raccourcis mènent aux années avec des fiches et à quelques repères, à changer dans la liste `landmarks` de [`config.dart`](lib/src/config.dart). La carte s'ouvre à la date la plus récente où la plupart des pays ont une fiche, calculée par l'API, sinon sur le dernier jour connu.
@@ -60,25 +73,25 @@ Les couleurs sont calculées d'après l'apparence choisie, en clair comme en som
 
 ## Travaux, achats et subventions
 
-Le bouton **Travaux et subventions** remplace les fiches par les travaux connus à la date choisie, ou par les autres achats publics, ou par les subventions aux associations. Les repères proches se regroupent et s'écartent quand on zoome. Le panneau cherche dans les titres, liste les lieux, y compris ceux sans repère, et ouvre leurs travaux avec chaque montant donné par la source. Un coût absent est écrit « Coût non communiqué », et rien n'est additionné. Un lieu montre ses 1 000 montants les plus élevés.
+Dans **Économie**, les sujets **Travaux publics**, **Achats publics** et **Subventions** montrent ceux qui sont connus à la date choisie. Les repères proches se regroupent et s'écartent quand on zoome. Le panneau cherche dans les titres, liste les lieux, y compris ceux sans repère, et ouvre leurs travaux avec chaque montant donné par la source. Un coût absent est écrit « Coût non communiqué », et rien n'est additionné. Un lieu montre ses 1 000 montants les plus élevés.
 
 Les recherches proposées sont dans la liste `workSearches` de [`config.dart`](lib/src/config.dart). Un nouveau pays ou une nouvelle source n'a rien à changer ici : l'API donne les sources, les niveaux de lieu et le sens des montants. Un niveau inconnu s'affiche tel quel, à traduire dans [`format.dart`](lib/src/format.dart).
 
 ## Sociétés
 
-Le bouton **Sociétés** montre celles qui existaient à la date choisie, là où était leur siège, avec le nom qu'elles portaient alors. Un clic sur un territoire ne garde que les siennes. La fiche d'une société donne toute son histoire, et nomme la source de chaque ligne, car les sources peuvent se contredire.
+Dans **Économie**, le sujet **Grandes sociétés** montre celles qui existaient à la date choisie, là où était leur siège, avec le nom qu'elles portaient alors. Un clic sur un territoire ne garde que les siennes. La fiche d'une société donne toute son histoire, et nomme la source de chaque ligne, car les sources peuvent se contredire.
 
-Le bouton **Lieux de pouvoir** montre de la même façon les parlements, les ministères, les hautes cours et le siège des fonctions publiques. « Date non confirmée » veut dire que la source ne dit pas depuis quand l'institution est là.
+Dans **Politique**, le sujet **Lieux de pouvoir** montre de la même façon les parlements, les ministères, les hautes cours et le siège des fonctions publiques. « Date non confirmée » veut dire que la source ne dit pas depuis quand l'institution est là.
 
 ## Patrimoine
 
-Le bouton **Patrimoine** montre les sites du patrimoine mondial inscrits à la date choisie, ou les monuments aujourd'hui protégés qui étaient déjà construits. Le panneau cherche un nom, une ville ou un pays, et liste les plus connus d'abord. La fiche dit ce que veut dire la date : construction, inscription ou protection. « Date incertaine » veut dire que la source ne permet pas d'être sûr que le site était là, ou déjà inscrit, ce jour-là.
+La ligne **Culture et médias** montre les sites du patrimoine mondial inscrits à la date choisie, et les monuments aujourd'hui protégés qui étaient déjà construits. Le panneau cherche un nom, une ville ou un pays, et liste les plus connus d'abord. La fiche dit ce que veut dire la date : construction, inscription ou protection. « Date incertaine » veut dire que la source ne permet pas d'être sûr que le site était là, ou déjà inscrit, ce jour-là.
 
 Un nouveau genre de sites n'a rien à changer ici : l'API donne son nom et son explication.
 
 ## Infrastructures
 
-Le bouton **Infrastructures** montre une seule sorte à la fois : routes, voies ferrées, gares, ports, aéroports, centrales ou câbles sous-marins. La fiche d'un aéroport ou d'une gare montre aussi ses passagers, année après année, et la ponctualité des TGV qui en partent. Le monde entier n'a que les plus grands axes et les 10 000 éléments les plus importants ; un clic sur un territoire donne tous les siens.
+La ligne **Réseaux** a un sujet par sorte, à croiser entre elles : routes, voies ferrées, gares, ports, aéroports, centrales ou câbles sous-marins. La fiche d'un aéroport ou d'une gare montre aussi ses passagers, année après année, et la ponctualité des TGV qui en partent. Le monde entier n'a que les plus grands axes et les 10 000 éléments les plus importants ; un clic sur un territoire donne tous les siens.
 
 - Beaucoup de sources ne disent pas depuis quand une chose existe. Elle n'est alors montrée qu'à partir du jour où la source l'a vue, et un bouton mène à ce jour.
 - Une ligne en pointillés existait à la dernière édition de la source, mais rien ne dit qu'elle existe encore.
@@ -86,13 +99,13 @@ Le bouton **Infrastructures** montre une seule sorte à la fois : routes, voies 
 
 ## Événements
 
-Le bouton **Événements** montre ce qui se passait à la date choisie : épidémies, guerres, batailles, révolutions, traités, inventions et actualité, avec un repère par lieu touché. Les zones de conflit sont en rouge, plus foncé là où l'on se battait ce jour-là. Elles remplacent les repères des batailles et de leurs guerres. Un clic sur un repère ne garde que les événements de ce lieu. Ceux qui n'ont pas de lieu précis, comme la grippe espagnole, sont dans la liste. Un nombre de morts absent est écrit « Nombre de morts inconnu ».
+Chaque genre d'événements est un sujet : guerres, batailles, révolutions, traités et inventions dans **Histoire**, épidémies dans **Société**, séismes et volcans dans **Nature**. Il montre ce qui se passait à la date choisie, avec un repère par lieu touché. Les zones de conflit sont en rouge, plus foncé là où l'on se battait ce jour-là. Elles remplacent les repères des batailles et de leurs guerres. Un clic sur un repère ne garde que les événements de ce lieu. Ceux qui n'ont pas de lieu précis, comme la grippe espagnole, sont dans la liste. Un nombre de morts absent est écrit « Nombre de morts inconnu ».
 
 La fiche d'un territoire donne les événements de toute son histoire, avec l'actualité à part ; un clic mène à leur époque sur la carte.
 
 ## Élections
 
-Le bouton **Élections** colore la carte selon le choix arrivé en tête à la dernière élection tenue avant la date choisie, et le panneau donne le résultat complet : participation, blancs et nuls, voix et part de chaque choix. On descend comme sur le reste de la carte, du pays à la commune. La liste mène aux autres élections : en choisir une change la date. La fiche d'un territoire rappelle ses trois dernières.
+Dans **Politique**, le sujet **Élections** colore la carte selon le choix arrivé en tête à la dernière élection tenue avant la date choisie, et le panneau donne le résultat complet : participation, blancs et nuls, voix et part de chaque choix. On descend comme sur le reste de la carte, du pays à la commune. La liste mène aux autres élections : en choisir une change la date. La fiche d'un territoire rappelle ses trois dernières.
 
 - Une couleur vaut pour toute l'élection. C'est celle que donne l'API ; à défaut, le bleu du « oui », l'orange du « non », ou une couleur selon le rang dans le résultat général.
 - Le gris soutenu est une égalité, ou un choix absent du résultat général. Le gris clair veut dire « aucun résultat connu ».
@@ -121,7 +134,7 @@ La fiche montre aussi les dernières lois et les textes en cours d'examen. Un te
 
 ## Réseau
 
-**Carte**, **Réseau**, **Hémicycle**, **Course** et **Une**, en haut, sont cinq façons de regarder les mêmes données. Elles montrent la même date, sauf la course, qui a sa propre année. **Avancement** dit ce que ces données couvrent aujourd'hui. Le réseau relie les personnes qui déclarent la même organisation : une société dont elles ont des parts, un ancien employeur, un organisme qu'elles dirigent. On choisit la chambre et la sorte d'intérêt.
+Des pages prennent la place de la carte. Le réseau, sous **Intérêts déclarés par les élus**, et l'hémicycle, sous **Votes au parlement**, sont dans **Politique** ; la une, sous **Actualité**, est dans **Culture et médias**. Elles montrent la même date que la carte. En haut, **Course** a sa propre année, et **Avancement** dit ce que les données couvrent aujourd'hui. Le réseau relie les personnes qui déclarent la même organisation : une société dont elles ont des parts, un ancien employeur, un organisme qu'elles dirigent. On choisit la chambre et la sorte d'intérêt.
 
 Le dessin montre les organisations les plus déclarées, et les personnes qui en relient au moins deux ; le nombre à côté d'un nom compte toutes ses personnes. Toucher une organisation, une personne ou un groupe la met au centre, avec ce qui l'entoure. Une personne montre aussi ses intérêts déclarés et ses derniers votes. Sur un téléphone, une liste puis un arbre remplacent le dessin.
 
