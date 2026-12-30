@@ -6,6 +6,7 @@ use axum::Router;
 use axum::body::Body;
 use axum::http::Request;
 use common::{catalog, contract, contracts, copy};
+use django_rust_bridge::query_engine::ParameterType;
 use django_rust_bridge::{Access, Bridge, Manifest};
 use serde_json::{Value, json};
 use sqlx::{AssertSqlSafe, Connection, Executor, PgConnection};
@@ -744,6 +745,23 @@ async fn an_account_limited_to_the_manifest_is_enough() {
     let url = format!("postgres://wic_test_reader:reader@{server}");
 
     let bridge = Bridge::connect(&url, &catalog()).await.unwrap();
+    // PostgreSQL only checks the rights on a column when a query runs: `SELECT *` needs them all.
+    for query in bridge.engine().catalog().queries() {
+        let parameters = query.parameters.iter().map(|parameter| {
+            let value = match parameter.kind {
+                ParameterType::Text => "x",
+                ParameterType::Integer => "1",
+                ParameterType::Date => "1980-06-01",
+                ParameterType::Timestamp => "2026-01-01T00:00:00Z",
+                ParameterType::Uuid => "00000000-0000-4000-8000-000000000000",
+            };
+            (parameter.name.as_str(), value)
+        });
+        let parameters: Vec<_> = parameters.collect();
+        let mut snapshot = bridge.engine().snapshot().await.unwrap();
+        let rows = snapshot.fetch::<Value>(&query.id, &parameters).await;
+        assert!(rows.is_ok(), "{}: {rows:?}", query.id);
+    }
     let app = app(bridge, Access::Open, vec![]);
     let id = territory(&app, "1980-01-01", "France").await;
     let (status, body) = profile(&app, &id, "1980-01-01").await;

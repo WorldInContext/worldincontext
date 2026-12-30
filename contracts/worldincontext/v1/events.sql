@@ -125,7 +125,7 @@ LEFT JOIN LATERAL (
     FROM jsonb_array_elements(event.places) WITH ORDINALITY AS wanted (item, position)
     CROSS JOIN LATERAL (
         -- One at a time, with the index: reading every place for each event would be slow.
-        SELECT *
+        SELECT id, name, longitude, latitude, citation
         FROM django_events_place
         WHERE scheme = wanted.item ->> 'scheme' AND code = wanted.item ->> 'code'
         LIMIT 1
