@@ -1385,6 +1385,58 @@ async fn events_are_those_of_the_day_or_the_history_of_a_territory() {
 }
 
 #[tokio::test]
+async fn earthquakes_are_shown_for_a_year_and_belong_to_the_nearest_coast() {
+    let (app, mut database) = start("earthquakes").await;
+    for statement in [
+        "INSERT INTO django_events_category (code, name, description, position, created_at, updated_at)
+         VALUES ('earthquake', 'Séisme', '', 9, now(), now())",
+        "UPDATE django_events_place SET scheme = 'epicentre' WHERE code = 'B1'",
+        "UPDATE django_events_event SET part_of = '[]', title = 'Secousse',
+             places = '[{\"scheme\": \"epicentre\", \"code\": \"B1\"}]', category_id =
+             (SELECT id FROM django_events_category WHERE code = 'earthquake') WHERE code = 'B1'",
+    ] {
+        database.execute(statement).await.unwrap();
+    }
+    let shown = async |day: &str| {
+        let (status, body) = get(&app, &format!("/v1/events?at={day}")).await;
+        assert_eq!(status, 200, "{body}");
+        events(&body)
+            .into_iter()
+            .filter(|event| event[0] == "Secousse")
+            .count()
+    };
+    // It ended on 12 March 1960.
+    for (day, count) in [
+        ("1960-03-09", 0),
+        ("1960-03-10", 1),
+        ("1960-12-31", 1),
+        ("1961-03-12", 1),
+        ("1961-03-13", 0),
+    ] {
+        assert_eq!(shown(day).await, count, "{day}");
+    }
+
+    let france = territory(&app, "2020-06-01", "France").await;
+    let uri = format!("/v1/territories/{france}/events?at=2020-06-01&perspective=demo");
+    for (statement, is_there) in [
+        // 0.9 degree to the west of the tip of Brittany, then 1.1.
+        (
+            "UPDATE django_events_place SET latitude = 48.4, longitude = -5.7 WHERE code = 'B1'",
+            true,
+        ),
+        (
+            "UPDATE django_events_place SET longitude = -5.9 WHERE code = 'B1'",
+            false,
+        ),
+    ] {
+        database.execute(statement).await.unwrap();
+        let (_, history) = get(&app, &uri).await;
+        let found = events(&history).iter().any(|event| event[0] == "Secousse");
+        assert_eq!(found, is_there, "{statement}");
+    }
+}
+
+#[tokio::test]
 async fn conflict_zones_are_around_the_fights_of_the_time() {
     let (app, mut database) = start("conflicts").await;
     let (status, body) = get(&app, "/v1/conflict-zones?at=1960-05-20").await;

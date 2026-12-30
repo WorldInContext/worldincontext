@@ -1,7 +1,8 @@
--- What happened: epidemics, wars, battles, revolutions, treaties.
+-- What happened: epidemics, wars, battles, revolutions, treaties, earthquakes, eruptions.
 -- $1 date: day.
--- $2 uuid: NULL for the events of that day in the whole world. Otherwise, the whole history of
---          this territory, inside its outline on that day.
+-- $2 uuid: NULL for the events of that day in the whole world, with the earthquakes of the 365 days
+--          before it: they only last a moment. Otherwise, the whole history of this territory,
+--          inside its outline on that day.
 -- $3 text: key of the perspective that draws the outline. Not used without a territory.
 -- The fights of a month are not given, but the conflict that they are part of.
 -- One row per event. "places" are those recognized in the words of the source: it can be empty.
@@ -17,7 +18,7 @@ WITH drawn AS (
 ),
 outline AS MATERIALIZED (
     SELECT
-        ST_Expand(ST_Envelope(geometry), 0.1) AS box,
+        ST_Expand(ST_Envelope(geometry), 1) AS box,
         ST_Area(geometry::geography) / 1000000 AS area_km2
     FROM drawn
     WHERE territory_id = $2
@@ -25,10 +26,12 @@ outline AS MATERIALIZED (
 located AS (
     SELECT
         scheme, code, area_km2,
-        -- A point of its own, such as a battlefield: its size does not matter.
-        EXISTS (
+        -- A point of its own, such as a battlefield or a volcano: its size does not matter.
+        scheme IN ('epicentre', 'gvp-volcano') OR EXISTS (
             SELECT 1 FROM django_events_event AS event WHERE event.code = django_events_place.code
         ) AS is_event,
+        -- In degrees. An earthquake under the sea belongs to the history of the nearest coasts.
+        CASE WHEN scheme IN ('epicentre', 'gvp-volcano') THEN 1 ELSE 0.1 END AS margin,
         ST_SetSRID(ST_MakePoint(longitude::float8, latitude::float8), 4326) AS point
     FROM django_events_place
 ),
@@ -51,7 +54,7 @@ near AS MATERIALIZED (
       AND (located.area_km2 IS NOT NULL OR located.is_event)
 ),
 inside AS MATERIALIZED (
-    -- The outlines are simplified: a port can be drawn in the sea, 0.1 degree away at most.
+    -- The outlines are simplified: a port can be drawn in the sea, a little further than the coast.
     SELECT near.scheme, near.code
     FROM near
     WHERE EXISTS (
@@ -62,8 +65,8 @@ inside AS MATERIALIZED (
         EXISTS (
             SELECT 1
             FROM own
-            WHERE own.geometry && ST_Expand(near.point, 0.1)
-              AND ST_DWithin(own.geometry, near.point, 0.1)
+            WHERE own.geometry && ST_Expand(near.point, near.margin)
+              AND ST_DWithin(own.geometry, near.point, near.margin)
         )
         AND NOT EXISTS (
             SELECT 1
@@ -134,7 +137,11 @@ WHERE source.is_published
   AND CASE
     WHEN $2 IS NULL THEN
         (event.valid_from_earliest IS NULL OR event.valid_from_earliest <= $1)
-        AND (event.valid_to_latest IS NULL OR event.valid_to_latest > $1)
+        AND (
+            event.valid_to_latest IS NULL
+            OR event.valid_to_latest > $1
+            OR category.code = 'earthquake' AND event.valid_to_latest > $1 - 365
+        )
     ELSE event.id IN (SELECT touched.id FROM touched)
       OR (event.source_id, event.code) IN (
         SELECT touched.source_id, wide.code
