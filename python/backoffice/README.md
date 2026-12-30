@@ -243,6 +243,26 @@ Soixante indicateurs par pays, dont l'espérance de vie, sont livrés sans code,
 
 Pour en ajouter une à la même source, copiez une entrée de `indicators` : ses `words` remplacent les mots entre accolades de `source`. Pour une autre API simple, ajoutez un fichier. Une source qui demande plus que cela a son propre fournisseur en Python.
 
+### La criminalité et le chômage dans les régions
+
+| Import | Source | Conditions | Contenu |
+|---|---|---|---|
+| `ssmsi-*` | [Ministère de l'Intérieur (SSMSI)](https://www.data.gouv.fr/datasets/bases-statistiques-communale-departementale-et-regionale-de-la-delinquance-enregistree-par-la-police-et-la-gendarmerie-nationales) | Licence Ouverte 2.0 | Régions et départements de France depuis 2016 : homicides, vols avec violence, cambriolages, vols de véhicules, violences, escroqueries |
+| `eurostat-robberies`, `-burglaries`, `-vehicle-thefts` | [Eurostat, crim_gen_reg](https://ec.europa.eu/eurostat/databrowser/view/crim_gen_reg/default/table) | CC BY 4.0 | Une trentaine de pays d'Europe depuis 2008 |
+| `eurostat-*-germany` | La même, et [lfst_r_lfu3rt](https://ec.europa.eu/eurostat/databrowser/view/lfst_r_lfu3rt/default/table) | CC BY 4.0 | Länder et Kreise d'Allemagne depuis 2012, sans 2020 à 2022 ; chômage des Länder depuis 1999 |
+| `insee-unemployment-divisions` | [Insee, BDM](https://bdm.insee.fr/series/sdmx/data/TAUX-CHOMAGE) | Réutilisation libre | Chômage des régions et départements de France, par trimestre depuis 1982 |
+| `cdc-homicides` | [CDC](https://data.cdc.gov/d/psx4-wq38) | Domaine public | Homicides des États et comtés des États-Unis depuis 2019 |
+
+- **Ce que la police sait.** Ces chiffres comptent les faits enregistrés, pas tous les faits : une hausse peut venir de plaintes plus nombreuses.
+- **Une région est la somme de ses départements**, rapportée à ses habitants. Les trafics et l'usage de stupéfiants ne sont pas importés : ils mesurent surtout l'activité de la police.
+- **Pour 100 000 habitants**, cambriolages compris. Un lieu très visité, comme Paris, a donc un taux élevé.
+- **Pas les mêmes définitions.** Les homicides et le chômage d'un pays viennent de l'ONU et de l'OIT ; ceux de ses régions, de son administration ou d'Eurostat. Ne comparez pas une région à un pays au dixième près.
+- **Les violences et les escroqueries** n'existent que pour la France : les autres pays ne comptent pas pareil.
+- **Comtés américains.** Quand il y a de 1 à 9 morts, le CDC ne donne qu'une estimation, ou rien. Le chômage des États manque.
+- **Codes allemands.** `providers/german_nuts.csv` relie les codes européens aux codes officiels, d'après le BKG (VG250, 2026).
+
+Pour ajouter une source, écrivez un fournisseur qui donne des `PopulationRecord` avec un taux, puis un import dans `society/pipelines.py`.
+
 ### Les langues
 
 | Import | Source | Conditions | Contenu |
