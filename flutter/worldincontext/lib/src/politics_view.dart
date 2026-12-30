@@ -340,29 +340,32 @@ class PersonPolitics extends StatelessWidget {
 
   Widget _votes() => _Loader(
     load: () => api.votes(person, until: day),
-    builder: (_, votes) => Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 8,
-      children: [
-        Text('Derniers votes jusqu’au ${formatDay(day)}.'),
-        const Notice(
-          icon: Icons.info_outline,
-          message:
-              'Un scrutin absent de cette liste ne dit pas pourquoi : la personne '
-              'pouvait être excusée, en mission ou en commission.',
-        ),
-        for (final vote in votes)
-          ListRow(
-            label: vote.title,
-            detail: [
-              formatDay(vote.heldOn),
-              ?vote.group,
-              if (vote.intended.isNotEmpty) _intended(vote.intended),
-            ].join(' · '),
-            trailing: _Position(vote.position),
+    // Most leaders never voted in a chamber that is known here.
+    builder: (_, votes) => votes.isEmpty
+        ? const SizedBox.shrink()
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 8,
+            children: [
+              Text('Derniers votes jusqu’au ${formatDay(day)}.'),
+              const Notice(
+                icon: Icons.info_outline,
+                message:
+                    'Un scrutin absent de cette liste ne dit pas pourquoi : la personne '
+                    'pouvait être excusée, en mission ou en commission.',
+              ),
+              for (final vote in votes)
+                ListRow(
+                  label: vote.title,
+                  detail: [
+                    formatDay(vote.heldOn),
+                    ?vote.group,
+                    if (vote.intended.isNotEmpty) _intended(vote.intended),
+                  ].join(' · '),
+                  trailing: _Position(vote.position),
+                ),
+            ],
           ),
-      ],
-    ),
   );
 }
 
@@ -461,7 +464,11 @@ class _RoleRow extends StatelessWidget {
       :constituencyNumber,
     ) = role;
     return ListRow(
-      label: title.isEmpty ? 'Fonction non précisée' : title,
+      label: switch (title) {
+        '' when role.role == 'member' => 'Membre',
+        '' => 'Fonction non précisée',
+        _ => title,
+      },
       detail: [
         // The part says the name of the whole.
         if (body.isNotEmpty)

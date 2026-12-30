@@ -820,9 +820,20 @@ class Holder {
   Holder.fromJson(Json json)
     : id = json['person_id']! as String,
       name = json['name']! as String,
+      career = switch (json['career']) {
+        final Json code => KnownPerson(
+          scheme: code['scheme']! as String,
+          code: code['code']! as String,
+          name: json['name']! as String,
+        ),
+        _ => null,
+      },
       terms = _list(json['terms'], Term.fromJson);
 
   final String id, name;
+
+  /// Whose career to ask for. Null if none is known.
+  final Person? career;
 
   /// What each source says, the most trusted one first. Never empty.
   final List<Term> terms;

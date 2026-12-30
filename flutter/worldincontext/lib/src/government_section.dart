@@ -6,10 +6,15 @@ import 'package:url_launcher/url_launcher.dart';
 import 'api.dart';
 import 'format.dart';
 import 'loaded.dart';
+import 'parts.dart';
+import 'politics_api.dart';
+import 'politics_view.dart';
 
 /// Who was in charge that day. Nothing at all when no source knows.
 List<Widget> governmentSection(
   Loaded<Government> government, {
+  required PoliticsApi api,
+  required DateTime day,
   required VoidCallback onRetry,
 }) {
   if (government.error case ApiException()) {
@@ -33,14 +38,21 @@ List<Widget> governmentSection(
   if (offices.isEmpty) return const [];
   return [
     for (final office in offices)
-      _OfficeCard(office, key: ValueKey(office.role)),
+      _OfficeCard(office, api: api, day: day, key: ValueKey(office.role)),
   ];
 }
 
 class _OfficeCard extends StatefulWidget {
-  const _OfficeCard(this.office, {super.key});
+  const _OfficeCard(
+    this.office, {
+    super.key,
+    required this.api,
+    required this.day,
+  });
 
   final Office office;
+  final PoliticsApi api;
+  final DateTime day;
 
   @override
   State<_OfficeCard> createState() => _OfficeCardState();
@@ -74,7 +86,8 @@ class _OfficeCardState extends State<_OfficeCard> {
                   'Plusieurs personnes sont possibles à cette date : les sources '
                   'diffèrent, ou la date du changement n’est pas connue au jour près.',
             ),
-          for (final holder in shown) _HolderRow(holder),
+          for (final holder in shown)
+            _HolderRow(holder, api: widget.api, day: widget.day),
           if (holders.length > _few)
             ActionButton(
               label: _all ? 'Réduire' : 'Afficher les ${holders.length}',
@@ -94,9 +107,11 @@ class _OfficeCardState extends State<_OfficeCard> {
 }
 
 class _HolderRow extends StatelessWidget {
-  const _HolderRow(this.holder);
+  const _HolderRow(this.holder, {required this.api, required this.day});
 
   final Holder holder;
+  final PoliticsApi api;
+  final DateTime day;
 
   @override
   Widget build(BuildContext context) {
@@ -108,9 +123,10 @@ class _HolderRow extends StatelessWidget {
           term.title,
     };
     final certain = holder.terms.any((term) => term.period.certain);
-    final link = Uri.tryParse(
-      reference.evidence.isEmpty ? reference.source.url : reference.evidence,
-    );
+    final page = reference.evidence.isEmpty
+        ? reference.source.url
+        : reference.evidence;
+    final link = Uri.tryParse(page);
     // The address comes from data: only open web pages.
     final opens =
         link != null && (link.isScheme('https') || link.isScheme('http'));
@@ -121,8 +137,37 @@ class _HolderRow extends StatelessWidget {
         formatTerm(reference.period),
         if (!certain) 'date incertaine',
       ].join(' · '),
-      trailing: opens ? const Icon(Icons.open_in_new, size: 16) : null,
-      onTap: opens ? () => launchUrl(link) : null,
+      trailing: switch (holder.career) {
+        _? => const Icon(Icons.chevron_right),
+        null when opens => const Icon(Icons.open_in_new, size: 16),
+        null => null,
+      },
+      onTap: switch (holder.career) {
+        final person? => () => _open(context, person, reference.source, page),
+        null when opens => () => launchUrl(link),
+        null => null,
+      },
     );
   }
+
+  /// The page of the person, then the source that the line opens for the others.
+  void _open(BuildContext context, Person person, Source source, String page) =>
+      showModal<void>(
+        context,
+        title: person.name,
+        maxWidth: 720,
+        builder: (_) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 8,
+          children: [
+            PersonPolitics(api: api, person: person, day: day),
+            const Divider(),
+            Text(
+              'Source du mandat : ${source.name}',
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+            SourceLink(page),
+          ],
+        ),
+      );
 }

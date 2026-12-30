@@ -235,7 +235,12 @@ class _ProfilePanel extends StatelessWidget {
               trailing: Tag(formatNumber('${division.territories}')),
               onTap: () => world.enter(division),
             ),
-          ...governmentSection(world.government, onRetry: world.retry),
+          ...governmentSection(
+            world.government,
+            api: world.politics,
+            day: world.day,
+            onRetry: world.retry,
+          ),
           if (profile.error case ApiErrorResponse(code: 'profile_unavailable')
               when world.openDivisions.isNotEmpty)
             const Empty('Aucun chiffre publié à cette date.')

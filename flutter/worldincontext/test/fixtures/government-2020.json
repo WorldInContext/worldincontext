@@ -11,6 +11,7 @@
         {
           "person_id": "fe24d14a-3a6d-4f2b-b16e-b578998a73d9",
           "name": "Emmanuel Macron",
+          "career": null,
           "terms": [
             {
               "title": "",
@@ -81,6 +82,7 @@
         {
           "person_id": "582d32c7-de75-457f-a315-50448c273f75",
           "name": "Édouard Philippe",
+          "career": null,
           "terms": [
             {
               "title": "",
@@ -143,6 +145,7 @@
         {
           "person_id": "657d428c-ff7a-4051-84a8-77134213b899",
           "name": "Jean Castex",
+          "career": null,
           "terms": [
             {
               "title": "",
@@ -185,6 +188,7 @@
         {
           "person_id": "b845b425-970b-49b9-87e8-95aa150fa1d2",
           "name": "Christophe Castaner",
+          "career": null,
           "terms": [
             {
               "title": "Ministre de l'Intérieur",

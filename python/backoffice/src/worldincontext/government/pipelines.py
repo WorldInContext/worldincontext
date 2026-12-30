@@ -220,6 +220,7 @@ class WikidataHeads(GovernmentPipeline):
     """Heads of state, of government, of regions and mayors, for every place with a code."""
 
     code = "wikidata-heads"
+    revision = 2  # The codes of the French deputies
     after = (*GovernmentPipeline.after, FranceMayors.code, FranceLocalExecutives.code)
     name = "Dirigeants et maires de tous les pays (Wikidata)"
     provider = WikidataHeadsProvider()
@@ -239,6 +240,7 @@ class WikidataMinisters(GovernmentPipeline):
     """The members of the governments of every country and region with a Wikidata item."""
 
     code = "wikidata-ministers"
+    revision = 2  # The codes of the French deputies
     name = "Ministres de tous les pays (Wikidata)"
     provider = WikidataMinistersProvider()
     page = WikidataMinistersProvider.site_url

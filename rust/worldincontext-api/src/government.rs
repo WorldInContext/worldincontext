@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use axum::Json;
 use axum::extract::State;
 use django_rust_bridge::{ApiError, ApiPath, ApiQuery, Bridge};
@@ -57,9 +59,26 @@ struct Holder {
     person_id: Uuid,
     #[schema(example = "Valéry Giscard d'Estaing")]
     name: String,
+    /// What to ask `/v1/people/{scheme}/{code}/career` for. Null if no career is known by then.
+    career: Option<CareerCode>,
     /// What each source says of this person in this office, the one trusted first at the top.
     /// Several sources for one person confirm each other.
     terms: Vec<Term>,
+}
+
+#[derive(Clone, Deserialize, Serialize, ToSchema)]
+struct CareerCode {
+    #[schema(example = "wikidata")]
+    scheme: String,
+    #[schema(example = "Q2124")]
+    code: String,
+}
+
+#[derive(Deserialize)]
+struct CareerRow {
+    person_id: Uuid,
+    #[serde(flatten)]
+    career: CareerCode,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -128,17 +147,15 @@ pub async fn government(
     ApiQuery(request): ApiQuery<GovernmentRequest>,
 ) -> Result<Json<Government>, ApiError> {
     let key = id.to_string();
+    let subject = [("subject_kind", TERRITORY), ("subject_key", key.as_str())];
+    let on = |day| [subject[0], subject[1], (day, request.at.as_str())];
     let mut snapshot = bridge.engine().snapshot().await?;
-    let rows: Vec<Row> = snapshot
-        .fetch(
-            "office_holders",
-            &[
-                ("subject_kind", TERRITORY),
-                ("subject_key", &key),
-                ("valid_at", &request.at),
-            ],
-        )
-        .await?;
+    let rows: Vec<Row> = snapshot.fetch("office_holders", &on("valid_at")).await?;
+    let careers: Vec<CareerRow> = snapshot.fetch("leader_careers", &on("day")).await?;
+    let careers = careers
+        .into_iter()
+        .map(|row| (row.person_id, row.career))
+        .collect();
     let sources = Sources::fetch(&mut snapshot, DOMAIN, &key, &request.at, &now()).await?;
     // The rows are sorted by office.
     let mut offices: Vec<(i64, Vec<Row>)> = Vec::new();
@@ -153,13 +170,17 @@ pub async fn government(
         at: parsed(&request.at)?,
         offices: offices
             .into_iter()
-            .filter_map(|(_, rows)| office(rows, &sources))
+            .filter_map(|(_, rows)| office(rows, &sources, &careers))
             .collect(),
     }))
 }
 
 /// One office from its rows, or nothing if none of them is published.
-fn office(rows: Vec<Row>, sources: &Sources) -> Option<Office> {
+fn office(
+    rows: Vec<Row>,
+    sources: &Sources,
+    careers: &HashMap<Uuid, CareerCode>,
+) -> Option<Office> {
     let mut office: Option<Office> = None;
     for (row, role) in sources.ranked(rows, |row| &row.source) {
         let office = office.get_or_insert_with(|| Office {
@@ -175,6 +196,7 @@ fn office(rows: Vec<Row>, sources: &Sources) -> Option<Office> {
             office.holders.push(Holder {
                 person_id: person,
                 name: row.person_name.clone(),
+                career: careers.get(&person).cloned(),
                 terms: Vec::new(),
             });
             office.holders.len() - 1

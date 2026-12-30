@@ -342,6 +342,29 @@ void main() {
     );
   });
 
+  testWidgets('a leader leads to a career, when one is known', (tester) async {
+    client.overrides['votes'] = {...fixture('votes'), 'votes': <Object?>[]};
+    await start(tester);
+    await openFrance(tester);
+    // Nothing is known of this one: the line does not promise a career.
+    final macron = find.widgetWithText(ListRow, 'Emmanuel Macron');
+    expect(tester.widget<ListRow>(macron).onTap, isNull);
+
+    await tester.tap(find.text('1980'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListRow, 'Valéry Giscard d\'Estaing'));
+    await tester.pumpAndSettle();
+    expect(client.requests, contains('career 1980-01-01'));
+    expect(find.text('Toute la carrière'), findsOneWidget);
+    expect(find.text('Source du mandat : Décrets (démonstration)'), findsOne);
+    // No word on votes when there are none.
+    expect(find.textContaining('Derniers votes'), findsNothing);
+    await tester.tap(find.text('Toute la carrière'));
+    await tester.pumpAndSettle();
+    expect(find.text('Fonctions principales (2)'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('France has its flag, with its dates and its credit', (
     tester,
   ) async {

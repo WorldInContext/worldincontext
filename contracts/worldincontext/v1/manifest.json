@@ -571,6 +571,19 @@
         }
       }
     },
+    "django_mandates_identifierscheme": {
+      "model": "django_mandates.IdentifierScheme",
+      "columns": {
+        "id": {
+          "type": "bigint",
+          "null": false
+        },
+        "key": {
+          "type": "varchar(100)",
+          "null": false
+        }
+      }
+    },
     "django_mandates_office": {
       "model": "django_mandates.Office",
       "columns": {
@@ -618,6 +631,23 @@
         "same_as_id": {
           "type": "uuid",
           "null": true
+        }
+      }
+    },
+    "django_mandates_personcode": {
+      "model": "django_mandates.PersonCode",
+      "columns": {
+        "code": {
+          "type": "varchar(200)",
+          "null": false
+        },
+        "person_id": {
+          "type": "uuid",
+          "null": false
+        },
+        "scheme_id": {
+          "type": "bigint",
+          "null": false
         }
       }
     },
