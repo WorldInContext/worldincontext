@@ -1096,6 +1096,152 @@
         ]
       }
     },
+    "/v1/infrastructure-kinds": {
+      "get": {
+        "tags": [
+          "infrastructures"
+        ],
+        "summary": "What kinds of infrastructures there are: roads, airports, power stations…",
+        "operationId": "kinds",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InfrastructureKinds"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/v1/infrastructures": {
+      "get": {
+        "tags": [
+          "infrastructures"
+        ],
+        "summary": "The infrastructures of one kind on a day, in the world or in a territory.",
+        "description": "An empty area does not mean that it had none. Many sources do not know since when an\ninfrastructure is there: it is then only shown from the day on which they saw it. The answer\nis empty for a kind that does not exist.",
+        "operationId": "infrastructures",
+        "parameters": [
+          {
+            "name": "at",
+            "in": "query",
+            "description": "Day to show.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2020-06-01"
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "description": "Code of one of `/v1/infrastructure-kinds`.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "power-plants"
+          },
+          {
+            "name": "perspective",
+            "in": "query",
+            "description": "Key of the viewpoint on borders: it draws the territory of `territory_id`.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "reference"
+          },
+          {
+            "name": "territory_id",
+            "in": "query",
+            "description": "Only those in this territory, as it was on that day. The whole world without it.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Number of points, from 1 to 10,000.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 500,
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Infrastructures"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_parameter`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`unknown_perspective`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/v1/institutions": {
       "get": {
         "tags": [
@@ -4085,7 +4231,7 @@
               "null"
             ],
             "format": "int64",
-            "description": "Blank votes. Null too if the source counts them with the spoiled ones: both together are\nthen `voters - expressed`."
+            "description": "Blank votes. Null too if the source counts them with the spoiled ones: both together are\nthen `voters - expressed`, unless `expressed` is higher."
           },
           "expressed": {
             "type": [
@@ -4093,7 +4239,7 @@
               "null"
             ],
             "format": "int64",
-            "description": "Votes for one of the choices, as the source counts them."
+            "description": "Votes for one of the choices, as the source counts them. Higher than `voters` where each\none has several votes: it is then not a share of them."
           },
           "label": {
             "type": "string",
@@ -5110,6 +5256,278 @@
             "items": {
               "$ref": "#/components/schemas/Indicator"
             }
+          }
+        }
+      },
+      "InfrastructureCategory": {
+        "type": "object",
+        "required": [
+          "code",
+          "name"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "nuclear"
+          },
+          "name": {
+            "type": "string",
+            "example": "Nucléaire"
+          }
+        }
+      },
+      "InfrastructureKind": {
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "description",
+          "is_line",
+          "unit",
+          "categories"
+        ],
+        "properties": {
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InfrastructureCategory"
+            },
+            "description": "In the order to show them."
+          },
+          "code": {
+            "type": "string",
+            "example": "power-plants"
+          },
+          "description": {
+            "type": "string"
+          },
+          "is_line": {
+            "type": "boolean",
+            "description": "Whether they are lines, such as roads, rather than points."
+          },
+          "name": {
+            "type": "string",
+            "example": "Centrales électriques"
+          },
+          "unit": {
+            "type": "string",
+            "description": "What the sizes count. Empty if they have none.",
+            "example": "MW"
+          }
+        }
+      },
+      "InfrastructureKinds": {
+        "type": "object",
+        "description": "What can be shown, in the order to offer it.",
+        "required": [
+          "kinds"
+        ],
+        "properties": {
+          "kinds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InfrastructureKind"
+            }
+          }
+        }
+      },
+      "InfrastructureLines": {
+        "type": "object",
+        "description": "Every line of a category, in one drawing. It is simplified: nobody can find their way with it.",
+        "required": [
+          "category",
+          "source",
+          "lines",
+          "certainly_valid",
+          "shape"
+        ],
+        "properties": {
+          "category": {
+            "type": "string",
+            "description": "Code of a category of the kind.",
+            "example": "major"
+          },
+          "certainly_valid": {
+            "type": "boolean",
+            "description": "False when the source no longer said on that day if they were still there."
+          },
+          "lines": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Number of lines in the source. It depends on how it cuts them."
+          },
+          "shape": {
+            "type": "object",
+            "description": "A GeoJSON `MultiLineString`."
+          },
+          "source": {
+            "type": "string",
+            "description": "Code of the source, among `sources`."
+          }
+        }
+      },
+      "InfrastructurePoint": {
+        "type": "object",
+        "required": [
+          "id",
+          "category",
+          "code",
+          "name",
+          "place",
+          "owner",
+          "longitude",
+          "latitude",
+          "period",
+          "evidence",
+          "source"
+        ],
+        "properties": {
+          "category": {
+            "type": "string",
+            "description": "Code of a category of the kind.",
+            "example": "nuclear"
+          },
+          "code": {
+            "type": "string",
+            "description": "In the source, or in its field, such as the IATA code of an airport. Empty if there is none.",
+            "example": "CDG"
+          },
+          "evidence": {
+            "type": "string",
+            "description": "A web page about it. Often empty."
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "latitude": {
+            "type": "number",
+            "format": "double"
+          },
+          "longitude": {
+            "type": "number",
+            "format": "double"
+          },
+          "name": {
+            "type": "string",
+            "description": "Empty if it is not known."
+          },
+          "owner": {
+            "type": "string",
+            "description": "In the words of the source. Empty if it is not known."
+          },
+          "period": {
+            "$ref": "#/components/schemas/Period",
+            "description": "From its opening to its closure. A source often knows neither."
+          },
+          "place": {
+            "type": "string",
+            "description": "The town that it serves or where it is. Empty if it is not known."
+          },
+          "seen_on": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "A day on which the source says that it was there. Null if it does not say."
+          },
+          "size": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Exact number, in the unit of the kind. Null if it is not known: never show 0.",
+            "example": "900.000"
+          },
+          "source": {
+            "type": "string",
+            "description": "Code of the source, among `sources`."
+          }
+        }
+      },
+      "InfrastructureSource": {
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "publisher",
+          "url",
+          "license",
+          "note"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "first_day": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "First day with something to show."
+          },
+          "license": {
+            "type": "string",
+            "description": "Empty if it is not known."
+          },
+          "name": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string",
+            "description": "What a reader must know, such as what the source leaves out."
+          },
+          "publisher": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "description": "Empty if there is none."
+          }
+        }
+      },
+      "Infrastructures": {
+        "type": "object",
+        "description": "The infrastructures of one kind on a day: points or lines, never both.",
+        "required": [
+          "at",
+          "total",
+          "points",
+          "lines",
+          "sources"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InfrastructureLines"
+            },
+            "description": "The whole world only has the main lines: ask for a territory to have the others."
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InfrastructurePoint"
+            },
+            "description": "The largest first, then the most important ones."
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InfrastructureSource"
+            },
+            "description": "Every published source of this kind. Always show them: some licences require it."
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Points known on that day. If it is more than the list, tell the user."
           }
         }
       },

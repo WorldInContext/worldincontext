@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'api.dart';
 import 'format.dart';
+import 'icons.dart';
 import 'parts.dart';
 import 'race.dart';
 import 'race_controller.dart';
@@ -64,7 +65,7 @@ class RaceView extends StatelessWidget {
         children: [
           ActionButton(
             label: indicator.name,
-            icon: Icons.bar_chart,
+            icon: AppIcons.ofTheme(indicator.theme) ?? Icons.bar_chart,
             variant: Variant.outlined,
             tone: Tone.neutral,
             onPressed: indicators.length < 2

@@ -94,6 +94,56 @@
     "category": "Thèmes",
     "tags": "nature climat feuille"
   },
+  "economy": {
+    "label": "Économie",
+    "category": "Thèmes",
+    "tags": "richesse croissance niveau de vie"
+  },
+  "climate": {
+    "label": "Climat",
+    "category": "Thèmes",
+    "tags": "température thermomètre"
+  },
+  "health": {
+    "label": "Santé",
+    "category": "Thèmes",
+    "tags": "cœur soins"
+  },
+  "security": {
+    "label": "Sécurité",
+    "category": "Thèmes",
+    "tags": "bouclier protection crime"
+  },
+  "languages": {
+    "label": "Langues",
+    "category": "Thèmes",
+    "tags": "parole bulles"
+  },
+  "agriculture": {
+    "label": "Agriculture et eau",
+    "category": "Thèmes",
+    "tags": "blé culture"
+  },
+  "employment": {
+    "label": "Emploi",
+    "category": "Thèmes",
+    "tags": "travail mallette"
+  },
+  "education": {
+    "label": "Éducation",
+    "category": "Thèmes",
+    "tags": "école diplôme"
+  },
+  "sanctions": {
+    "label": "Sanctions",
+    "category": "Thèmes",
+    "tags": "interdit embargo"
+  },
+  "trade": {
+    "label": "Commerce",
+    "category": "Thèmes",
+    "tags": "bateau exportations importations"
+  },
   "logo": {
     "label": "Logo",
     "category": "Marque",

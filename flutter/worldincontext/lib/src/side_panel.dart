@@ -13,12 +13,13 @@ import 'government_section.dart';
 import 'heritage_panel.dart';
 import 'links_section.dart';
 import 'parts.dart';
+import 'infrastructures_panel.dart';
 import 'laws_view.dart';
 import 'politics_view.dart';
 import 'works_panel.dart';
 import 'world_controller.dart';
 
-/// The public works, the companies, the events, the heritage or the elections if they are shown, the profile that is open, or the list of territories.
+/// The public works, the companies, the events, the infrastructures, the heritage or the elections if they are shown, the profile that is open, or the list of territories.
 class SidePanel extends StatelessWidget {
   const SidePanel({super.key, required this.world});
 
@@ -35,6 +36,12 @@ class SidePanel extends StatelessWidget {
     if (world.events.shown) return EventsPanel(events: world.events);
     if (world.heritage.shown) {
       return HeritagePanel(heritage: world.heritage, onDay: world.goTo);
+    }
+    if (world.infrastructures.shown) {
+      return InfrastructuresPanel(
+        infrastructures: world.infrastructures,
+        onDay: world.goTo,
+      );
     }
     // Before that, the panel asks for a perspective.
     if (world.elections.shown && world.perspective != null) {

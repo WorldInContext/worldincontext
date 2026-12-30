@@ -16,6 +16,8 @@ import 'heritage_controller.dart';
 import 'icons.dart';
 import 'front_view.dart';
 import 'hemicycle_view.dart';
+import 'infrastructures_api.dart';
+import 'infrastructures_controller.dart';
 import 'links_api.dart';
 import 'network_view.dart';
 import 'parts.dart';
@@ -259,10 +261,20 @@ class _MapArea extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final territories = world.map.value?.territories ?? const <Territory>[];
-    final WorldController(:works, :companies, :events, :heritage, :elections) =
-        world;
+    final WorldController(
+      :works,
+      :companies,
+      :events,
+      :infrastructures,
+      :heritage,
+      :elections,
+    ) = world;
     final marked =
-        works.shown || companies.shown || events.shown || heritage.shown;
+        works.shown ||
+        companies.shown ||
+        events.shown ||
+        infrastructures.shown ||
+        heritage.shown;
     // Those of the map that is shown, until the one of another indicator arrives.
     final indicator = world.indicatorOf(world.map.value?.indicator);
     // Its partners take the place of the figures of the indicator.
@@ -295,8 +307,16 @@ class _MapArea extends StatelessWidget {
                     ? null
                     : companies.shown
                     ? companies.territory?.id
+                    : infrastructures.shown
+                    // Lines are hard to see on the colour of what is chosen.
+                    ? infrastructures.lines.isEmpty
+                          ? infrastructures.territory?.id
+                          : null
                     : world.openId,
                 areas: events.shown ? _zones(context, events) : const [],
+                lines: infrastructures.shown
+                    ? _lines(context, infrastructures)
+                    : const [],
                 marks: works.shown
                     ? _marks(works)
                     : companies.shown
@@ -305,6 +325,8 @@ class _MapArea extends StatelessWidget {
                     ? _eventMarks(events)
                     : heritage.shown
                     ? _heritageMarks(heritage)
+                    : infrastructures.shown
+                    ? _infrastructureMarks(infrastructures)
                     : const [],
                 selectedMarkId: works.shown
                     ? works.open?.id.toString()
@@ -312,6 +334,8 @@ class _MapArea extends StatelessWidget {
                     ? events.place?.id.toString()
                     : heritage.shown
                     ? heritage.open?.id.toString()
+                    : infrastructures.shown
+                    ? infrastructures.open?.id
                     : companies.open?.id,
                 onMarkSelected: (id) => events.shown
                     ? events.lookIn(_eventPlaces(events)[id])
@@ -327,6 +351,12 @@ class _MapArea extends StatelessWidget {
                           (place) => '${place.id}' == id,
                         ),
                       )
+                    : infrastructures.shown
+                    ? infrastructures.openPoint(
+                        infrastructures.points.firstWhere(
+                          (point) => point.id == id,
+                        ),
+                      )
                     : companies.openCompany(
                         companies.companies.value!.companies.firstWhere(
                           (company) => company.id == id,
@@ -338,6 +368,8 @@ class _MapArea extends StatelessWidget {
                   );
                   companies.shown
                       ? companies.lookIn(territory)
+                      : infrastructures.shown
+                      ? infrastructures.lookIn(territory)
                       : world.open(territory);
                 },
                 features: [
@@ -348,6 +380,7 @@ class _MapArea extends StatelessWidget {
                       shape: territory.shape,
                       enabled:
                           companies.shown ||
+                          infrastructures.shown ||
                           !marked &&
                               (territory.canOpen ||
                                   leads.containsKey(territory.id)),
@@ -383,7 +416,8 @@ class _MapArea extends StatelessWidget {
                               world.indicators.value!.length > 1)
                         ActionButton(
                           label: chosen.name,
-                          icon: Icons.bar_chart,
+                          icon:
+                              AppIcons.ofTheme(chosen.theme) ?? Icons.bar_chart,
                           variant: Variant.glass,
                           tone: Tone.neutral,
                           onPressed: () => showModal<void>(
@@ -424,6 +458,12 @@ class _MapArea extends StatelessWidget {
                           world.toggleEvents,
                         ),
                         (
+                          'Infrastructures',
+                          Icons.route,
+                          infrastructures.shown,
+                          world.toggleInfrastructures,
+                        ),
+                        (
                           'Élections',
                           AppIcons.elections,
                           elections.shown,
@@ -461,6 +501,12 @@ class _MapArea extends StatelessWidget {
                         ? 'lieux touchés'
                         : heritage.shown
                         ? 'sites'
+                        : infrastructures.shown &&
+                              infrastructures.points.isNotEmpty
+                        ? infrastructures.kind!.name.toLowerCase()
+                        : null,
+                    infrastructures: infrastructures.shown
+                        ? infrastructures
                         : null,
                     zones:
                         events.shown &&
@@ -483,6 +529,13 @@ class _MapArea extends StatelessWidget {
                                     const <EventSource>[])
                               source.name,
                           ]
+                        : infrastructures.shown
+                        ? [
+                            for (final source
+                                in infrastructures.found.value?.sources ??
+                                    const <InfrastructureSource>[])
+                              source.publisher,
+                          ]
                         : const [],
                   ),
                 ),
@@ -493,7 +546,10 @@ class _MapArea extends StatelessWidget {
                   companies.shown && companies.companies.loading ||
                   heritage.shown && heritage.sites.loading ||
                   events.shown &&
-                      (events.events.loading || events.zones.loading))
+                      (events.events.loading || events.zones.loading) ||
+                  infrastructures.shown &&
+                      (infrastructures.kinds.loading ||
+                          infrastructures.found.loading))
                 const Positioned(
                   left: 0,
                   right: 0,
@@ -714,6 +770,88 @@ List<MapMark> _eventMarks(EventsController events) {
   ];
 }
 
+final _infrastructureMarksOf = Expando<List<MapMark>>();
+
+List<MapMark> _infrastructureMarks(InfrastructuresController infrastructures) =>
+    _infrastructureMarksOf[infrastructures.points] ??= [
+      for (final point in infrastructures.points)
+        MapMark(
+          id: point.id,
+          label: formatInfrastructure(point),
+          point: point.point,
+          icon: AppIcons.ofInfrastructure(infrastructures.kind!.code),
+        ),
+    ];
+
+/// How the lines of each category are drawn: the first ones stand out.
+Map<String, (Color, double)> _lineStyles(
+  BuildContext context,
+  InfrastructureKind kind,
+) {
+  final color = MapStyle.of(context).selectedBorder;
+  return {
+    for (final (index, code) in kind.categories.keys.indexed)
+      code: (
+        color.withValues(alpha: max(0.4, 1 - index * 0.2)),
+        max(0.6, 2 - index * 0.6),
+      ),
+  };
+}
+
+List<MapLine> _lines(
+  BuildContext context,
+  InfrastructuresController infrastructures,
+) {
+  if (infrastructures.lines.isEmpty) return const [];
+  final styles = _lineStyles(context, infrastructures.kind!);
+  return [
+    // The first ones are drawn last, above the others.
+    for (final code in styles.keys.toList().reversed)
+      for (final line in infrastructures.lines)
+        if (line.category == code)
+          MapLine(
+            shape: line.shape,
+            color: styles[code]!.$1,
+            width: styles[code]!.$2,
+            uncertain: !line.certain,
+          ),
+  ];
+}
+
+/// What the lines of the map are.
+class _LinesKey extends StatelessWidget {
+  const _LinesKey(this.infrastructures);
+
+  final InfrastructuresController infrastructures;
+
+  @override
+  Widget build(BuildContext context) {
+    final kind = infrastructures.kind!;
+    final drawn = {for (final line in infrastructures.lines) line.category};
+    final styles = _lineStyles(context, kind);
+    return Wrap(
+      spacing: 16,
+      runSpacing: 4,
+      children: [
+        for (final MapEntry(key: code, value: name) in kind.categories.entries)
+          if (drawn.contains(code))
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 6,
+              children: [
+                Container(
+                  width: 20,
+                  height: styles[code]!.$2,
+                  color: styles[code]!.$1,
+                ),
+                Text(name),
+              ],
+            ),
+      ],
+    );
+  }
+}
+
 /// The colours of the fights of the six months before and after, and of those of the day.
 (Color, Color) _zoneColors(BuildContext context) {
   final color = ThemeTokens.of(context).palette.danger;
@@ -743,6 +881,7 @@ class _Legend extends StatelessWidget {
     this.linked,
     this.linkedTo = '',
     this.counted,
+    this.infrastructures,
     this.zones = false,
     this.points = const [],
   });
@@ -762,6 +901,9 @@ class _Legend extends StatelessWidget {
   /// What the marks count. Null if there are none.
   final String? counted;
 
+  /// What is drawn with lines or marks. Null if it is something else.
+  final InfrastructuresController? infrastructures;
+
   /// Whether conflict zones are drawn.
   final bool zones;
 
@@ -779,11 +921,14 @@ class _Legend extends StatelessWidget {
         if (elections.election case final election?)
           if (elections.all.value?.sourceOf(election) case final source?)
             'Résultats : ${source.publisher}',
-      ] else if (counted == null && linked == null && publishers.isNotEmpty)
+      ] else if (counted == null &&
+          infrastructures == null &&
+          linked == null &&
+          publishers.isNotEmpty)
         'Chiffres : ${publishers.join(', ')}',
       'Frontières : ${sources.isEmpty ? map.perspective.name : sources}',
       if (points.isNotEmpty)
-        'Repères : ${points.map(shortCitation).join(' ; ')}',
+        '${infrastructures == null ? 'Repères' : 'Infrastructures'} : ${points.map(shortCitation).join(' ; ')}',
     ];
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -816,7 +961,9 @@ class _Legend extends StatelessWidget {
                     Text(
                       'Dans chaque cercle, le nombre de $counted. Un dessin vaut 1.',
                     )
-                  else if (elections case final elections?)
+                  else if (infrastructures case final shown?) ...[
+                    if (shown.lines.isNotEmpty) _LinesKey(shown),
+                  ] else if (elections case final elections?)
                     _Leaders(elections, short: !wide)
                   else if (linked case final linked?)
                     _LinksKey(linked, of: linkedTo)

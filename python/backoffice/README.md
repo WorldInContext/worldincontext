@@ -219,9 +219,13 @@ Pour ajouter une série de la Banque mondiale, écrivez un fournisseur de quelqu
 
 Alliances, sanctions, aide, commerce, armes, migrants et réfugiés : voir [`links`](src/worldincontext/links/README.md).
 
+## Les infrastructures
+
+Routes, voies ferrées, ports, aéroports, centrales électriques et câbles sous-marins : voir [`infrastructures`](src/worldincontext/infrastructures/README.md).
+
 ## La société, les ressources et l'environnement
 
-Soixante indicateurs par pays, dont l'espérance de vie, sont livrés sans code, dans [`configured/catalogue`](src/worldincontext/configured/catalogue/) :
+Soixante-six indicateurs par pays, dont l'espérance de vie, sont livrés sans code, dans [`configured/catalogue`](src/worldincontext/configured/catalogue/) :
 
 | Thème | Indicateurs |
 |---|---|
@@ -235,6 +239,7 @@ Soixante indicateurs par pays, dont l'espérance de vie, sont livrés sans code,
 | Énergie et mines | énergie consommée par habitant, électricité consommée par habitant, accès à l'électricité, électricité renouvelable, électricité nucléaire, électricité du charbon, du gaz et du pétrole, dépendance énergétique, revenus des mines, revenus du pétrole |
 | Agriculture et eau | terres agricoles, place de l'agriculture dans l'économie, rendement des céréales, production de céréales, eau douce disponible par habitant, pression sur l'eau douce, accès à l'eau potable, accès à des toilettes |
 | Environnement | CO₂ émis par habitant, CO₂ émis par le pays, gaz à effet de serre par habitant, particules fines dans l'air, forêts, espaces protégés |
+| Transports et réseaux | qualité des infrastructures de transport, longueur des voies ferrées, voyages en train, passagers aériens, trafic des ports de conteneurs, Internet fixe à haut débit |
 
 `python manage.py add_catalogue` les ajoute à une base, prêts à importer avec les autres. Docker le fait à chaque démarrage. Une source déjà là n'est jamais modifiée ; `add_catalogue --replace world-bank-literacy` la reprend du catalogue, par exemple si son adresse a changé.
 
@@ -243,7 +248,7 @@ Soixante indicateurs par pays, dont l'espérance de vie, sont livrés sans code,
 - **Dates.** Beaucoup de séries s'arrêtent un à six ans avant aujourd'hui. Une enquête n'a pas lieu tous les ans : entre deux années d'enquête, la carte reste grise.
 - **Criminalité.** Seuls les homicides sont comparés : pour les vols ou les agressions, tout dépend des plaintes et des lois de chaque pays.
 - **Trous.** `missing-data` ne les cherche pas pour ces indicateurs : il y en aurait dix mille, que ces sources ne combleront pas (`is_expected_everywhere`).
-- **Budgets, dette et impôts** ne sont pas ici. Les séismes, les infrastructures, les médias et la culture non plus.
+- **Budgets, dette et impôts** ne sont pas ici. Les séismes, les médias et la culture non plus.
 
 Pour en ajouter une à la même source, copiez une entrée de `indicators` : ses `words` remplacent les mots entre accolades de `source`. Pour une autre API simple, ajoutez un fichier. Une source qui demande plus que cela a son propre fournisseur en Python.
 
@@ -475,12 +480,17 @@ Pour ajouter une source ou un pays, écrivez un fournisseur qui produit des `Off
 | `french-european-elections` | La même | Licence Ouverte 2.0 | Européennes depuis 1999, par liste, ou par nuance de 2004 à 2014 |
 | `french-regional-elections` | La même | Licence Ouverte 2.0 | Régionales depuis 2004, par nuance |
 | `french-department-elections` | La même | Licence Ouverte 2.0 | Cantonales et départementales depuis 2001, par nuance |
+| `german-parliament-elections` | [Directrice fédérale des élections](https://www.bundeswahlleiterin.de/bundestagswahlen.html) | Sans compte ni clé ; Datenlizenz Deutschland 2.0, avec mention de la source | Bundestag depuis 1949, par parti |
+| `german-european-elections` | [La même](https://www.bundeswahlleiterin.de/europawahlen.html) | La même | Européennes depuis 1979, par parti |
+| `german-regional-elections` | [La même](https://www.bundeswahlleiterin.de/service/landtagswahlen.html), un PDF | Réutilisation permise avec la source | Parlements des Länder depuis 1946, par parti |
 
-Tous vont du pays à la commune : 1,6 million de résultats, environ 1,2 Go dans la base. Comptez une à trois minutes et jusqu'à 3 Go de mémoire par import.
+En France, tous vont du pays à la commune : 1,6 million de résultats, environ 1,2 Go dans la base. Comptez une à trois minutes et jusqu'à 3 Go de mémoire par import.
+
+En Allemagne : 40 000 résultats, environ 50 Mo, et moins d'une minute par import. Le Bundestag et les européennes vont du pays au Land, et jusqu'au Kreis et à la commune depuis 2013 et 2014. Les parlements des Länder n'ont que le résultat du Land entier.
 
 L'API les donne avec `/v1/elections`. Importez d'abord les contours des régions, des départements et des communes : un résultat va au territoire qui portait ce code ce jour-là.
 
-À savoir :
+En France, à savoir :
 
 - **Nuances.** Quand chaque circonscription a ses candidats, les voix sont réunies par nuance. C'est l'étiquette que le ministère donne, et le candidat peut la contester. Une nuance inconnue garde ses voix, avec son code pour nom : ajoutez-la dans `providers/french_parties.py`.
 - **Couleurs.** Celles des partis sont celles d'usage dans la presse. Elles se changent dans l'administration, et un nouvel import n'y touche pas.
@@ -493,6 +503,18 @@ L'API les donne avec `/v1/elections`. Importez d'abord les contours des régions
 - **Total du pays.** C'est la somme de toutes les lignes de la source, avec l'outre-mer et les Français de l'étranger, qui ne sont pas sur la carte. La somme des régions est donc plus petite.
 - **Blancs et nuls.** Les fichiers ne les séparent que depuis 2017. Un champ vide n'est jamais un zéro.
 - **Lignes mises de côté.** Les codes sans territoire à cette date, comme Mayotte, et une commune qui a plus de votants que d'inscrits. L'import les liste.
+
+En Allemagne, à savoir :
+
+- **Communes sans résultat.** Près de la moitié, souvent petites, comptent leurs votes par correspondance ou leur bureau avec d'autres. Leur donner un résultat serait faux : elles n'en ont pas. Le Kreis a toutes les voix.
+- **Secondes voix.** Au Bundestag, ce sont celles des listes de partis. Elles décident du nombre de sièges.
+- **CDU et CSU.** Elles sont comptées à part, comme dans la source : la CSU ne se présente qu'en Bavière.
+- **Berlin-Ouest** ne votait ni au Bundestag ni aux européennes avant 1990. La République démocratique allemande n'est pas dans la source.
+- **Plusieurs voix par électeur.** En Bavière, à Brême et à Hambourg, il peut y avoir plus de voix que de votants.
+- **Blancs et nuls.** La source ne les sépare pas.
+- **Une nouvelle élection** au Bundestag ou au Parlement européen demande sa date dans `providers/german_elections.py`. Celles des Länder ont la leur dans la source.
+- **Un parti inconnu** garde ses voix, sans couleur : ajoutez-le dans `providers/german_parties.py`.
+- **Lignes mises de côté.** Kruft en 2025, qui a plus de votants que d'inscrits, et Langelsheim en 2021, dont le code n'existait pas encore ce jour-là.
 
 Pour ajouter une source ou un pays, écrivez un fournisseur qui produit des `ElectionRecord` et des `ResultRecord`, puis un import de quelques lignes dans `elections/pipelines.py`. Voir [`django-elections`](../django-elections/README.md).
 

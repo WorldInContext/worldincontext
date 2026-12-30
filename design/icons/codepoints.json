@@ -2,7 +2,6 @@
   "battle": "E001",
   "company": "E002",
   "conflict": "E003",
-  "earthquake": "E013",
   "elections": "E004",
   "environment": "E005",
   "epidemic": "E006",
@@ -17,6 +16,17 @@
   "revolution": "E00F",
   "society": "E010",
   "treaty": "E011",
+  "works": "E012",
+  "earthquake": "E013",
   "volcano": "E014",
-  "works": "E012"
+  "agriculture": "E015",
+  "climate": "E016",
+  "economy": "E017",
+  "education": "E018",
+  "employment": "E019",
+  "health": "E01A",
+  "languages": "E01B",
+  "sanctions": "E01C",
+  "security": "E01D",
+  "trade": "E01E"
 }

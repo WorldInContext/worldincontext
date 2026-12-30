@@ -76,6 +76,14 @@ Le bouton **Patrimoine** montre les sites du patrimoine mondial inscrits à la d
 
 Un nouveau genre de sites n'a rien à changer ici : l'API donne son nom et son explication.
 
+## Infrastructures
+
+Le bouton **Infrastructures** montre une seule sorte à la fois : routes, voies ferrées, ports, aéroports, centrales ou câbles sous-marins. Le monde entier n'a que les plus grands axes et les 10 000 éléments les plus importants ; un clic sur un territoire donne tous les siens.
+
+- Beaucoup de sources ne disent pas depuis quand une chose existe. Elle n'est alors montrée qu'à partir du jour où la source l'a vue, et un bouton mène à ce jour.
+- Une ligne en pointillés existait à la dernière édition de la source, mais rien ne dit qu'elle existe encore.
+- Une nouvelle sorte ou une nouvelle source n'a rien à changer ici : l'API donne les noms, les catégories et leur ordre. Une sorte inconnue a un repère ordinaire, à remplacer dans [`icons.dart`](lib/src/icons.dart).
+
 ## Événements
 
 Le bouton **Événements** montre ce qui se passait à la date choisie : épidémies, guerres, batailles, révolutions, traités et inventions, avec un repère par lieu touché. Les zones de conflit sont en rouge, plus foncé là où l'on se battait ce jour-là. Elles remplacent les repères des batailles et de leurs guerres. Un clic sur un repère ne garde que les événements de ce lieu. Ceux qui n'ont pas de lieu précis, comme la grippe espagnole, sont dans la liste. Un nombre de morts absent est écrit « Nombre de morts inconnu ».
@@ -89,7 +97,9 @@ Le bouton **Élections** colore la carte selon le choix arrivé en tête à la d
 - Une couleur vaut pour toute l'élection. C'est celle que donne l'API ; à défaut, le bleu du « oui », l'orange du « non », ou une couleur selon le rang dans le résultat général.
 - Le gris soutenu est une égalité, ou un choix absent du résultat général. Le gris clair veut dire « aucun résultat connu ».
 - La couleur ne dit pas l'écart : une commune gagnée d'une voix a la même qu'une commune unanime.
-- Une élection vient du territoire où l'on est entré, sinon de ceux de la carte.
+- Une élection vient du territoire où l'on est entré, sinon de ceux de la carte. Celle d'un pays passe avant celle d'une de ses parties.
+- Une fois un pays ouvert, la liste n'a plus que ses élections. Celles d'une partie du pays, comme un Land, attendent qu'on l'ouvre.
+- Quand chaque électeur a plusieurs voix, le panneau donne leur nombre, sans le comparer aux votants.
 
 ## Liens entre pays
 
@@ -146,7 +156,7 @@ Pour ajouter un thème, complétez la liste `themes` de [`config.dart`](lib/src/
 
 ## Icônes et logo
 
-Les icônes propres à l'application sont dans [`icons.dart`](lib/src/icons.dart), avec les noms des thèmes et des repères. Elles suivent les couleurs du thème, comme celles de Material. Voir [`design`](../../design/) pour en ajouter une ou changer le logo.
+Les icônes propres à l'application sont dans [`icons.dart`](lib/src/icons.dart), avec les noms des thèmes et des repères. Elles suivent les couleurs du thème, comme celles de Material. Un thème d'indicateurs ou de liens reçoit la sienne d'après son nom français, dans `AppIcons.ofTheme` ; renommé dans l'administration, il s'affiche sans icône. Voir [`design`](../../design/) pour en ajouter une ou changer le logo.
 
 ## Tests
 

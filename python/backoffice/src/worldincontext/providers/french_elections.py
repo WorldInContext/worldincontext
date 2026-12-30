@@ -261,7 +261,7 @@ def _read(key, number, names, numbers, votes):
     yield ElectionRecord(
         code=code,
         kind=title,
-        name=f"{name} de {year}",
+        name=f"{name} de {year}{' en France' if kind == 'euro' else ''}",
         round=None if len(_DAYS[key]) == 1 else number,
         held_on=_DAYS[key][number - 1],
         choices=tuple(_fact(kind, int(year), one, names[one]) for one in sorted(names)),

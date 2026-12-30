@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart';
 import 'format.dart';
+import 'icons.dart';
 
 /// Opens the page of a source. Nothing if it is not a web page: the address comes from data.
 class SourceLink extends StatelessWidget {
@@ -225,11 +226,34 @@ class ThemeTitle extends StatelessWidget {
     padding: const EdgeInsets.only(top: 12, bottom: 4),
     child: Semantics(
       header: true,
-      child: Text(
+      child: IconTitle(
         theme.isEmpty ? 'Autres' : theme,
-        style: const TextStyle(fontWeight: FontWeight.w700),
+        icon: AppIcons.ofTheme(theme),
       ),
     ),
+  );
+}
+
+/// A title, after the icon of what it is about if there is one.
+class IconTitle extends StatelessWidget {
+  const IconTitle(this.text, {super.key, required this.icon, this.fontSize});
+
+  final String text;
+  final IconData? icon;
+  final double? fontSize;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    spacing: 8,
+    children: [
+      if (icon != null) Icon(icon, size: 20),
+      Expanded(
+        child: Text(
+          text,
+          style: TextStyle(fontSize: fontSize, fontWeight: FontWeight.w700),
+        ),
+      ),
+    ],
   );
 }
 

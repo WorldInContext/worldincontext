@@ -43,16 +43,25 @@ void main() {
           'coordinates': [1, 2],
         },
         {'type': 'Polygon', 'coordinates': <Object>[]},
+        {
+          'type': 'MultiLineString',
+          'coordinates': [ring, ring],
+        },
       ],
     });
     expect(shape.polygons, hasLength(2));
     expect(shape.points, hasLength(1));
-    expect(shape.positions, hasLength(9));
+    expect(shape.lines, hasLength(2));
+    expect(shape.positions, hasLength(17));
   });
 
   test('refuses what it cannot draw', () {
     for (final json in const [
-      {'type': 'LineString', 'coordinates': ring},
+      {'type': 'Circle', 'coordinates': ring},
+      {
+        'type': 'LineString',
+        'coordinates': [1, 2],
+      },
       {'type': 'Polygon', 'coordinates': 3},
       {
         'type': 'Point',

@@ -30,6 +30,7 @@ Toutes portent le préfixe `django_elections_`.
 - **Un nombre nul n'a pas été donné par la source.** Un client ne doit jamais afficher zéro à sa place. Un choix absent d'un lieu n'y était pas proposé, ou n'a pas été donné.
 - `expressed` est le nombre de suffrages exprimés selon la source. Il peut différer un peu de la somme des votes : la source n'est pas corrigée. Les parts se calculent sur `expressed`.
 - `blank` et `spoiled` sont nuls quand la source compte ensemble les bulletins blancs et nuls : leur total est alors `voters - expressed`.
+- `expressed` dépasse `voters` là où chaque électeur a plusieurs voix. Ce n'est alors pas une part des votants, et le nombre de blancs et nuls est inconnu.
 - Arriver en tête dans un lieu ne veut pas dire être élu.
 - `affiliation` est un parti ou une étiquette donnée par une administration, que le candidat peut contester. Le dire au lecteur.
 - Ne jamais montrer les scrutins d'une source dont `is_published` est faux.
