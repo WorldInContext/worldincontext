@@ -3928,7 +3928,7 @@
               "null"
             ],
             "format": "int64",
-            "description": "Blank votes. Null too if the source counts them with the spoiled ones: both together are\nthen `voters - expressed`."
+            "description": "Blank votes. Null too if the source counts them with the spoiled ones: both together are\nthen `voters - expressed`, unless `expressed` is higher."
           },
           "expressed": {
             "type": [
@@ -3936,7 +3936,7 @@
               "null"
             ],
             "format": "int64",
-            "description": "Votes for one of the choices, as the source counts them."
+            "description": "Votes for one of the choices, as the source counts them. Higher than `voters` where each\none has several votes: it is then not a share of them."
           },
           "label": {
             "type": "string",

@@ -78,6 +78,7 @@ class Elections {
 class Election {
   Election.fromJson(Json json)
     : code = json['code']! as String,
+      kind = json['kind']! as String,
       name = json['name']! as String,
       round = json['round'] as int?,
       question = json['question']! as String,
@@ -85,6 +86,9 @@ class Election {
       territoryId = json['territory_id'] as String?,
       note = json['note']! as String,
       source = json['source']! as String;
+
+  /// Such as `parliament` or `regional`.
+  final String kind;
 
   final String code, name;
 

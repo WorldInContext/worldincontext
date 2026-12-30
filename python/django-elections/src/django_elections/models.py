@@ -156,7 +156,10 @@ class Result(VersionedRecord):
         null=True, blank=True, db_comment="Spoiled votes, only if the source counts them apart."
     )
     expressed = models.PositiveIntegerField(
-        null=True, blank=True, db_comment="Votes for one of the choices, as the source counts them."
+        null=True,
+        blank=True,
+        db_comment="Votes for one of the choices, as the source counts them. More than the voters "
+        "where each one has several votes.",
     )
     votes = models.JSONField(
         default=list,
@@ -173,7 +176,6 @@ class Result(VersionedRecord):
         constraints = [
             *VersionedRecord.Meta.constraints,
             _at_most("voters", "registered"),
-            _at_most("expressed", "voters"),
             OnePerPeriod(
                 fields=["election", "place_kind", "place_key"],
                 name="%(app_label)s_%(class)s_one_per_place",

@@ -159,7 +159,27 @@ class ElectionsController extends LoadingController {
     Color(0xFF7A5C3E),
   ];
 
-  /// The one to show: the last one of the territories entered, or of those on the map.
+  /// The territories that vote for more than their own assembly: the countries.
+  Set<String> _countries = const {};
+
+  /// The latest first: those of the territories entered or open, and else of every country. Those of
+  /// the parts of a country are never all there, since there are hundreds of them.
+  List<Election> get listed {
+    final near = {...?_place?.entered, ?_openId};
+    final elsewhere = near.intersection(_countries).isEmpty;
+    return [
+      for (final one in _all.value?.elections ?? const <Election>[])
+        if (near.contains(one.territoryId) ||
+            one.code == _election?.code ||
+            elsewhere &&
+                (one.territoryId == null ||
+                    _countries.contains(one.territoryId)))
+          one,
+    ];
+  }
+
+  /// The one to show: the last one of the territories entered, or of those on the map. That of a
+  /// country has results in its parts, so it comes before that of a part.
   Election? _find() {
     final place = _place;
     final all = _all.value?.elections;
@@ -173,7 +193,10 @@ class ElectionsController extends LoadingController {
               territories.contains(one.territoryId),
         )
         .firstOrNull;
-    return last(place.entered) ?? last(place.drawn);
+    return last(place.entered.intersection(_countries)) ??
+        last(place.drawn.intersection(_countries)) ??
+        last(place.entered) ??
+        last(place.drawn);
   }
 
   ElectionPlace? _followed;
@@ -218,6 +241,11 @@ class ElectionsController extends LoadingController {
     _all = const Loaded.loading();
     follow(request, _api.all(cancellation: request), (result) {
       _all = result;
+      _countries = {
+        for (final one in result.value?.elections ?? const <Election>[])
+          if (!const {'regional', 'local', 'municipal'}.contains(one.kind))
+            ?one.territoryId,
+      };
       _follow();
     });
   }
