@@ -114,10 +114,6 @@ String formatEventPeriod(Period period) {
   };
 }
 
-/// Nobody died of a signature or of a discovery: a missing number would say something else.
-bool countsDeaths(WorldEvent event) =>
-    !const {'treaty', 'invention'}.contains(event.kind);
-
 /// `35 000 morts`, `moins de 10 000 morts`. What is not known is never written as zero.
 String formatDeaths(WorldEvent event) => switch (event) {
   WorldEvent(:final deaths?) => formatCount(deaths, 'mort', 'morts'),

@@ -306,7 +306,7 @@ Pour ajouter une source, écrivez un fournisseur qui produit des `PopulationReco
 
 ## Les événements
 
-Ce qui s'est passé, avec ses dates et ses lieux : épidémies, guerres, révolutions, traités, batailles, et inventions. Le modèle convient aussi à des catastrophes.
+Ce qui s'est passé, avec ses dates et ses lieux : épidémies, guerres, révolutions, traités, batailles, inventions, séismes et éruptions.
 
 | Import | Source | Conditions | Contenu |
 |---|---|---|---|
@@ -315,6 +315,10 @@ Ce qui s'est passé, avec ses dates et ses lieux : épidémies, guerres, révolu
 | `wikidata-inventions` | [Wikidata](https://www.wikidata.org/) | Sans compte ni clé ; CC0 | Fin 2026 : 621 inventions et découvertes, avec leurs auteurs |
 | `ucdp-conflicts` | [UCDP, université d'Uppsala](https://ucdp.uu.se/downloads/) | Sans compte ni clé ; CC BY 4.0 | Combats de 1989 à la fin du mois dernier : conflits armés, puis morts et lieux mois par mois |
 | `ucdp-cells` | Calculé | | Milieu des cases où ces combats sont comptés |
+| `earthquakes` | [NOAA](https://www.ngdc.noaa.gov/hazel/view/hazards/earthquake/search) et [USGS](https://earthquake.usgs.gov/fdsnws/event/1/) | Sans compte ni clé ; CC0 et domaine public | Fin 2026 : 9 700 séismes depuis l'an 1, avec leurs morts |
+| `earthquake-epicentres` | Calculé | | Point de chaque séisme |
+| `volcanic-eruptions` | [Smithsonian Institution](https://volcano.si.edu/) et [NOAA](https://www.ngdc.noaa.gov/hazel/view/hazards/volcano/event-search/) | Sans compte ni clé ; CC0 | Fin 2026 : 7 000 éruptions depuis l'an 1, avec leurs morts, et 90 accidents sans éruption confirmée |
+| `volcanoes` | [Smithsonian Institution](https://volcano.si.edu/) | Sans compte ni clé ; CC0 | Nom et point de ces volcans |
 | `event-places` | [Wikidata](https://www.wikidata.org/) | Sans compte ni clé ; CC0 | Nom, point et surface des lieux des événements |
 
 L'API les donne avec `/v1/events` et `/v1/territories/{id}/events`, et les zones de conflit avec `/v1/conflict-zones`.
@@ -348,6 +352,21 @@ L'API les donne avec `/v1/events` et `/v1/territories/{id}/events`, et les zones
 - **Noms.** [`ucdp_names.csv`](src/worldincontext/providers/ucdp_names.csv) traduit les pays et les enjeux. Les groupes gardent leur nom.
 - **Doublons.** Une même guerre peut venir de Wikidata et de l'UCDP, comme celle de Syrie : rien ne les rapproche.
 
+### Les séismes
+
+- **Choix.** La NOAA retient ceux qui ont tué, fait de gros dégâts, provoqué un tsunami ou dépassé une magnitude de 7,5. L'USGS y ajoute ceux de magnitude 6,5 ou plus depuis 1900, même au milieu de l'océan.
+- **Doublons.** Un séisme des deux listes n'est gardé qu'une fois, celui de la NOAA : à moins de 10 minutes et de 1 000 km l'un de l'autre. Les répliques restent. Au début du XXe siècle, quelques séismes dont les deux sources ne donnent pas la même heure peuvent rester en double.
+- **Sur la carte.** Un séisme ne dure qu'un instant : `/v1/events` donne ceux des 365 jours précédents, avec leur vraie date.
+- **Fiche d'un territoire.** Un séisme sous la mer est dans celle des côtes à moins de 1 degré, environ 110 km : c'est le cas de celui de 2011 au Japon.
+- **Morts.** Ils comptent aussi ceux du tsunami. Quand la source n'a qu'un ordre de grandeur, la remarque le donne.
+- **Noms.** [`earthquake_countries.csv`](src/worldincontext/providers/earthquake_countries.csv) traduit les pays. Un pays absent de cette liste met le séisme de côté, dans les problèmes de l'import.
+
+### Les volcans
+
+- **Éruptions.** Seules celles que la Smithsonian Institution dit confirmées sont là. Celles d'avant l'an 1, ou dont l'année n'est pas connue à dix ans près, sont mises de côté.
+- **Fin.** Une éruption en cours n'a pas de fin. Quand la source ne la connaît pas, l'éruption est possible jusqu'à la fin de l'année de son début, et la remarque le dit.
+- **Morts.** Ils viennent de la NOAA, rapprochés par le volcan et la date. S'il y en a eu plusieurs fois pendant une même éruption, ils sont dans la remarque, sans total.
+- **Accidents.** Des morts sur un volcan sans éruption confirmée ce jour-là, comme au lac Nyos en 1986, ont leur propre catégorie.
 
 Pour ajouter une source ou un type d'événement, écrivez un fournisseur qui produit des `EventFact`, puis un `EventPipeline` avec ses catégories dans `events/pipelines.py`. Le modèle, l'API et l'application ne changent pas. Voir [`django-events`](../django-events/README.md).
 
