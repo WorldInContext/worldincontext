@@ -22,3 +22,5 @@ cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
 ```
 
 `prepare-databases.sh` supprime d'abord les bases `wic_empty` et `wic_demo`. Les tests travaillent sur des copies, nommées `wic_test_…` et `bridge_…`, et créent des rôles `wic_test_…`. Utilisez un serveur de développement.
+
+Chaque réponse reçue par les tests de `worldincontext-api` est aussi comparée au contrat OpenAPI : une route, un statut ou un champ qui n'y est pas fait échouer le test.

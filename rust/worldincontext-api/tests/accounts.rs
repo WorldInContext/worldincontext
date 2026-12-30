@@ -5,20 +5,19 @@ mod common;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-use axum::body::{Body, to_bytes};
+use axum::body::Body;
 use axum::extract::State;
 use axum::http::{Request, StatusCode};
 use axum::routing::{get, post};
 use axum::{Form, Json, Router};
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
-use common::{catalog, copy};
+use common::{catalog, contract, copy};
 use django_rust_auth::{Accounts, Auth, AuthOptions, EmailOptions};
 use django_rust_bridge::Bridge;
 use serde_json::{Value, json};
 use sqlx::{AssertSqlSafe, Connection, Executor, PgConnection};
 use tokio::net::TcpListener;
-use tower::ServiceExt;
 use worldincontext_api::app;
 
 const REDIRECT: &str = "http://localhost:8090/";
@@ -79,10 +78,8 @@ async fn start_with(name: &str, sign_up: bool, emails: Option<EmailOptions>) -> 
 
 impl Test {
     async fn send(&self, request: Request<Body>) -> (u16, Value) {
-        let response = self.app.clone().oneshot(request).await.unwrap();
-        let status = response.status().as_u16();
-        let body = to_bytes(response.into_body(), usize::MAX).await.unwrap();
-        (status, serde_json::from_slice(&body).unwrap_or_default())
+        let (status, _, body) = contract::send(&self.app, request).await;
+        (status, body)
     }
 
     async fn get(&self, path: &str, tokens: &Value) -> (u16, Value) {
@@ -95,9 +92,12 @@ impl Test {
         let token = tokens["access_token"].as_str().unwrap_or_default();
         let request = Request::post(format!("/v1/auth/{action}"))
             .header("content-type", "application/json")
-            .header("authorization", format!("Bearer {token}"))
-            .body(body.to_string().into());
-        self.send(request.unwrap()).await
+            .header("authorization", format!("Bearer {token}"));
+        let body = match body {
+            Value::Null => Body::empty(),
+            body => body.to_string().into(),
+        };
+        self.send(request.body(body).unwrap()).await
     }
 
     async fn sign_up(&self, username: &str, password: &str) -> (u16, Value) {
@@ -289,7 +289,7 @@ fn code_of(secret: &str, steps_later: u64) -> String {
 impl Test {
     /// The secret and the recovery codes.
     async fn protect(&self, tokens: &Value, password: &str) -> (String, Vec<String>) {
-        let (status, setup) = self.post("second-factor/setup", tokens, json!({})).await;
+        let (status, setup) = self.post("second-factor/setup", tokens, Value::Null).await;
         assert_eq!(status, 200, "{setup}");
         let secret = setup["secret"].as_str().unwrap().to_owned();
         let body = json!({"secret": secret, "code": code_of(&secret, 0),
@@ -333,7 +333,7 @@ async fn a_second_factor_is_asked_for_once_activated() {
     );
 
     // A stolen token must not be enough, nor a secret that the application has not read.
-    let (_, setup) = test.post("second-factor/setup", &tokens, json!({})).await;
+    let (_, setup) = test.post("second-factor/setup", &tokens, Value::Null).await;
     let url = setup["url"].as_str().unwrap();
     assert!(url.starts_with("otpauth://totp/WorldInContext:ada?secret="));
     let secret = setup["secret"].as_str().unwrap();
@@ -449,7 +449,7 @@ async fn an_account_without_a_password_must_have_just_signed_in() {
              password_fingerprint = encode(sha256('!none'), 'hex')",
     )
     .await;
-    let (_, setup) = test.post("second-factor/setup", &tokens, json!({})).await;
+    let (_, setup) = test.post("second-factor/setup", &tokens, Value::Null).await;
     let secret = setup["secret"].as_str().unwrap();
     let body = json!({"secret": secret, "code": code_of(secret, 0)});
     let route = "second-factor/activate";
@@ -615,6 +615,14 @@ async fn a_service_of_allauth_opens_the_linked_account() {
         "client_secret": "our-secret"});
     assert_eq!(received, expected);
 
+    test.sql(
+        "INSERT INTO mfa_authenticator (user_id, type, data, created_at)
+         SELECT id, 'totp', '{}', now() FROM auth_user WHERE username = 'admin'",
+    )
+    .await;
+    let (status, waiting) = test.come_back("good").await;
+    assert_eq!((status, &waiting["access_token"]), (202, &Value::Null));
+
     assert_eq!(code(&test.come_back("bad").await), (401, "invalid_code"));
     service.claims.lock().unwrap()["nonce"] = json!("n2");
     assert_eq!(code(&test.come_back("good").await), (401, "invalid_code"));
@@ -622,6 +630,19 @@ async fn a_service_of_allauth_opens_the_linked_account() {
     service.says(&url, "42", "", false);
     test.sql("UPDATE auth_user SET is_active = false").await;
     assert_eq!(code(&test.come_back("good").await), (403, "no_account"));
+}
+
+#[tokio::test]
+async fn a_service_can_be_down() {
+    let mut test = start("social_down", false).await;
+    test.configure("http://127.0.0.1:1", false).await;
+    let departure = json!({"redirect_uri": REDIRECT, "state": "s1", "nonce": "n1",
+                           "code_challenge": "c1"});
+    let route = "providers/example/authorize";
+    let answer = test.post(route, &Value::Null, departure).await;
+    assert_eq!(code(&answer), (503, "provider_unavailable"));
+    let answer = test.come_back("good").await;
+    assert_eq!(code(&answer), (503, "provider_unavailable"));
 }
 
 #[tokio::test]
@@ -810,6 +831,21 @@ async fn links_need_the_e_mails_of_django() {
     let answer = test.post("email-links", &Value::Null, body).await;
     assert_eq!(code(&answer), (404, "not_found"));
     assert_eq!(code(&test.follow("t").await), (404, "not_found"));
+    let (_, tokens) = test.sign_up("ada", "correct horse").await;
+    for (route, body) in [
+        (
+            "email-links/password",
+            json!({"token": "t", "new_password": "battery staple"}),
+        ),
+        (
+            "email",
+            json!({"email": "ada@example.org", "current_password": "correct horse"}),
+        ),
+        ("email/verify", json!({"token": "t"})),
+    ] {
+        let answer = test.post(route, &tokens, body).await;
+        assert_eq!(code(&answer), (404, "not_found"), "{route}");
+    }
 }
 
 #[tokio::test]
@@ -945,6 +981,14 @@ async fn an_address_is_added_by_its_owner_only() {
         .await;
     let expected = json!({"kind": "verify_email", "email": "ada@example.org", "user_id": id["id"]});
     assert_eq!(mailer.last(), expected);
+    for (status, expected) in [
+        (StatusCode::BAD_REQUEST, (422, "invalid_email")),
+        (StatusCode::FORBIDDEN, (503, "emails_unavailable")),
+    ] {
+        *mailer.status.lock().unwrap() = status;
+        let answer = test.post("email", &ada, add("correct horse")).await;
+        assert_eq!(code(&answer), expected);
+    }
 
     test.link("verify_email", "ada@example.org", Some("ada"), "t1")
         .await;
