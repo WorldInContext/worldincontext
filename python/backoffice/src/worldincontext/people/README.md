@@ -53,7 +53,7 @@ Sur la fiche d'un pays, d'une région ou d'une ville, un dirigeant dont la carri
 
 - **Le lien est un code**, jamais un nom. L'API cherche les codes de la personne qui gouverne ([`django-mandates`](../../../../django-mandates/README.md)) parmi ceux des fiches d'OrganizationAtlas, avec [`leader_careers.sql`](../../../../../contracts/worldincontext/v1/leader_careers.sql).
 - **En France**, Wikidata donne le numéro d'un ministre ou d'un maire à l'Assemblée. `wikidata-heads` et `wikidata-ministers` l'enregistrent, et il mène à la carrière, aux votes et aux intérêts déclarés.
-- **Ailleurs**, `world-leaders` lit dans Wikidata les chefs d'État et de gouvernement déjà connus de `wikidata-heads`. Comptez environ 4 secondes par personne : Wikidata demande une pause entre deux questions. Ensuite, seuls ceux dont la carrière a changé sont relus.
+- **Ailleurs**, `world-leaders` lit dans Wikidata les chefs d'État et de gouvernement déjà connus de `wikidata-heads`. En décembre 2026, l'import a lu 336 personnes en 31 minutes, car Wikidata demande une pause entre deux questions. Ensuite, seuls ceux dont la carrière a changé sont relus.
 - **Ministres et maires des autres pays** : ils n'ont pas de carrière, sauf si vous importez leur fiche avec `import_person wikidata Q…`. Le lien apparaît alors tout seul.
 - **Wikidata oublie des fins.** Une ancienne fonction peut y paraître encore en cours.
 
