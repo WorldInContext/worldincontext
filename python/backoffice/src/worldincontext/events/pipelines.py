@@ -36,6 +36,7 @@ from worldincontext.providers.wikidata_events import (
     WAR,
     WikidataEventsProvider,
 )
+from worldincontext.providers.wikidata_inventions import INVENTION, WikidataInventionsProvider
 from worldincontext.providers.wikidata_places import WikidataPlacesProvider
 from worldincontext.providers.wikipedia_news import NEWS, WikipediaNewsProvider
 
@@ -106,6 +107,26 @@ class GreatEvents(EventPipeline):
         "et l'Amérique du Nord y sont mieux décrites que le reste du monde. Les guerres, les "
         "révolutions et les traités sont ceux dont parlent le plus de Wikipédias. Les nombres de "
         "morts sont des estimations."
+    )
+
+
+class Inventions(EventPipeline):
+    code = "wikidata-inventions"
+    name = "Inventions et découvertes (Wikidata)"
+    provider = WikidataInventionsProvider()
+    refresh_every = timedelta(days=30)
+    keep_files = 1
+    categories = (
+        (
+            INVENTION,
+            "Invention ou découverte",
+            "Une technique, un objet, une substance ou une idée dont l'auteur est connu.",
+        ),
+    )
+    note = (
+        "Les inventions et découvertes dont parlent au moins vingt Wikipédias, et dont l'auteur "
+        "et la date sont écrits. Beaucoup manquent, surtout hors d'Europe et d'Amérique du Nord. "
+        "L'auteur et la date sont souvent discutés : la source n'en garde qu'une version."
     )
 
 
@@ -281,7 +302,7 @@ class EventPlaces(Pipeline):
     code = "event-places"
     name = "Lieux des événements (Wikidata)"
     provider = WikidataPlacesProvider()
-    after = ("marani-epidemics", "wikidata-events")
+    after = ("marani-epidemics", "wikidata-events", "wikidata-inventions")
     refresh_every = timedelta(days=90)
     keep_files = 1
 

@@ -49,7 +49,8 @@ struct Law {
     #[schema(example = "2026-300")]
     law_number: String,
     enacted_on: Date,
-    /// First day from which it applies, at least in part. Null if the source does not say.
+    /// First day from which it applies, at least in part. A part that applies from a day before
+    /// the law only counts if there is no other. Null if the source does not say.
     in_force_on: Option<Date>,
 }
 

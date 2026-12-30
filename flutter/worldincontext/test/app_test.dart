@@ -136,6 +136,7 @@ class FakeClient implements ApiClient {
     final kind = switch (path.last) {
       _ when path[1] == 'links' => 'links ${path[2]}',
       'government' => 'government',
+      _ when path[1] == 'heritage' => path.length == 3 ? 'site' : 'heritage',
       'events' when path.contains('territories') => 'history',
       'elections' when path.contains('territories') => 'territory-elections',
       'map' when path.contains('elections') => 'election-map',
@@ -155,8 +156,8 @@ class FakeClient implements ApiClient {
         day,
         if (query['nature'] case final nature? when nature != 'works') nature,
         ?query['search'],
-        ?query['indicator'],
         ?query['kind'],
+        ?query['indicator'],
         ?query['territory_id'],
         ?query['within'],
       ].join(' ').trim(),
@@ -1856,6 +1857,89 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.widgetWithText(ListRow, 'Muster Werke'), findsOneWidget);
     });
+  });
+
+  group('the heritage', () {
+    Future<void> show(WidgetTester tester) async {
+      await start(tester);
+      await tester.tap(find.text('Patrimoine'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('is only asked when it is shown, kind by kind', (tester) async {
+      await start(tester);
+      expect(client.requests, isNot(contains(startsWith('heritage'))));
+      await tester.tap(find.text('Patrimoine'));
+      await tester.pumpAndSettle();
+      expect(client.requests.last, 'heritage 2020-01-01');
+      expect(find.text('2 sites connus'), findsOneWidget);
+      expect(find.textContaining('pas de repère sur la carte'), findsOneWidget);
+      expect(find.textContaining('Repères : Inventaire'), findsOneWidget);
+
+      await tester.tap(find.text('Monuments'));
+      await tester.pumpAndSettle();
+      expect(client.requests.last, 'heritage 2020-01-01 monument');
+
+      await tester.tap(find.text('Événements'));
+      await tester.pumpAndSettle();
+      expect(world.heritage.shown, isFalse);
+    });
+
+    testWidgets('a mark opens its site, with its dates in words', (
+      tester,
+    ) async {
+      await show(tester);
+      await tester.tap(find.bySemanticsLabel("Vieille ville d'Exemple, 1"));
+      await tester.pumpAndSettle();
+      expect(client.requests.last, 'site 2020-01-01');
+      expect(
+        find.text('Construction ou origine : XIIe siècle'),
+        findsOneWidget,
+      );
+      expect(find.text('Monument historique, depuis 1862'), findsOneWidget);
+      expect(find.textContaining('Il existait déjà avant'), findsNothing);
+      expect(find.text('Source : Musée d\'exemple'), findsOneWidget);
+    });
+
+    testWidgets('a protection is never taken for a construction', (
+      tester,
+    ) async {
+      client.overrides['site'] = {
+        ...fixture('site'),
+        'starts_when': 'listed',
+        'built': '',
+      };
+      await show(tester);
+      await tester.tap(find.widgetWithText(ListRow, 'Vallée retirée'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Date de construction ou d’origine inconnue'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Il existait déjà avant'), findsOneWidget);
+    });
+
+    testWidgets('a day before the list leads to its start', (tester) async {
+      client.overrides['heritage'] = {
+        ...fixture('heritage'),
+        'sites': <Object?>[],
+        'kinds': [
+          for (final kind in fixture('heritage')['kinds']! as List<Object?>)
+            {...kind! as Json, 'first_day': '2020-06-01'},
+        ],
+      };
+      await show(tester);
+      expect(find.text('Aucun site connu à cette date.'), findsOneWidget);
+      expect(find.text('Aller en 2021'), findsOneWidget);
+    });
+  });
+
+  test('an invention has no number of deaths', () {
+    final events = fixture('events');
+    final plague = (events['events']! as List<Object?>).first! as Json;
+    expect(WorldEvent.fromJson(plague).tellsDeaths, isTrue);
+    final invention = {...plague, 'category': 'invention'};
+    expect(WorldEvent.fromJson(invention).tellsDeaths, isFalse);
   });
 
   group('the events', () {

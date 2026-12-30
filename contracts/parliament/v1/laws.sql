@@ -12,7 +12,11 @@ SELECT
     text.law_number,
     step.happened_on AS enacted_on,
     (
-        SELECT MIN(start.happened_on)
+        -- A few articles can apply from a day before the law: they do not count, unless all do.
+        SELECT COALESCE(
+            MIN(CASE WHEN start.happened_on >= step.happened_on THEN start.happened_on END),
+            MIN(start.happened_on)
+        )
         FROM django_parliament_textstep AS start
         WHERE start.text_id = text.id AND start.kind = 'in_force'
     ) AS in_force_on

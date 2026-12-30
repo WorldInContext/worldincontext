@@ -18,6 +18,7 @@ from django_data_coverage.models import (
 from django_geography_core.models import Territory
 from django_parliament.models import Source
 from embassy.data import load_links
+from museum.data import load_sites
 from roadworks.data import load_infrastructures
 from samples.data import load_population
 from townhall.data import load_works
@@ -33,7 +34,7 @@ from worldincontext.publication import publish
 class Command(BaseCommand):
     help = (
         "Load hand-drawn outlines, the population and leaders of France in 1980 and 2020, "
-        "its flag, made-up works, elections, events, infrastructures "
+        "its flag, made-up works, elections, events, infrastructures, sites "
         "and links, and an invented council."
     )
 
@@ -90,6 +91,7 @@ class Command(BaseCommand):
         load_works()
         load_elections(kind="territory", country=str(france.pk))
         load_events()
+        load_sites()
         load_infrastructures()
         load_links(
             [("territory", str(country.pk), country.label) for country in (france, west, east)]

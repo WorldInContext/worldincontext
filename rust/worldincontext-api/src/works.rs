@@ -344,7 +344,7 @@ fn work(row: WorkRow) -> Work {
     }
 }
 
-fn point(longitude: Option<&str>, latitude: Option<&str>) -> Option<[f64; 2]> {
+pub fn point(longitude: Option<&str>, latitude: Option<&str>) -> Option<[f64; 2]> {
     Some([longitude?.parse().ok()?, latitude?.parse().ok()?])
 }
 
