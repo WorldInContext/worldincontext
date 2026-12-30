@@ -66,6 +66,26 @@ jobs:
             sleep 5
           done
           exit 1
+      - name: Our mail server takes the messages of the back office, and only from its domain
+        env:
+          COMPOSE_PROFILES: smtp
+          MAIL_DOMAIN: example.test
+        run: |
+          docker compose up --build --detach mail
+          for _ in {1..30}; do
+            if docker compose logs mail | grep "daemon started"; then break; fi
+            sleep 2
+          done
+          send() {
+            docker compose exec -T admin python -c "
+          from worldincontext.mail.smtp import SmtpProvider
+          print(SmtpProvider().send_email(
+              subject='Test', body_text='Test', sender_email='$1', recipients=[{'email': 'a@example.test'}]))" 2>&1
+          }
+          send hello@example.test
+          ! output=$(send hello@other.test)
+          grep "Sender address rejected" <<< "$output"
+          docker compose stop mail
       - name: Starting again keeps the data
         run: |
           docker compose down

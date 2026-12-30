@@ -55,6 +55,7 @@ INSTALLED_APPS = [
     "django_pymissive",
     "django_data_bridge",
     "worldincontext.configured",
+    "worldincontext.mail",
     "worldincontext.progress",
     "django_tasks_db",
     "worldincontext",

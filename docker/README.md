@@ -100,15 +100,44 @@ Tout le monde peut créer un compte. Pour l'interdire, écrivez `SIGN_UP=closed`
 
 L'application propose un lien de connexion et un mot de passe oublié. Au départ, aucun message ne part : ouvrez-le dans l'administration, dans les [*missives*](http://localhost:8000/admin/django_pymissive/missive/), et copiez son lien.
 
-Pour de vrais envois, il faut un compte chez Brevo ou Scaleway, les deux fournisseurs d'e-mails de Pymissive. Écrivez dans `.env`, puis relancez la commande de démarrage :
+Pour de vrais envois, il y a deux possibilités. Dans les deux cas, écrivez les réglages dans un fichier `.env` à la racine, à ne jamais versionner, puis relancez la commande de démarrage.
+
+### Avec notre serveur Postfix
+
+Le service `mail` livre lui-même les messages, signés avec DKIM. Il n'en reçoit aucun et n'a pas de port sur votre machine.
 
 ```sh
-EMAIL_PROVIDER=brevo
-EMAIL_SENDER=bonjour@mon-domaine.org  # une adresse validée chez le fournisseur
-BREVO_EMAIL_API_KEY=…
+COMPOSE_PROFILES=smtp
+EMAIL_PROVIDER=smtp
+MAIL_DOMAIN=mon-domaine.org
+EMAIL_SENDER=bonjour@mon-domaine.org  # une adresse de ce domaine
+APP_URL=https://app.mon-domaine.org/  # l'adresse de l'application, où mènent les liens
 ```
 
-Avec Scaleway, mettez `EMAIL_PROVIDER=scaleway`, `SCALEWAY_SECRET_ACCESS_KEY` et `SCALEWAY_PROJECT_ID`. Ne versionnez jamais ce fichier.
+**Il faut un serveur avec une adresse IP fixe et un nom de domaine.** Depuis un ordinateur personnel, les messages ne partent en général pas : la plupart des box bloquent le port 25, et Gmail ou Outlook refusent les adresses des particuliers.
+
+1. Vérifiez que l'hébergeur autorise les connexions sortantes vers le port 25. Beaucoup le ferment par défaut et l'ouvrent sur demande.
+2. `docker compose logs mail` affiche les enregistrements à publier dans le DNS du domaine : adresse du serveur, SPF, DKIM et DMARC. Gardez les enregistrements SPF et DMARC existants, s'il y en a, et complétez-les.
+3. Chez l'hébergeur, réglez le DNS inverse de l'adresse IP sur `mail.mon-domaine.org`, ou sur la valeur de `MAIL_HOST` si vous l'avez choisie.
+4. Envoyez-vous un lien, puis regardez dans les détails du message reçu que SPF, DKIM et DMARC sont acceptés.
+
+La clé DKIM est dans le volume `mail-keys` : si vous l'effacez, il faut publier la nouvelle. Dans l'administration, un message « envoyé » a été remis à Postfix ; la suite est dans `docker compose logs mail`. Un message qui ne peut pas être livré est abandonné après une heure.
+
+### Avec un autre service
+
+N'importe quel serveur SMTP convient :
+
+```sh
+EMAIL_PROVIDER=smtp
+EMAIL_SENDER=bonjour@mon-domaine.org  # une adresse acceptée par ce serveur
+SMTP_HOST=smtp.example.org
+SMTP_PORT=587
+SMTP_SECURITY=starttls  # ou tls, souvent avec le port 465
+SMTP_USER=…
+SMTP_PASSWORD=…
+```
+
+Pymissive connaît aussi Brevo (`EMAIL_PROVIDER=brevo` et `BREVO_EMAIL_API_KEY`) et Scaleway (`EMAIL_PROVIDER=scaleway`, `SCALEWAY_SECRET_ACCESS_KEY` et `SCALEWAY_PROJECT_ID`).
 
 ## Se passer de la connexion
 
