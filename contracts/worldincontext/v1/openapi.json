@@ -4983,7 +4983,7 @@
               "null"
             ],
             "format": "date",
-            "description": "First day from which it applies, at least in part. Null if the source does not say."
+            "description": "First day from which it applies, at least in part. A part that applies from a day before\nthe law only counts if there is no other. Null if the source does not say."
           },
           "kind": {
             "type": "string",
