@@ -31,23 +31,11 @@ class InfrastructuresPanel extends StatelessWidget {
   };
 }
 
-class _ListPanel extends StatefulWidget {
+class _ListPanel extends StatelessWidget {
   const _ListPanel({required this.infrastructures, required this.onDay});
 
   final InfrastructuresController infrastructures;
   final ValueChanged<DateTime> onDay;
-
-  @override
-  State<_ListPanel> createState() => _ListPanelState();
-}
-
-class _ListPanelState extends State<_ListPanel> {
-  /// Beyond this, the user looks for one by its name.
-  static const _rows = 100;
-
-  String _search = '';
-
-  InfrastructuresController get infrastructures => widget.infrastructures;
 
   @override
   Widget build(BuildContext context) {
@@ -105,14 +93,7 @@ class _ListPanelState extends State<_ListPanel> {
 
   List<Widget> _found(InfrastructureKind kind, Infrastructures found) {
     final day = infrastructures.day;
-    final search = foldText(_search.trim());
     final all = infrastructures.points;
-    final points = [
-      for (final point in all)
-        if (foldText('${point.name} ${point.place} ${point.code}')
-            .contains(search))
-          point,
-    ];
     return [
       if (all.isNotEmpty)
         Text(
@@ -132,7 +113,7 @@ class _ListPanelState extends State<_ListPanel> {
                 label: 'Aller au ${formatDay(first)}',
                 size: ControlSize.small,
                 variant: Variant.outlined,
-                onPressed: () => widget.onDay(first),
+                onPressed: () => onDay(first),
               ),
             ),
       ],
@@ -149,36 +130,28 @@ class _ListPanelState extends State<_ListPanel> {
               'En pointillés : la source ne dit pas si ces lignes existaient encore à cette '
               'date.',
         ),
-      if (all.length > _rows)
-        InputField(
+      if (all.isNotEmpty)
+        SearchList(
+          controller: infrastructures,
+          items: all,
+          textOf: (point) => '${point.name} ${point.place} ${point.code}',
+          row: (point) => ListRow(
+            label: formatInfrastructure(point),
+            detail: [
+              ?kind.categories[point.category],
+              if (point.place.isNotEmpty) point.place,
+            ].join(' · '),
+            leading: Icon(AppIcons.ofInfrastructure(kind.code)),
+            trailing: point.size == null
+                ? null
+                : Tag(formatSize(point.size!, kind.unit)),
+            onTap: () => infrastructures.openPoint(point),
+          ),
           label: 'Trouver un nom ou une ville',
-          value: _search,
-          onChanged: (text) => setState(() => _search = text ?? ''),
-        ),
-      if (points.isNotEmpty)
-        Column(
-          children: [
-            for (final point in points.take(_rows))
-              ListRow(
-                label: formatInfrastructure(point),
-                detail: [
-                  ?kind.categories[point.category],
-                  if (point.place.isNotEmpty) point.place,
-                ].join(' · '),
-                leading: Icon(AppIcons.ofInfrastructure(kind.code)),
-                trailing: point.size == null
-                    ? null
-                    : Tag(formatSize(point.size!, kind.unit)),
-                onTap: () => infrastructures.openPoint(point),
-              ),
-          ],
-        )
-      else if (all.isNotEmpty)
-        const Empty('Rien de ce nom ou dans cette ville.'),
-      if (points.length > _rows)
-        Text(
-          'Affichage de $_rows sur ${formatNumber('${points.length}')}, les plus importants '
-          'd’abord.',
+          empty: 'Rien de ce nom ou dans cette ville.',
+          cut: (count) =>
+              'Affichage de ${SearchList.most} sur ${formatNumber('$count')}, '
+              'les plus importants d’abord.',
         ),
       for (final source in found.sources) SourceCard(source),
     ];

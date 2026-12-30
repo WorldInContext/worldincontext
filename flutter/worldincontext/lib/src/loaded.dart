@@ -26,6 +26,9 @@ class Loaded<T> {
 
 /// What a part of the screen shows, with answers of the API that come later.
 abstract class LoadingController extends ChangeNotifier {
+  /// What the user typed to find a line of its list. It stays while another day is loading.
+  String filter = '';
+
   /// Every one that was asked.
   final _answers = <Loaded<Object?>>{};
 

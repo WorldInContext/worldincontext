@@ -87,11 +87,7 @@ class _PlacesPanel extends StatefulWidget {
 }
 
 class _PlacesPanelState extends State<_PlacesPanel> {
-  /// There can be 15,000 places: beyond this, the user looks for one by its name.
-  static const _rows = 100;
-
   late String _search = widget.works.search;
-  String _name = '';
 
   void _find(String search) {
     setState(() => _search = search);
@@ -148,12 +144,8 @@ class _PlacesPanelState extends State<_PlacesPanel> {
     if (found.sources.isEmpty) {
       return [Empty('${texts.none} dans les données.')];
     }
-    final name = foldText(_name.trim());
-    final places = [
-      for (final place in found.places)
-        if (foldText(formatPlace(place)).contains(name)) place,
-    ];
-    if (found.places.length > _rows) {
+    final places = [...found.places];
+    if (places.length > SearchList.most) {
       places.sort((a, b) => b.works.compareTo(a.works));
     } else {
       places.sort(
@@ -192,37 +184,29 @@ class _PlacesPanelState extends State<_PlacesPanel> {
                 onPressed: () => widget.onDay(day),
               ),
             ),
-      if (found.places.length > _rows)
-        InputField(
-          label: 'Trouver un lieu',
-          value: _name,
-          onChanged: (text) => setState(() => _name = text ?? ''),
-        ),
       if (places.isNotEmpty)
-        Column(
-          children: [
-            for (final place in places.take(_rows))
-              ListRow(
-                label: formatPlace(place),
-                detail:
-                    '${placeLevelLabel(place.level)}, code ${place.code}'
-                    '${place.point == null ? '. Pas de repère sur la carte.' : ''}',
-                leading: Icon(
-                  place.point == null
-                      ? Icons.location_off_outlined
-                      : Icons.place_outlined,
-                ),
-                trailing: Tag(formatNumber('${place.works}')),
-                onTap: () => widget.works.openPlace(place),
-              ),
-          ],
-        )
-      else if (found.places.isNotEmpty)
-        const Empty('Aucun lieu de ce nom.'),
-      if (places.length > _rows)
-        Text(
-          '$_rows lieux affichés sur ${formatNumber('${places.length}')}, ceux qui ont '
-          'le plus de ${texts.many}.',
+        SearchList(
+          controller: widget.works,
+          items: places,
+          textOf: formatPlace,
+          row: (place) => ListRow(
+            label: formatPlace(place),
+            detail:
+                '${placeLevelLabel(place.level)}, code ${place.code}'
+                '${place.point == null ? '. Pas de repère sur la carte.' : ''}',
+            leading: Icon(
+              place.point == null
+                  ? Icons.location_off_outlined
+                  : Icons.place_outlined,
+            ),
+            trailing: Tag(formatNumber('${place.works}')),
+            onTap: () => widget.works.openPlace(place),
+          ),
+          label: 'Trouver un lieu',
+          empty: 'Aucun lieu de ce nom.',
+          cut: (count) =>
+              '${SearchList.most} lieux affichés sur ${formatNumber('$count')}, '
+              'ceux qui ont le plus de ${texts.many}.',
         ),
       for (final source in found.sources) SourceCard(source),
     ];

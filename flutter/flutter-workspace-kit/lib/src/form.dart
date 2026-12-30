@@ -2,10 +2,6 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
-import 'palette.dart';
-import 'theme.dart';
-import 'widgets.dart';
-
 /// Says what is wrong with a value, or null when it is right.
 typedef Check<T> = String? Function(T? value);
 
@@ -31,9 +27,6 @@ class FormController extends ChangeNotifier {
   Map<String, String> get errors => Map.unmodifiable(_errors);
 
   T? value<T>(String name) => _values[name] as T?;
-
-  /// The label of a field, or its name when it is not shown.
-  String labelOf(String name) => _fields[name]?.widget.label ?? name;
 
   /// Changes a value. An error on this field is checked again, not the others.
   void change(String name, Object? value) {
@@ -216,38 +209,6 @@ class _BoundState<T> extends State<Bound<T>> {
         error: form._errors[widget.name],
         required: widget.required,
         change: (value) => form.change(widget.name, value),
-      ),
-    );
-  }
-}
-
-/// The list of the errors of the form above, read aloud when it appears.
-class FormSummary extends StatelessWidget {
-  const FormSummary({super.key, this.title = _title});
-
-  final String Function(int count) title;
-
-  static String _title(int count) =>
-      count == 1 ? '1 field to correct' : '$count fields to correct';
-
-  @override
-  Widget build(BuildContext context) {
-    final form = FormArea.of(context);
-    final errors = form._errors;
-    if (errors.isEmpty) return const SizedBox.shrink();
-    return Semantics(
-      liveRegion: true,
-      child: Padding(
-        padding: EdgeInsets.only(bottom: ThemeTokens.of(context).spacing * 2),
-        child: Notice(
-          tone: Tone.danger,
-          icon: Icons.error_outline,
-          title: title(errors.length),
-          message: [
-            for (final MapEntry(key: name, value: error) in errors.entries)
-              '${form.labelOf(name)}: $error',
-          ].join('\n'),
-        ),
       ),
     );
   }

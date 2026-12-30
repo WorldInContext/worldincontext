@@ -109,64 +109,61 @@ class _Widgets extends StatelessWidget {
             ],
           ),
         ),
-        Columns(
-          minWidth: 280,
-          children: [
-            Panel(
-              title: 'List',
-              padding: const EdgeInsets.all(8),
-              footer: const Text('3 lines'),
-              child: Column(
-                children: [
-                  ListRow(
-                    label: 'Selected line',
-                    detail: 'With a detail',
-                    leading: const Icon(Icons.map_outlined),
-                    trailing: const Tag('Available', tone: Tone.success),
-                    selected: true,
-                    onTap: () {},
-                  ),
-                  ListRow(
-                    label: 'Line that opens',
-                    leading: const Icon(Icons.map_outlined),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () {},
-                  ),
-                  const ListRow(
-                    label: 'Line that does nothing',
-                    detail: 'It stays readable',
-                    leading: Icon(Icons.block),
-                  ),
-                ],
-              ),
-            ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 12,
+        ...[
+          Panel(
+            title: 'List',
+            padding: const EdgeInsets.all(8),
+            footer: const Text('3 lines'),
+            child: Column(
               children: [
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final tone in Tone.values) Tag(tone.name, tone: tone),
-                  ],
+                ListRow(
+                  label: 'Selected line',
+                  detail: 'With a detail',
+                  leading: const Icon(Icons.map_outlined),
+                  trailing: const Tag('Available', tone: Tone.success),
+                  selected: true,
+                  onTap: () {},
                 ),
-                for (final tone in [Tone.info, Tone.warning, Tone.danger])
-                  Notice(
-                    title: 'Notice: ${tone.name}',
-                    message: 'The text adapts to the fill.',
-                    icon: Icons.info_outline,
-                    tone: tone,
-                  ),
-                Notice(
-                  message: 'A variant added by the application.',
-                  tone: Tone.secondary,
-                  variant: ribbon,
+                ListRow(
+                  label: 'Line that opens',
+                  leading: const Icon(Icons.map_outlined),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () {},
+                ),
+                const ListRow(
+                  label: 'Line that does nothing',
+                  detail: 'It stays readable',
+                  leading: Icon(Icons.block),
                 ),
               ],
             ),
-          ],
-        ),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 12,
+            children: [
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final tone in Tone.values) Tag(tone.name, tone: tone),
+                ],
+              ),
+              for (final tone in [Tone.info, Tone.warning, Tone.danger])
+                Notice(
+                  title: 'Notice: ${tone.name}',
+                  message: 'The text adapts to the fill.',
+                  icon: Icons.info_outline,
+                  tone: tone,
+                ),
+              Notice(
+                message: 'A variant added by the application.',
+                tone: Tone.secondary,
+                variant: ribbon,
+              ),
+            ],
+          ),
+        ],
         const OverlaysPanel(),
         const FormPanel(),
         const MoreFieldsPanel(),

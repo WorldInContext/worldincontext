@@ -86,7 +86,6 @@ expect(ocean.tokens(Brightness.dark).palette.contrastProblems(), isEmpty);
 |---|---|
 | `Surface` | Boîte de base des autres widgets |
 | `Panel` | Titre, actions, contenu défilant et pied |
-| `Columns` | Colonnes égales, moins nombreuses si la place manque |
 | `SplitLayout` | Zone principale et panneau latéral, placé dessous sur un petit écran |
 | `ActionButton` | Bouton avec texte, icône ou les deux |
 | `ListRow` | Ligne d'une liste |
@@ -118,21 +117,7 @@ Les widgets de Flutter (`Slider`, `SegmentedButton`, `Tooltip`, calendriers) sui
 | Élément | Rôle |
 |---|---|
 | `showModal` | Fenêtre avec titre, contenu défilant et boutons |
-| `confirm` | Question avant une action. Seul un oui explicite rend `true` |
-| `showDrawerPanel` | Panneau qui glisse depuis le début, la fin ou le bas de l'écran |
-| `MenuButton`, `ContextMenu` | Menu sous un bouton, ou au clic droit et à l'appui long, avec sous-menus |
-| `Popover` | Petit panneau attaché à un bouton |
 | `showToast` | Message court, avec une action au choix |
-
-```dart
-final yes = await confirm(
-  context,
-  title: 'Supprimer cette vue ?',
-  message: 'Les données restent.',
-  confirmLabel: 'Supprimer',
-  tone: Tone.danger, // le clavier commence sur « Annuler »
-);
-```
 
 Échap ferme tout ce qui peut l'être, puis le clavier revient au bouton qui a ouvert. `showModal(dismissible: false)` impose une réponse.
 
@@ -141,13 +126,7 @@ final yes = await confirm(
 | Champ | Valeur |
 |---|---|
 | `InputField` | Texte, paragraphe (`lines`) ou mot de passe (`secret`) |
-| `NumberField` | Nombre, avec pas, décimales et unité |
-| `SelectField`, `MultiSelectField` | Une ou plusieurs réponses dans un menu |
-| `SearchField` | Réponse trouvée en tapant, dans une liste ou auprès d'un serveur |
-| `ChoiceField` | Une réponse parmi quelques-unes, en liste ou en boutons |
-| `CheckField` | Case à cocher, interrupteur, ou case à trois états |
-| `SliderField` | Valeur entre deux limites |
-| `DateField`, `DateRangeField`, `TimeField` | Jour, période, heure |
+| `SelectField` | Une réponse dans un menu |
 
 Ils ont tous `label`, `value`, `onChanged`, `help`, `error` et `required`. Sans `onChanged`, le champ est désactivé. Un champ vide vaut `null`. Ceux qui ont un cadre acceptent aussi `variant` et `tone`.
 
@@ -161,13 +140,12 @@ Pour créer un champ qui ressemble aux autres, étendez `Field` et utilisez sa m
 FormArea(
   controller: form,
   child: Column(children: [
-    const FormSummary(), // la liste des erreurs
-    Bound<num>(
-      name: 'year',
-      label: 'Année',
+    Bound<String>(
+      name: 'email',
+      label: 'E-mail',
       required: true,
-      check: (year) => year! > 2100 ? 'Pas après 2100.' : null,
-      builder: (field) => NumberField(
+      check: (email) => email!.contains('@') ? null : 'Il manque le @.',
+      builder: (field) => InputField(
         label: field.label,
         value: field.value,
         error: field.error,
@@ -179,7 +157,7 @@ FormArea(
 );
 
 if (form.validate()) send(form.values);
-form.reject({'year': 'Refusée par le serveur.'});
+form.reject({'email': 'Refusé par le serveur.'});
 ```
 
 `validate` montre les erreurs et va à la première. Une erreur disparaît dès que son champ est corrigé, ou modifié si elle vient du serveur.
@@ -187,10 +165,9 @@ form.reject({'year': 'Refusée par le serveur.'});
 ## Limites de cette version
 
 - `glass` laisse voir 14 % du fond. Son contraste dépend donc de ce qu'il recouvre.
-- Pas encore de panneaux déplaçables, de tableaux ni de graphiques. Côté champs, il manque l'envoi de fichiers, les codes à usage unique et les groupes répétables.
+- Pas encore de panneaux déplaçables, de tableaux ni de graphiques. Côté champs, le package a le texte et le choix dans un menu ; il manque les nombres, les dates, les cases à cocher, l'envoi de fichiers, les codes à usage unique et les groupes répétables.
 - Un message `showToast` passe sous une fenêtre ouverte. Dans une fenêtre, utilisez `Notice`.
-- `DateField` va d'une date à une autre du calendrier courant. Il ne gère pas les dates avant notre ère.
-- Les textes affichés sont fournis par l'application. Les rares textes par défaut, comme « Show » ou ceux de `ThemeSettingsView`, sont en anglais et se remplacent. « Fermer », « Annuler » et les calendriers suivent la langue de Flutter.
+- Les textes affichés sont fournis par l'application. Les rares textes par défaut, comme « Show » ou ceux de `ThemeSettingsView`, sont en anglais et se remplacent. « Fermer » suit la langue de Flutter.
 - Le package n'est pas sur pub.dev. En version 0.x, l'API peut changer ; le journal le signale.
 
 ## Contribuer

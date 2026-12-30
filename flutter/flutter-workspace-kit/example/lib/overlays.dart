@@ -7,26 +7,6 @@ class OverlaysPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    void done(String message) => showToast(context, message);
-    final entries = [
-      MenuEntry('Rename', icon: Icons.edit, onPressed: () => done('Renamed')),
-      MenuEntry(
-        'Export',
-        icon: Icons.download,
-        children: [
-          MenuEntry('CSV', onPressed: () => done('Exported to CSV')),
-          MenuEntry('JSON', onPressed: () => done('Exported to JSON')),
-        ],
-      ),
-      const MenuEntry('Unavailable', icon: Icons.block),
-      const MenuEntry.divider(),
-      MenuEntry(
-        'Delete',
-        icon: Icons.delete,
-        tone: Tone.danger,
-        onPressed: () => done('Deleted'),
-      ),
-    ];
     Widget opener(String label, VoidCallback open) =>
         ActionButton(label: label, variant: Variant.tonal, onPressed: open);
     return Panel(
@@ -40,22 +20,6 @@ class OverlaysPanel extends StatelessWidget {
             runSpacing: 8,
             children: [
               opener('Modal', () => _modal(context)),
-              opener('Confirmation', () => _delete(context)),
-              for (final edge in DrawerEdge.values)
-                opener('Drawer: ${edge.name}', () => _drawer(context, edge)),
-              MenuButton(label: 'Menu', entries: entries),
-              Popover(
-                builder: (context, toggle, focusNode) => ActionButton(
-                  label: 'Popover',
-                  variant: Variant.tonal,
-                  focusNode: focusNode,
-                  onPressed: toggle,
-                ),
-                content: (_) => const Text(
-                  'A small panel next to its button. A click elsewhere or '
-                  'Escape closes it.',
-                ),
-              ),
               Tooltip(
                 message: 'Flutter tooltips follow the theme',
                 child: opener('Tooltip', () {}),
@@ -78,18 +42,10 @@ class OverlaysPanel extends StatelessWidget {
                   'Line removed',
                   icon: Icons.delete,
                   actionLabel: 'Undo',
-                  onAction: () => done('Line restored'),
+                  onAction: () => showToast(context, 'Line restored'),
                 ),
               ),
             ],
-          ),
-          ContextMenu(
-            entries: entries,
-            child: const Notice(
-              message: 'Right click here, or press for a long time.',
-              icon: Icons.mouse,
-              tone: Tone.neutral,
-            ),
           ),
         ],
       ),
@@ -111,29 +67,6 @@ class OverlaysPanel extends StatelessWidget {
       ActionButton(label: 'Create', onPressed: () => Navigator.pop(context)),
     ],
   );
-
-  Future<void> _delete(BuildContext context) async {
-    final yes = await confirm(
-      context,
-      title: 'Delete this view?',
-      message: 'The view is removed for everyone. The data stays.',
-      confirmLabel: 'Delete',
-      icon: Icons.warning_amber,
-      tone: Tone.danger,
-    );
-    if (context.mounted) showToast(context, yes ? 'Deleted' : 'Kept');
-  }
-
-  Future<void> _drawer(BuildContext context, DrawerEdge edge) =>
-      showDrawerPanel<void>(
-        context,
-        title: 'Filters',
-        edge: edge,
-        builder: (_) => const _ViewSettings(),
-        actions: (context) => [
-          ActionButton(label: 'Apply', onPressed: () => Navigator.pop(context)),
-        ],
-      );
 }
 
 class _ViewSettings extends StatefulWidget {
@@ -145,7 +78,6 @@ class _ViewSettings extends StatefulWidget {
 
 class _ViewSettingsState extends State<_ViewSettings> {
   String? _name = 'Population';
-  bool? _shared = true;
   String? _unit = 'people';
 
   @override
@@ -166,12 +98,6 @@ class _ViewSettingsState extends State<_ViewSettings> {
           Option('density', 'People per km²'),
         ],
         onChanged: (value) => setState(() => _unit = value),
-      ),
-      CheckField(
-        label: 'Shared with the team',
-        toggle: true,
-        value: _shared,
-        onChanged: (value) => setState(() => _shared = value),
       ),
     ],
   );
