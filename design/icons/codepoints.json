@@ -1,0 +1,20 @@
+{
+  "battle": "E001",
+  "company": "E002",
+  "conflict": "E003",
+  "elections": "E004",
+  "environment": "E005",
+  "epidemic": "E006",
+  "flood": "E007",
+  "laws": "E008",
+  "logo": "E009",
+  "migrations": "E00A",
+  "power": "E00B",
+  "public-money": "E00C",
+  "relations": "E00D",
+  "resources": "E00E",
+  "revolution": "E00F",
+  "society": "E010",
+  "treaty": "E011",
+  "works": "E012"
+}

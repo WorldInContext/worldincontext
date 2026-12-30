@@ -1,0 +1,92 @@
+{
+  "battle": {
+    "label": "Bataille",
+    "category": "Repères de la carte",
+    "tags": "combat siège épées"
+  },
+  "conflict": {
+    "label": "Zone de conflit",
+    "category": "Repères de la carte",
+    "tags": "guerre violence"
+  },
+  "treaty": {
+    "label": "Traité",
+    "category": "Repères de la carte",
+    "tags": "accord paix signature"
+  },
+  "revolution": {
+    "label": "Révolution",
+    "category": "Repères de la carte",
+    "tags": "révolte poing"
+  },
+  "epidemic": {
+    "label": "Épidémie",
+    "category": "Repères de la carte",
+    "tags": "maladie virus santé"
+  },
+  "flood": {
+    "label": "Inondation",
+    "category": "Repères de la carte",
+    "tags": "crue eau mer"
+  },
+  "power": {
+    "label": "Lieu de pouvoir",
+    "category": "Repères de la carte",
+    "tags": "parlement ministère cour"
+  },
+  "works": {
+    "label": "Chantier",
+    "category": "Repères de la carte",
+    "tags": "travaux publics cône"
+  },
+  "company": {
+    "label": "Siège de société",
+    "category": "Repères de la carte",
+    "tags": "entreprise immeuble"
+  },
+  "elections": {
+    "label": "Élections",
+    "category": "Thèmes",
+    "tags": "vote urne scrutin"
+  },
+  "laws": {
+    "label": "Lois",
+    "category": "Thèmes",
+    "tags": "justice balance"
+  },
+  "public-money": {
+    "label": "Argent public",
+    "category": "Thèmes",
+    "tags": "budget dette impôts pièces"
+  },
+  "relations": {
+    "label": "Relations entre pays",
+    "category": "Thèmes",
+    "tags": "alliances diplomatie drapeaux"
+  },
+  "migrations": {
+    "label": "Migrations",
+    "category": "Thèmes",
+    "tags": "départ arrivée personne"
+  },
+  "society": {
+    "label": "Société",
+    "category": "Thèmes",
+    "tags": "population groupe"
+  },
+  "resources": {
+    "label": "Ressources",
+    "category": "Thèmes",
+    "tags": "énergie pétrole baril"
+  },
+  "environment": {
+    "label": "Environnement",
+    "category": "Thèmes",
+    "tags": "nature climat feuille"
+  },
+  "logo": {
+    "label": "Logo",
+    "category": "Marque",
+    "tags": "globe temps"
+  }
+}
