@@ -33,6 +33,8 @@ L'application demande un compte seulement si l'API l'exige. Le jeton d'accès es
 
 Si l'API envoie des e-mails, l'application propose aussi un lien de connexion, un mot de passe oublié et l'ajout d'une adresse au compte. Le lien ouvre la version web, qui attend un clic avant de s'en servir.
 
+Le bouton en forme de bouclier active la double authentification du compte : un QR code à scanner, puis des codes de secours à garder. Un code est ensuite demandé à chaque connexion.
+
 - **Windows, macOS, Linux, Android et iOS :** la session est gardée dans le trousseau du système. Sans trousseau, elle dure jusqu'à la fermeture de l'application.
 - **Web :** la session reste en mémoire, donc recharger la page demande de se reconnecter. Un navigateur n'a pas d'endroit à l'abri des scripts, et deux onglets qui partagent un jeton fermeraient la session.
 

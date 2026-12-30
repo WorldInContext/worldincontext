@@ -18,7 +18,7 @@ use url::Url;
 
 use crate::accounts::Accounts;
 use crate::limiter::Limiter;
-use crate::session::{Auth, Tokens, digest, failed, secret};
+use crate::session::{Auth, SignedIn, digest, failed, secret};
 use crate::sign_up::{Newcomer, check_password};
 use crate::social::http_client;
 
@@ -217,7 +217,7 @@ impl Auth {
             .ok_or_else(invalid_link)
     }
 
-    async fn sign_in_with_link(&self, token: &str, client: IpAddr) -> Result<Tokens, ApiError> {
+    async fn sign_in_with_link(&self, token: &str, client: IpAddr) -> Result<SignedIn, ApiError> {
         let Proof { email, .. } = self.use_link(SIGN_IN, token).await?;
         let account = match (self.owner_of(&email).await?, self.sign_up_rules()) {
             (Some(owner), _) => owner.account,
@@ -237,7 +237,7 @@ impl Auth {
     }
 
     /// Every session of the account ends, then a new one starts.
-    async fn reset_password(&self, new: NewPassword, client: IpAddr) -> Result<Tokens, ApiError> {
+    async fn reset_password(&self, new: NewPassword, client: IpAddr) -> Result<SignedIn, ApiError> {
         let emails = self.emails()?;
         let iterations = self.iterations().ok_or_else(ApiError::not_found)?;
         // The link must still work after a password that is refused.
@@ -246,7 +246,7 @@ impl Auth {
         if !owner.account.is_active {
             return Err(invalid_link());
         }
-        owner.account.refuse_second_factor(client)?;
+        owner.account.refuse_unknown_factor(client)?;
         check_password(&new.new_password, &owner.username)?;
         self.use_link(RESET_PASSWORD, &new.token).await?;
         sqlx::query(AssertSqlSafe(emails.cancel.as_str()))
@@ -254,8 +254,11 @@ impl Auth {
             .execute(self.pool())
             .await
             .map_err(failed)?;
-        self.replace_password(owner.account, new.new_password, iterations, client)
-            .await
+        let account = self
+            .replace_password(owner.account, new.new_password, iterations, client)
+            .await?;
+        // An e-mail does not replace the second factor.
+        self.open_session(account, client).await
     }
 
     async fn verify_email(&self, headers: &HeaderMap, token: &str) -> Result<(), ApiError> {

@@ -68,6 +68,33 @@ class EmailLink {
   final String token;
 }
 
+/// The code asked for after the password, if the account has chosen it.
+class SecondFactor {
+  SecondFactor.fromJson(Map<String, Object?> json)
+    : isEnabled = json['enabled']! as bool,
+      recoveryCodesLeft = json['recovery_codes_left']! as int,
+      hasPassword = json['has_password']! as bool;
+
+  final bool isEnabled;
+  final int recoveryCodesLeft;
+
+  /// Whether activating it asks for the password.
+  final bool hasPassword;
+}
+
+/// What an application such as Google Authenticator needs to give codes.
+class SecondFactorSetup {
+  SecondFactorSetup.fromJson(Map<String, Object?> json)
+    : secret = json['secret']! as String,
+      url = json['url']! as String;
+
+  /// To type in the application, if it cannot read the QR code.
+  final String secret;
+
+  /// To show as a QR code, or to open on the device of the application.
+  final String url;
+}
+
 /// What a device keeps while its user is on the page of a provider. It proves, on the way back,
 /// that the sign-in started here: use it once, then forget it.
 class PendingSignIn {

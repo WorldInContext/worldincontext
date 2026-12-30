@@ -1,6 +1,6 @@
 # django-rust-auth
 
-Les comptes d'un projet Django, sans appeler Django : se connecter avec un mot de passe ou avec un service configuré dans [django-allauth](https://docs.allauth.org/), créer un compte et changer son mot de passe.
+Les comptes d'un projet Django, sans appeler Django : se connecter avec un mot de passe ou avec un service configuré dans [django-allauth](https://docs.allauth.org/), créer un compte, changer son mot de passe et activer la double authentification.
 
 Tout est lu et écrit dans la base PostgreSQL du projet. Django peut donc être arrêté. Seule exception, facultative : [les e-mails](#liens-par-e-mail), que Django envoie. Il garde les migrations et l'administration, et la commande `export_manifest` de [`django-rust-bridge`](../../python/django-rust-bridge/) décrit ses tables.
 
@@ -28,6 +28,7 @@ axum::serve(listener, app.into_make_service_with_connect_info::<SocketAddr>()).a
 | `POST /v1/auth/password` | `{"current_password": "…", "new_password": "…"}`, avec le jeton d'accès | Comme `login` ; toutes les autres sessions sont fermées |
 | `POST /v1/auth/providers/{id}/authorize`, puis `login` | Voir [Services externes](#services-externes) | L'adresse à ouvrir, puis comme `login` |
 | `/v1/auth/email-links` et `/v1/auth/email` | Voir [Liens par e-mail](#liens-par-e-mail) | |
+| `/v1/auth/second-factor` | Voir [Double authentification](#double-authentification) | |
 
 Les autres requêtes portent `Authorization: Bearer <access_token>`.
 
@@ -36,7 +37,7 @@ Les autres requêtes portent `Authorization: Bearer <access_token>`.
 - **Stockage :** la base ne contient que l'empreinte des jetons.
 - **Essais :** 5 échecs par compte et par adresse, et 50 par adresse, en 15 minutes. Au-delà, la réponse est 429 avec `Retry-After`. Les compteurs sont en mémoire, donc propres à chaque processus et remis à zéro au redémarrage.
 - **Discrétion :** compte inconnu, désactivé ou mauvais mot de passe donnent la même réponse, dans le même temps. La raison est dans les journaux, sans secret. Si l'inscription est ouverte, elle dit en revanche qu'un identifiant est pris.
-- **Double authentification :** un compte qui a un second facteur dans allauth est refusé avec `second_factor_required`, plutôt que d'ouvrir une session sans le demander.
+- **Double authentification :** si le compte l'a activée, la réponse est 202 avec `second_factor_token` à la place des jetons.
 
 ## Mots de passe
 
@@ -93,6 +94,28 @@ let options = AuthOptions { emails: Some(emails), ..AuthOptions::default() };
 - **Essais :** 5 demandes par adresse e-mail et par client, et 50 par client, en 15 minutes. Django envoie en plus 3 messages au maximum par adresse e-mail en 15 minutes.
 - **Réseau :** sans HTTPS, n'appelez Django que sur un réseau privé, car le secret passe dans chaque requête.
 
+## Double authentification
+
+Chaque compte choisit de l'activer ou non. Un code est alors demandé après le mot de passe, le lien ou le service externe. Il vient d'une application comme Google Authenticator (TOTP, RFC 6238), ou de la liste de 10 codes de secours. Il faut `allauth.mfa` dans `INSTALLED_APPS`.
+
+| Requête | Corps | Réponse |
+|---|---|---|
+| `POST /v1/auth/second-factor/login` | `{"second_factor_token": "…", "code": "…"}` | Comme `login` |
+| `GET /v1/auth/second-factor` | | Si elle est activée, et combien de codes de secours restent |
+| `POST /v1/auth/second-factor/setup` | | Un secret nouveau et l'adresse `otpauth://` à montrer en QR code. Rien n'est encore enregistré |
+| `POST /v1/auth/second-factor/activate` | `{"secret": "…", "code": "…", "current_password": "…"}` | Les codes de secours, montrés une seule fois. Les autres sessions sont fermées |
+| `POST /v1/auth/second-factor/recovery-codes` | `{"code": "…"}` | De nouveaux codes de secours ; les anciens ne marchent plus |
+| `POST /v1/auth/second-factor/deactivate` | `{"code": "…"}` | 204 |
+
+Toutes sauf la première demandent le jeton d'accès.
+
+- **Usage unique :** un code ne sert qu'une fois. Un décalage d'horloge de 30 secondes est accepté.
+- **Essais :** 5 codes faux par compte en 15 minutes, d'où qu'ils viennent. Le compte est ensuite bloqué jusqu'à la fin de ce délai, et ce compteur est dans la base. Seul quelqu'un qui connaît déjà le mot de passe, ou a ouvert une session, peut provoquer ce blocage.
+- **Mot de passe oublié :** le lien reçu par e-mail le remplace, mais le code reste demandé.
+- **Compte sans mot de passe :** pour activer, il doit s'être connecté depuis moins de 10 minutes, sinon la réponse est `sign_in_again`.
+- **Compatible avec allauth :** les secrets sont enregistrés comme il le fait, donc en clair. Si le projet les chiffre avec son propre `MFA_ADAPTER`, l'API ne peut pas vérifier les codes et refuse ces comptes.
+- **Hors de l'API :** l'administration de Django ne demande pas de code par elle-même.
+
 ## Services externes
 
 Dans l'administration de Django, ajoutez une *Social application* :
@@ -122,7 +145,7 @@ Réglages d'allauth pris en compte : `server_url`, `token_auth_method`, `uid_fie
 
 Donnez à cette bibliothèque son propre compte, différent de celui des requêtes :
 
-- `Accounts::grants("role")` : lire les comptes et les services, changer un mot de passe, écrire les sessions.
+- `Accounts::grants("role")` : lire les comptes et les services, changer un mot de passe, écrire les sessions et les seconds facteurs.
 - `Accounts::sign_up_grants("role")` : créer des comptes. Ce SQL donne aussi leur valeur par défaut aux colonnes de la table des comptes.
 - `Accounts::email_grants("role")` : utiliser les liens reçus par e-mail et ajouter une adresse vérifiée.
 
@@ -132,7 +155,8 @@ Donnez à cette bibliothèque son propre compte, différent de celui des requêt
 
 - Un compte créé avec un identifiant n'a pas d'adresse tant que l'utilisateur n'en ajoute pas une. Sans elle, seul un administrateur peut remplacer un mot de passe oublié.
 - Ajouter une adresse ne change pas le champ `email` du compte dans Django, seulement ses *Email addresses*.
-- Pas de double authentification : les comptes qui en ont une sont refusés.
+- Pas de clés de sécurité : un compte qui n'a que ce second facteur dans allauth est refusé avec `second_factor_unsupported`. Les codes de secours importés d'une autre bibliothèque (`migrated_codes`) ne sont pas lus.
+- Un utilisateur qui perd son application et ses codes de secours doit s'adresser à un administrateur, qui supprime ses *Authenticators* dans l'administration.
 - Seulement les services OpenID Connect. GitHub, par exemple, demande du code en plus.
 - Un compte sans mot de passe peut en choisir un avec un lien « mot de passe oublié », mais ne peut pas relier un second service.
 - Pas de groupes ni de permissions : tous les comptes actifs ont le même accès.

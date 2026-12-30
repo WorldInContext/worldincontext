@@ -82,7 +82,7 @@ class AccessField extends StatelessWidget {
     this.focusNode,
   });
 
-  /// The name `password` also hides the text.
+  /// The name `password` also hides the text, and `email` and `code` choose the keyboard.
   final String name;
   final String label, autofill;
   final VoidCallback onSubmitted;
@@ -103,7 +103,11 @@ class AccessField extends StatelessWidget {
       autofocus: autofocus,
       focusNode: focusNode,
       autofillHints: [autofill],
-      keyboardType: name == 'email' ? TextInputType.emailAddress : null,
+      keyboardType: switch (name) {
+        'email' => TextInputType.emailAddress,
+        'code' => TextInputType.number,
+        _ => null,
+      },
       onChanged: field.change,
       onSubmitted: (_) => onSubmitted(),
     ),

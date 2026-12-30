@@ -11,7 +11,7 @@ use sqlx::AssertSqlSafe;
 
 use crate::password;
 use crate::session::{
-    Account, Auth, Owner, Tokens, bearer, digest, failed, refused, secret, unauthenticated,
+    Account, Auth, Owner, SignedIn, bearer, digest, failed, refused, secret, unauthenticated,
 };
 use crate::sign_up::check_password;
 
@@ -41,7 +41,6 @@ impl Auth {
         password: String,
         client: IpAddr,
     ) -> Result<(), ApiError> {
-        account.refuse_second_factor(client)?;
         if !password::is_usable(&account.password) {
             return Err(ApiError::new(
                 StatusCode::CONFLICT,
@@ -62,15 +61,14 @@ impl Auth {
         Ok(())
     }
 
-    /// Every session of the account ends, since a password is often changed after a theft. The
-    /// answer holds the tokens of a new one.
+    /// Every session of the account ends, since a password is often changed after a theft.
     pub(crate) async fn replace_password(
         &self,
         mut account: Account,
         password: String,
         iterations: u32,
         client: IpAddr,
-    ) -> Result<Tokens, ApiError> {
+    ) -> Result<Account, ApiError> {
         let encoded = self.hash_password(password, iterations).await?;
         let changed = sqlx::query(AssertSqlSafe(self.sql().change_password.as_str()))
             .bind(&account.id)
@@ -84,7 +82,7 @@ impl Auth {
         }
         tracing::info!(%client, user = account.id, "password changed");
         account.password = encoded;
-        self.open_session(account, client).await
+        Ok(account)
     }
 }
 
@@ -100,7 +98,10 @@ pub(crate) async fn route(
     auth.confirm_password(&account, change.current_password, client)
         .await?;
     check_password(&change.new_password, &username)?;
-    auth.replace_password(account, change.new_password, iterations, client)
-        .await
-        .map(secret)
+    let account = auth
+        .replace_password(account, change.new_password, iterations, client)
+        .await?;
+    // The session that asked for it had passed the second factor.
+    let tokens = auth.new_session(account, client).await?;
+    Ok(secret(SignedIn::Open(tokens)))
 }

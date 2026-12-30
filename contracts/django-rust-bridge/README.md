@@ -35,11 +35,11 @@ stock_supplier = ["id", "name"]
 - **SQL :** une seule instruction `SELECT`, écrite pour PostgreSQL, sans point-virgule final.
 - **`exposed` :** une requête non exposée ne sert qu'au code Rust de l'application, qui applique ses propres règles autour.
 
-## `manifest.json`, version 4
+## `manifest.json`, version 5
 
 ```json
 {
-  "manifest_version": 4,
+  "manifest_version": 5,
   "database": "postgresql",
   "tables": {
     "stock_supplier": {
@@ -56,7 +56,11 @@ stock_supplier = ["id", "name"]
     "session_table": "django_rust_bridge_session",
     "email_link_table": "django_rust_bridge_emaillink",
     "social": {"app_table": "socialaccount_socialapp", "account_table": "socialaccount_socialaccount", "email_table": "account_emailaddress"},
-    "authenticator_table": "mfa_authenticator",
+    "second_factor": {
+      "authenticator_table": "mfa_authenticator",
+      "challenge_table": "django_rust_bridge_signinchallenge",
+      "codes": {"issuer": "Stock", "digits": 6, "period": 30, "recovery_digits": 8, "recovery_count": 10}
+    },
     "password_iterations": 1500000,
     "sign_up": {"email": "email", "defaults": {"is_staff": false, "date_joined": {"now": true}}},
     "tables": {}
@@ -69,11 +73,12 @@ stock_supplier = ["id", "name"]
 Pour les comptes :
 
 - `email_link_table` est la table des liens envoyés par e-mail. Django y ajoute les lignes, et l'API les marque comme utilisées.
-- `social` et `authenticator_table` donnent les tables de django-allauth. Ils sont nuls s'il n'est pas installé.
+- `social` et `second_factor` donnent les tables de django-allauth. Ils sont nuls s'il n'est pas installé.
+- `challenge_table` est la table des connexions qui attendent un code, écrite par l'API. `codes` reprend les réglages d'allauth. Il est nul si l'API ne peut pas vérifier les codes, par exemple si leurs secrets sont chiffrés.
 - `password_iterations` est le nombre d'itérations de `pbkdf2_sha256`. Il est nul si Django écrit les nouveaux mots de passe dans un autre format : l'API n'en écrit alors aucun.
 - `sign_up` donne la colonne de l'e-mail et la valeur des autres colonnes d'un nouveau compte ; `{"now": true}` est l'heure de la création. Il est nul si seul Django peut créer un compte.
 
-La version 1 n'avait pas `auth`, la version 2 n'avait que la connexion par mot de passe, et la version 3 n'avait pas les liens envoyés par e-mail.
+La version 1 n'avait pas `auth`, la version 2 n'avait que la connexion par mot de passe, la version 3 n'avait pas les liens envoyés par e-mail, et la version 4 ne donnait que la table des seconds facteurs.
 
 ## Demande d'e-mail
 
@@ -92,6 +97,6 @@ Authorization: Bearer <secret>
 
 La réponse n'a pas de corps : 202 si la demande est acceptée, 400 si elle est mal formée, 403 sans le bon secret. 202 ne dit pas si un message partira. Le lien envoyé finit par `#<kind>=<jeton>`, et la table ne garde que le SHA-256 du jeton, en hexadécimal.
 
-## Mots de passe
+## Mots de passe et codes
 
-[`v1/passwords.json`](v1/passwords.json) contient des mots de passe synthétiques, tels que Django les enregistre, avec la réponse attendue. Les tests Python et Rust les vérifient tous.
+[`v1/passwords.json`](v1/passwords.json) contient des mots de passe synthétiques, tels que Django les enregistre, avec la réponse attendue. [`v1/second-factors.json`](v1/second-factors.json) contient des codes d'application et de secours calculés par django-allauth. Les tests Python et Rust les vérifient tous.

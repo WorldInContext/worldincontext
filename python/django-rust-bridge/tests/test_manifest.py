@@ -21,7 +21,7 @@ def write(path, reads):
 
 def test_only_what_the_queries_read_is_in_the_manifest():
     manifest = build_manifest(CATALOG)
-    assert (manifest["manifest_version"], manifest["database"]) == (4, connection.vendor)
+    assert (manifest["manifest_version"], manifest["database"]) == (5, connection.vendor)
     part, supplier = manifest["tables"]["stock_part"], manifest["tables"]["stock_supplier"]
     assert part["model"] == "stock.Part"
     assert set(part["columns"]) == {"code", "quantity", "supplier_id"}
@@ -52,8 +52,17 @@ def test_allauth_is_described_with_what_signing_in_needs():
         "email_table": "account_emailaddress",
     }
     assert "secret" in auth["tables"]["socialaccount_socialapp"]["columns"]
-    # Neither the secrets of the second factor nor the profile given by the provider.
-    assert set(auth["tables"][auth["authenticator_table"]]["columns"]) == {"user_id"}
+    factor = auth["second_factor"]
+    assert "data" in auth["tables"][factor["authenticator_table"]]["columns"]
+    assert "token_hash" in auth["tables"][factor["challenge_table"]]["columns"]
+    assert factor["codes"] == {
+        "issuer": "",
+        "digits": 6,
+        "period": 30,
+        "recovery_digits": 8,
+        "recovery_count": 10,
+    }
+    # Not the profile given by the provider.
     assert "extra_data" not in auth["tables"]["socialaccount_socialaccount"]["columns"]
 
 
@@ -62,7 +71,7 @@ def test_allauth_is_optional(settings):
         name for name in settings.INSTALLED_APPS if not name.startswith("allauth")
     ]
     auth = build_manifest(CATALOG)["auth"]
-    assert auth["social"] is None and auth["authenticator_table"] is None
+    assert auth["social"] is None and auth["second_factor"] is None
     assert set(auth["tables"]) == {
         "auth_user",
         "django_rust_bridge_session",
@@ -133,3 +142,23 @@ def test_command_reports_a_broken_catalog(tmp_path):
     path.write_text("not toml")
     with pytest.raises(CommandError):
         call_command("export_manifest", path)
+
+
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [("MFA_SUPPORTED_TYPES", ["webauthn"]), ("MFA_RECOVERY_CODE_DIGITS", 20)],
+)
+def test_codes_that_the_api_cannot_check_are_left_to_django(settings, name, value):
+    setattr(settings, name, value)
+    assert build_manifest(CATALOG)["auth"]["second_factor"]["codes"] is None
+
+
+def test_encrypted_secrets_are_left_to_django(settings, monkeypatch):
+    from allauth.mfa.adapter import DefaultMFAAdapter
+
+    class Encrypted(DefaultMFAAdapter):
+        def decrypt(self, encrypted_text):
+            return encrypted_text[::-1]
+
+    monkeypatch.setattr("allauth.mfa.adapter.get_adapter", Encrypted)
+    assert build_manifest(CATALOG)["auth"]["second_factor"]["codes"] is None

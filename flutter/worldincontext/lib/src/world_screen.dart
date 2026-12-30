@@ -22,6 +22,7 @@ class WorldScreen extends StatelessWidget {
     required this.world,
     this.onSignOut,
     this.onEmail,
+    this.onSecondFactor,
   });
 
   final ThemeController themes;
@@ -32,6 +33,9 @@ class WorldScreen extends StatelessWidget {
 
   /// Adds an address to the account. Null if the API sends no e-mail.
   final VoidCallback? onEmail;
+
+  /// Opens the settings of the second factor. Null if the API cannot check one.
+  final VoidCallback? onSecondFactor;
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -44,6 +48,7 @@ class WorldScreen extends StatelessWidget {
               themes: themes,
               onSignOut: onSignOut,
               onEmail: onEmail,
+              onSecondFactor: onSecondFactor,
               views: [
                 ShownButton(
                   label: 'Carte',
@@ -194,11 +199,12 @@ class AppHeader extends StatelessWidget {
     required this.themes,
     this.onSignOut,
     this.onEmail,
+    this.onSecondFactor,
     this.views = const [],
   });
 
   final ThemeController themes;
-  final VoidCallback? onSignOut, onEmail;
+  final VoidCallback? onSignOut, onEmail, onSecondFactor;
 
   /// The ways to look at the data. On a phone, they take the place of the title.
   final List<ShownButton> views;
@@ -274,6 +280,15 @@ class AppHeader extends StatelessWidget {
             variant: Variant.outlined,
             tone: Tone.neutral,
             onPressed: onEmail,
+          ),
+        if (onSecondFactor != null)
+          ActionButton(
+            label: 'Double authentification',
+            icon: Icons.shield_outlined,
+            iconOnly: true,
+            variant: Variant.outlined,
+            tone: Tone.neutral,
+            onPressed: onSecondFactor,
           ),
         if (onSignOut != null)
           ActionButton(

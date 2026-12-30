@@ -4,6 +4,7 @@ Ce projet suit le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ## 0.1.0 (non publiée)
 
+- Double authentification au choix de chaque compte : codes d'une application et codes de secours, comme django-allauth. `login` peut maintenant répondre 202.
 - Liens envoyés par e-mail : connexion, mot de passe oublié et ajout d'une adresse.
 - Création de compte et changement de mot de passe, dans le format de Django.
 - Connexion avec Google et les services OpenID Connect configurés dans django-allauth.

@@ -88,6 +88,9 @@ RUST_BRIDGE_EMAILS = {
     "APP_NAME": "WorldInContext",
     "QUEUE": "emails",
 }
+# The name shown by the applications that give the codes of the second factor.
+MFA_TOTP_ISSUER = "WorldInContext"
+
 # "fake" sends nothing: the message is only in the admin.
 PYMISSIVE_DEFAULT_PROVIDER = os.environ.get("EMAIL_PROVIDER") or "fake"
 PYMISSIVE_ALLOW_FAKE_PROVIDER = True

@@ -1,5 +1,5 @@
 {
-  "manifest_version": 4,
+  "manifest_version": 5,
   "database": "postgresql",
   "tables": {
     "stock_part": {
@@ -48,7 +48,17 @@
       "account_table": "socialaccount_socialaccount",
       "email_table": "account_emailaddress"
     },
-    "authenticator_table": "mfa_authenticator",
+    "second_factor": {
+      "authenticator_table": "mfa_authenticator",
+      "challenge_table": "django_rust_bridge_signinchallenge",
+      "codes": {
+        "issuer": "",
+        "digits": 6,
+        "period": 30,
+        "recovery_digits": 8,
+        "recovery_count": 10
+      }
+    },
     "password_iterations": 1500000,
     "sign_up": {
       "email": "email",
@@ -241,6 +251,59 @@
       "mfa_authenticator": {
         "model": "mfa.Authenticator",
         "columns": {
+          "created_at": {
+            "type": "timestamp with time zone",
+            "null": false
+          },
+          "data": {
+            "type": "jsonb",
+            "null": false
+          },
+          "id": {
+            "type": "bigint",
+            "null": false
+          },
+          "last_used_at": {
+            "type": "timestamp with time zone",
+            "null": true
+          },
+          "type": {
+            "type": "varchar(20)",
+            "null": false
+          },
+          "user_id": {
+            "type": "integer",
+            "null": false
+          }
+        }
+      },
+      "django_rust_bridge_signinchallenge": {
+        "model": "django_rust_bridge.SignInChallenge",
+        "columns": {
+          "created_at": {
+            "type": "timestamp with time zone",
+            "null": false
+          },
+          "expires_at": {
+            "type": "timestamp with time zone",
+            "null": false
+          },
+          "failures": {
+            "type": "integer",
+            "null": false
+          },
+          "id": {
+            "type": "bigint",
+            "null": false
+          },
+          "password_fingerprint": {
+            "type": "varchar(64)",
+            "null": false
+          },
+          "token_hash": {
+            "type": "varchar(64)",
+            "null": false
+          },
           "user_id": {
             "type": "integer",
             "null": false

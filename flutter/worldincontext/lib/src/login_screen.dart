@@ -292,9 +292,18 @@ String loginError(ApiException error) => switch (error) {
         'et les signes @ . + - _',
   ApiErrorResponse(code: 'weak_password') =>
     'Choisissez un mot de passe plus difficile à deviner.',
-  ApiErrorResponse(code: 'second_factor_required') =>
-    'Ce compte utilise la double authentification, '
+  ApiErrorResponse(code: 'second_factor_unsupported') =>
+    'Ce compte utilise une clé de sécurité, '
         "que l'application ne gère pas encore.",
+  ApiErrorResponse(code: 'wrong_code') =>
+    'Ce code est faux, ou a déjà servi. Attendez le suivant, puis réessayez.',
+  ApiErrorResponse(code: 'invalid_challenge') =>
+    'Trop de temps a passé. Recommencez la connexion.',
+  ApiErrorResponse(code: 'second_factor_enabled') =>
+    'La double authentification est déjà activée sur ce compte.',
+  ApiErrorResponse(code: 'sign_in_again') =>
+    'Par sécurité, déconnectez-vous et reconnectez-vous, puis recommencez '
+        'dans les 10 minutes.',
   ApiErrorResponse(code: 'no_account') =>
     "Aucun compte n'est relié à cet utilisateur. "
         "Demandez à l'administrateur.",

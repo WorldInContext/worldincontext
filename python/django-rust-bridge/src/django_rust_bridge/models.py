@@ -73,3 +73,28 @@ class EmailLink(models.Model):
 
     def __str__(self):
         return f"{self.email} ({self.kind})"
+
+
+class SignInChallenge(models.Model):
+    """A sign-in that waits for the code of a second factor. Only the Rust API writes this table.
+
+    It also counts the wrong codes of the account, for as long as its rows are kept.
+    """
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    token_hash = models.CharField(max_length=64, unique=True, db_comment="SHA-256 of the token.")
+    password_fingerprint = models.CharField(
+        max_length=64,
+        db_comment="SHA-256 of the stored password: the challenge ends if it changes.",
+    )
+    failures = models.IntegerField(default=0, db_comment="How many wrong codes were tried.")
+    created_at = models.DateTimeField(
+        db_index=True, db_comment="Old rows are deleted when another challenge starts."
+    )
+    expires_at = models.DateTimeField()
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.user} ({self.created_at:%Y-%m-%d %H:%M})"

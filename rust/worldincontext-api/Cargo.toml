@@ -24,6 +24,8 @@ utoipa = { version = "6", features = ["time", "uuid"] }
 uuid.workspace = true
 
 [dev-dependencies]
+hmac = "0.13"
+sha1 = "0.11"
 base64 = "0.23.1"
 sqlx = { workspace = true, features = ["json"] }
 tower.workspace = true

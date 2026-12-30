@@ -31,9 +31,15 @@ class FakeServer {
     final body = jsonDecode(request.body) as Map<String, Object?>;
     switch (route) {
       case 'login':
-        if (body['password'] != 'right') {
+        if (body['password'] != 'right' &&
+            body['second_factor_token'] != 'token') {
           return _error(401, 'invalid_credentials');
         }
+        if (body['username'] == 'eve') {
+          return _json(202, {'second_factor_token': 'token', 'expires_in': 60});
+        }
+        // A sign-in that waits for a code ends here too.
+        if (body['code'] == 'wrong') return _error(422, 'wrong_code');
         return _tokens();
       case 'refresh':
         if (offline) throw http.ClientException('offline');
@@ -129,6 +135,20 @@ void main() {
     expect(await read(), 'Atlas');
     expect(store.token, 'r1');
     expect(seen, [SessionStatus.signInNeeded, SessionStatus.signedIn]);
+  });
+
+  test('waits for the code of a second factor', () async {
+    await session.signIn('eve', 'right');
+    expect(session.status, SessionStatus.codeNeeded);
+    expect(store.token, isNull);
+    await expectLater(session.sendCode('wrong'), refused('wrong_code'));
+    expect(session.status, SessionStatus.codeNeeded);
+    session.cancelSignIn();
+    expect(session.status, SessionStatus.signInNeeded);
+    await session.signIn('eve', 'right');
+    await session.sendCode('123456');
+    expect(session.status, SessionStatus.signedIn);
+    expect(await read(), 'Atlas');
   });
 
   test('requests at the same time share one renewal', () async {

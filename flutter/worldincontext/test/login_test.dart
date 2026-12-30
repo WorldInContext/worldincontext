@@ -13,6 +13,7 @@ import 'package:worldincontext/src/config.dart';
 import 'package:worldincontext/src/email_form.dart';
 import 'package:worldincontext/src/login_screen.dart';
 import 'package:worldincontext/src/provider_sign_in.dart';
+import 'package:worldincontext/src/second_factor.dart';
 import 'package:worldincontext/src/world_controller.dart';
 
 String fixture(String name) =>
@@ -26,6 +27,9 @@ class FakeApi {
 
   bool canSignUp = false;
   bool hasEmails = false;
+
+  /// Whether the account asks for a code. The right one is always `123456`.
+  bool hasSecondFactor = false;
 
   /// The last body sent.
   Object? sent;
@@ -64,6 +68,10 @@ class FakeApi {
         if (login case final answer?) return answer;
         final body = jsonDecode(request.body) as Map<String, Object?>;
         if (body case {'username': 'ada', 'password': 'right'}) {
+          if (hasSecondFactor) {
+            const waiting = {'second_factor_token': 'token', 'expires_in': 600};
+            return http.Response(jsonEncode(waiting), 202);
+          }
           open = true;
           return _ok(fixture('tokens'));
         }
@@ -84,6 +92,43 @@ class FakeApi {
         return body['current_password'] == 'wrong'
             ? error(401, 'invalid_credentials')
             : http.Response('', 204);
+      case '/v1/auth/second-factor/login':
+        final body = jsonDecode(request.body) as Map<String, Object?>;
+        if (body['second_factor_token'] != 'token') {
+          return error(410, 'invalid_challenge');
+        }
+        if (body['code'] != '123456') return error(422, 'wrong_code');
+        open = true;
+        return _ok(fixture('tokens'));
+      case '/v1/auth/second-factor':
+        return _ok(
+          jsonEncode({
+            'enabled': hasSecondFactor,
+            'recovery_codes_left': hasSecondFactor ? 10 : 0,
+            'has_password': true,
+          }),
+        );
+      case '/v1/auth/second-factor/setup':
+        return _ok(
+          jsonEncode({
+            'secret': 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP',
+            'url': 'otpauth://totp/WorldInContext:ada?secret=JBSWY3DPEHPK3PXP',
+          }),
+        );
+      case '/v1/auth/second-factor/activate' ||
+          '/v1/auth/second-factor/deactivate':
+        final body = jsonDecode(request.body) as Map<String, Object?>;
+        if (body['current_password'] == 'wrong') {
+          return error(401, 'invalid_credentials');
+        }
+        if (body['code'] != '123456') return error(422, 'wrong_code');
+        hasSecondFactor = !hasSecondFactor;
+        if (!hasSecondFactor) return http.Response('', 204);
+        return _ok(
+          jsonEncode({
+            'recovery_codes': ['11112222', '33334444'],
+          }),
+        );
       case '/v1/auth/refresh':
         return open
             ? _ok(fixture('tokens'))
@@ -348,6 +393,74 @@ void main() {
       expect(api.sent, {'token': 'good'});
       await tap(tester, 'Continuer');
       expect(france, findsOneWidget);
+    });
+  });
+
+  group('with a second factor', () {
+    Future<void> tap(WidgetTester tester, String label) async {
+      await tester.ensureVisible(find.text(label));
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('asks for a code after the password', (tester) async {
+      api.hasSecondFactor = true;
+      await start(tester);
+      await signIn(tester, 'right');
+      expect(find.byType(CodeScreen), findsOneWidget);
+      expect(france, findsNothing);
+      await tester.enterText(find.byType(EditableText), '000000');
+      await tap(tester, 'Se connecter');
+      expect(find.textContaining('Ce code est faux'), findsOneWidget);
+      await tester.enterText(find.byType(EditableText), '123456');
+      await tap(tester, 'Se connecter');
+      expect(france, findsOneWidget);
+      expect(store.token, 'refresh');
+    });
+
+    testWidgets('a sign-in can be given up', (tester) async {
+      api.hasSecondFactor = true;
+      await start(tester);
+      await signIn(tester, 'right');
+      await tap(tester, 'Annuler');
+      expect(find.byType(LoginScreen), findsOneWidget);
+    });
+
+    testWidgets('is activated, then removed', (tester) async {
+      await start(tester);
+      await signIn(tester, 'right');
+      await tester.tap(find.bySemanticsLabel('Double authentification'));
+      await tester.pumpAndSettle();
+      await tap(tester, 'Activer');
+      expect(find.byType(QrPicture), findsOneWidget);
+      expect(find.textContaining('JBSW Y3DP'), findsOneWidget);
+      final fields = find.descendant(
+        of: find.byType(SecondFactorForm),
+        matching: find.byWidgetPredicate(
+          (widget) => widget is EditableText && !widget.readOnly,
+        ),
+      );
+      await tester.enterText(fields.at(0), '123456');
+      await tester.enterText(fields.at(1), 'wrong');
+      await tap(tester, 'Activer');
+      expect(find.text('Mot de passe incorrect.'), findsOneWidget);
+      await tester.enterText(fields.at(1), 'right');
+      await tap(tester, 'Activer');
+      expect(api.sent, {
+        'secret': 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP',
+        'code': '123456',
+        'current_password': 'right',
+      });
+      expect(find.textContaining('11112222'), findsOneWidget);
+      await tap(tester, "J'ai gardé mes codes");
+      expect(find.textContaining('11112222'), findsNothing);
+      expect(find.textContaining('10 codes de secours'), findsOneWidget);
+
+      await tap(tester, 'Désactiver la double authentification');
+      await tester.enterText(fields.at(0), '123456');
+      await tap(tester, 'Désactiver');
+      expect(api.hasSecondFactor, isFalse);
+      expect(find.text('Activer'), findsOneWidget);
     });
   });
 

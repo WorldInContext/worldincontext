@@ -135,6 +135,7 @@ class FakeClient implements ApiClient {
     Map<String, String> query = const {},
     required T Function(Json json) decode,
     Cancellation? cancellation,
+    String? token,
   }) async {
     final day = query['at'] ?? '';
     final kind = switch (path.last) {

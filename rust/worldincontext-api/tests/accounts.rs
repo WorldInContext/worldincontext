@@ -263,23 +263,215 @@ async fn changing_a_password_ends_the_other_sessions() {
     assert_eq!(test.login("ada", "!none").await, 401);
 }
 
+/// As an application such as Google Authenticator would.
+fn code_of(secret: &str, steps_later: u64) -> String {
+    use hmac::{Hmac, KeyInit, Mac};
+    let bits: String = secret
+        .bytes()
+        .map(|letter| match letter {
+            b'A'..=b'Z' => letter - b'A',
+            _ => letter - b'2' + 26,
+        })
+        .map(|value| format!("{value:05b}"))
+        .collect();
+    let key: Vec<u8> = (0..bits.len() / 8)
+        .map(|n| u8::from_str_radix(&bits[n * 8..n * 8 + 8], 2).unwrap())
+        .collect();
+    let now = std::time::UNIX_EPOCH.elapsed().unwrap().as_secs();
+    let mut mac = Hmac::<sha1::Sha1>::new_from_slice(&key).unwrap();
+    mac.update(&(now / 30 + steps_later).to_be_bytes());
+    let hash = mac.finalize().into_bytes();
+    let offset = usize::from(hash[19] & 15);
+    let value = u32::from_be_bytes(hash[offset..offset + 4].try_into().unwrap()) & 0x7fff_ffff;
+    format!("{:06}", value % 1_000_000)
+}
+
+impl Test {
+    /// The secret and the recovery codes.
+    async fn protect(&self, tokens: &Value, password: &str) -> (String, Vec<String>) {
+        let (status, setup) = self.post("second-factor/setup", tokens, json!({})).await;
+        assert_eq!(status, 200, "{setup}");
+        let secret = setup["secret"].as_str().unwrap().to_owned();
+        let body = json!({"secret": secret, "code": code_of(&secret, 0),
+                          "current_password": password});
+        let (status, codes) = self.post("second-factor/activate", tokens, body).await;
+        assert_eq!(status, 200, "{codes}");
+        let codes = serde_json::from_value(codes["recovery_codes"].clone()).unwrap();
+        (secret, codes)
+    }
+
+    async fn finish(&self, waiting: &Value, code: &str) -> (u16, Value) {
+        let token = &waiting["second_factor_token"];
+        let body = json!({"second_factor_token": token, "code": code});
+        self.post("second-factor/login", &Value::Null, body).await
+    }
+
+    async fn start_login(&self, username: &str, password: &str) -> Value {
+        let body = json!({"username": username, "password": password});
+        let (status, waiting) = self.post("login", &Value::Null, body).await;
+        assert_eq!(status, 202, "{waiting}");
+        assert_eq!(waiting["access_token"], Value::Null);
+        waiting
+    }
+}
+
 #[tokio::test]
-async fn a_second_factor_is_never_skipped() {
+async fn a_second_factor_is_asked_for_once_activated() {
     let mut test = start("account_factor", true).await;
     let (_, tokens) = test.sign_up("ada", "correct horse").await;
+    let (_, elsewhere) = test
+        .post(
+            "login",
+            &Value::Null,
+            json!({"username": "ada", "password": "correct horse"}),
+        )
+        .await;
+    let expected = json!({"enabled": false, "recovery_codes_left": 0, "has_password": true});
+    assert_eq!(
+        test.get("/v1/auth/second-factor", &tokens).await.1,
+        expected
+    );
+
+    // A stolen token must not be enough, nor a secret that the application has not read.
+    let (_, setup) = test.post("second-factor/setup", &tokens, json!({})).await;
+    let url = setup["url"].as_str().unwrap();
+    assert!(url.starts_with("otpauth://totp/WorldInContext:ada?secret="));
+    let secret = setup["secret"].as_str().unwrap();
+    let activation = |password: &str, code: &str| json!({"secret": secret, "code": code, "current_password": password});
+    let good = code_of(secret, 0);
+    let route = "second-factor/activate";
+    let answer = test.post(route, &tokens, activation("wrong", &good)).await;
+    assert_eq!(code(&answer), (401, "invalid_credentials"));
+    let answer = test
+        .post(route, &tokens, activation("correct horse", "12345"))
+        .await;
+    assert_eq!(code(&answer), (422, "wrong_code"));
+    let weak = json!({"secret": "AAAA", "code": "1", "current_password": "correct horse"});
+    let answer = test.post(route, &tokens, weak).await;
+    assert_eq!(code(&answer), (422, "invalid_secret"));
+    assert_eq!(test.login("ada", "correct horse").await, 200);
+
+    let (secret, recovery) = test.protect(&tokens, "correct horse").await;
+    assert_eq!(recovery.len(), 10);
+    assert_eq!(
+        (test.reads(&tokens).await, test.reads(&elsewhere).await),
+        (true, false)
+    );
+    let (_, status) = test.get("/v1/auth/second-factor", &tokens).await;
+    assert_eq!(status["recovery_codes_left"], 10);
+    let again = json!({"secret": secret, "code": code_of(&secret, 1),
+                       "current_password": "correct horse"});
+    let answer = test.post(route, &tokens, again).await;
+    assert_eq!(code(&answer), (409, "second_factor_enabled"));
+
+    // Only someone who knows the password learns that a code is needed.
+    assert_eq!(test.login("ada", "wrong").await, 401);
+    let waiting = test.start_login("ada", "correct horse").await;
+    let answer = test.finish(&waiting, &good).await;
+    assert_eq!(code(&answer), (422, "wrong_code"));
+    let (status, new) = test.finish(&waiting, &code_of(&secret, 1)).await;
+    assert_eq!(status, 200, "{new}");
+    assert!(test.reads(&new).await);
+    let answer = test.finish(&waiting, &recovery[0]).await;
+    assert_eq!(code(&answer), (410, "invalid_challenge"));
+
+    // A recovery code works once.
+    let waiting = test.start_login("ada", "correct horse").await;
+    let spaced = format!("{} {}", &recovery[3][..4], &recovery[3][4..]);
+    assert_eq!(test.finish(&waiting, &spaced).await.0, 200);
+    let waiting = test.start_login("ada", "correct horse").await;
+    let answer = test.finish(&waiting, &recovery[3]).await;
+    assert_eq!(code(&answer), (422, "wrong_code"));
+
+    // Changing the password ends the sign-ins that wait, but not the second factor.
+    let change = json!({"current_password": "correct horse", "new_password": "battery staple"});
+    let (status, new) = test.post("password", &new, change).await;
+    assert_eq!(status, 200, "{new}");
+    let answer = test.finish(&waiting, &recovery[4]).await;
+    assert_eq!(code(&answer), (410, "invalid_challenge"));
+    test.start_login("ada", "battery staple").await;
+
+    let renewed = json!({"code": recovery[4]});
+    let (status, codes) = test
+        .post("second-factor/recovery-codes", &new, renewed)
+        .await;
+    assert_eq!(status, 200, "{codes}");
+    let old = json!({"code": recovery[5]});
+    let answer = test.post("second-factor/deactivate", &new, old).await;
+    assert_eq!(code(&answer), (422, "wrong_code"));
+    let last = json!({"code": codes["recovery_codes"][9]});
+    let answer = test.post("second-factor/deactivate", &new, last).await;
+    assert_eq!(answer.0, 204);
+    assert_eq!(test.login("ada", "battery staple").await, 200);
+    let left = test.value("SELECT count(*) FROM mfa_authenticator").await;
+    assert_eq!(left["count"], 0);
+}
+
+#[tokio::test]
+async fn codes_cannot_be_guessed() {
+    let mut test = start("account_guess", true).await;
+    let (_, tokens) = test.sign_up("ada", "correct horse").await;
+    let (_, recovery) = test.protect(&tokens, "correct horse").await;
+    // Whether signed in or not, and however many times the sign-in starts again.
+    for n in 0..5 {
+        let answer = if n == 0 {
+            let body = json!({"code": "1"});
+            test.post("second-factor/deactivate", &tokens, body).await
+        } else {
+            let waiting = test.start_login("ada", "correct horse").await;
+            test.finish(&waiting, "1").await
+        };
+        assert_eq!(code(&answer), (422, "wrong_code"));
+    }
+    let waiting = test.start_login("ada", "correct horse").await;
+    let answer = test.finish(&waiting, &recovery[0]).await;
+    assert_eq!(code(&answer), (429, "too_many_attempts"));
+    test.sql(
+        "UPDATE django_rust_bridge_signinchallenge
+         SET created_at = created_at - interval '15 minutes'",
+    )
+    .await;
+    assert_eq!(test.finish(&waiting, &recovery[0]).await.0, 200);
+    assert_eq!(
+        code(&test.finish(&json!({"second_factor_token": "x"}), "1").await).0,
+        410
+    );
+}
+
+#[tokio::test]
+async fn an_account_without_a_password_must_have_just_signed_in() {
+    let mut test = start("account_recent", true).await;
+    let (_, tokens) = test.sign_up("ada", "correct horse").await;
+    test.sql("UPDATE auth_user SET password = '!none' WHERE username = 'ada'")
+        .await;
+    test.sql(
+        "UPDATE django_rust_bridge_session SET created_at = now() - interval '11 minutes',
+             password_fingerprint = encode(sha256('!none'), 'hex')",
+    )
+    .await;
+    let (_, setup) = test.post("second-factor/setup", &tokens, json!({})).await;
+    let secret = setup["secret"].as_str().unwrap();
+    let body = json!({"secret": secret, "code": code_of(secret, 0)});
+    let route = "second-factor/activate";
+    let answer = test.post(route, &tokens, body.clone()).await;
+    assert_eq!(code(&answer), (403, "sign_in_again"));
+    test.sql("UPDATE django_rust_bridge_session SET created_at = now()")
+        .await;
+    assert_eq!(test.post(route, &tokens, body).await.0, 200);
+}
+
+#[tokio::test]
+async fn a_security_key_is_never_skipped() {
+    let mut test = start("account_key", true).await;
+    test.sign_up("ada", "correct horse").await;
     test.sql(
         "INSERT INTO mfa_authenticator (user_id, type, data, created_at)
-         SELECT id, 'totp', '{}', now() FROM auth_user WHERE username = 'ada'",
+         SELECT id, 'webauthn', '{}', now() FROM auth_user WHERE username = 'ada'",
     )
     .await;
     let login = json!({"username": "ada", "password": "correct horse"});
     let answer = test.post("login", &Value::Null, login).await;
-    assert_eq!(code(&answer), (403, "second_factor_required"));
-    // Only someone who knows the password learns that.
-    assert_eq!(test.login("ada", "wrong").await, 401);
-    let change = json!({"current_password": "correct horse", "new_password": "battery staple"});
-    let answer = test.post("password", &tokens, change).await;
-    assert_eq!(code(&answer), (403, "second_factor_required"));
+    assert_eq!(code(&answer), (403, "second_factor_unsupported"));
 }
 
 /// A service like Google, and what it answers to the next code.
@@ -723,13 +915,14 @@ async fn a_forgotten_password_is_replaced() {
          SELECT id, 'totp', '{}', now() FROM auth_user WHERE username = 'ada'",
     )
     .await;
+    // An e-mail does not replace it.
     let body = json!({"token": "t3", "new_password": "other secret"});
-    let answer = test.post(route, &Value::Null, body).await;
-    assert_eq!(code(&answer), (403, "second_factor_required"));
-    assert_eq!(
-        code(&test.follow("t4").await),
-        (403, "second_factor_required")
-    );
+    let (status, answer) = test.post(route, &Value::Null, body).await;
+    assert_eq!((status, &answer["access_token"]), (202, &Value::Null));
+    test.link("sign_in", "ada@example.org", None, "t5").await;
+    let (status, answer) = test.follow("t5").await;
+    assert_eq!((status, &answer["access_token"]), (202, &Value::Null));
+    test.start_login("ada", "other secret").await;
 }
 
 #[tokio::test]
