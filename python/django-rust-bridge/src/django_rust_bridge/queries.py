@@ -234,7 +234,9 @@ class ManagerQuery:
                 self._check_output(name, expression.output_field)
             selected.append(f"{quote(alias)} AS {quote(name)}")
         where = f"\nWHERE {' AND '.join(conditions)}" if conditions else ""
-        return f"SELECT {', '.join(selected)}\nFROM (\n{sql}\n) AS variant{where}", params
+        # Nothing here comes from a user: the SQL is Django's, and the names are the developer's.
+        text = f"SELECT {', '.join(selected)}\nFROM (\n{sql}\n) AS variant{where}"  # nosec B608
+        return text, params
 
     def _check_output(self, name, field):
         declared = self.output[name]
