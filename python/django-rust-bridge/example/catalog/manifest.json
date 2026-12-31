@@ -9,6 +9,10 @@
           "type": "varchar(20)",
           "null": false
         },
+        "id": {
+          "type": "bigint",
+          "null": false
+        },
         "quantity": {
           "type": "integer",
           "null": true

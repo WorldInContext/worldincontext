@@ -1,3 +1,4 @@
+from django.apps import apps
 from django.contrib import admin
 from django.contrib.auth import get_user_model
 
@@ -50,3 +51,6 @@ class PreferencesInline(admin.StackedInline):
 if admin.site.is_registered(get_user_model()):
     accounts = admin.site.get_model_admin(get_user_model())
     accounts.inlines = [*accounts.inlines, PreferencesInline]  # type: ignore[misc]
+
+if apps.is_installed("django_boosted"):
+    from . import try_queries  # noqa: F401  # adds its page to the administration

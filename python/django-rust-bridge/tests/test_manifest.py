@@ -24,10 +24,12 @@ def test_only_what_the_queries_read_is_in_the_manifest():
     assert (manifest["manifest_version"], manifest["database"]) == (6, connection.vendor)
     part, supplier = manifest["tables"]["stock_part"], manifest["tables"]["stock_supplier"]
     assert part["model"] == "stock.Part"
-    assert set(part["columns"]) == {"code", "quantity", "supplier_id"}
+    assert set(part["columns"]) == {"id", "code", "quantity", "supplier_id"}
     assert part["columns"]["code"] == {"type": "varchar(20)", "null": False}
     assert part["columns"]["quantity"]["null"] is True
-    assert set(supplier["columns"]) == {"id", "name"}  # not the private phone number
+    assert {"id", "name"} <= set(supplier["columns"])
+    if connection.vendor == "postgresql":  # elsewhere, Django groups by every column
+        assert "phone" not in supplier["columns"]  # the private phone number
 
 
 def test_signing_in_is_described_apart():
@@ -105,7 +107,9 @@ def test_an_account_that_needs_an_answer_is_left_to_django(monkeypatch):
     assert build_manifest(CATALOG)["auth"]["sign_up"] is None
 
 
-def test_social_applications_of_several_sites_are_refused(settings):
+def test_social_applications_of_several_sites_are_refused(settings, monkeypatch):
+    # The administration would keep the pages of the sites after this test.
+    monkeypatch.setattr("django.contrib.admin.autodiscover", lambda: None)
     settings.INSTALLED_APPS = [*settings.INSTALLED_APPS, "django.contrib.sites"]
     with pytest.raises(ManifestError, match="django.contrib.sites"):
         build_manifest(CATALOG)

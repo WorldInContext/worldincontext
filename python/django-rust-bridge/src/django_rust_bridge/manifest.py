@@ -1,7 +1,5 @@
 """Describe the tables and columns that a catalog of queries reads, from the Django models."""
 
-import tomllib
-
 from django.apps import apps
 from django.contrib.auth import get_user_model
 from django.contrib.auth.hashers import get_hasher
@@ -11,26 +9,25 @@ from django.utils import timezone
 
 from . import MANIFEST_VERSION
 from .models import EmailLink, Preferences, Session, SignInChallenge
-
-
-class ManifestError(Exception):
-    """The catalog and the models do not agree."""
+from .queries import ManagerQuery, ManifestError, read_catalog
 
 
 def build_manifest(catalog_path, using="default"):
     """The manifest of the catalog at ``catalog_path``, as a dict that JSON can hold.
 
-    It holds only what the queries declare in ``reads``: a new model, or a new field, is
-    never exposed on its own.
+    It holds only what the queries declare in ``reads``, or what their manager reads: a new
+    model, or a new field, is never exposed on its own.
     """
-    with open(catalog_path, "rb") as file:
-        catalog = tomllib.load(file)
+    connection = connections[using]
     reads = {}
-    for query in catalog.get("query", []):
-        for table, columns in query.get("reads", {}).items():
+    for query in read_catalog(catalog_path):
+        if "manager" in query:
+            needed = ManagerQuery(query).reads(connection)
+        else:
+            needed = query.get("reads", {})
+        for table, columns in needed.items():
             reads.setdefault(table, set()).update(columns)
 
-    connection = connections[using]
     models = {
         model._meta.db_table: model
         for model in apps.get_models(include_auto_created=True)
@@ -43,7 +40,8 @@ def build_manifest(catalog_path, using="default"):
         if model is None:
             errors.append(f"No model has the table {table}.")
             continue
-        found, missing = _describe(model, columns, connection)
+        # Counting rows names no column, but needs the right to read one.
+        found, missing = _describe(model, columns or {model._meta.pk.column}, connection)
         errors += missing
         tables[table] = found
     auth = _describe_auth(connection, errors)
