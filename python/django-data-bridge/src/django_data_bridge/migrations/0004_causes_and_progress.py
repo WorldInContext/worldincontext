@@ -37,6 +37,7 @@ class Migration(migrations.Migration):
             field=models.BooleanField(
                 db_comment="Chosen by an administrator.",
                 default=True,
+                db_default=True,
                 help_text="Off, it is never imported, not even by “Load everything”. Its data stays.",
                 verbose_name="enabled",
             ),

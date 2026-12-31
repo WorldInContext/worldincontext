@@ -41,6 +41,7 @@ class PipelineState(AuditedModel):
     is_enabled = models.BooleanField(
         "enabled",
         default=True,
+        db_default=True,
         help_text="Off, it is never imported, not even by “Load everything”. Its data stays.",
         db_comment="Chosen by an administrator.",
     )
