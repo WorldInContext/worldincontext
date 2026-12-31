@@ -40,7 +40,7 @@ impl Bridge {
             .map_err(StartError::Manifest)?;
 
         let options = PgConnectOptions::from_str(database_url)?
-            .application_name("django-rust-bridge")
+            .application_name("rust-django-bridge")
             .options([
                 ("default_transaction_read_only", "on"),
                 ("TimeZone", "UTC"),

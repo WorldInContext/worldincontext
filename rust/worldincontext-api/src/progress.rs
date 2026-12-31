@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use axum::Json;
 use axum::extract::State;
-use django_rust_bridge::{ApiError, ApiPath, ApiQuery, Bridge};
+use rust_django_bridge::{ApiError, ApiPath, ApiQuery, Bridge};
 use serde::{Deserialize, Serialize};
 use time::{Date, OffsetDateTime};
 use utoipa::{IntoParams, ToSchema};

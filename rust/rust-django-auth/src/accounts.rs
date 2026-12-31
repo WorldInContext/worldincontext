@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use django_rust_bridge::{Manifest, Tables, quote};
+use rust_django_bridge::{Manifest, Tables, quote};
 use serde::Deserialize;
 use sqlx::PgPool;
 

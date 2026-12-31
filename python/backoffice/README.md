@@ -30,7 +30,7 @@ La base démarre vide. Le bouton **Load everything** de l'[administration](http:
 [`accounts`](src/worldincontext/accounts/) fait passer la connexion par [django-allauth](https://docs.allauth.org/) :
 
 - **Essais :** 5 échecs par compte et par adresse, et 50 par adresse, en 15 minutes, comme dans l'API. Les compteurs sont dans la base : ils valent pour tous les processus et survivent à un redémarrage. Ils sont séparés de ceux de l'API.
-- **Double authentification :** un compte qui l'a [activée dans l'application](../../rust/django-rust-auth/README.md#double-authentification) donne aussi un code, ou un code de secours. Après 5 codes faux, il attend 15 minutes, d'où que viennent les essais. Les sessions déjà ouvertes sans code se ferment dès l'activation.
+- **Double authentification :** un compte qui l'a [activée dans l'application](../../rust/rust-django-auth/README.md#double-authentification) donne aussi un code, ou un code de secours. Après 5 codes faux, il attend 15 minutes, d'où que viennent les essais. Les sessions déjà ouvertes sans code se ferment dès l'activation.
 - **Usage unique :** un code de secours utilisé ici ne marche plus dans l'API, et inversement. Un code d'application ne sert qu'une fois ici, mais reste accepté par l'API pendant les quelques dizaines de secondes où il est valable.
 - **Personnel seulement :** les autres comptes reçoivent la même réponse qu'avec un mauvais mot de passe.
 

@@ -3,11 +3,13 @@
 | Crate | Rôle |
 |---|---|
 | [`rust-query-engine`](rust-query-engine/) | Exécute un catalogue de requêtes nommées, typées et bornées. Ne connaît pas Django |
-| [`django-rust-bridge`](django-rust-bridge/) | Vérifie la base d'un projet Django et sert des requêtes en HTTP |
-| [`django-rust-auth`](django-rust-auth/) | Connecte et crée les comptes d'un projet Django, sans l'appeler |
+| [`rust-django-bridge`](rust-django-bridge/) | Vérifie la base d'un projet Django et sert des requêtes en HTTP |
+| [`rust-django-auth`](rust-django-auth/) | Connecte et crée les comptes d'un projet Django, sans l'appeler |
 | [`worldincontext-api`](worldincontext-api/) | L'API du produit : la carte et les fiches |
 
 Les trois premières sont réutilisables et ne dépendent jamais du produit.
+
+Le nom d'une bibliothèque commence par la technologie dans laquelle elle est écrite : [`django-rust-bridge`](../python/django-rust-bridge/) côté Django, `rust-django-bridge` côté Rust.
 
 ## Tests
 

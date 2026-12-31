@@ -5,7 +5,7 @@ use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use axum::{Json, Router};
-use django_rust_bridge::{ApiError, ApiJson};
+use rust_django_bridge::{ApiError, ApiJson};
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 use sqlx::AssertSqlSafe;

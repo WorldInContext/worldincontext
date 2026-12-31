@@ -1,5 +1,5 @@
 [workspace]
-members = ["rust-query-engine", "django-rust-bridge", "django-rust-auth", "worldincontext-api"]
+members = ["rust-query-engine", "rust-django-bridge", "rust-django-auth", "worldincontext-api"]
 resolver = "3"
 
 [workspace.package]

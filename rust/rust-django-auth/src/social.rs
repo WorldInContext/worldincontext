@@ -16,7 +16,7 @@ use axum::routing::{get, post};
 use axum::{Json, Router};
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
-use django_rust_bridge::{ApiError, ApiJson, ApiPath, quote};
+use rust_django_bridge::{ApiError, ApiJson, ApiPath, quote};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use sqlx::{AssertSqlSafe, FromRow};

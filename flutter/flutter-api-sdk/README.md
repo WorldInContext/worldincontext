@@ -34,7 +34,7 @@ Le format d'erreur attendu est `{"error": {"code": "…", "message": "…"}}`. U
 
 ## Session
 
-`ApiSession` parle aux routes de [`django-rust-auth`](../../rust/django-rust-auth/) :
+`ApiSession` parle aux routes de [`rust-django-auth`](../../rust/rust-django-auth/) :
 
 ```dart
 final session = ApiSession(ApiClient(url), store: monTrousseau);

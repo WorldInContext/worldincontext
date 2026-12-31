@@ -23,7 +23,7 @@ mod topics;
 use axum::http::HeaderValue;
 use axum::routing::get;
 use axum::{Json, Router};
-use django_rust_bridge::{Access, Bridge};
+use rust_django_bridge::{Access, Bridge};
 use serde::Serialize;
 use utoipa::openapi::security::{HttpAuthScheme, HttpBuilder, SecurityScheme};
 use utoipa::{Modify, OpenApi, ToSchema};
@@ -78,7 +78,7 @@ impl Modify for Bearer {
 
 /// Every error has this form. `code` is stable; `message` is for developers.
 #[derive(Serialize, ToSchema)]
-#[allow(dead_code)] // describes django_rust_bridge::ErrorBody, which does not depend on OpenAPI
+#[allow(dead_code)] // describes rust_django_bridge::ErrorBody, which does not depend on OpenAPI
 struct ErrorBody {
     error: ErrorDetail,
 }
@@ -137,7 +137,7 @@ struct Tokens {
         (status = 429, body = ErrorBody, description = "`too_many_attempts`: see `Retry-After`"),
     )
 )]
-#[allow(dead_code)] // served by django-rust-auth, like all the routes of /v1/auth
+#[allow(dead_code)] // served by rust-django-auth, like all the routes of /v1/auth
 fn login() {}
 
 /// Exchange a refresh token for new tokens. The previous ones stop working.
@@ -665,7 +665,7 @@ struct QueryResult {
     ),
     security(("bearer" = []))
 )]
-#[allow(dead_code)] // served by django-rust-bridge
+#[allow(dead_code)] // served by rust-django-bridge
 fn run_query() {}
 
 /// The whole API. Its contract is public; the rest follows `access`.

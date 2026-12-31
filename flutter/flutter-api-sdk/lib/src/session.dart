@@ -43,7 +43,7 @@ enum SessionStatus {
   codeNeeded,
 }
 
-/// The session of a user with the routes of django-rust-auth.
+/// The session of a user with the routes of rust-django-auth.
 ///
 /// Give it to an [ApiClient], which then sends the access token. A refresh token works once, and
 /// using it twice closes the session, so all requests share the same renewal. For that reason too,

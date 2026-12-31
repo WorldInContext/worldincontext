@@ -7,7 +7,7 @@ Une API Rust lit les tables de Django sans passer par Django. Ce package produit
 - **Rien n'est exposé par défaut.** Le manifeste ne contient que les colonnes que vos requêtes déclarent. Un nouveau modèle ou un nouveau champ reste privé.
 - **Une incompatibilité se voit tôt.** Un champ renommé fait échouer l'export en CI, et une base qui ne correspond pas au manifeste empêche l'API de démarrer.
 
-Django garde les migrations, l'administration et les écritures. Seule exception : les comptes. L'API écrit ses connexions et les préférences des utilisateurs dans les tables de ce package et, si vous l'y autorisez, crée des comptes et change des mots de passe. La partie Rust, qui lit le manifeste et sert l'API, est dans [`rust/django-rust-bridge`](../../rust/django-rust-bridge/). Elle ne lit que PostgreSQL.
+Django garde les migrations, l'administration et les écritures. Seule exception : les comptes. L'API écrit ses connexions et les préférences des utilisateurs dans les tables de ce package et, si vous l'y autorisez, crée des comptes et change des mots de passe. La partie Rust, qui lit le manifeste et sert l'API, est dans [`rust/rust-django-bridge`](../../rust/rust-django-bridge/). Elle ne lit que PostgreSQL.
 
 ## Installation
 
@@ -42,11 +42,11 @@ Le dossier [`example/`](example/) contient un stock de pièces où le téléphon
 
 L'administration liste les sessions ouvertes sur l'API Rust. Supprimer une session déconnecte aussitôt l'appareil. Désactiver un compte ou changer son mot de passe ferme aussi ses sessions.
 
-Le manifeste indique où se trouvent les comptes, y compris avec un modèle d'utilisateur personnalisé. Les formats de mots de passe acceptés sont listés [côté Rust](../../rust/django-rust-auth/README.md#mots-de-passe).
+Le manifeste indique où se trouvent les comptes, y compris avec un modèle d'utilisateur personnalisé. Les formats de mots de passe acceptés sont listés [côté Rust](../../rust/rust-django-auth/README.md#mots-de-passe).
 
 Si [django-allauth](https://docs.allauth.org/) est installé, le manifeste décrit aussi ses tables : l'API peut alors connecter les utilisateurs avec les services saisis dans l'administration. Il ne contient que des noms de colonnes, jamais les secrets. `django.contrib.sites` n'est pas pris en charge avec `allauth.socialaccount`.
 
-Avec `allauth.mfa`, chaque compte peut aussi activer la [double authentification](../../rust/django-rust-auth/README.md#double-authentification) dans l'API. Le manifeste reprend les réglages `MFA_TOTP_ISSUER`, `MFA_TOTP_DIGITS`, `MFA_TOTP_PERIOD`, `MFA_RECOVERY_CODE_COUNT` et `MFA_RECOVERY_CODE_DIGITS` : exportez-le de nouveau si vous les changez.
+Avec `allauth.mfa`, chaque compte peut aussi activer la [double authentification](../../rust/rust-django-auth/README.md#double-authentification) dans l'API. Le manifeste reprend les réglages `MFA_TOTP_ISSUER`, `MFA_TOTP_DIGITS`, `MFA_TOTP_PERIOD`, `MFA_RECOVERY_CODE_COUNT` et `MFA_RECOVERY_CODE_DIGITS` : exportez-le de nouveau si vous les changez.
 
 ## Préférences
 

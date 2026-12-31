@@ -1,5 +1,5 @@
 [package]
-name = "django-rust-bridge"
+name = "rust-django-bridge"
 description = "Serves the database of a Django project through a read-only Rust API."
 readme = "README.md"
 version.workspace = true

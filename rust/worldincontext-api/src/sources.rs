@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use django_rust_bridge::query_engine::{Error, Snapshot};
+use rust_django_bridge::query_engine::{Error, Snapshot};
 use serde::Deserialize;
 
 use crate::coverage::{OPEN_PROFILE, TERRITORY};
