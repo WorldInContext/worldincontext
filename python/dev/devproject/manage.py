@@ -1,6 +1,7 @@
 import os
 import sys
 
+from django.conf import settings
 from django.core.management import execute_from_command_line
 
 
@@ -43,6 +44,8 @@ def create_admin():
 def main():
     """Django's manage.py, except that ``migrate`` also creates the database and an admin.
 
+    The admin has a public password: it is only created with ``DEBUG``.
+
     This lives here rather than in a signal or a command so that neither the published
     packages nor the test databases can ever get the default account.
     """
@@ -51,5 +54,5 @@ def main():
     if migrating:
         create_database()
     execute_from_command_line(sys.argv)
-    if migrating:
+    if migrating and settings.DEBUG:
         create_admin()

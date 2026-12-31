@@ -94,3 +94,91 @@ jobs:
             http://127.0.0.1:8080/v1/queries/perspectives | grep demo
       - if: failure()
         run: docker compose ps --all && docker compose logs
+
+  production:
+    name: Start the suite of a server
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: docker/production
+    steps:
+      - uses: actions/checkout@v4
+      - name: It does not start without its secrets
+        run: |
+          ! output=$(docker compose config 2>&1)
+          grep "run setup.sh first" <<< "$output"
+      # For localhost, Caddy signs the certificate itself.
+      - run: sh setup.sh localhost example.test
+      - run: docker compose up --build --detach --wait
+      - name: The application answers over HTTPS
+        run: |
+          docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt "$RUNNER_TEMP/root.crt"
+          echo "CURL_CA_BUNDLE=$RUNNER_TEMP/root.crt" >> "$GITHUB_ENV"
+          export CURL_CA_BUNDLE="$RUNNER_TEMP/root.crt"
+          curl --fail --silent --show-error --retry 5 --retry-all-errors https://localhost | grep WorldInContext
+          test "$(curl --silent --output /dev/null --write-out '%{redirect_url}' http://localhost)" = https://localhost/
+      - name: Only Caddy is open to everyone
+        run: |
+          docker compose ps --format json | jq --slurp --raw-output \
+            '[.[].Publishers[]? | select(.PublishedPort > 0) | "\(.URL):\(.PublishedPort)"] | unique | .[]' > ports
+          diff ports - <<< $'0.0.0.0:443\n0.0.0.0:80\n127.0.0.1:8000'
+          for path in emails/ admin/; do
+            test "$(curl --silent --output /dev/null --write-out '%{http_code}' "https://localhost/$path")" = 404
+          done
+          ! output=$(docker compose exec -T caddy wget -T 5 -O - http://emails:8000/emails/ 2>&1)
+          grep "bad address" <<< "$output"
+      - name: There is no public password
+        run: |
+          accounts='from django.contrib.auth import get_user_model; print("accounts:", get_user_model().objects.count())'
+          docker compose exec -T admin python manage.py shell -c "$accounts" | grep "accounts: 0"
+          for role in wic_api wic_auth postgres; do
+            ! output=$(docker compose exec -T -e PGPASSWORD=$role db psql -h db -U $role worldincontext -c "SELECT 1" 2>&1)
+            grep "password authentication failed" <<< "$output"
+          done
+      - name: The first administrator signs in, and the admin has its style
+        run: |
+          password=$(openssl rand -hex 16)
+          echo "PASSWORD=$password" >> "$GITHUB_ENV"
+          docker compose exec -T -e DJANGO_SUPERUSER_PASSWORD="$password" admin \
+            python manage.py createsuperuser --noinput --username first --email first@example.test
+          token=$(curl --fail --silent --show-error --json "{\"username\": \"first\", \"password\": \"$password\"}" \
+            https://localhost/v1/auth/login | jq --exit-status --raw-output .access_token)
+          echo "AUTHORIZATION=Authorization: Bearer $token" >> "$GITHUB_ENV"
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' \
+            https://localhost/v1/queries/perspectives)" = 401
+          curl --fail --silent --show-error --location http://localhost:8000/admin/ | grep 'name="password"'
+          curl --fail --silent --show-error --output /dev/null http://localhost:8000/static/admin/css/base.css
+      - name: A message goes from the API to our mail server
+        run: |
+          curl --fail --silent --show-error --header "$AUTHORIZATION" \
+            --json "{\"email\": \"first@example.test\", \"current_password\": \"$PASSWORD\"}" \
+            https://localhost/v1/auth/email
+          for _ in {1..30}; do
+            if docker compose logs mail | grep "from=<bonjour@example.test>"; then exit 0; fi
+            sleep 2
+          done
+          exit 1
+      - name: A client cannot escape the limit on the attempts with a false address
+        run: |
+          for i in {1..6}; do
+            status=$(curl --silent --output /dev/null --write-out '%{http_code}' --header "X-Real-Ip: 192.0.2.$i" \
+              --json '{"username": "nobody", "password": "wrong"}' https://localhost/v1/auth/login)
+          done
+          test "$status" = 429
+      - name: The imports can keep their files
+        run: docker compose exec -T worker sh -c 'touch media/test && rm media/test'
+      - name: A backup can be restored, as in the README
+        run: |
+          docker compose exec -T admin python manage.py demo
+          docker compose exec -T db pg_dump -U postgres --format=custom worldincontext > "$RUNNER_TEMP/backup.dump"
+          docker compose down
+          docker compose up --detach --wait db
+          docker compose exec -T db dropdb -U postgres --if-exists worldincontext
+          docker compose exec -T db createdb -U postgres worldincontext
+          docker compose exec -T db pg_restore -U postgres --dbname=worldincontext --no-privileges \
+            --exit-on-error < "$RUNNER_TEMP/backup.dump"
+          docker compose up --detach --wait
+          curl --fail --silent --show-error --retry 5 --retry-all-errors --header "$AUTHORIZATION" \
+            https://localhost/v1/queries/perspectives | grep demo
+      - if: failure()
+        run: docker compose ps --all && docker compose logs
