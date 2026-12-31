@@ -301,6 +301,11 @@ class _BallotSeatsState extends State<_BallotSeats> {
               'La source ne nomme que les personnes qui n’ont pas suivi leur '
               'groupe. Les autres sièges sont sans nom.',
             ),
+          if (ballot.detail == 'full' && !_namesMatch(ballot))
+            const Text(
+              'Le total officiel et la liste des noms diffèrent un peu dans la '
+              'source.',
+            ),
           if (empty)
             Text(
               summary.tally.votesFor != null && summary.tally.against == null
@@ -333,6 +338,15 @@ class _BallotSeatsState extends State<_BallotSeats> {
       ],
     );
   }
+}
+
+/// Whether as many people are named on each side as were counted.
+bool _namesMatch(Ballot ballot) {
+  bool match(String position, int? counted) =>
+      counted == null ||
+      counted == ballot.votes.where((vote) => vote.position == position).length;
+  final Tally(:votesFor, :against) = ballot.summary.tally;
+  return match('for', votesFor) && match('against', against);
 }
 
 class _Room extends StatelessWidget {

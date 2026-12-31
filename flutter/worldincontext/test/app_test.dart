@@ -3173,6 +3173,19 @@ void main() {
       expect(find.textContaining('de gauche à droite'), findsNothing);
     });
 
+    testWidgets('as many votes as names', (tester) async {
+      await start(tester);
+      await showTopic(tester, 'Votes au parlement');
+      expect(find.textContaining('diffèrent un peu'), findsNothing);
+    });
+
+    testWidgets('more votes than names', (tester) async {
+      client.overrides['ballots'] = fixture('ballots')..['votes_for'] = 2;
+      await start(tester);
+      await showTopic(tester, 'Votes au parlement');
+      expect(find.textContaining('diffèrent un peu'), findsOneWidget);
+    });
+
     testWidgets('a room without a known layout says so', (tester) async {
       client.overrides['ballots'] = fixture('ballots')..['chamber_layout'] = '';
       await start(tester);

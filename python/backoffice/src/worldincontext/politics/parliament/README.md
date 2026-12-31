@@ -10,9 +10,11 @@ python manage.py run_pipeline bundestag bundestag-20 bundestag-19 bundestag-18 b
 python manage.py run_pipeline bundestag-texts bundestag-texts-20 bundestag-texts-19 bundestag-texts-18 bundestag-texts-17   # lois allemandes ; demande une clé, puis relance les votes
 python manage.py run_pipeline bundestag-reports bundestag-reports-20 bundestag-reports-19    # ses débats, après ses votes
 python manage.py run_pipeline us-bills-119 us-house-119 us-senate-119   # Congrès des États-Unis ; remplacez 119 par 116, 117 ou 118 pour les précédents
+python manage.py run_pipeline uk-commons-sittings uk-lords-sittings uk-commons uk-lords    # Royaume-Uni, depuis juillet 2024
+python manage.py run_pipeline uk-commons-58 uk-commons-57 uk-commons-56 uk-lords-58 uk-lords-57 uk-lords-56 uk-lords-55 uk-lords-54 uk-lords-53 uk-lords-52   # ses votes passés, une seule fois
 ```
 
-Les sources sont [l'Assemblée nationale](https://data.assemblee-nationale.fr/) et [le Sénat](https://data.senat.fr/), sous Licence Ouverte, [le Bundestag](https://www.bundestag.de/services/opendata) et le Congrès des États-Unis ([Chambre](https://clerk.house.gov/Votes), [Sénat](https://www.senate.gov/legislative/votes_new.htm)), sans compte ni clé. Seules les lois allemandes, lues dans [DIP](https://dip.bundestag.de/), demandent une clé gratuite.
+Les sources sont [l'Assemblée nationale](https://data.assemblee-nationale.fr/) et [le Sénat](https://data.senat.fr/), sous Licence Ouverte, [le Bundestag](https://www.bundestag.de/services/opendata) et le Congrès des États-Unis ([Chambre](https://clerk.house.gov/Votes), [Sénat](https://www.senate.gov/legislative/votes_new.htm)) et [le Parlement britannique](https://developer.parliament.uk/), sans compte ni clé. Seules les lois allemandes, lues dans [DIP](https://dip.bundestag.de/), demandent une clé gratuite.
 
 **Load everything** les charge aussi. Ensuite, l'agenda et les scrutins sont redemandés toutes les 6 heures, et le reste chaque jour.
 
@@ -39,6 +41,10 @@ Les sources sont [l'Assemblée nationale](https://data.assemblee-nationale.fr/) 
 | `us-bills-116` à `us-bills-120` | Textes et lois du Congrès, avec leur résumé et leur parcours | Redemandé chaque jour pour les deux derniers ; délai réel pas encore mesuré |
 | `us-house-116` à `us-house-120` | Votes nominatifs de la Chambre des représentants depuis 2019, par Congrès de deux ans | Redemandé chaque jour pour les deux derniers ; délai réel pas encore mesuré |
 | `us-senate-116` à `us-senate-120` | Votes nominatifs du Sénat des États-Unis, de même | De même |
+| `uk-commons`, `uk-lords` | Votes des deux chambres britanniques depuis juillet 2024, avec le choix de chaque membre | Redemandé toutes les 6 heures ; délai réel pas encore mesuré |
+| `uk-commons-56` à `uk-commons-58` | Les mêmes, aux Communes, de mars 2016 à mai 2024 | Ne changent plus |
+| `uk-lords-52` à `uk-lords-58` | Les mêmes, chez les Lords, de novembre 1999 à mai 2024 | Ne changent plus |
+| `uk-commons-sittings`, `uk-lords-sittings` | Séances britanniques depuis juillet 2024 et à venir, avec leur ordre du jour | Redemandé toutes les 6 heures |
 
 À savoir :
 
@@ -113,6 +119,21 @@ La Chambre des représentants et le Sénat publient chacun leurs votes, un fichi
 - **« Present ».** Un membre qui répond « présent » sans prendre parti est compté comme une abstention.
 - **Ce qui est laissé de côté.** L'appel des présents, et l'élection du président de la Chambre, où l'on vote pour un nom.
 - **Procédure.** Beaucoup de votes portent sur la procédure, comme la fin d'un débat (« cloture »). Le titre dit la question posée, dans les mots de la source. Une étiquette signale les votes qui demandent deux tiers ou trois cinquièmes des voix : ils peuvent être rejetés avec plus de « pour » que de « contre ».
+
+## Le Parlement britannique
+
+La source est [le Parlement](https://developer.parliament.uk/), sous Open Parliament Licence : un service pour les votes de chaque chambre, et un pour leur agenda. Aucun ne demande de clé.
+
+- **Totaux officiels et noms.** Aux Communes, le total est compté à la main par des députés, les « tellers », et les noms viennent d'un autre système. Ils diffèrent souvent de quelques voix. L'import garde les deux, comme la source : les noms redonnent le total exact pour 975 scrutins sur 2 475, et à cinq voix près pour 2 366. Chez les Lords, c'est exact pour 3 249 sur 3 320. L'application le signale sur le scrutin.
+- **Tellers.** Aux Communes, les quatre députés qui comptent ne sont pas dans le total : ils sont notés « non-votants ». Chez les Lords, ils y sont, et leur vote est compté.
+- **Abstention.** Elle n'existe pas dans ces chambres. Un membre qui vote des deux côtés est noté « abstention », car c'est ainsi qu'on s'abstient en étant présent.
+- **Qui n'a pas voté.** Les Communes nomment tous ceux qui n'ont pas voté, sans dire pourquoi. Les Lords ne les nomment pas.
+- **Résultat calculé.** La source ne l'écrit pas. Il est déduit des voix, avec les règles des Communes pour clore un débat (100 voix) et pour avancer les élections avant 2022 (434 voix). Il reste inconnu en cas d'égalité, ou quand le quorum n'est pas atteint.
+- **Double majorité.** De 2015 à 2021, certains votes demandaient aussi la majorité des députés anglais. L'étiquette le dit.
+- **Partis.** Chaque vote donne le parti de la personne ce jour-là, avec sa couleur. La place des partis dans la salle n'est pas publiée.
+- **Heures.** L'agenda donne l'heure de début, pas celle de fin. Son service est lent pour les années passées : il n'est lu que depuis juillet 2024.
+- **Durée.** Un fichier par vote aux Communes : jusqu'à vingt minutes par législature. Ensuite, seuls les votes nouveaux ou corrigés sont redemandés. Une période des Lords prend une minute environ.
+- **Après des élections.** Ajoutez la nouvelle législature à `_PARLIAMENTS` dans `providers/uk_parliament.py`, avec la date de fin de l'ancienne, puis ses imports dans `pipelines.py`.
 
 ## Les lieux de pouvoir
 
