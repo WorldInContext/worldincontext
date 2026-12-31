@@ -10,7 +10,7 @@ use unicode_normalization::UnicodeNormalization;
 use unicode_normalization::char::is_combining_mark;
 use utoipa::{IntoParams, ToSchema};
 
-use crate::indicators::{Bound, Period};
+use crate::facts::{Period, point};
 use crate::map::parsed;
 
 #[derive(Deserialize, IntoParams)]
@@ -208,13 +208,8 @@ struct WorkRow {
     category_code: String,
     amounts: Vec<Amount>,
     contractors: Vec<Contractor>,
-    valid_from_earliest: Option<Date>,
-    valid_from_latest: Option<Date>,
-    valid_from_precision: String,
-    valid_to_earliest: Option<Date>,
-    valid_to_latest: Option<Date>,
-    valid_to_precision: String,
-    certainly_valid: bool,
+    #[serde(flatten)]
+    period: Period,
     published_on: Option<Date>,
     source: String,
     total: i64,
@@ -326,26 +321,10 @@ fn work(row: WorkRow) -> Work {
         }),
         amounts: row.amounts,
         contractors: row.contractors,
-        period: Period {
-            from: Bound {
-                earliest: row.valid_from_earliest,
-                latest: row.valid_from_latest,
-                precision: row.valid_from_precision,
-            },
-            to: Bound {
-                earliest: row.valid_to_earliest,
-                latest: row.valid_to_latest,
-                precision: row.valid_to_precision,
-            },
-            certainly_valid: row.certainly_valid,
-        },
+        period: row.period,
         published_on: row.published_on,
         source: row.source,
     }
-}
-
-pub fn point(longitude: Option<&str>, latitude: Option<&str>) -> Option<[f64; 2]> {
-    Some([longitude?.parse().ok()?, latitude?.parse().ok()?])
 }
 
 /// The alternatives of a search, in the form that the query compares. None finds everything.

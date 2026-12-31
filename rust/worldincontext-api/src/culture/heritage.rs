@@ -6,8 +6,7 @@ use serde::{Deserialize, Serialize};
 use time::Date;
 use utoipa::{IntoParams, ToSchema};
 
-use crate::economy::works::point;
-use crate::indicators::{Bound, Period};
+use crate::facts::{Period, point};
 use crate::map::parsed;
 
 #[derive(Deserialize, IntoParams)]
@@ -139,13 +138,8 @@ struct DetailRow {
     built: String,
     protections: Vec<Protection>,
     url: String,
-    valid_from_earliest: Option<Date>,
-    valid_from_latest: Option<Date>,
-    valid_from_precision: String,
-    valid_to_earliest: Option<Date>,
-    valid_to_latest: Option<Date>,
-    valid_to_precision: String,
-    certainly_valid: bool,
+    #[serde(flatten)]
+    period: Period,
     source: String,
 }
 
@@ -255,19 +249,7 @@ pub async fn site(
         starts_when: row.starts_when,
         built: row.built,
         protections: row.protections,
-        period: Period {
-            from: Bound {
-                earliest: row.valid_from_earliest,
-                latest: row.valid_from_latest,
-                precision: row.valid_from_precision,
-            },
-            to: Bound {
-                earliest: row.valid_to_earliest,
-                latest: row.valid_to_latest,
-                precision: row.valid_to_precision,
-            },
-            certainly_valid: row.certainly_valid,
-        },
+        period: row.period,
         url: row.url,
         source: row.source,
     }))

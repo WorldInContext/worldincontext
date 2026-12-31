@@ -11,7 +11,7 @@ use time::Date;
 use utoipa::{IntoParams, ToSchema};
 
 use crate::coverage::TERRITORY;
-use crate::indicators::{Bound, Period};
+use crate::facts::Period;
 use crate::map::parsed;
 
 #[derive(Deserialize, IntoParams)]
@@ -133,13 +133,8 @@ struct Row {
     title: String,
     value: Option<i64>,
     evidence: String,
-    valid_from_earliest: Option<Date>,
-    valid_from_latest: Option<Date>,
-    valid_from_precision: String,
-    valid_to_earliest: Option<Date>,
-    valid_to_latest: Option<Date>,
-    valid_to_precision: String,
-    certainly_valid: bool,
+    #[serde(flatten)]
+    period: Period,
 }
 
 /// What ties a country, or an organization of countries, to the others on a day. For a media or
@@ -222,7 +217,7 @@ fn grouped(rows: Vec<Row>, kinds: &[Kind], names: &HashMap<String, String>) -> V
                 is_origin: row.is_origin,
                 source: row.source.clone(),
                 unit: kind.unit.clone(),
-                period: shared.map(|_| period(&row)),
+                period: shared.map(|_| row.period.clone()),
                 total: shared.map(|_| 0),
                 links: Vec::new(),
             });
@@ -242,7 +237,7 @@ fn grouped(rows: Vec<Row>, kinds: &[Kind], names: &HashMap<String, String>) -> V
 }
 
 fn add(group: &mut LinkGroup, row: Row, names: &HashMap<String, String>) {
-    let period = group.period.is_none().then(|| period(&row));
+    let period = group.period.is_none().then(|| row.period.clone());
     if let Some(period) = period.as_ref().filter(|_| row.value.is_none()) {
         // A source can give two periods that overlap, for one membership.
         let known = group
@@ -275,20 +270,4 @@ fn add(group: &mut LinkGroup, row: Row, names: &HashMap<String, String>) {
         period,
         evidence: row.evidence,
     });
-}
-
-fn period(row: &Row) -> Period {
-    Period {
-        from: Bound {
-            earliest: row.valid_from_earliest,
-            latest: row.valid_from_latest,
-            precision: row.valid_from_precision.clone(),
-        },
-        to: Bound {
-            earliest: row.valid_to_earliest,
-            latest: row.valid_to_latest,
-            precision: row.valid_to_precision.clone(),
-        },
-        certainly_valid: row.certainly_valid,
-    }
 }

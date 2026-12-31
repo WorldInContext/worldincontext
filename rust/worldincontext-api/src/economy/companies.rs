@@ -8,7 +8,7 @@ use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
 use crate::coverage::now;
-use crate::indicators::Bound;
+use crate::facts::Bounds;
 use crate::map::{known_perspective, parsed};
 
 /// The domains of the coverage that this module reads.
@@ -215,13 +215,6 @@ struct CompanyFact {
     source: CompanySource,
 }
 
-/// `from` is included, `to` is not.
-#[derive(Serialize, ToSchema)]
-pub struct Bounds {
-    pub from: Bound,
-    pub to: Bound,
-}
-
 #[derive(Serialize, Deserialize, ToSchema)]
 struct CompanySource {
     code: String,
@@ -242,12 +235,8 @@ struct FactRow {
     scheme: String,
     country: String,
     is_approximate: Option<bool>,
-    valid_from_earliest: Option<Date>,
-    valid_from_latest: Option<Date>,
-    valid_from_precision: String,
-    valid_to_earliest: Option<Date>,
-    valid_to_latest: Option<Date>,
-    valid_to_precision: String,
+    #[serde(flatten)]
+    period: Bounds,
     origin: String,
     source_name: String,
     source_publisher: String,
@@ -325,18 +314,7 @@ async fn history(bridge: &Bridge, domain: &str, id: Uuid) -> Result<Json<Company
             scheme: row.scheme,
             country: row.country,
             is_approximate: row.is_approximate,
-            period: Bounds {
-                from: Bound {
-                    earliest: row.valid_from_earliest,
-                    latest: row.valid_from_latest,
-                    precision: row.valid_from_precision,
-                },
-                to: Bound {
-                    earliest: row.valid_to_earliest,
-                    latest: row.valid_to_latest,
-                    precision: row.valid_to_precision,
-                },
-            },
+            period: row.period,
             source: CompanySource {
                 code: row.origin,
                 name: row.source_name,

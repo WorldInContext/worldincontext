@@ -6,11 +6,9 @@ use axum::Json;
 use axum::extract::State;
 use django_rust_bridge::{ApiError, ApiPath, ApiQuery, Bridge};
 use serde::{Deserialize, Serialize};
-use time::Date;
 use utoipa::{IntoParams, ToSchema};
 
-use crate::economy::companies::Bounds;
-use crate::indicators::Bound;
+use crate::facts::Bounds;
 
 #[derive(Deserialize, IntoParams)]
 #[serde(deny_unknown_fields)]
@@ -72,12 +70,8 @@ struct RoleRow {
     legislature: String,
     constituency: String,
     constituency_number: String,
-    valid_from_earliest: Option<Date>,
-    valid_from_latest: Option<Date>,
-    valid_from_precision: String,
-    valid_to_earliest: Option<Date>,
-    valid_to_latest: Option<Date>,
-    valid_to_precision: String,
+    #[serde(flatten)]
+    period: Bounds,
     origin: String,
     source_name: String,
     source_publisher: String,
@@ -139,18 +133,7 @@ pub async fn career(
             legislature: row.legislature,
             constituency: row.constituency,
             constituency_number: row.constituency_number,
-            period: Bounds {
-                from: Bound {
-                    earliest: row.valid_from_earliest,
-                    latest: row.valid_from_latest,
-                    precision: row.valid_from_precision,
-                },
-                to: Bound {
-                    earliest: row.valid_to_earliest,
-                    latest: row.valid_to_latest,
-                    precision: row.valid_to_precision,
-                },
-            },
+            period: row.period,
             source: CareerSource {
                 code: row.origin,
                 name: row.source_name,

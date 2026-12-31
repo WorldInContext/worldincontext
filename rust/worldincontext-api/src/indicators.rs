@@ -12,6 +12,7 @@ use time::Date;
 use utoipa::ToSchema;
 
 use crate::coverage::{OPEN_PROFILE, TERRITORY};
+use crate::facts::Period;
 
 /// The indicators to offer, in the order to show them. The first one is to show at the start.
 #[derive(Serialize, ToSchema)]
@@ -146,24 +147,6 @@ pub struct Figure {
     pub source: Source,
 }
 
-/// Reference period of a figure, period of works or term of office: `from` is included, `to` is not.
-#[derive(Clone, Serialize, ToSchema)]
-pub struct Period {
-    pub from: Bound,
-    pub to: Bound,
-    /// False when it is only possibly valid on the day asked.
-    pub certainly_valid: bool,
-}
-
-/// A date known more or less precisely. Both dates are null if it is `open` or `unknown`.
-#[derive(Clone, Serialize, ToSchema)]
-pub struct Bound {
-    pub earliest: Option<Date>,
-    pub latest: Option<Date>,
-    /// `day`, `month`, `year`, `decade`, `century`, `approximate`, `open` or `unknown`.
-    pub precision: String,
-}
-
 #[derive(Serialize, ToSchema)]
 struct Method {
     code: String,
@@ -192,13 +175,8 @@ struct FigureRow {
     value: Option<String>,
     status: String,
     value_decimals: Option<usize>,
-    valid_from_earliest: Option<Date>,
-    valid_from_latest: Option<Date>,
-    valid_from_precision: String,
-    valid_to_earliest: Option<Date>,
-    valid_to_latest: Option<Date>,
-    valid_to_precision: String,
-    certainly_valid: bool,
+    #[serde(flatten)]
+    period: Period,
     is_earlier: bool,
     published_on: Option<Date>,
     unit: String,
@@ -385,19 +363,7 @@ fn figure(row: FigureRow, is_reference: bool) -> Figure {
         },
         population: row.population,
         dimensions: row.dimensions,
-        period: Period {
-            from: Bound {
-                earliest: row.valid_from_earliest,
-                latest: row.valid_from_latest,
-                precision: row.valid_from_precision,
-            },
-            to: Bound {
-                earliest: row.valid_to_earliest,
-                latest: row.valid_to_latest,
-                precision: row.valid_to_precision,
-            },
-            certainly_valid: row.certainly_valid,
-        },
+        period: row.period,
         is_earlier: row.is_earlier,
         published_on: row.published_on,
         method: row

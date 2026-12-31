@@ -6,7 +6,7 @@ use time::Date;
 use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
-use crate::indicators::{Bound, Period};
+use crate::facts::Period;
 use crate::map::parsed;
 
 #[derive(Deserialize, IntoParams)]
@@ -67,13 +67,8 @@ struct Row {
     kind: String,
     is_unofficial: bool,
     evidence: String,
-    valid_from_earliest: Option<Date>,
-    valid_from_latest: Option<Date>,
-    valid_from_precision: String,
-    valid_to_earliest: Option<Date>,
-    valid_to_latest: Option<Date>,
-    valid_to_precision: String,
-    certainly_valid: bool,
+    #[serde(flatten)]
+    period: Period,
     media_type: String,
     content: String,
     author: String,
@@ -120,19 +115,7 @@ fn emblem(row: Row) -> Emblem {
     Emblem {
         kind: row.kind,
         is_unofficial: row.is_unofficial,
-        period: Period {
-            from: Bound {
-                earliest: row.valid_from_earliest,
-                latest: row.valid_from_latest,
-                precision: row.valid_from_precision,
-            },
-            to: Bound {
-                earliest: row.valid_to_earliest,
-                latest: row.valid_to_latest,
-                precision: row.valid_to_precision,
-            },
-            certainly_valid: row.certainly_valid,
-        },
+        period: row.period,
         evidence: row.evidence,
         image: Image {
             media_type: row.media_type,
