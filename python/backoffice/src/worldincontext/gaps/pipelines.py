@@ -28,7 +28,8 @@ MAPS = (
 #: The borders are dated to the year: a shorter gap is only the doubt on the day they changed.
 SHORTEST = timedelta(days=366)
 #: The last years of an indicator are often not published yet, for any territory.
-PUBLICATION_DELAY = timedelta(days=730)
+#: Two whole years, even leap ones, and until the end of the last day of December.
+PUBLICATION_DELAY = timedelta(days=732)
 
 
 @dataclass(frozen=True, kw_only=True)
