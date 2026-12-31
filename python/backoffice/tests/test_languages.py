@@ -46,4 +46,4 @@ def test_two_writings_are_the_same_people(tmp_path):
 def test_each_language_has_its_own_import():
     assert issubclass(French, FigurePipeline)
     assert French.provider.name != Chinese.provider.name
-    assert French.indicator != Chinese.indicator
+    assert French.statistic.code != Chinese.statistic.code

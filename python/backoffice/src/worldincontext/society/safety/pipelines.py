@@ -5,23 +5,31 @@ from sources that are more than a table by country. To add one, write a provider
 ``FigureRecord`` with a rate, then a pipeline here.
 """
 
+from functools import partial
+
 from django_data_coverage.models import Authority, Role
 
 from worldincontext.configured.catalogue import get_descriptions
-from worldincontext.figures.statistics import CountryStatistic, DivisionStatistic, Statistic
+from worldincontext.figures.statistics import (
+    RED,
+    CountryStatistic,
+    DivisionStatistic,
+    Statistic,
+)
 from worldincontext.providers.cdc_homicides import HomicidesProvider
 from worldincontext.providers.eurostat_regions import EurostatCrimeProvider
 from worldincontext.providers.ssmsi import RecordedCrimeProvider
 from worldincontext.territories import ISO
 from worldincontext.themes import SECURITY
 
-_FACTS = ("recorded-crimes-per-100000", "faits pour 100 000 habitants")
-_VICTIMS = ("recorded-victims-per-100000", "victimes pour 100 000 habitants")
+_FACTS = ("recorded-crimes-per-100000", "faits pour 100 000 habitants", "")
+_VICTIMS = ("recorded-victims-per-100000", "victimes pour 100 000 habitants", "")
 _UNREPORTED = "Un chiffre bas peut vouloir dire que peu de victimes portent plainte."
 _ONLY_FRANCE = "Pour la France seulement : chaque pays compte autrement."
 
-HOMICIDES = Statistic.from_description(get_descriptions()["world-bank-homicide-rate"])
-ROBBERIES = Statistic(
+_Crime = partial(Statistic, theme=SECURITY, color=RED)
+HOMICIDES = Statistic.from_description(get_descriptions()["world-bank-homicide-rate"], color=RED)
+ROBBERIES = _Crime(
     "robberies",
     "Vols avec violence",
     "Vols avec violence, menace ou arme enregistrés par la police dans l'année, là où ils ont eu "
@@ -29,9 +37,8 @@ ROBBERIES = Statistic(
     _FACTS,
     "10 25 50 100 200 400",
     113,
-    SECURITY,
 )
-BURGLARIES = Statistic(
+BURGLARIES = _Crime(
     "burglaries",
     "Cambriolages de logements",
     "Cambriolages de logements enregistrés par la police dans l'année, là où ils ont eu lieu. "
@@ -39,18 +46,16 @@ BURGLARIES = Statistic(
     _FACTS,
     "25 50 100 200 300 400",
     114,
-    SECURITY,
 )
-VEHICLE_THEFTS = Statistic(
+VEHICLE_THEFTS = _Crime(
     "vehicle-thefts",
     "Vols de véhicules",
     "Vols de véhicules à moteur enregistrés par la police dans l'année, là où ils ont eu lieu.",
     _FACTS,
     "10 25 50 100 200 300",
     115,
-    SECURITY,
 )
-FAMILY_VIOLENCE = Statistic(
+FAMILY_VIOLENCE = _Crime(
     "family-violence",
     "Violences physiques dans la famille",
     f"Victimes enregistrées par la police et la gendarmerie dans l'année. {_UNREPORTED} Une hausse "
@@ -58,9 +63,8 @@ FAMILY_VIOLENCE = Statistic(
     _VICTIMS,
     "100 200 300 400 500 600",
     116,
-    SECURITY,
 )
-OTHER_VIOLENCE = Statistic(
+OTHER_VIOLENCE = _Crime(
     "other-violence",
     "Violences physiques hors de la famille",
     f"Victimes enregistrées par la police et la gendarmerie dans l'année. {_UNREPORTED} "
@@ -68,9 +72,8 @@ OTHER_VIOLENCE = Statistic(
     _VICTIMS,
     "150 200 250 300 400 600",
     117,
-    SECURITY,
 )
-SEXUAL_VIOLENCE = Statistic(
+SEXUAL_VIOLENCE = _Crime(
     "sexual-violence",
     "Violences sexuelles",
     f"Victimes enregistrées par la police et la gendarmerie dans l'année. {_UNREPORTED} Une hausse "
@@ -78,9 +81,8 @@ SEXUAL_VIOLENCE = Statistic(
     _VICTIMS,
     "50 100 150 200 250 300",
     118,
-    SECURITY,
 )
-SCAMS = Statistic(
+SCAMS = _Crime(
     "scams",
     "Escroqueries",
     "Victimes d'escroqueries et de fraudes aux moyens de paiement enregistrées par la police et "
@@ -88,7 +90,6 @@ SCAMS = Statistic(
     _VICTIMS,
     "200 300 400 500 700 900",
     119,
-    SECURITY,
 )
 
 
