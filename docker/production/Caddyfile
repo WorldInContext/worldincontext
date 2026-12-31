@@ -1,0 +1,13 @@
+{$DOMAIN} {
+	encode
+	header Strict-Transport-Security max-age=31536000
+	handle /v1/* {
+		# The client could write this header itself: it is always replaced.
+		reverse_proxy api:8080 {
+			header_up X-Real-Ip {remote_host}
+		}
+	}
+	handle {
+		reverse_proxy web:80
+	}
+}

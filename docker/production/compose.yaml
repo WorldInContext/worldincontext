@@ -1,0 +1,183 @@
+# The whole product on a server. See README.md, and setup.sh, which writes the secrets in .env.
+# Only Caddy is open to everyone, on the ports 80 and 443, and the admin only on this machine.
+name: worldincontext-production
+
+x-service: &service
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options: {max-size: 10m, max-file: "5"}
+
+x-backoffice: &backoffice
+  <<: *service
+  image: worldincontext-production-backoffice
+  build:
+    context: ../..
+    dockerfile: docker/backoffice.Dockerfile
+    target: production
+  init: true
+  networks: [inside]
+  volumes: ["media:/app/python/backoffice/media"]
+  environment: &backoffice-environment
+    <<: &database
+      PGHOST: db
+      PGUSER: postgres
+      PGPASSWORD: ${POSTGRES_PASSWORD:?run setup.sh first}
+      PGDATABASE: worldincontext
+    SECRET_KEY: ${SECRET_KEY:?run setup.sh first}
+    EMAIL_API_SECRET: &email-secret ${EMAIL_API_SECRET:?run setup.sh first}
+    APP_URL: https://${DOMAIN:?run setup.sh first}/
+    EMAIL_PROVIDER: ${EMAIL_PROVIDER:-smtp}
+    EMAIL_SENDER: ${EMAIL_SENDER:?run setup.sh first}
+    SMTP_HOST: ${SMTP_HOST:-mail}
+    SMTP_PORT: ${SMTP_PORT:-25}
+    SMTP_SECURITY: ${SMTP_SECURITY:-none}
+    SMTP_USER: ${SMTP_USER:-}
+    SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+    BREVO_EMAIL_API_KEY: ${BREVO_EMAIL_API_KEY:-}
+    SCALEWAY_SECRET_ACCESS_KEY: ${SCALEWAY_SECRET_ACCESS_KEY:-}
+    SCALEWAY_PROJECT_ID: ${SCALEWAY_PROJECT_ID:-}
+    DATA_BRIDGE_DIP_API_KEY: ${DATA_BRIDGE_DIP_API_KEY:-}
+
+services:
+  # Asks for the certificate by itself, and renews it.
+  caddy:
+    <<: *service
+    image: caddy:2-alpine
+    # IPv4 only: Docker would hide the address of the other visitors, who would share one limit on
+    # the attempts to sign in.
+    ports: ["0.0.0.0:80:80", "0.0.0.0:443:443"]
+    networks: [front]
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "caddy:/data"]
+    depends_on:
+      api: {condition: service_healthy}
+
+  web:
+    <<: *service
+    build:
+      context: ../..
+      dockerfile: docker/web.Dockerfile
+      args:
+        API_URL: https://${DOMAIN}
+    networks: [front]
+
+  api:
+    <<: *service
+    build: &api-build
+      context: ../..
+      dockerfile: docker/api.Dockerfile
+      target: api
+    networks: [front, inside]
+    environment:
+      SIGN_UP: ${SIGN_UP:-open}  # closed leaves the creation of accounts to the admin
+      DATABASE_URL: postgres://wic_api:${WIC_API_PASSWORD:?run setup.sh first}@db/worldincontext
+      AUTH_DATABASE_URL: postgres://wic_auth:${WIC_AUTH_PASSWORD:?run setup.sh first}@db/worldincontext
+      EMAIL_API_URL: http://emails:8000/emails/
+      EMAIL_API_SECRET: *email-secret
+      LISTEN: 0.0.0.0:8080
+      CLIENT_IP_HEADER: x-real-ip  # written by Caddy
+    depends_on:
+      api-access: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 5s
+      retries: 12
+
+  db:
+    <<: *service
+    build:
+      context: ..
+      dockerfile: db.Dockerfile
+    networks: [inside]
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes: ["db:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "localhost", "-U", "postgres"]
+      interval: 2s
+      retries: 30
+
+  # Creates or updates the tables, then stops.
+  migrate:
+    <<: *backoffice
+    restart: "no"
+    command: sh -c "python manage.py migrate && python manage.py move_organizations && python manage.py add_catalogue"
+    depends_on:
+      db: {condition: service_healthy}
+
+  # Gives the API its two database accounts, then stops.
+  api-access:
+    build:
+      <<: *api-build
+      target: access
+    networks: [inside]
+    environment:
+      <<: *database
+      WIC_API_PASSWORD: ${WIC_API_PASSWORD}
+      WIC_AUTH_PASSWORD: ${WIC_AUTH_PASSWORD}
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+
+  # Reached through SSH: see README.md.
+  admin:
+    <<: *backoffice
+    ports: ["127.0.0.1:${ADMIN_PORT:-8000}:8000"]
+    depends_on: &migrated
+      migrate: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/admin/')"]
+      interval: 5s
+      retries: 12
+
+  # Lets the API ask for an e-mail.
+  emails:
+    <<: *backoffice
+    environment:
+      <<: *backoffice-environment
+      DJANGO_SETTINGS_MODULE: internal_settings
+    depends_on: *migrated
+
+  # Sends the e-mails, apart from the imports, which can take hours.
+  mailer:
+    <<: *backoffice
+    command: python manage.py db_worker --queue-name emails
+    networks: [inside, mail]
+    depends_on: *migrated
+
+  # Runs the imports.
+  worker:
+    <<: *backoffice
+    command: python manage.py db_worker
+    stop_grace_period: 2m  # let a running import finish
+    depends_on: *migrated
+
+  # Refreshes each source at its own rhythm, once the data has been loaded.
+  scheduler:
+    <<: *backoffice
+    command: python manage.py refresh_pipelines --every 5
+    depends_on: *migrated
+
+  # Delivers the e-mails itself. Only the services of its network may send.
+  mail:
+    <<: *service
+    build: ../mail
+    profiles: [smtp]
+    networks: [mail]
+    environment:
+      MAIL_DOMAIN: ${MAIL_DOMAIN:-}
+      MAIL_HOST: ${MAIL_HOST:-}
+    volumes: ["mail-keys:/etc/dkimkeys", "mail-queue:/var/spool/postfix"]
+
+networks:
+  front:
+  inside:
+  mail:
+
+volumes:
+  caddy:
+  db:
+  mail-keys:
+  mail-queue:
+  media:

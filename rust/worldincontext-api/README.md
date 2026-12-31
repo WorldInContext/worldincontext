@@ -34,6 +34,8 @@ Dans un conteneur, l'API doit écouter sur `0.0.0.0`. Utilisez alors `AUTH=off-i
 
 ## Mettre en ligne
 
+La [suite de production](../../docker/production/README.md) fait déjà tout ceci. Pour une autre installation :
+
 1. Créez deux comptes PostgreSQL limités, pour qu'aucune requête de l'API ne puisse lire les mots de passe. Ces commandes affichent les droits à leur accorder :
 
    ```sh
