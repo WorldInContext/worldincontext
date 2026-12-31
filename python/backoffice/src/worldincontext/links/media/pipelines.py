@@ -6,8 +6,8 @@ kinds below, then a ``MediaPipeline`` of a few lines.
 
 from datetime import timedelta
 
-from worldincontext.culture.press.records import PUBLISHES
 from worldincontext.links.pipelines import OWNERSHIP, LinkKind, LinkPipeline
+from worldincontext.links.records import PUBLISHES
 from worldincontext.providers.french_media import FrenchMediaProvider
 from worldincontext.providers.wikidata_media import WikidataMediaProvider
 

@@ -1,6 +1,6 @@
 """One topic: the media of a country whose owners are known. Their sources are those of links."""
 
-from worldincontext.culture.press.records import PUBLISHES
+from worldincontext.links.records import PUBLISHES
 from worldincontext.links.topics import rows_of
 from worldincontext.progress.collect import TopicInfo
 from worldincontext.themes import MEDIA as SECTOR

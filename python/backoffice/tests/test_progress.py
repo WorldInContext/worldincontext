@@ -238,10 +238,6 @@ def test_the_rhythm_of_a_source_is_that_of_its_pipeline(world):
     assert TopicSource.objects.get(code="insee-population").refresh_days == 12
 
 
-#: Their careers are a topic of the package ``people``.
-WITHOUT_TOPIC = {"leaders"}
-
-
 def test_every_package_with_sources_says_what_it_records(db):
     """If this fails, add a ``topics.py``: see the README of ``worldincontext.progress``."""
     for code, pipeline in get_pipelines().items():
@@ -251,6 +247,5 @@ def test_every_package_with_sources_says_what_it_records(db):
             # Every indicator is a topic already.
             and not hasattr(pipeline, "indicator")
             and package.startswith("worldincontext.")
-            and package.rpartition(".")[2] not in WITHOUT_TOPIC
         ):
             assert find_spec(f"{package}.topics"), f"{package} has no topics.py for {code}"

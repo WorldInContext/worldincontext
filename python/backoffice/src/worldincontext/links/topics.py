@@ -6,12 +6,11 @@ from django.db.models import Count, Max, Min, Q
 from django.utils.text import slugify
 from django_links.models import Kind, Link
 
-from worldincontext.culture.press.records import OWNS, PUBLISHES
-from worldincontext.links.records import FORTUNE, FOUNDED, LEADS, RANKED
+from worldincontext.links.records import FORTUNE, FOUNDED, LEADS, OWNS, PUBLISHES, RANKED
 from worldincontext.progress.collect import YEAR, TopicInfo
 from worldincontext.themes import ECONOMY, POLITICS, POPULATION
 
-#: The media and the fortunes have a topic of their own, in their package.
+#: The media and the fortunes have a topic of their own, in their own package.
 ELSEWHERE = (OWNS, PUBLISHES, FORTUNE, RANKED, FOUNDED, LEADS)
 #: By theme of the links. The others are between states.
 SECTORS = {"Commerce": ECONOMY, "Aide": ECONOMY, "Migrations": POPULATION}

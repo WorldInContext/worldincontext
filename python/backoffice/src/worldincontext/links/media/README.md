@@ -1,6 +1,6 @@
 # Les médias et leurs propriétaires
 
-À qui appartient un journal, une radio ou une chaîne, et à qui appartient ce propriétaire. Ce sont des [liens](../../links/README.md), avec deux sortes de plus : un pays a des médias (`publishes-media`), un propriétaire possède un média ou une société (`owns-media`). Il n'y a pas de modèle à part.
+À qui appartient un journal, une radio ou une chaîne, et à qui appartient ce propriétaire. Ce sont des [liens](../README.md), avec deux sortes de plus : un pays a des médias (`publishes-media`), un propriétaire possède un média ou une société (`owns-media`). Il n'y a pas de modèle à part.
 
 ```sh
 python manage.py run_pipeline french-media wikidata-media   # après les frontières
@@ -26,4 +26,4 @@ L'API les donne avec `/v1/links/{kind}/{key}` : `territory` et son identifiant p
 
 ## Ajouter une source
 
-Écrivez dans `providers/` un fournisseur qui produit des `LinkRecord` avec les deux sortes de `culture/press/records.py`, puis un `LinkPipeline` dans `pipelines.py`. L'API et l'application ne changent pas.
+Écrivez dans `providers/` un fournisseur qui produit des `LinkRecord` avec les deux sortes de `links/records.py`, puis un `LinkPipeline` dans `pipelines.py`. L'API et l'application ne changent pas.

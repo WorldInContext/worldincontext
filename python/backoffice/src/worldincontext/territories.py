@@ -7,6 +7,7 @@ from collections import defaultdict
 from datetime import date
 
 from django_geography_core.models import GeometryVersion, TerritoryCode
+from django_temporal_core import TemporalRange
 
 #: The schemes of the codes of countries: those of today, and the former ones.
 ISO = "iso-3166-1-alpha-3"
@@ -64,6 +65,51 @@ class CodesOfTheDay:
 
 def _contains(period, day):
     return period[0] <= day < period[1]
+
+
+class Places:
+    """The territories of every scheme of codes, read once.
+
+    Unlike ``CodesOfTheDay``, it compares whole periods, whose ends can be uncertain.
+    """
+
+    def __init__(self):
+        self.found = defaultdict(list)
+        codes = TerritoryCode.objects.current().select_related("scheme", "territory")
+        for code in codes.order_by("pk"):
+            self.add(code)
+
+    def add(self, code):
+        self.found[code.scheme.key, code.code].append((code.territory_id, code.valid))
+
+    def codes(self, scheme):
+        return sorted(text for known, text in self.found if known == scheme)
+
+    def schemes(self):
+        return {scheme for scheme, _ in self.found}
+
+    def having(self, scheme, code):
+        return {territory for territory, _ in self.found.get((scheme, code), ())}
+
+    def at(self, scheme, code, valid):
+        """The territories that had this code during ``valid``.
+
+        The only one that ever had it is right too: the map can start later than the source.
+        """
+        everyone = self.having(scheme, code)
+        if len(everyone) < 2:
+            return everyone
+        versions = self.found[scheme, code]
+        return {territory for territory, known in versions if _may_overlap(known, valid)}
+
+
+def _may_overlap(one: TemporalRange, other: TemporalRange):
+    """Whether two periods may have a day in common."""
+
+    def before(end, start):
+        return end.latest and start.earliest and end.latest <= start.earliest
+
+    return not before(one.end, other.start) and not before(other.end, one.start)
 
 
 def present_limits(perspective):

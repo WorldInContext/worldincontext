@@ -1,12 +1,9 @@
 """Say when a flag is enough to open the profile of a territory."""
 
-from collections import defaultdict
-from datetime import date
-
-from django_data_coverage.models import CoveragePolicy, CoverageRecord, Dataset, Stage
+from django_data_coverage.models import CoveragePolicy, Dataset
 from django_geography_core.models import EmblemImage, EmblemKind, TerritoryEmblem
 
-from worldincontext.politics.government.publication import KIND, merged_days
+from worldincontext.publication import cover
 
 DOMAIN = "emblems"
 
@@ -31,22 +28,9 @@ def publish(code, provider):
         valid_from_earliest__isnull=False,
         image__in=EmblemImage.objects.values("key"),
     )
-    periods = defaultdict(list)
-    for territory, start, end in flags.values_list(
+    periods = flags.exclude(valid_to_precision="unknown").values_list(
         "territory_id", "valid_from_earliest", "valid_to_latest"
-    ).exclude(valid_to_precision="unknown"):
-        periods[territory].append((start, end or date.max))
-    dataset.replace_coverage(
-        CoverageRecord(
-            domain=DOMAIN,
-            subject_kind=KIND,
-            subject_key=str(territory),
-            valid_from=start,
-            valid_to=None if end == date.max else end,
-            stage=Stage.PUBLISHED,
-        )
-        for territory, known in periods.items()
-        for start, end in merged_days(known)
     )
+    cover(dataset, DOMAIN, periods)
     # Never overwritten: an administrator can change it.
     CoveragePolicy.objects.get_or_create(domain=DOMAIN, capability="open_profile", granularity="")

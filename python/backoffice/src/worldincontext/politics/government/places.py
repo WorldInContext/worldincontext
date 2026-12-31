@@ -1,9 +1,6 @@
-"""Find the territory that a code designated at a given time, and what kind of place it is."""
+"""What kind of place a territory is, and so who heads it."""
 
-from collections import defaultdict
-
-from django_geography_core.models import TerritoryCode
-from django_temporal_core import TemporalRange
+from worldincontext.territories import Places
 
 COUNTRY, REGION, TOWN = "country", "region", "town"
 #: The role of the head of each level: see ``records.EXECUTIVE``.
@@ -24,50 +21,20 @@ LEVELS = {
 }
 
 
-def overlap(one: TemporalRange, other: TemporalRange):
-    """Whether two periods may have a day in common."""
-
-    def before(end, start):
-        return end.latest and start.earliest and end.latest <= start.earliest
-
-    return not before(one.end, other.start) and not before(other.end, one.start)
-
-
-class Places:
-    """The territories with a code, read once."""
+class GovernedPlaces(Places):
+    """The territories with a code, their names and their levels."""
 
     def __init__(self):
-        self.found = defaultdict(list)
         self.levels = {}
         self.names = {}
-        codes = TerritoryCode.objects.current().select_related("scheme", "territory")
-        for code in codes.order_by("pk"):
-            scheme, text = code.scheme.key, code.code
-            self.found[scheme, text].append((code.territory_id, code.valid))
-            self.names[code.territory_id] = code.territory.label
-            for length in (0, len(text)):
-                if level := LEVELS.get((scheme, length)):
-                    self.levels[code.territory_id] = level
+        super().__init__()
+
+    def add(self, code):
+        super().add(code)
+        self.names[code.territory_id] = code.territory.label
+        for length in (0, len(code.code)):
+            if level := LEVELS.get((code.scheme.key, length)):
+                self.levels[code.territory_id] = level
 
     def level(self, territory):
         return self.levels.get(territory, COUNTRY)
-
-    def codes(self, scheme):
-        return sorted(text for known, text in self.found if known == scheme)
-
-    def schemes(self):
-        return {scheme for scheme, _ in self.found}
-
-    def having(self, scheme, code):
-        return {territory for territory, _ in self.found.get((scheme, code), ())}
-
-    def at(self, scheme, code, valid):
-        """The territories that had this code during ``valid``.
-
-        The only one that ever had it is right too: the map can start later than the office.
-        """
-        everyone = self.having(scheme, code)
-        if len(everyone) < 2:
-            return everyone
-        versions = self.found[scheme, code]
-        return {territory for territory, known in versions if overlap(known, valid)}

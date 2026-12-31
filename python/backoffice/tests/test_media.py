@@ -10,8 +10,8 @@ from django_geography_core.models import CodeScheme, Territory, TerritoryCode
 from django_links.models import Link
 from django_temporal_core import PartialDate, TemporalRange
 
-from worldincontext.culture.press import topics as media_topics
 from worldincontext.links import topics as link_topics
+from worldincontext.links.media import topics as media_topics
 from worldincontext.progress.collect import EntryInfo, World
 from worldincontext.providers import french_media
 from worldincontext.providers.files import write_archive
