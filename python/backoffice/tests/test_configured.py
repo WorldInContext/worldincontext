@@ -240,6 +240,21 @@ def test_a_description_chooses_how_an_indicator_is_first_shown(answers, countrie
     assert not IndicatorDefinition.objects.filter(code="other").exists()
 
 
+def test_the_groups_of_the_oecd_are_not_countries(answers, countries):  # noqa: F811
+    rows = [("FRA", "61.9"), ("DEU", ""), ("OECD_REP", "64.7"), ("EU27", "63.6"), ("EU28", "63")]
+    answers["worldbank"] = "REF_AREA,TIME_PERIOD,OBS_VALUE\n" + "".join(
+        f"{area},2024,{value}\n" for area, value in rows
+    )
+    data = get_descriptions()["oecd-labour-market-exit-age-men"]
+    assert data["config"]["url"].endswith("/.A.ELMEA.Y.M.._Z")
+    FigureSource.load(data, activate=True)
+    done = run(data["name"])
+    assert (done.created, done.set_aside) == (1, 0)
+    assert {(str(figure[6].normalize()), figure[7]) for figure in figures(data["name"])} == {
+        ("61.9", "estimated")
+    }
+
+
 def test_the_catalogue_is_added_once(db, capsys):
     descriptions = get_descriptions()
     call_command("add_catalogue")
