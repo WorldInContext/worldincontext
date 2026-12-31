@@ -13,7 +13,8 @@ use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
 use crate::coverage::{Coverage, OPEN_PROFILE, TERRITORY, coverage, now, openings};
-use crate::indicators::{Period, check_published, map_figures};
+use crate::facts::Period;
+use crate::indicators::{check_published, map_figures};
 use crate::names::{OtherName, other_names};
 
 #[derive(Deserialize, IntoParams)]

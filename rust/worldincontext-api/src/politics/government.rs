@@ -9,7 +9,8 @@ use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
 use crate::coverage::{TERRITORY, now};
-use crate::indicators::{Bound, Period, Source};
+use crate::facts::Period;
+use crate::indicators::Source;
 use crate::map::parsed;
 use crate::sources::Sources;
 
@@ -112,13 +113,8 @@ struct Row {
     constituency: String,
     end_reason: String,
     evidence: String,
-    valid_from_earliest: Option<Date>,
-    valid_from_latest: Option<Date>,
-    valid_from_precision: String,
-    valid_to_earliest: Option<Date>,
-    valid_to_latest: Option<Date>,
-    valid_to_precision: String,
-    certainly_valid: bool,
+    #[serde(flatten)]
+    period: Period,
     source: String,
     source_name: String,
     source_publisher: String,
@@ -210,19 +206,7 @@ fn term(row: Row, role: String, sources: &Sources) -> Term {
     Term {
         title: row.title,
         constituency: row.constituency,
-        period: Period {
-            from: Bound {
-                earliest: row.valid_from_earliest,
-                latest: row.valid_from_latest,
-                precision: row.valid_from_precision,
-            },
-            to: Bound {
-                earliest: row.valid_to_earliest,
-                latest: row.valid_to_latest,
-                precision: row.valid_to_precision,
-            },
-            certainly_valid: row.certainly_valid,
-        },
+        period: row.period,
         end_reason: row.end_reason,
         evidence: row.evidence,
         role,

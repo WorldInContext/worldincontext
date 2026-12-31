@@ -3,6 +3,7 @@
 mod coverage;
 mod culture;
 mod economy;
+mod facts;
 mod geography;
 mod history;
 mod indicators;

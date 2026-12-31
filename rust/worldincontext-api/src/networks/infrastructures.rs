@@ -11,7 +11,8 @@ use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
 use crate::coverage::{INFRASTRUCTURE, OPEN_PROFILE, now, openings};
-use crate::indicators::{Bound, Figure, Indicator, Period, as_published, figures, published};
+use crate::facts::Period;
+use crate::indicators::{Figure, Indicator, as_published, figures, published};
 use crate::map::{known_perspective, parsed};
 
 /// `max_rows` of the query `infrastructures`.
@@ -163,14 +164,9 @@ struct PointRow {
     size: Option<String>,
     longitude: String,
     latitude: String,
-    valid_from_earliest: Option<Date>,
-    valid_from_latest: Option<Date>,
-    valid_from_precision: String,
-    valid_to_earliest: Option<Date>,
-    valid_to_latest: Option<Date>,
-    valid_to_precision: String,
+    #[serde(flatten)]
+    period: Period,
     seen_on: Option<Date>,
-    certainly_valid: bool,
     evidence: String,
     source: String,
 }
@@ -257,19 +253,7 @@ fn point(row: PointRow) -> Option<InfrastructurePoint> {
         size: row.size,
         longitude: row.longitude.parse().ok()?,
         latitude: row.latitude.parse().ok()?,
-        period: Period {
-            from: Bound {
-                earliest: row.valid_from_earliest,
-                latest: row.valid_from_latest,
-                precision: row.valid_from_precision,
-            },
-            to: Bound {
-                earliest: row.valid_to_earliest,
-                latest: row.valid_to_latest,
-                precision: row.valid_to_precision,
-            },
-            certainly_valid: row.certainly_valid,
-        },
+        period: row.period,
         seen_on: row.seen_on,
         evidence: row.evidence,
         source: row.source,
