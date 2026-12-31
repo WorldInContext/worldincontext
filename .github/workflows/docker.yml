@@ -109,6 +109,12 @@ jobs:
           grep "run setup.sh first" <<< "$output"
       # For localhost, Caddy signs the certificate itself.
       - run: sh setup.sh localhost example.test
+      - name: Leave the runner its own port 443
+        # Some have a proxy on 127.0.0.2:443: https://github.com/actions/runner-images/issues/15496
+        run: |
+          echo 'services: {caddy: {ports: !override ["127.0.0.1:80:80", "127.0.0.1:443:443"]}}' \
+            > "$RUNNER_TEMP/runner.yaml"
+          echo "COMPOSE_FILE=compose.yaml:$RUNNER_TEMP/runner.yaml" >> "$GITHUB_ENV"
       - run: docker compose up --build --detach --wait
       - name: The application answers over HTTPS
         run: |
@@ -119,8 +125,8 @@ jobs:
           test "$(curl --silent --output /dev/null --write-out '%{redirect_url}' http://localhost)" = https://localhost/
       - name: Only Caddy is open to everyone
         run: |
-          docker compose ps --format json | jq --slurp --raw-output \
-            '[.[].Publishers[]? | select(.PublishedPort > 0) | "\(.URL):\(.PublishedPort)"] | unique | .[]' > ports
+          docker compose --file compose.yaml config --format json | jq --raw-output \
+            '[.services[].ports[]? | "\(.host_ip):\(.published)"] | unique | .[]' > ports
           diff ports - <<< $'0.0.0.0:443\n0.0.0.0:80\n127.0.0.1:8000'
           for path in emails/ admin/; do
             test "$(curl --silent --output /dev/null --write-out '%{http_code}' "https://localhost/$path")" = 404
