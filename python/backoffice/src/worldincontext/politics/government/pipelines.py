@@ -12,8 +12,9 @@ from django_data_bridge import Pipeline
 from django_data_bridge.models import RecordedFact
 from django_data_coverage.models import Authority, Role
 from django_mandates.loading import TermFact, TermLoader
-from django_mandates.models import Source, Term
+from django_mandates.models import Term
 from django_temporal_core import PartialDate, TemporalRange
+from django_temporal_core.models import Source
 
 from worldincontext.providers.french_governments import FrenchGovernmentsProvider
 from worldincontext.providers.rne import RneLocalExecutivesProvider, RneMayorsProvider
@@ -23,6 +24,7 @@ from worldincontext.providers.wikidata_government import (
     WikidataHeadsProvider,
     WikidataMinistersProvider,
 )
+from worldincontext.sources import declare_source
 
 from .official import ended_by, in_office_officially
 from .places import COUNTRY, EXECUTIVES, Places
@@ -127,15 +129,7 @@ class GovernmentPipeline(Pipeline):
 
     def prepare(self):
         ensure_vocabulary()
-        Source.objects.update_or_create(
-            code=self.code,
-            defaults={
-                "name": self.provider.citation,
-                "publisher": self.provider.publisher,
-                "url": self.page,
-                "license": self.provider.license,
-            },
-        )
+        declare_source(self)
 
     def finish(self, dataset):
         source = Source.objects.get(code=self.code)

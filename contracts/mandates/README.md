@@ -14,10 +14,10 @@ Toutes portent le préfixe `django_mandates_`.
 | `person` | `id`, `name`, `given_name`, `family_name`, `same_as_id` |
 | `personcode` | `person_id`, `scheme_id`, `code` |
 | `identifierscheme` | `key`, `name` |
-| `source` | `code`, `name`, `publisher`, `url`, `license` |
 
 ## Règles
 
+- `source_id` renvoie à la table des sources, commune à tous les sujets : voir le [contrat temporel](../temporal-core/README.md#sources). Ne jamais montrer ce que dit une source dont `is_published` est faux.
 - Un mandat vient d'une seule source. La même personne au même poste a donc une ligne par source : regroupez-les par `person_id`, ne comptez pas les lignes.
 - `person.same_as_id` désigne la ligne à utiliser à la place, quand deux sources nommaient la même personne. Il n'y a jamais plus d'une étape à suivre.
 - `office.is_shared` est vrai si plusieurs personnes occupent normalement ce poste ensemble, comme les membres d'un gouvernement. S'il est faux et que plusieurs personnes sortent, les sources se contredisent ou la date tombe dans une période de transition incertaine.

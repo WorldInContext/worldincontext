@@ -2,8 +2,7 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import Q
 from django_temporal_core.audit import AuditedModel
-from django_temporal_core.models import VersionedRecord
-from django_temporal_core.sources import SourceModel
+from django_temporal_core.models import Source, VersionedRecord
 
 from . import contractors
 from .amounts import problem
@@ -11,31 +10,13 @@ from .text import SearchableField
 
 
 class Nature(models.TextChoices):
-    """What the lines of a source are."""
+    """What a line of a source is."""
 
     WORKS = "works", "public works"
     #: What public bodies buy, apart from works: supplies and services.
     PURCHASES = "purchases", "purchases"
     #: Money given without anything in return, such as to an association.
     GRANTS = "grants", "grants"
-
-
-class Source(SourceModel):
-    """A published dataset, precise enough for a reader to find the works again."""
-
-    nature = models.CharField(
-        max_length=20,
-        choices=Nature,
-        default=Nature.WORKS,
-        db_default=Nature.WORKS,
-        db_comment="What its lines are: works, purchases or grants.",
-    )
-    note = models.TextField(
-        blank=True, db_comment="What a reader must know about this source, such as its scope."
-    )
-    is_published = models.BooleanField(
-        default=True, db_comment="Readers must never see the works of a source without it."
-    )
 
 
 class AmountKind(AuditedModel):
@@ -110,6 +91,13 @@ class Work(VersionedRecord):
     """
 
     source = models.ForeignKey(Source, on_delete=models.PROTECT, related_name="works")
+    nature = models.CharField(
+        max_length=20,
+        choices=Nature,
+        default=Nature.WORKS,
+        db_default=Nature.WORKS,
+        db_comment="What it is: works, a purchase or a grant.",
+    )
     reference = models.CharField(
         max_length=200, blank=True, db_comment="Identifier given by the source; empty if none."
     )

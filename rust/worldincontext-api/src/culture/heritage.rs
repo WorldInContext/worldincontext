@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use time::Date;
 use utoipa::{IntoParams, ToSchema};
 
-use crate::facts::{Period, point};
+use crate::facts::{CitedSource, Period, point};
 use crate::map::parsed;
 
 #[derive(Deserialize, IntoParams)]
@@ -40,7 +40,7 @@ pub struct Sites {
     kinds: Vec<Kind>,
     sites: Vec<Site>,
     /// Those of the kind. Always show them: some licences require it.
-    sources: Vec<HeritageSource>,
+    sources: Vec<CitedSource>,
 }
 
 #[derive(Deserialize, Serialize, ToSchema)]
@@ -68,19 +68,6 @@ struct Site {
     point: Option<[f64; 2]>,
     /// False when it is only possibly there, or listed, on that day.
     certainly_valid: bool,
-}
-
-#[derive(Deserialize, Serialize, ToSchema)]
-struct HeritageSource {
-    code: String,
-    name: String,
-    publisher: String,
-    /// Empty if there is none.
-    url: String,
-    /// Empty if it is not known.
-    license: String,
-    /// What a reader must know, such as which sites the source leaves out.
-    note: String,
 }
 
 #[derive(Deserialize)]

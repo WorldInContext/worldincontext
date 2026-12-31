@@ -180,7 +180,7 @@ async fn add_indicator(database: &mut PgConnection, code: &str, display: &str) {
          FROM django_indicators_series, django_indicators_indicatordefinition AS added,
              django_indicators_unit AS unit
          WHERE added.code = $1 AND unit.code = $1 AND source_id =
-             (SELECT id FROM django_indicators_source WHERE code LIKE 'world-bank%')",
+             (SELECT id FROM django_temporal_core_source WHERE code LIKE 'world-bank%')",
         "INSERT INTO django_indicators_observation (series_id, value, value_decimals, status,
              record_id, known_from, valid_from_earliest, valid_from_latest, valid_from_precision,
              valid_to_earliest, valid_to_latest, valid_to_precision)
@@ -224,7 +224,7 @@ async fn a_total_comes_before_its_parts() {
              (VALUES ('M', 'Hommes'), ('F', 'Femmes')) AS added (code, name)
          WHERE django_indicators_dimension.code = 'sex'",
         "CREATE TEMP TABLE total AS SELECT * FROM django_indicators_series
-         WHERE source_id = (SELECT id FROM django_indicators_source WHERE code LIKE 'insee%')",
+         WHERE source_id = (SELECT id FROM django_temporal_core_source WHERE code LIKE 'insee%')",
         "INSERT INTO django_indicators_indicatordefinition_dimensions
              (indicatordefinition_id, dimension_id)
          SELECT indicator_id, dimension.id FROM total, django_indicators_dimension AS dimension
@@ -1102,6 +1102,25 @@ fn offices(government: &Value) -> Vec<Value> {
         .collect()
 }
 
+/// The administration has one box for that, whatever the source is about.
+#[tokio::test]
+async fn a_source_that_is_not_published_is_never_shown() {
+    let (app, mut database) = start("hidden_source").await;
+    let id = territory(&app, "1980-06-01", "France").await;
+    let hide = "UPDATE django_temporal_core_source SET is_published = false WHERE code LIKE ";
+    for pattern in ["'insee%'", "'demo-almanac'", "'demo-minutes'"] {
+        let sql = AssertSqlSafe(format!("{hide}{pattern}"));
+        database.execute(sql).await.unwrap();
+    }
+    let (_, old) = profile(&app, &id, "1980-01-01").await;
+    assert_eq!(figures(&old), [("World Bank", "55274184")]);
+    let leader = &offices(&government(&app, &id, "1980-06-01").await)[0];
+    assert_eq!(leader[1][0][1], json!([["demo-decrees", "reference"]]));
+    let parliament = format!("/v1/territories/{id}/parliament?at=2020-06-01");
+    let (_, body) = get(&app, &parliament).await;
+    assert_eq!(body["chambers"][0]["ballots_on"], Value::Null, "{body}");
+}
+
 #[tokio::test]
 async fn who_governed_a_country_on_a_day() {
     let (app, mut database) = start("government").await;
@@ -1282,7 +1301,7 @@ async fn works_are_counted_by_place_then_listed_with_their_amounts() {
         (&json!([]), &json!([]))
     );
     database
-        .execute("UPDATE django_public_works_source SET nature = 'grants'")
+        .execute("UPDATE django_public_works_work SET nature = 'grants'")
         .await
         .unwrap();
     let (_, grants) = get(&app, "/v1/works?at=2020-06-01&nature=grants").await;
@@ -1292,12 +1311,12 @@ async fn works_are_counted_by_place_then_listed_with_their_amounts() {
     let (_, works) = get(&app, "/v1/works?at=2020-06-01").await;
     assert_eq!(works["places"], json!([]));
     database
-        .execute("UPDATE django_public_works_source SET nature = 'works'")
+        .execute("UPDATE django_public_works_work SET nature = 'works'")
         .await
         .unwrap();
 
     database
-        .execute("UPDATE django_public_works_source SET is_published = false")
+        .execute("UPDATE django_temporal_core_source SET is_published = false")
         .await
         .unwrap();
     let (_, hidden) = get(&app, "/v1/works?at=2020-06-01").await;
@@ -1361,7 +1380,7 @@ async fn heritage_is_listed_by_kind_then_described() {
     assert_eq!(status, 404);
 
     database
-        .execute("UPDATE django_heritage_source SET is_published = false")
+        .execute("UPDATE django_temporal_core_source SET is_published = false")
         .await
         .unwrap();
     let (_, hidden) = get(&app, "/v1/heritage?at=1990-06-01").await;
@@ -1453,7 +1472,7 @@ async fn events_are_those_of_the_day_or_the_history_of_a_territory() {
     }
 
     database
-        .execute("UPDATE django_events_source SET is_published = false")
+        .execute("UPDATE django_temporal_core_source SET is_published = false")
         .await
         .unwrap();
     let (_, hidden) = get(&app, "/v1/events?at=1980-06-01").await;
@@ -1572,7 +1591,7 @@ async fn conflict_zones_are_around_the_fights_of_the_time() {
     assert_eq!(titles, ["Bataille du Gué", "Guerre d'Exemple"]);
 
     database
-        .execute("UPDATE django_events_source SET is_published = false")
+        .execute("UPDATE django_temporal_core_source SET is_published = false")
         .await
         .unwrap();
     let (_, hidden) = get(&app, "/v1/conflict-zones?at=1960-05-20").await;
@@ -2171,7 +2190,7 @@ async fn elections_say_who_came_first_and_where() {
     }
 
     database
-        .execute("UPDATE django_elections_source SET is_published = false")
+        .execute("UPDATE django_temporal_core_source SET is_published = false")
         .await
         .unwrap();
     let (_, hidden) = get(&app, "/v1/elections").await;
@@ -2312,7 +2331,7 @@ async fn what_ties_a_country_to_the_others() {
     let (status, _) = get(&app, &format!("/v1/links/territory/{id}?at=x&language=fr")).await;
     assert_eq!(status, 400);
 
-    let hidden = "UPDATE django_links_source SET is_published = false";
+    let hidden = "UPDATE django_temporal_core_source SET is_published = false";
     database.execute(hidden).await.unwrap();
     let hidden = links(format!("territory/{id}"), "1980-06-01").await;
     assert_eq!(
@@ -2414,7 +2433,7 @@ async fn infrastructures_are_shown_from_the_day_they_are_known() {
     assert_eq!(get(&app, uri).await.0, 404);
 
     database
-        .execute("UPDATE django_infrastructures_source SET is_published = false")
+        .execute("UPDATE django_temporal_core_source SET is_published = false")
         .await
         .unwrap();
     let hidden = on("1980-06-01", "power-plants", "").await;

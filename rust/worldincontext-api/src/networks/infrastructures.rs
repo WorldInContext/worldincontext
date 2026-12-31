@@ -11,7 +11,7 @@ use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
 use crate::coverage::{INFRASTRUCTURE, OPEN_PROFILE, now, openings};
-use crate::facts::Period;
+use crate::facts::{CitedSource, Period};
 use crate::indicators::{Figure, Indicator, as_published, figures, published};
 use crate::map::{known_perspective, parsed};
 
@@ -138,15 +138,8 @@ struct InfrastructureLines {
 
 #[derive(Deserialize, Serialize, ToSchema)]
 struct InfrastructureSource {
-    code: String,
-    name: String,
-    publisher: String,
-    /// Empty if there is none.
-    url: String,
-    /// Empty if it is not known.
-    license: String,
-    /// What a reader must know, such as what the source leaves out.
-    note: String,
+    #[serde(flatten)]
+    source: CitedSource,
     /// First day with something to show.
     first_day: Option<Date>,
 }

@@ -16,5 +16,5 @@ Ce contrat décrit les tables de `django-heritage` que Rust lit directement dans
 - `built` et `since` sont des mots à montrer, pas des dates à calculer. Vide veut dire inconnu.
 - Un site sans point est connu mais ne se dessine pas. Le point d'un site étendu, comme un parc, n'est qu'un repère.
 - `renown` ne sert qu'à trier. Il ne dit rien de la valeur d'un site.
-- Ne jamais montrer les sites d'une source dont `is_published` est faux.
+- La table des sources est commune à tous les sujets : voir le [contrat temporel](../temporal-core/README.md#sources). Ne jamais montrer les sites d'une source dont `is_published` est faux.
 - `created_by`, `created_at`, `updated_by` et `updated_at` ne font pas partie du contrat.

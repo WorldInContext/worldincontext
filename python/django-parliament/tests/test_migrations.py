@@ -17,7 +17,7 @@ def test_the_steps_already_recorded_get_the_source_of_their_text():
         )
 
     get_model = migrate("0005_laws")
-    source = get_model("django_parliament", "Source").objects.create(code="s", name="S")
+    source = get_model("django_temporal_core", "Source").objects.create(code="s", name="S")
     chamber = get_model("django_parliament", "Chamber").objects.create(code="c", name="C")
     text = get_model("django_parliament", "Text").objects.create(
         chamber=chamber, source=source, code="t", title="T"

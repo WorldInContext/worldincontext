@@ -7,8 +7,7 @@ from django.db import models
 from django.db.models import Q
 from django_temporal_core import ImmutableHistoryError, OnePerPeriod
 from django_temporal_core.audit import AuditedModel
-from django_temporal_core.models import VersionedRecord
-from django_temporal_core.sources import SourceModel
+from django_temporal_core.models import Source, VersionedRecord
 
 from . import scales
 from .fields import DecimalsField, ExactDecimalField
@@ -89,10 +88,6 @@ class MethodVersion(AuditedModel):
 
     def __str__(self):
         return f"{self.code} {self.version}"
-
-
-class Source(SourceModel):
-    """A published dataset, precise enough for a reader to find the figures again."""
 
 
 class Subject(AuditedModel):

@@ -1,8 +1,8 @@
 from django.db.models import Count, DateField, Exists, Max, Min, OuterRef
 from django.db.models.functions import Cast
-from django_parliament.models import Ballot, Sitting, Source, Speech, TextStep
+from django_parliament.models import Ballot, Sitting, Speech, TextStep
 
-from worldincontext.progress.collect import YEAR, TopicInfo, sources_of
+from worldincontext.progress.collect import YEAR, TopicInfo
 from worldincontext.themes import POLITICS
 
 _TOPICS = {
@@ -17,7 +17,8 @@ _DECLARED = """
     SELECT
         source.code, vote.place_key, min(declaration.filed_on), max(declaration.filed_on), count(*)
     FROM django_parliament_declaration AS declaration
-    JOIN django_parliament_source AS source ON source.id = declaration.source_id
+    JOIN django_temporal_core_source AS source
+      ON source.id = declaration.source_id AND source.is_published
     CROSS JOIN LATERAL (
         SELECT chamber.place_key
         FROM django_parliament_vote AS cast_vote
@@ -37,7 +38,6 @@ def collect(world):
         yield TopicInfo(
             code=code, name=name, sector=POLITICS, position=110 + position, recent_days=YEAR
         )
-    yield from sources_of(Source.objects.all())
     ballots = Ballot.objects.current()
     laws = TextStep.objects.filter(kind=TextStep.Kind.ENACTED, text__same_as=None)
     sittings = Sitting.objects.filter(Exists(Speech.objects.filter(sitting=OuterRef("pk"))))

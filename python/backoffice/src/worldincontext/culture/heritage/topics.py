@@ -1,8 +1,8 @@
 """One topic for each kind of sites: a new kind appears by itself."""
 
-from django_heritage.models import Kind, Source
+from django_heritage.models import Kind
 
-from worldincontext.progress.collect import TopicInfo, sources_of
+from worldincontext.progress.collect import TopicInfo
 from worldincontext.themes import CULTURE
 
 #: The sites that are still there, in the country where they are today.
@@ -19,7 +19,7 @@ _SITES = """
         kind.code, source.code, country.territory_id, min(spot.valid_from_earliest), count(*)
     FROM spot
     JOIN django_heritage_kind AS kind ON kind.id = spot.kind_id
-    JOIN django_heritage_source AS source ON source.id = spot.source_id
+    JOIN django_temporal_core_source AS source ON source.id = spot.source_id
     {nearest}
     WHERE source.is_published
     GROUP BY kind.code, source.code, country.territory_id
@@ -36,7 +36,6 @@ def collect(world):
             # Some countries have no site on the list.
             is_expected=False,
         )
-    yield from sources_of(Source.objects.filter(is_published=True))
     yield from world.entries(
         (f"heritage:{kind}", source, key, first, None, count)
         for kind, source, key, first, count in world.query(_SITES)

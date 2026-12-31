@@ -10,7 +10,7 @@ from decimal import Decimal
 from django_temporal_core import TemporalRange
 from django_temporal_core.loading import VersionLoader
 
-from .models import Kind, Site, Source
+from .models import Kind, Site
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -39,7 +39,6 @@ class SiteLoader(VersionLoader):
     model = Site
 
     def prepare(self, facts):
-        self.source_id = Source.objects.values_list("pk", flat=True).get(code=self.source)
         self.kinds = dict(Kind.objects.values_list("code", "pk"))
 
     def version(self, fact):

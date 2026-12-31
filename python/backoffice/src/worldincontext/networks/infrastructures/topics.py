@@ -1,6 +1,6 @@
 """One topic for each kind of infrastructures: a new kind appears by itself."""
 
-from django_infrastructures.models import Kind, Source
+from django_infrastructures.models import Kind
 
 from worldincontext.networks.infrastructures.kinds import (
     CABLES,
@@ -9,7 +9,7 @@ from worldincontext.networks.infrastructures.kinds import (
     RAILWAYS,
     STATIONS,
 )
-from worldincontext.progress.collect import TopicInfo, sources_of
+from worldincontext.progress.collect import TopicInfo
 from worldincontext.themes import ENERGY, TRANSPORT
 
 _POINTS = """
@@ -25,7 +25,7 @@ _POINTS = """
     FROM spot
     JOIN django_infrastructures_category AS category ON category.id = spot.category_id
     JOIN django_infrastructures_kind AS kind ON kind.id = category.kind_id
-    JOIN django_infrastructures_source AS source ON source.id = spot.source_id
+    JOIN django_temporal_core_source AS source ON source.id = spot.source_id
     {nearest}
     WHERE source.is_published
     GROUP BY kind.code, source.code, country.territory_id
@@ -40,7 +40,7 @@ _LINES = """
       ON item.shape && outline.geometry AND ST_Intersects(item.shape, outline.geometry)
     JOIN django_infrastructures_category AS category ON category.id = item.category_id
     JOIN django_infrastructures_kind AS kind ON kind.id = category.kind_id
-    JOIN django_infrastructures_source AS source ON source.id = item.source_id
+    JOIN django_temporal_core_source AS source ON source.id = item.source_id
     WHERE item.known_to IS NULL AND source.is_published
       AND ST_GeometryType(item.shape) <> 'ST_Point'
     GROUP BY kind.code, source.code, outline.territory_id
@@ -58,7 +58,6 @@ def collect(world):
             # A country without a coast has no port, and a small one has no railway.
             is_expected=kind.code not in (PORTS, RAILWAYS, STATIONS, CABLES),
         )
-    yield from sources_of(Source.objects.filter(is_published=True))
     for sql in (_POINTS, _LINES):
         # Without an end: they are still there, as far as the source knows.
         yield from world.entries(

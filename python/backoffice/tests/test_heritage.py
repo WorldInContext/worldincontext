@@ -8,8 +8,9 @@ from data_bridge import Fact, Rejection
 from django.core.management import call_command
 from django_data_bridge.models import Issue
 from django_events.models import Event
-from django_heritage.models import Kind, Site, Source
+from django_heritage.models import Kind, Site
 from django_temporal_core import PartialDate
+from django_temporal_core.models import Source
 
 from worldincontext.providers import wikidata_heritage
 from worldincontext.providers.wikidata_dates import in_words, moment

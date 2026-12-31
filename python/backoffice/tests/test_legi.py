@@ -8,7 +8,8 @@ import pytest
 from django.core.management import call_command
 from django_data_bridge.models import Snapshot
 from django_parliament.loading import ParliamentLoader, TextFact
-from django_parliament.models import Chamber, Source, Text, TextStep
+from django_parliament.models import Chamber, Text, TextStep
+from django_temporal_core.models import Source
 
 from worldincontext.providers import legi
 from worldincontext.providers.legi import LegiProvider

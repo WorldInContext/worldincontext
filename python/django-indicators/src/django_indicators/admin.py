@@ -17,7 +17,6 @@ from .models import (
     ObservationStatus,
     Series,
     SeriesComparison,
-    Source,
     Subject,
     Unit,
 )
@@ -31,12 +30,6 @@ class CodeAdmin(ReferenceAdmin):
 @admin.register(Unit)
 class UnitAdmin(CodeAdmin):
     series = related_list_link("Series", "django_indicators.series", "unit")
-
-
-@admin.register(Source)
-class SourceAdmin(CodeAdmin):
-    list_display = ["code", "name", "publisher"]
-    series = related_list_link("Series", "django_indicators.series", "source")
 
 
 class IndicatorDisplayInline(admin.StackedInline):

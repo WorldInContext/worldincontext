@@ -12,7 +12,7 @@ from django.db import DatabaseError, transaction
 from django_temporal_core import TemporalRange
 from django_temporal_core.loading import VersionLoader
 
-from .models import Affiliation, Choice, Election, Result, Source
+from .models import Affiliation, Choice, Election, Result
 from .votes import as_json, problem
 
 _NUMBERS = ("registered", "voters", "blank", "spoiled", "expressed")
@@ -80,7 +80,6 @@ class ElectionLoader(VersionLoader):
     model = Result
 
     def prepare(self, facts):
-        self.source_id = Source.objects.values_list("pk", flat=True).get(code=self.source)
         for key, fact in facts.items():
             if isinstance(fact, ElectionFact):
                 self._save_election(key, fact)

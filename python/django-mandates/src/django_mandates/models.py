@@ -7,8 +7,7 @@ from django.db.models import F, Q
 from django.db.models.functions import Coalesce
 from django_temporal_core import NoCertainOverlap
 from django_temporal_core.audit import AuditedModel
-from django_temporal_core.models import VersionedRecord
-from django_temporal_core.sources import SourceModel
+from django_temporal_core.models import Source, VersionedRecord
 
 
 class PersonQuerySet(models.QuerySet):
@@ -175,10 +174,6 @@ class Office(AuditedModel):
 
     def __str__(self):
         return self.name or f"{self.role} ({self.subject_kind} {self.subject_key})"
-
-
-class Source(SourceModel):
-    """A published dataset, precise enough for a reader to check who held an office."""
 
 
 class Term(VersionedRecord):

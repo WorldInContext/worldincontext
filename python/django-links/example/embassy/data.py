@@ -3,8 +3,9 @@
 from datetime import date
 
 from django_temporal_core import PartialDate, TemporalRange
+from django_temporal_core.models import Source
 
-from django_links.models import Kind, Link, Party, Source
+from django_links.models import Kind, Link, Party
 
 COUNTRY, ORGANIZATION = "country", "organization"
 

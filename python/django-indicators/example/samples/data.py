@@ -3,6 +3,7 @@
 from datetime import date, timedelta
 
 from django_temporal_core import TemporalRange
+from django_temporal_core.models import Source
 
 from django_indicators.models import (
     Dimension,
@@ -11,7 +12,6 @@ from django_indicators.models import (
     Observation,
     ObservationStatus,
     Series,
-    Source,
     Subject,
     Unit,
 )

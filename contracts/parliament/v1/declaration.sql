@@ -14,9 +14,10 @@ SELECT
     source.license AS source_license
 FROM django_parliament_declaration AS declaration
 JOIN django_parliament_participant AS participant ON participant.id = declaration.participant_id
-JOIN django_parliament_source AS source ON source.id = declaration.source_id
+JOIN django_temporal_core_source AS source ON source.id = declaration.source_id
 WHERE participant.scheme = $1
   AND participant.code = $2
+  AND source.is_published
   AND COALESCE(declaration.published_on, declaration.filed_on) <= $3
 ORDER BY declaration.filed_on DESC, declaration.id DESC
 LIMIT 1

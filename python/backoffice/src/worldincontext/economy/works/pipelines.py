@@ -8,7 +8,7 @@ from datetime import timedelta
 
 from django_data_bridge import Pipeline
 from django_public_works.loading import PlaceLoader, WorkLoader
-from django_public_works.models import AmountKind, Nature, Source
+from django_public_works.models import AmountKind, Nature
 
 from worldincontext.providers.bkg_places import BkgPlacesProvider
 from worldincontext.providers.census_places import CensusPlacesProvider
@@ -18,6 +18,7 @@ from worldincontext.providers.french_grants import FrenchGrantsProvider
 from worldincontext.providers.ign_places import IgnPlacesProvider
 from worldincontext.providers.oeffentliche_vergabe import OeffentlicheVergabeProvider
 from worldincontext.providers.usaspending import UsaSpendingProvider
+from worldincontext.sources import declare_source
 
 #: What the amounts of the sources mean: code, name, description, whether it is a cost.
 _KINDS = (
@@ -81,7 +82,7 @@ class WorkPipeline(Pipeline):
     note = ""
 
     def get_sink(self):
-        return WorkLoader(self.code)
+        return WorkLoader(self.code, self.nature)
 
     def prepare(self):
         # Never overwritten: an administrator can change these words.
@@ -95,17 +96,7 @@ class WorkPipeline(Pipeline):
                     "position": 0 if is_cost else 1,
                 },
             )
-        Source.objects.update_or_create(
-            code=self.code,
-            defaults={
-                "name": self.provider.citation,
-                "publisher": self.provider.publisher,
-                "url": self.page,
-                "license": self.provider.license,
-                "nature": self.nature,
-                "note": self.note,
-            },
-        )
+        declare_source(self)
 
 
 class FranceGrantedWorks(WorkPipeline):

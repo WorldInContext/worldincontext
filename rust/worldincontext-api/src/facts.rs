@@ -1,4 +1,4 @@
-//! When and where a fact is true: every subject reads and says it in the same way.
+//! When and where a fact is true, and who says it: the same for every subject.
 
 use serde::{Deserialize, Serialize};
 use time::Date;
@@ -75,6 +75,20 @@ impl From<PeriodColumns> for Period {
             certainly_valid: row.certainly_valid,
         }
     }
+}
+
+/// Who says it, to credit with what comes from there: some licences require it.
+#[derive(Deserialize, Serialize, ToSchema)]
+pub struct CitedSource {
+    pub code: String,
+    name: String,
+    publisher: String,
+    /// Empty if there is none.
+    url: String,
+    /// Empty if it is not known.
+    license: String,
+    /// What a reader must know, such as what the source leaves out.
+    note: String,
 }
 
 /// The longitude and the latitude of a mark. None if one is missing: there is nothing to draw.

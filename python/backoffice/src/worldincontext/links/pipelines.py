@@ -11,7 +11,7 @@ from data_bridge import Fact, Rejection
 from django_data_bridge import Pipeline
 from django_geography_core.models import Territory
 from django_links.loading import End, LinkFact, LinkLoader
-from django_links.models import Kind, Source
+from django_links.models import Kind
 
 from worldincontext.links.records import OFF_THE_MAP, OWNS
 from worldincontext.providers.cepii import ARMS, EXPORTS, BaciProvider
@@ -24,6 +24,7 @@ from worldincontext.providers.wikidata_memberships import (
     WikidataMembershipsProvider,
 )
 from worldincontext.providers.world_bank_aid import AID, WorldBankAidProvider
+from worldincontext.sources import declare_source
 from worldincontext.territories import KIND, find_country
 
 
@@ -108,16 +109,7 @@ class LinkPipeline(Pipeline):
             values = dict(vars(kind))
             # Never overwritten: an administrator can change these words.
             Kind.objects.get_or_create(code=values.pop("code"), defaults=values)
-        Source.objects.update_or_create(
-            code=self.code,
-            defaults={
-                "name": self.provider.citation,
-                "publisher": self.provider.publisher,
-                "url": self.provider.site_url,
-                "license": self.provider.license,
-                "note": self.note,
-            },
-        )
+        declare_source(self)
 
 
 def _territory(key):

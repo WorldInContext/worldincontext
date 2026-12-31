@@ -21,10 +21,10 @@ Toutes portent le préfixe `django_elections_`.
 | `choice` | `election_id`, `code`, `name`, `affiliation_id` |
 | `affiliation` | `scheme`, `code`, `name`, `color` |
 | `result` | `election_id`, `place_kind`, `place_key`, `label`, `registered`, `voters`, `blank`, `spoiled`, `expressed`, `votes`, et les colonnes du [contrat temporel](../temporal-core/README.md) version 1 |
-| `source` | `code`, `name`, `publisher`, `url`, `license`, `note`, `is_published` |
 
 ## Règles
 
+- `source_id` renvoie à la table des sources, commune à tous les sujets : voir le [contrat temporel](../temporal-core/README.md#sources). Ne jamais montrer ce que dit une source dont `is_published` est faux.
 - Un tour est un scrutin : les deux tours d'une élection sont deux lignes, de même `name`, avec un `round` différent.
 - `votes` est une liste de `{"choice", "votes"}`, le choix le plus voté d'abord. `choice` est le `code` d'un choix du même scrutin.
 - **Un nombre nul n'a pas été donné par la source.** Un client ne doit jamais afficher zéro à sa place. Un choix absent d'un lieu n'y était pas proposé, ou n'a pas été donné.
@@ -33,7 +33,6 @@ Toutes portent le préfixe `django_elections_`.
 - `expressed` dépasse `voters` là où chaque électeur a plusieurs voix. Ce n'est alors pas une part des votants, et le nombre de blancs et nuls est inconnu.
 - Arriver en tête dans un lieu ne veut pas dire être élu.
 - `affiliation` est un parti ou une étiquette donnée par une administration, que le candidat peut contester. Le dire au lecteur.
-- Ne jamais montrer les scrutins d'une source dont `is_published` est faux.
 - `place_kind` et `place_key` relient un résultat à un lieu d'une autre application. Ce package ne les résout pas. `label` n'est qu'une aide à l'affichage.
 
 ## Colonnes d'audit

@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 from django.db import connection
 from django.utils import timezone
+from django_temporal_core.models import Source
 from town.data import load_town
 
 from django_mandates import SCHEMA_CONTRACT_VERSION
@@ -54,3 +55,9 @@ def test_past_knowledge_and_merged_people():
     real = Person.objects.create(name="Benjamin Hill")
     ben.person.merge_into(real)
     assert "Benjamin Hill" in {row[1] for row in holders(today, before)}
+
+
+def test_a_source_that_is_not_published_is_never_read():
+    load_town()
+    Source.objects.filter(code="gazette").update(is_published=False)
+    assert {row[3] for row in holders(date(2018, 1, 1))} == {"town-hall"}

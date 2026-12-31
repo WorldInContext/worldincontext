@@ -20,5 +20,5 @@ FROM django_parliament_text AS asked
 JOIN django_parliament_chamber AS asked_chamber ON asked_chamber.id = asked.chamber_id
 JOIN django_parliament_text AS text ON text.id = COALESCE(asked.same_as_id, asked.id)
 JOIN django_parliament_chamber AS chamber ON chamber.id = text.chamber_id
-JOIN django_parliament_source AS source ON source.id = text.source_id
-WHERE asked_chamber.code = $1 AND asked.code = $2
+JOIN django_temporal_core_source AS source ON source.id = text.source_id
+WHERE asked_chamber.code = $1 AND asked.code = $2 AND source.is_published

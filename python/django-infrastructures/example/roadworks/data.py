@@ -4,8 +4,9 @@ from datetime import date
 
 from django.contrib.gis.geos import GEOSGeometry
 from django_temporal_core import PartialDate, TemporalRange
+from django_temporal_core.models import Source
 
-from django_infrastructures.models import Category, Infrastructure, Kind, Source
+from django_infrastructures.models import Category, Infrastructure, Kind
 
 
 def load_infrastructures():

@@ -5072,6 +5072,41 @@
           }
         }
       },
+      "CitedSource": {
+        "type": "object",
+        "description": "Who says it, to credit with what comes from there: some licences require it.",
+        "required": [
+          "code",
+          "name",
+          "publisher",
+          "url",
+          "license",
+          "note"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "license": {
+            "type": "string",
+            "description": "Empty if it is not known."
+          },
+          "name": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string",
+            "description": "What a reader must know, such as what the source leaves out."
+          },
+          "publisher": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "description": "Empty if there is none."
+          }
+        }
+      },
       "ColorScale": {
         "type": "object",
         "description": "The colours of the figures on the map. There is one more colour than limits.",
@@ -5371,7 +5406,7 @@
           "sources": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/EventSource"
+              "$ref": "#/components/schemas/CitedSource"
             },
             "description": "Every published source of events. Always show those of the zones: some licences require it."
           },
@@ -5788,40 +5823,6 @@
           }
         }
       },
-      "ElectionSource": {
-        "type": "object",
-        "required": [
-          "code",
-          "name",
-          "publisher",
-          "url",
-          "license",
-          "note"
-        ],
-        "properties": {
-          "code": {
-            "type": "string"
-          },
-          "license": {
-            "type": "string",
-            "description": "Empty if it is not known."
-          },
-          "name": {
-            "type": "string"
-          },
-          "note": {
-            "type": "string",
-            "description": "What a reader must know, such as what the source leaves out."
-          },
-          "publisher": {
-            "type": "string"
-          },
-          "url": {
-            "type": "string",
-            "description": "Empty if there is none."
-          }
-        }
-      },
       "Elections": {
         "type": "object",
         "description": "Every election that has results, the latest first.",
@@ -5839,7 +5840,7 @@
           "sources": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/ElectionSource"
+              "$ref": "#/components/schemas/CitedSource"
             },
             "description": "Always show the source of an election with its results: some licences require it."
           }
@@ -6037,40 +6038,6 @@
           }
         }
       },
-      "EventSource": {
-        "type": "object",
-        "required": [
-          "code",
-          "name",
-          "publisher",
-          "url",
-          "license",
-          "note"
-        ],
-        "properties": {
-          "code": {
-            "type": "string"
-          },
-          "license": {
-            "type": "string",
-            "description": "Empty if it is not known."
-          },
-          "name": {
-            "type": "string"
-          },
-          "note": {
-            "type": "string",
-            "description": "What a reader must know, such as which events the source leaves out."
-          },
-          "publisher": {
-            "type": "string"
-          },
-          "url": {
-            "type": "string",
-            "description": "Empty if there is none."
-          }
-        }
-      },
       "Events": {
         "type": "object",
         "description": "Events, the oldest first.",
@@ -6103,7 +6070,7 @@
           "sources": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/EventSource"
+              "$ref": "#/components/schemas/CitedSource"
             },
             "description": "Every published source. Always show those of the events: some licences require it."
           }
@@ -6559,40 +6526,6 @@
           }
         }
       },
-      "HeritageSource": {
-        "type": "object",
-        "required": [
-          "code",
-          "name",
-          "publisher",
-          "url",
-          "license",
-          "note"
-        ],
-        "properties": {
-          "code": {
-            "type": "string"
-          },
-          "license": {
-            "type": "string",
-            "description": "Empty if it is not known."
-          },
-          "name": {
-            "type": "string"
-          },
-          "note": {
-            "type": "string",
-            "description": "What a reader must know, such as which sites the source leaves out."
-          },
-          "publisher": {
-            "type": "string"
-          },
-          "url": {
-            "type": "string",
-            "description": "Empty if there is none."
-          }
-        }
-      },
       "Holder": {
         "type": "object",
         "required": [
@@ -6994,46 +6927,24 @@
         }
       },
       "InfrastructureSource": {
-        "type": "object",
-        "required": [
-          "code",
-          "name",
-          "publisher",
-          "url",
-          "license",
-          "note"
-        ],
-        "properties": {
-          "code": {
-            "type": "string"
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/CitedSource"
           },
-          "first_day": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date",
-            "description": "First day with something to show."
-          },
-          "license": {
-            "type": "string",
-            "description": "Empty if it is not known."
-          },
-          "name": {
-            "type": "string"
-          },
-          "note": {
-            "type": "string",
-            "description": "What a reader must know, such as what the source leaves out."
-          },
-          "publisher": {
-            "type": "string"
-          },
-          "url": {
-            "type": "string",
-            "description": "Empty if there is none."
+          {
+            "type": "object",
+            "properties": {
+              "first_day": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date",
+                "description": "First day with something to show."
+              }
+            }
           }
-        }
+        ]
       },
       "InfrastructureTraffic": {
         "type": "object",
@@ -7503,40 +7414,6 @@
           "reset_password"
         ]
       },
-      "LinkSource": {
-        "type": "object",
-        "required": [
-          "code",
-          "name",
-          "publisher",
-          "url",
-          "license",
-          "note"
-        ],
-        "properties": {
-          "code": {
-            "type": "string"
-          },
-          "license": {
-            "type": "string",
-            "description": "Empty if it is not known."
-          },
-          "name": {
-            "type": "string"
-          },
-          "note": {
-            "type": "string",
-            "description": "What a reader must know, such as what the source leaves out."
-          },
-          "publisher": {
-            "type": "string"
-          },
-          "url": {
-            "type": "string",
-            "description": "Empty if there is none."
-          }
-        }
-      },
       "LinkToken": {
         "type": "object",
         "description": "What comes after `#sign_in=`, `#reset_password=` or `#verify_email=` in the link.",
@@ -7572,7 +7449,7 @@
           "sources": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/LinkSource"
+              "$ref": "#/components/schemas/CitedSource"
             },
             "description": "Those of the groups. Always show them: some licences require it."
           }
@@ -9109,7 +8986,7 @@
           "sources": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/HeritageSource"
+              "$ref": "#/components/schemas/CitedSource"
             },
             "description": "Those of the kind. Always show them: some licences require it."
           }
@@ -9998,54 +9875,32 @@
         }
       },
       "WorkSource": {
-        "type": "object",
-        "required": [
-          "code",
-          "name",
-          "publisher",
-          "url",
-          "license",
-          "note"
-        ],
-        "properties": {
-          "code": {
-            "type": "string"
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/CitedSource"
           },
-          "first_day": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date",
-            "description": "First day with works. Null if there is no limit."
-          },
-          "last_day": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date",
-            "description": "Last day with works, included. Null if there is no limit."
-          },
-          "license": {
-            "type": "string",
-            "description": "Empty if it is not known."
-          },
-          "name": {
-            "type": "string"
-          },
-          "note": {
-            "type": "string",
-            "description": "What a reader must know, such as which works the source leaves out."
-          },
-          "publisher": {
-            "type": "string"
-          },
-          "url": {
-            "type": "string",
-            "description": "Empty if there is none."
+          {
+            "type": "object",
+            "properties": {
+              "first_day": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date",
+                "description": "First day with works. Null if there is no limit."
+              },
+              "last_day": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date",
+                "description": "Last day with works, included. Null if there is no limit."
+              }
+            }
           }
-        }
+        ]
       }
     },
     "securitySchemes": {

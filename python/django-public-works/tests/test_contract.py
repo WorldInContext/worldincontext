@@ -6,11 +6,13 @@ from pathlib import Path
 
 import pytest
 from django.db import connection
+from django.db.models import QuerySet
 from django_temporal_core import TemporalRange
+from django_temporal_core.models import Source
 from townhall.data import load_works
 
 from django_public_works import SCHEMA_CONTRACT_VERSION
-from django_public_works.models import Place, Source, Work
+from django_public_works.models import Place, Work
 
 CONTRACT = Path(__file__).parents[3] / "contracts" / "public-works" / f"v{SCHEMA_CONTRACT_VERSION}"
 #: The types of the parameters, which a server guesses from the driver otherwise.
@@ -85,7 +87,8 @@ def test_the_natures_are_not_mixed():
     assert places(DAY, None, "works") == places(DAY, None)
     assert places(DAY, None, "grants") == {}
     assert query("sources", "grants") == query("works", None, DAY, None, "grants") == []
-    Source.objects.update(nature="grants")
+    # The history of a work is not changed that way, but this is only about reading it.
+    QuerySet(Work).update(nature="grants")
     assert places(DAY, None, "works") == {}
     assert places(DAY, None, "grants") == places(DAY, None)
     assert [row["nature"] for row in query("sources", "grants")] == ["grants"]

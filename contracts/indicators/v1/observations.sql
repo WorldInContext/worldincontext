@@ -40,10 +40,11 @@ FROM django_indicators_observation AS observation
 JOIN django_indicators_series AS series ON series.id = observation.series_id
 JOIN django_indicators_indicatordefinition AS indicator ON indicator.id = series.indicator_id
 JOIN django_indicators_subject AS subject ON subject.id = series.subject_id
-JOIN django_indicators_source AS source ON source.id = series.source_id
+JOIN django_temporal_core_source AS source ON source.id = series.source_id
 JOIN django_indicators_unit AS unit ON unit.id = series.unit_id
 LEFT JOIN django_indicators_methodversion AS method ON method.id = observation.method_id
 WHERE indicator.code = $1
+  AND source.is_published
   AND subject.kind = $2
   AND subject.key = $3
   AND (observation.valid_from_earliest IS NULL OR observation.valid_from_earliest <= $4)

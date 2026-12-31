@@ -4,6 +4,7 @@ from datetime import date
 import pytest
 from council.data import ADA, BEN, IN_CHAMBER, ballot, changes, facts, load
 from django.db import models as django_models
+from django_temporal_core.models import Source
 
 from django_parliament.loading import (
     CastVote,
@@ -25,7 +26,6 @@ from django_parliament.models import (
     Interest,
     Participant,
     Sitting,
-    Source,
     Speech,
     Text,
     Vote,

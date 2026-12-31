@@ -39,7 +39,7 @@ SELECT DISTINCT ON (opening.subject_key, figure.day)
     source.code AS source
 FROM opening
 JOIN django_data_coverage_dataset AS dataset ON dataset.id = opening.dataset_id
-JOIN django_indicators_source AS source ON source.code = dataset.code
+JOIN django_temporal_core_source AS source ON source.code = dataset.code AND source.is_published
 JOIN django_indicators_indicatordefinition AS indicator ON indicator.code = $1
 JOIN django_indicators_indicatordisplay AS display
   ON display.indicator_id = indicator.id AND display.is_published AND display.keeps_last

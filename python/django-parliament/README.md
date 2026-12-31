@@ -32,7 +32,8 @@ from django_parliament.loading import (
     ParliamentLoader,
     Person,
 )
-from django_parliament.models import Chamber, Source
+from django_parliament.models import Chamber
+from django_temporal_core.models import Source
 
 Chamber.objects.create(code="council", name="Conseil", place_kind="city", place_key="42")
 Source.objects.create(code="minutes", name="Procès-verbaux", publisher="Mairie")

@@ -26,6 +26,19 @@ Ce contrat décrit les colonnes que Django écrit et que Rust lit directement da
 - Les dates suivent le calendrier grégorien proleptique, de l'an 1 à l'an 9999.
 - Une ligne dont `known_from` égale `known_to` a été remplacée dans la transaction qui l'a créée : elle n'a jamais été visible.
 
+## Sources
+
+La table `django_temporal_core_source` décrit les jeux de données publiés, quel que soit leur sujet. Les tables de faits y renvoient avec `source_id`.
+
+| Colonne | Sens |
+|---|---|
+| `code` | Identifiant stable, unique tous sujets confondus |
+| `name`, `publisher`, `url`, `license` | De quoi la citer : certaines licences l'exigent. `url` et `license` sont vides si on ne les connaît pas |
+| `note` | Ce qu'un lecteur doit savoir, comme ce que la source laisse de côté. Souvent vide |
+| `is_published` | Faux si un administrateur l'a masquée : ne jamais montrer ce qu'elle dit |
+
+Pour lister les sources d'un sujet, ne garder que celles auxquelles ses faits renvoient.
+
 ## Colonnes d'audit
 
 Les tables ont aussi `created_by`, `created_at`, `updated_by` et `updated_at`. Elles servent au suivi interne et ne font pas partie du contrat : `created_by` et `updated_by` désignent des utilisateurs. Un lecteur ne doit ni les utiliser ni les publier.

@@ -109,7 +109,7 @@ SELECT
     source.code AS source
 FROM django_events_event AS event
 JOIN django_events_category AS category ON category.id = event.category_id
-JOIN django_events_source AS source ON source.id = event.source_id
+JOIN django_temporal_core_source AS source ON source.id = event.source_id
 LEFT JOIN LATERAL (
     SELECT
         jsonb_agg(

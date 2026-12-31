@@ -9,7 +9,7 @@ from datetime import timedelta
 
 from django_data_bridge import Pipeline
 from django_infrastructures.loading import InfrastructureLoader
-from django_infrastructures.models import Category, Kind, Source
+from django_infrastructures.models import Category, Kind
 
 from worldincontext.networks.infrastructures.kinds import (
     AIRPORTS,
@@ -30,6 +30,7 @@ from worldincontext.providers.natural_earth_transport import (
 from worldincontext.providers.ourairports import OurAirportsProvider
 from worldincontext.providers.sncf import SncfStationsProvider
 from worldincontext.providers.wri_power_plants import WriPowerPlantsProvider
+from worldincontext.sources import declare_source
 
 _DRAWN = (
     "Un fond de carte mondial dont la dernière édition est de mai 2022. Il ne donne aucune date "
@@ -65,16 +66,7 @@ class InfrastructurePipeline(Pipeline):
             Category.objects.get_or_create(
                 kind=kind, code=code, defaults={"name": name, "position": position}
             )
-        Source.objects.update_or_create(
-            code=self.code,
-            defaults={
-                "name": self.provider.citation,
-                "publisher": self.provider.publisher,
-                "url": self.provider.site_url,
-                "license": self.provider.license,
-                "note": self.note,
-            },
-        )
+        declare_source(self)
 
 
 class Roads(InfrastructurePipeline):

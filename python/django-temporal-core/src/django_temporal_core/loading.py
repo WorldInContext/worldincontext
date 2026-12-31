@@ -4,11 +4,13 @@
 what they receive, so this package does not depend on it.
 """
 
+from functools import cached_property
+
 from django.core.exceptions import ValidationError
 from django.db import DatabaseError, transaction
 
 from .exceptions import TemporalError
-from .models import VersionedRecord
+from .models import Source, VersionedRecord
 
 BATCH = 500
 REVISED = "Revised by hand since the last import: left as it is."
@@ -54,6 +56,11 @@ class VersionLoader:
 
     def __init__(self, source: str):
         self.source = source
+
+    @cached_property
+    def source_id(self):
+        """The row of ``Source`` with this code, for the models that refer to it."""
+        return Source.objects.values_list("pk", flat=True).get(code=self.source)
 
     def apply(self, changes, targets):
         """See ``Sink`` in django-data-bridge."""

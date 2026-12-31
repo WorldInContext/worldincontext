@@ -4,9 +4,10 @@ from types import SimpleNamespace
 import pytest
 from django.core.exceptions import ValidationError
 from django_temporal_core import PartialDate, TemporalRange
+from django_temporal_core.models import Source
 
 from django_heritage.loading import SiteFact, SiteLoader
-from django_heritage.models import Kind, Site, Source, Start
+from django_heritage.models import Kind, Site, Start
 
 pytestmark = pytest.mark.django_db
 

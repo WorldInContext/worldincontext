@@ -45,9 +45,10 @@ JOIN django_mandates_office AS office ON office.id = term.office_id
 JOIN django_mandates_role AS role ON role.id = office.role_id
 JOIN django_mandates_person AS person ON person.id = term.person_id
 LEFT JOIN django_mandates_person AS same ON same.id = person.same_as_id
-JOIN django_mandates_source AS source ON source.id = term.source_id
+JOIN django_temporal_core_source AS source ON source.id = term.source_id
 WHERE office.subject_kind = $1
   AND office.subject_key = $2
+  AND source.is_published
   AND (term.valid_from_earliest IS NULL OR term.valid_from_earliest <= $3)
   AND (term.valid_to_latest IS NULL OR term.valid_to_latest > $3)
   AND (

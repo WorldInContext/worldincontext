@@ -16,7 +16,7 @@ from django_data_coverage.models import (
     Stage,
 )
 from django_geography_core.models import Territory
-from django_parliament.models import Source
+from django_temporal_core.models import Source
 from embassy.data import load_links
 from museum.data import load_sites
 from roadworks.data import load_infrastructures

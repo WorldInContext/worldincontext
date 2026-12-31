@@ -4,7 +4,7 @@ Des travaux publics pour Django, avec toutes ses bases de données : ce qui est 
 
 - Un coût prévu, un marché signé, un coût final et une subvention restent distincts.
 - Ce que la source ne donne pas reste absent : ni zéro, ni estimation.
-- Les travaux, les autres achats publics et les subventions ne se mélangent pas : chaque source a sa `nature`.
+- Les travaux, les autres achats publics et les subventions ne se mélangent pas : chaque ligne a sa `nature`.
 - Un lieu dit à quelle précision il est connu : une adresse, une commune, un département.
 - Un nouveau pays, un nouveau type de montant ou une nouvelle classification n'ajoute que des données : ni modèle, ni migration.
 
@@ -42,7 +42,8 @@ Lancez ensuite `python manage.py migrate`.
 from decimal import Decimal
 
 from django_public_works.amounts import Amount, as_json
-from django_public_works.models import AmountKind, Place, Source, Work
+from django_public_works.models import AmountKind, Place, Work
+from django_temporal_core.models import Source
 from django_temporal_core import TemporalRange
 
 AmountKind.objects.create(code="planned_cost", name="Coût prévu", is_cost=True)
@@ -64,7 +65,7 @@ work.correct(title="Création d'un giratoire")  # l'ancien titre reste dans l'hi
 
 `WorkLoader` et `PlaceLoader` sont des destinations pour [`django-data-bridge`](../django-data-bridge/), sans en dépendre :
 
-- `WorkLoader("grants")` enregistre des `WorkFact`, révise ceux qui changent et retire ceux qui disparaissent. Une correction faite à la main n'est jamais écrasée. `AwardedWorkFact` y ajoute les entreprises retenues.
+- `WorkLoader("grants", Nature.GRANTS)` enregistre des `WorkFact`, révise ceux qui changent et retire ceux qui disparaissent. Une correction faite à la main n'est jamais écrasée. `AwardedWorkFact` y ajoute les entreprises retenues.
 - `PlaceLoader()` donne un nom et un point aux lieux, à partir de `PlaceFact`. Il peut passer avant ou après les travaux : un lieu inconnu est créé sans point.
 
 Pour un nouveau pays, choisissez un `scheme` pour ses lieux, tel que `insee-commune`, et déclarez les `AmountKind` que sa source donne.

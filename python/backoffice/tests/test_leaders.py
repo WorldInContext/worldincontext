@@ -6,11 +6,12 @@ import pytest
 from data_bridge import Changes
 from django.core.management import call_command
 from django_data_coverage.models import Dataset
-from django_mandates.models import IdentifierScheme, Office, Person, PersonCode, Role, Source, Term
+from django_mandates.models import IdentifierScheme, Office, Person, PersonCode, Role, Term
 from django_organizationatlas.models import OrganizationAtlasPerson
 from django_organizationatlas.services.person_matches import add_person_code
 from django_organizationatlas.services.person_sources import PersonImport
 from django_temporal_core import PartialDate, TemporalRange
+from django_temporal_core.models import Source
 from providerkit.api import ApiError
 
 from worldincontext.politics.leaders.people import items_of_leaders

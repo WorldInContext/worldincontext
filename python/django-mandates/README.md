@@ -39,7 +39,8 @@ Lancez ensuite `python manage.py migrate`.
 
 ```python
 from datetime import date
-from django_mandates.models import Office, Person, Role, Source, Term
+from django_mandates.models import Office, Person, Role, Term
+from django_temporal_core.models import Source
 from django_temporal_core import PartialDate, TemporalRange
 
 mayor = Office.objects.create(

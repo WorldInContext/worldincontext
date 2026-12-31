@@ -5,7 +5,6 @@ from types import SimpleNamespace
 
 from django_data_coverage.models import Authority, Role
 from django_mandates.loading import TermFact, TermLoader
-from django_mandates.models import Source
 from django_organizationatlas.managers.party_role import party_role
 from django_organizationatlas.models import (
     OrganizationAtlasOrganization,
@@ -13,6 +12,7 @@ from django_organizationatlas.models import (
     OrganizationAtlasPerson,
 )
 from django_temporal_core import PartialDate, TemporalRange
+from django_temporal_core.models import Source
 
 from .publication import KIND, publish
 from .setup import ROLES, ensure_vocabulary

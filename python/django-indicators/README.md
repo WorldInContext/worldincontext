@@ -42,10 +42,10 @@ from django_indicators.models import (
     IndicatorDefinition,
     Observation,
     Series,
-    Source,
     Subject,
     Unit,
 )
+from django_temporal_core.models import Source
 from django_temporal_core import TemporalRange
 
 series = Series.objects.create(
@@ -85,7 +85,7 @@ python manage.py runserver              # http://localhost:8000
 | `Unit` | Unité de mesure |
 | `Dimension`, `DimensionValue` | Axe de ventilation (sexe, âge, équipe) et ses valeurs |
 | `MethodVersion` | Une version d'une méthode de mesure |
-| `Source` | Un jeu de données publié, avec son éditeur, son adresse et sa licence |
+| `Source`, de `django_temporal_core` | Un jeu de données publié, avec son éditeur, son adresse et sa licence |
 | `Subject` | Ce que le chiffre décrit : `kind` et `key` désignent un objet d'une autre application |
 | `Series` | Indicateur, sujet, source, unité, population et dimensions : des observations qui ne diffèrent que par leur période |
 | `Observation` | Un chiffre d'une série. Hérite de `VersionedRecord` : `correct`, `retract`, `as_of`, `published_on` |

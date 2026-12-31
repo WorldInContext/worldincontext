@@ -6,15 +6,7 @@ from django_temporal_core.admin import (
     related_list_link,
 )
 
-from .models import Category, Event, Place, Source
-
-
-@admin.register(Source)
-class SourceAdmin(ReferenceAdmin):
-    list_display = ["code", "name", "publisher", "is_published"]
-    list_filter = ["is_published"]
-    search_fields = ["code", "name"]
-    events = related_list_link("Events", "django_events.event", "source")
+from .models import Category, Event, Place
 
 
 @admin.register(Category)

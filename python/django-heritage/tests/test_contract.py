@@ -7,10 +7,11 @@ from pathlib import Path
 import pytest
 from django.core.management import call_command
 from django.db import connection
+from django_temporal_core.models import Source
 from museum.data import load_sites
 
 from django_heritage import SCHEMA_CONTRACT_VERSION
-from django_heritage.models import Site, Source
+from django_heritage.models import Site
 
 CONTRACT = Path(__file__).parents[3] / "contracts" / "heritage" / f"v{SCHEMA_CONTRACT_VERSION}"
 #: The types of the parameters, which a server guesses from the driver otherwise.

@@ -6,10 +6,11 @@ from pathlib import Path
 
 import pytest
 from django.db import connection
+from django_temporal_core.models import Source
 from embassy.data import load_links
 
 from django_links import SCHEMA_CONTRACT_VERSION
-from django_links.models import Kind, Link, Source
+from django_links.models import Kind, Link
 
 CONTRACT = Path(__file__).parents[3] / "contracts" / "links" / f"v{SCHEMA_CONTRACT_VERSION}"
 TYPES = ("text", "text", "date")

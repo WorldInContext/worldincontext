@@ -8,9 +8,10 @@ from pathlib import Path
 import pytest
 from ballot.data import COUNTRY, NORTH, SOUTH, load_elections
 from django.db import connection
+from django_temporal_core.models import Source
 
 from django_elections import SCHEMA_CONTRACT_VERSION
-from django_elections.models import Result, Source
+from django_elections.models import Result
 
 CONTRACT = Path(__file__).parents[3] / "contracts" / "elections" / f"v{SCHEMA_CONTRACT_VERSION}"
 #: The types of the parameters, which a server guesses from the driver otherwise.

@@ -14,7 +14,8 @@ from django_data_bridge import Pipeline
 from django_data_bridge.models import Snapshot
 from django_data_coverage.models import Authority
 from django_parliament.loading import BallotFact, GroupFact, ParliamentLoader, SittingFact, TextFact
-from django_parliament.models import Chamber, Group, Sitting, Source, Text, TextStep
+from django_parliament.models import Chamber, Group, Sitting, Text, TextStep
+from django_temporal_core.models import Source
 
 from worldincontext.economy.companies.pipelines import CompanyPipeline
 from worldincontext.politics.parliament.publication import publish_parliament
@@ -32,6 +33,7 @@ from worldincontext.providers.senat import CHAMBER as SENATE
 from worldincontext.providers.senat import SenatProvider
 from worldincontext.providers.senat_reports import SenatReportsProvider
 from worldincontext.providers.wikidata_institutions import WikidataInstitutionsProvider
+from worldincontext.sources import declare_source
 from worldincontext.territories import find_country
 
 
@@ -56,15 +58,7 @@ class _PoliticsPipeline(Pipeline):
         return ParliamentLoader(self.code)
 
     def prepare(self):
-        Source.objects.update_or_create(
-            code=self.code,
-            defaults={
-                "name": self.provider.citation,
-                "publisher": self.provider.publisher,
-                "url": self.page,
-                "license": self.provider.license,
-            },
-        )
+        declare_source(self)
 
 
 class DeclarationPipeline(_PoliticsPipeline):

@@ -4,9 +4,10 @@ from types import SimpleNamespace
 
 import pytest
 from django_temporal_core import TemporalRange
+from django_temporal_core.models import Source
 
 from django_indicators.loading import ObservationFact, ObservationLoader
-from django_indicators.models import IndicatorDefinition, Observation, Series, Source, Unit
+from django_indicators.models import IndicatorDefinition, Observation, Series, Unit
 
 pytestmark = pytest.mark.django_db
 

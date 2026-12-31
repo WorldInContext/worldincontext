@@ -26,7 +26,7 @@ SELECT
     source.code AS source
 FROM django_heritage_site AS site
 JOIN django_heritage_kind AS kind ON kind.id = site.kind_id
-JOIN django_heritage_source AS source ON source.id = site.source_id
+JOIN django_temporal_core_source AS source ON source.id = site.source_id
 WHERE source.is_published
   AND site.known_to IS NULL
   AND site.id = $1

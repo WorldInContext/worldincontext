@@ -11,10 +11,10 @@ Toutes portent le préfixe `django_events_`.
 | `event` | `source_id`, `category_id`, `code`, `part_of`, `title`, `location`, `places`, `deaths`, `deaths_below`, `citation`, `note`, et les colonnes du [contrat temporel](../temporal-core/README.md) version 1 |
 | `place` | `scheme`, `code`, `name`, `latitude`, `longitude`, `area_km2`, `citation` |
 | `category` | `code`, `name`, `description`, `position` |
-| `source` | `code`, `name`, `publisher`, `url`, `license`, `note`, `is_published` |
 
 ## Règles
 
+- `source_id` renvoie à la table des sources, commune à tous les sujets : voir le [contrat temporel](../temporal-core/README.md#sources). Ne jamais montrer ce que dit une source dont `is_published` est faux.
 - `valid` va du premier jour de l'événement au lendemain du dernier. Une source ne donne souvent que l'année : les bornes « au plus tôt » et « au plus tard » le disent.
 - **`deaths` est nul quand le nombre n'est pas connu.** Ne jamais afficher zéro à sa place. `deaths_below` est rempli quand la source dit seulement qu'il y en a eu moins que ce nombre.
 - `deaths` compte les morts de tout l'événement. Ne pas l'attribuer à un de ses lieux, ni le répartir.
@@ -22,7 +22,6 @@ Toutes portent le préfixe `django_events_`.
 - `location` dit où, dans les mots de la source. `places` est la liste des `{"scheme", "code"}` des lieux reconnus dans ce texte. Elle peut être incomplète ou vide : montrer aussi `location`.
 - `code` est l'identifiant de l'événement dans sa source, vide si elle n'en a pas. `part_of` est la liste des codes des événements plus larges de la même source, le plus parlant en premier. Ils peuvent manquer dans la table.
 - Le point d'un lieu sert à placer un repère. Pour un pays ou une région, il est quelque part au milieu. `area_km2` distingue une ville d'un pays ; il est nul si la surface n'est pas connue.
-- Ne jamais montrer les événements d'une source dont `is_published` est faux.
 - L'absence de ligne signifie que ce système n'a rien enregistré, pas qu'il ne s'est rien passé.
 
 ## Colonnes d'audit

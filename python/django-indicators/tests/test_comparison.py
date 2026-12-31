@@ -5,10 +5,11 @@ import pytest
 from django.contrib.auth import get_user_model
 from django.urls import reverse
 from django_temporal_core import TemporalRange
+from django_temporal_core.models import Source
 from samples.data import load_population
 
 from django_indicators.comparison import SamePopulation, compare_series
-from django_indicators.models import Observation, Series, SeriesComparison, Source, Unit
+from django_indicators.models import Observation, Series, SeriesComparison, Unit
 
 pytestmark = pytest.mark.django_db
 TOLERANCE = Decimal("0.01")

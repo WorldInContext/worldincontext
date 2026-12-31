@@ -23,7 +23,8 @@ Ajoutez `django_temporal_core` et `django_heritage` à `INSTALLED_APPS`, avec `d
 ## Démarrage
 
 ```python
-from django_heritage.models import Kind, Site, Source, Start
+from django_heritage.models import Kind, Site, Start
+from django_temporal_core.models import Source
 from django_temporal_core import PartialDate, TemporalRange
 
 castle = Site.objects.create(

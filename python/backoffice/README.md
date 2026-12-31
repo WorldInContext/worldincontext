@@ -652,6 +652,7 @@ Ce qui sert à plusieurs lignes reste à côté : `figures`, `territories`, `lin
 **Un domaine n'importe pas un autre domaine**, sauf les frontières, qui portent toute la carte. Ce que plusieurs partagent va dans un module neutre :
 
 - `figures` : un chiffre, son import (`FigurePipeline`, `DivisionFigures`, `CityFigures`) et un indicateur décrit dans le code (`Statistic`) ;
+- `sources` : déclarer la source d'un import (`declare_source`), dans la table commune à tous les sujets ;
 - `territories` : retrouver un territoire par son code.
 
 `tests/test_boundaries.py` le vérifie, et liste les exceptions avec leur raison.

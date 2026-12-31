@@ -8,10 +8,12 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError
 from django.http import HttpResponseRedirect
 from django.urls import reverse
-from django.utils.html import format_html
+from django.utils.html import format_html, format_html_join
+from django.utils.text import capfirst
 from django_boosted import AdminBoostModel, admin_boost_link, admin_boost_view
 
 from .exceptions import TemporalError
+from .models import Source
 
 
 def related_list_link(label, model, field, **options):
@@ -70,6 +72,41 @@ class ReferenceAdmin(AuditedAdmin):
     def get_readonly_fields(self, request, obj=None):
         fields = super().get_readonly_fields(request, obj)
         return [*self.identity, *fields] if obj else fields
+
+
+@admin.register(Source)
+class SourceAdmin(ReferenceAdmin):
+    list_display = ["code", "name", "publisher", "is_published"]
+    list_filter = ["is_published"]
+    search_fields = ["code", "name"]
+
+    def get_object(self, request, *args, **kwargs):
+        source = super().get_object(request, *args, **kwargs)
+        if source:
+            source.reader = request.user  # For ``records``, which does not receive the request.
+        return source
+
+    def get_readonly_fields(self, request, obj=None):
+        fields = super().get_readonly_fields(request, obj)
+        return [*fields, "records"] if obj else fields
+
+    @admin.display(description="what it says")
+    def records(self, obj):
+        """A link to the rows of each model that refer to this source."""
+        links = []
+        for relation in obj._meta.get_fields(include_hidden=True):
+            model = relation.related_model if relation.one_to_many else None
+            if model is None or not self.admin_site.is_registered(model):
+                continue
+            name = f"{model._meta.app_label}_{model._meta.model_name}"
+            if not obj.reader.has_perm(f"{model._meta.app_label}.view_{model._meta.model_name}"):
+                continue
+            field = relation.field.name
+            if model._base_manager.filter(**{field: obj}).exists():
+                url = reverse(f"admin:{name}_changelist", current_app=self.admin_site.name)
+                label = capfirst(model._meta.verbose_name_plural)
+                links.append((f"{url}?{field}__id__exact={obj.pk}", label))
+        return format_html_join(", ", '<a href="{}">{}</a>', links) or "-"
 
 
 class StateFilter(admin.SimpleListFilter):

@@ -4,9 +4,10 @@ from datetime import date
 from types import SimpleNamespace
 
 from django_temporal_core import PartialDate, TemporalRange
+from django_temporal_core.models import Source
 
 from django_mandates.loading import TermFact, TermLoader
-from django_mandates.models import IdentifierScheme, Role, Source
+from django_mandates.models import IdentifierScheme, Role
 
 STILL = PartialDate.open()
 

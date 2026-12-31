@@ -155,7 +155,7 @@ def test_series_identity_is_unique_and_immutable(insee):
 def test_admin_pages(insee, client):
     load_factory()
     client.force_login(get_user_model().objects.create_superuser("root"))
-    names = "unit source indicatordefinition dimension dimensionvalue methodversion subject"
+    names = "unit indicatordefinition dimension dimensionvalue methodversion subject"
     for name in [*names.split(), "series", "observation"]:
         url = f"admin:django_indicators_{name}"
         assert client.get(reverse(f"{url}_changelist")).status_code == 200

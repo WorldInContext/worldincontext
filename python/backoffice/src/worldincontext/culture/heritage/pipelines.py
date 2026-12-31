@@ -8,9 +8,10 @@ from datetime import timedelta
 
 from django_data_bridge import Pipeline
 from django_heritage.loading import SiteLoader
-from django_heritage.models import Kind, Source
+from django_heritage.models import Kind
 
 from worldincontext.providers.wikidata_heritage import MONUMENT, WORLD, WikidataHeritageProvider
+from worldincontext.sources import declare_source
 
 _KINDS = (
     (
@@ -50,13 +51,4 @@ class WikidataHeritage(Pipeline):
                 code=code,
                 defaults={"name": name, "description": description, "position": position},
             )
-        Source.objects.update_or_create(
-            code=self.code,
-            defaults={
-                "name": self.provider.citation,
-                "publisher": self.provider.publisher,
-                "url": self.provider.site_url,
-                "license": self.provider.license,
-                "note": self.note,
-            },
-        )
+        declare_source(self)

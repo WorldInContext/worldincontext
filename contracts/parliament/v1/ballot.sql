@@ -31,8 +31,8 @@ SELECT
 FROM django_parliament_ballot AS ballot
 JOIN django_parliament_legislature AS legislature ON legislature.id = ballot.legislature_id
 JOIN django_parliament_chamber AS chamber ON chamber.id = legislature.chamber_id
-JOIN django_parliament_source AS source ON source.id = ballot.source_id
+JOIN django_temporal_core_source AS source ON source.id = ballot.source_id
 LEFT JOIN django_parliament_sitting AS sitting ON sitting.id = ballot.sitting_id
 LEFT JOIN django_parliament_text AS text ON text.id = ballot.text_id
 LEFT JOIN django_parliament_chamber AS text_chamber ON text_chamber.id = text.chamber_id
-WHERE ballot.record_id = $1 AND ballot.known_to IS NULL
+WHERE ballot.record_id = $1 AND ballot.known_to IS NULL AND source.is_published

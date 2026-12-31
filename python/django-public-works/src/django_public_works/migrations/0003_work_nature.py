@@ -10,7 +10,7 @@ class Migration(migrations.Migration):
 
     operations = [
         migrations.AddField(
-            model_name="source",
+            model_name="work",
             name="nature",
             field=models.CharField(
                 choices=[
@@ -18,7 +18,7 @@ class Migration(migrations.Migration):
                     ("purchases", "purchases"),
                     ("grants", "grants"),
                 ],
-                db_comment="What its lines are: works, purchases or grants.",
+                db_comment="What it is: works, a purchase or a grant.",
                 db_default="works",
                 default="works",
                 max_length=20,

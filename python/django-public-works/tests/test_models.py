@@ -59,7 +59,7 @@ def test_the_admin_shows_and_corrects_works(works, client):
     page = client.get("/admin/django_public_works/work/?q=giratoire").content.decode()
     assert "planned_cost: 5000 EUR" in page
     assert "Réfection" not in page
-    for path in (f"work/{works[0].pk}/change/", "place/", "source/", "amountkind/"):
+    for path in (f"work/{works[0].pk}/change/", "place/", "amountkind/"):
         assert client.get(f"/admin/django_public_works/{path}").status_code == 200
     kind = AmountKind.objects.first()
     url = f"/admin/django_public_works/amountkind/{kind.pk}/delete/"

@@ -3,11 +3,12 @@
 from decimal import Decimal
 
 from django_temporal_core import TemporalRange
+from django_temporal_core.models import Source
 
 from django_public_works.amounts import Amount, as_json
 from django_public_works.contractors import Contractor
 from django_public_works.contractors import as_json as contractors_as_json
-from django_public_works.models import AmountKind, Place, Source, Work
+from django_public_works.models import AmountKind, Place, Work
 
 
 def load_works():

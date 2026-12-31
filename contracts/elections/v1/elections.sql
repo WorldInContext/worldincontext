@@ -32,7 +32,7 @@ SELECT
           AND item -> 'votes' <> '0'
     ) AS leading
 FROM django_elections_election AS election
-JOIN django_elections_source AS source ON source.id = election.source_id
+JOIN django_temporal_core_source AS source ON source.id = election.source_id
 LEFT JOIN django_elections_result AS result
   ON result.election_id = election.id
  AND result.place_kind = election.place_kind

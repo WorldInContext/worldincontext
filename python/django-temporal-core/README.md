@@ -143,7 +143,22 @@ Ces règles tiennent aussi quand plusieurs processus écrivent en même temps. L
 
 **Données personnelles.** L'historique ne s'efface pas. Seule la clé primaire de l'utilisateur est donc enregistrée, sans nom ni adresse. `DJANGO_BOOSTED_AUDIT_USER_FORMAT_FIELDS` permet d'en stocker davantage : ce sera définitif, et une suppression de compte ne l'effacera pas.
 
-Pour vos autres modèles, `django_temporal_core.audit.AuditedModel` donne les mêmes champs. Contrairement à `AuditMixin` utilisé directement, il produit des migrations qui ne dépendent pas des réglages du projet. `django_temporal_core.sources.SourceModel` y ajoute la description d'une source : code, nom, éditeur, adresse et licence.
+Pour vos autres modèles, `django_temporal_core.audit.AuditedModel` donne les mêmes champs. Contrairement à `AuditMixin` utilisé directement, il produit des migrations qui ne dépendent pas des réglages du projet.
+
+## Sources
+
+`Source` décrit un jeu de données publié : code, nom, éditeur, adresse, licence et note. Une seule table sert à toutes les bibliothèques qui enregistrent ce que disent des sources. Référez-vous-y avec une clé étrangère :
+
+```python
+from django.db import models
+from django_temporal_core.models import Source, VersionedRecord
+
+
+class Price(VersionedRecord):
+    source = models.ForeignKey(Source, on_delete=models.PROTECT, related_name="prices")
+```
+
+Dans l'administration, chaque source mène à ce qu'elle dit. Décocher « is published » demande aux lecteurs de tout masquer. Un `VersionLoader` trouve la sienne avec `source_id`.
 
 ## Administration
 

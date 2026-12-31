@@ -22,10 +22,10 @@ Toutes portent le préfixe `django_parliament_`.
 | `vote` | `ballot_id`, `participant_id`, `group_id`, `position`, `by_proxy`, `intended`, `reason` |
 | `declaration` | `participant_id`, `source_id`, `code`, `role`, `filed_on`, `published_on`, `url` |
 | `interest` | `declaration_id`, `position`, `kind`, `organization`, `activity`, `starts`, `ends` |
-| `source` | `code`, `name`, `publisher`, `url`, `license` |
 
 ## Règles
 
+- `source_id` renvoie à la table des sources, commune à tous les sujets : voir le [contrat temporel](../temporal-core/README.md#sources). Ne jamais montrer ce que dit une source dont `is_published` est faux.
 - `ends_on` est le dernier jour, inclus. Il est nul si la période est en cours.
 - `position` vaut `for`, `against`, `abstention` ou `not_voting`. Elle est vide pour un groupe dont la source ne donne pas la position.
 - Un nombre nul n'est pas publié : ne pas afficher zéro.

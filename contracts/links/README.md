@@ -13,10 +13,10 @@ Toutes portent le préfixe `django_links_`.
 | `link` | `source_id`, `kind_id`, `origin_id`, `destination_id`, `code`, `title`, `value`, `evidence`, et les colonnes du [contrat temporel](../temporal-core/README.md) version 1 |
 | `party` | `kind`, `key`, `label` |
 | `kind` | `code`, `name`, `reverse_name`, `description`, `theme`, `unit`, `keeps_each_last`, `position` |
-| `source` | `code`, `name`, `publisher`, `url`, `license`, `note`, `is_published` |
 
 ## Règles
 
+- `source_id` renvoie à la table des sources, commune à tous les sujets : voir le [contrat temporel](../temporal-core/README.md#sources). Ne jamais montrer ce que dit une source dont `is_published` est faux.
 - Un lien va de l'origine vers la destination. `name` se lit depuis l'origine (« Exporte vers »), `reverse_name` depuis la destination (« Importe de »).
 - `value` est un entier dans l'unité du type, et peut être négatif. Il est nul exactement quand le type n'a pas d'unité.
 - **Un lien sans valeur** est vrai pendant toute sa période de validité. Une borne inconnue le rend possible, pas certain.
@@ -25,7 +25,6 @@ Toutes portent le préfixe `django_links_`.
 - Deux sources ou deux types ne s'additionnent pas. L'export déclaré par un pays et l'import déclaré par l'autre décrivent la même chose.
 - L'absence de ligne signifie que ce système n'a rien enregistré, pas qu'il n'y a pas de lien, ni que la valeur est zéro.
 - `kind` et `key` relient une partie à un objet d'une autre application. Ce package ne le résout pas. `label` sert si elle n'a pas de meilleur nom.
-- Ne jamais montrer les liens d'une source dont `is_published` est faux.
 
 ## Colonnes d'audit
 

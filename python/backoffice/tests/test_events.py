@@ -10,8 +10,9 @@ import pytest
 from data_bridge import Fact, Rejection
 from django.core.management import call_command
 from django_data_bridge.models import Issue
-from django_events.models import Category, Event, Place, Source
+from django_events.models import Category, Event, Place
 from django_temporal_core import PartialDate, TemporalRange
+from django_temporal_core.models import Source
 from openpyxl import Workbook
 
 from worldincontext.history.events.pipelines import ConflictCells
