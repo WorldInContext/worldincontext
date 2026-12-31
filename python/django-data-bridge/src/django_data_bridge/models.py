@@ -1,5 +1,6 @@
 import hashlib
 from typing import Any
+from uuid import UUID
 
 from django.db import models
 from django.db.models import Count, Exists, F, Max, OuterRef, Q, Subquery
@@ -221,15 +222,26 @@ class RunProgress(AuditedModel):
         return f"{self.done} of {self.total}"
 
 
-class RecordedFact(AuditedModel):
-    """What a pipeline recorded for one fact, to find out later what changed."""
+def shorten(sha256):
+    """The first 128 bits of a digest: two facts have no real chance of sharing them."""
+    return UUID(hex=sha256[:32])
 
-    pipeline = models.ForeignKey(PipelineState, on_delete=models.PROTECT, related_name="facts")
-    key = models.TextField(db_comment="Identity of the fact in the source.")
-    key_digest = models.CharField(
-        max_length=64, db_comment="SHA-256 of the key: databases compare texts differently."
+
+class RecordedFact(AuditedModel):
+    """What a pipeline recorded for one fact, to find out later what changed.
+
+    There are millions of them: digests are cut to 128 bits, which PostgreSQL stores in 16 bytes,
+    and the index of the constraint is the only one that starts with the pipeline.
+    """
+
+    pipeline = models.ForeignKey(
+        PipelineState, on_delete=models.PROTECT, related_name="facts", db_index=False
     )
-    fingerprint = models.CharField(max_length=64, db_comment="Digest of the content.")
+    key = models.TextField(db_comment="Identity of the fact in the source.")
+    key_digest = models.UUIDField(
+        db_comment="Start of the SHA-256 of the key: databases compare texts differently."
+    )
+    fingerprint = models.UUIDField(db_comment="Start of the SHA-256 of the content.")
     target = models.CharField(
         max_length=200, blank=True, db_comment="Where the sink wrote the fact."
     )
@@ -249,7 +261,7 @@ class RecordedFact(AuditedModel):
 
     @staticmethod
     def digest(key):
-        return hashlib.sha256(key.encode()).hexdigest()
+        return shorten(hashlib.sha256(key.encode()).hexdigest())
 
 
 class Issue(AuditedModel):

@@ -2,7 +2,7 @@
 
 import hashlib
 import json
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field, fields, is_dataclass
 from datetime import date
 from decimal import Decimal
@@ -43,7 +43,7 @@ class Changes:
     kept: dict[str, Any] = field(default_factory=dict)
     rejected: list[Rejection] = field(default_factory=list)
     #: Fingerprints of the created and updated facts.
-    fingerprints: dict[str, str] = field(default_factory=dict)
+    fingerprints: dict[str, Any] = field(default_factory=dict)
 
     @property
     def unchanged(self) -> int:
@@ -74,8 +74,15 @@ def fingerprint(payload: Any) -> str:
     return hashlib.sha256(text.encode()).hexdigest()
 
 
-def compare(known: Mapping[str, str], items: Iterable[Fact | Rejection]) -> Changes:
-    """Sort ``items`` into changes, given the fingerprints already recorded by key."""
+def compare(
+    known: Mapping[str, Any],
+    items: Iterable[Fact | Rejection],
+    shorten: Callable[[str], Any] = str,
+) -> Changes:
+    """Sort ``items`` into changes, given the fingerprints already recorded by key.
+
+    ``shorten`` turns a fingerprint into what is recorded, to keep less than its 64 characters.
+    """
     changes = Changes()
     seen, rejected = set(), set()
     for item in items:
@@ -87,7 +94,7 @@ def compare(known: Mapping[str, str], items: Iterable[Fact | Rejection]) -> Chan
             changes.rejected.append(Rejection(item.key, "The source gives this key twice."))
             continue
         seen.add(item.key)
-        digest = fingerprint(item.payload)
+        digest = shorten(fingerprint(item.payload))
         if known.get(item.key) == digest:
             changes.kept[item.key] = item.payload
             continue

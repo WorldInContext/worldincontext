@@ -2,6 +2,7 @@
 
 from datetime import date
 from importlib.util import find_spec
+from uuid import UUID
 
 import pytest
 from django.core.management import call_command
@@ -142,7 +143,7 @@ def test_a_career_counts_for_the_country_that_was_led(world):
     runs = create_batch(["missing-data"]).runs
     state = PipelineState.objects.get(code="world-leaders")
     RecordedFact.objects.create(
-        pipeline=state, key="Q1", key_digest="1", fingerprint="1", run=runs.first()
+        pipeline=state, key="Q1", key_digest=UUID(int=1), fingerprint=UUID(int=1), run=runs.first()
     )
     done = Progress().facts((), None)
     entries = [fact.payload for fact in done if fact.key.startswith("entry/careers/")]
