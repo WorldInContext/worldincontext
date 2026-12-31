@@ -9,4 +9,5 @@ Ce projet suit le [versionnage sémantique](https://semver.org/lang/fr/). Le con
 - Déclarations d'intérêts (`Declaration`, `Interest`).
 - Lois : statut, numéro, résumé, lien vers le texte et étapes (`TextStep`), et le même texte suivi par deux chambres (`Text.same_as`).
 - Place des groupes dans la salle, de gauche à droite (`Group.place`).
+- Forme de la salle de chaque assemblée (`Chamber.layout`).
 - Contrat SQL version 1, avec de quoi relier les personnes par ce qu'elles déclarent (`network_people`, `network_interests`).

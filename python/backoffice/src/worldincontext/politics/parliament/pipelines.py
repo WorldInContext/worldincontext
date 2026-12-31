@@ -1,7 +1,8 @@
 """The chambers of the world, each from its own source.
 
 To add a chamber, write a provider that yields the facts of ``django_parliament.loading``, and a
-few pipelines with its ``Chamber``. Nothing else knows which chambers exist.
+few pipelines with its ``House``, that also gives the layout of its room. Nothing else knows which
+chambers exist.
 """
 
 import zipfile
@@ -43,6 +44,8 @@ class House:
     country: str
     timezone: str
     url: str
+    #: One of ``Chamber.Layout``.
+    layout: str
 
 
 class _PoliticsPipeline(Pipeline):
@@ -125,7 +128,12 @@ class ParliamentPipeline(_PoliticsPipeline):
         for house in self._get_houses():
             chamber, _ = Chamber.objects.get_or_create(
                 code=house.code,
-                defaults={"name": house.name, "timezone": house.timezone, "url": house.url},
+                defaults={
+                    "name": house.name,
+                    "timezone": house.timezone,
+                    "url": house.url,
+                    "layout": house.layout,
+                },
             )
             places = find_country(house.country)
             # Without borders there is no place yet: the first run after them gives it.
@@ -192,6 +200,7 @@ SENAT = House(
     country="FRA",
     timezone="Europe/Paris",
     url="https://www.senat.fr/",
+    layout=Chamber.Layout.SEMICIRCLE,
 )
 BUNDESTAG = House(
     code=BUNDESTAG_CODE,
@@ -199,6 +208,7 @@ BUNDESTAG = House(
     country="DEU",
     timezone="Europe/Berlin",
     url="https://www.bundestag.de/",
+    layout=Chamber.Layout.SEMICIRCLE,
 )
 US_HOUSE = House(
     code=HOUSE,
@@ -206,6 +216,7 @@ US_HOUSE = House(
     country="USA",
     timezone="America/New_York",
     url="https://www.house.gov/",
+    layout=Chamber.Layout.SEMICIRCLE,
 )
 US_SENATE_HOUSE = House(
     code=US_SENATE,
@@ -213,6 +224,7 @@ US_SENATE_HOUSE = House(
     country="USA",
     timezone="America/New_York",
     url="https://www.senate.gov/",
+    layout=Chamber.Layout.SEMICIRCLE,
 )
 ASSEMBLEE = House(
     code=CHAMBER,
@@ -220,6 +232,7 @@ ASSEMBLEE = House(
     country="FRA",
     timezone="Europe/Paris",
     url="https://www.assemblee-nationale.fr/",
+    layout=Chamber.Layout.SEMICIRCLE,
 )
 
 

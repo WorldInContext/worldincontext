@@ -65,6 +65,7 @@ def test_a_ballot_with_its_votes():
     assert (row["title"], row["sitting"], row["detail"]) == ("Budget 2020 (demo)", "s1", "full")
     assert (row["text_chamber"], row["text_code"]) == ("demo-council", "t1")
     assert row["source_publisher"] == "Demonstration"
+    assert row["chamber_layout"] == "semicircle"
     assert {(g["name"], g["position"]) for g in query("ballot_groups", key)} == {
         ("Reds", "for"),
         ("Blues", "against"),

@@ -24,6 +24,15 @@ class Source(SourceModel):
 class Chamber(AuditedModel):
     """An assembly that sits and votes: a house of parliament, a congress, a council."""
 
+    class Layout(models.TextChoices):
+        """How the seats of its room are set out."""
+
+        SEMICIRCLE = "semicircle"
+        BENCHES = "benches", "two sides that face each other"
+        HORSESHOE = "horseshoe"
+        CIRCLE = "circle"
+        ROWS = "rows", "rows that face the chair"
+
     code = models.CharField(max_length=100, unique=True)
     name = models.CharField(max_length=200)
     place_kind = models.CharField(
@@ -36,6 +45,12 @@ class Chamber(AuditedModel):
     )
     timezone = models.CharField(
         max_length=64, default="UTC", db_comment="IANA name, to show the times of its sittings."
+    )
+    layout = models.CharField(
+        max_length=16,
+        choices=Layout,
+        blank=True,
+        db_comment="How the seats of its room are set out. Empty if it is not known.",
     )
     url = models.URLField(max_length=500, blank=True)
 

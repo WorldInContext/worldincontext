@@ -48,7 +48,8 @@ class SourceAdmin(ReferenceAdmin):
 
 @admin.register(Chamber)
 class ChamberAdmin(ReferenceAdmin):
-    list_display = ["code", "name", "place_kind", "place_key"]
+    list_display = ["code", "name", "layout", "place_kind", "place_key"]
+    list_filter = ["layout"]
     search_fields = ["code", "name"]
     legislatures = related_list_link("Legislatures", "django_parliament.legislature", "chamber")
     sittings = related_list_link("Sittings", "django_parliament.sitting", "chamber")

@@ -1887,6 +1887,10 @@
           "type": "bigint",
           "null": false
         },
+        "layout": {
+          "type": "varchar(16)",
+          "null": false
+        },
         "name": {
           "type": "varchar(200)",
           "null": false

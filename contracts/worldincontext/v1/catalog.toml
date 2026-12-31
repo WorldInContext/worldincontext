@@ -776,6 +776,7 @@ url = "text"
 recorded_at = "timestamp"
 chamber = "text"
 chamber_name = "text"
+chamber_layout = "text"
 legislature = "text"
 sitting = "text"
 text_chamber = "text"
@@ -790,7 +791,7 @@ source_license = "text"
 [query.reads]
 django_parliament_ballot = ["record_id", "number", "valid_from_earliest", "title", "kind", "outcome", "detail", "votes_for", "votes_against", "abstentions", "required", "url", "known_from", "known_to", "legislature_id", "sitting_id", "text_id", "source_id"]
 django_parliament_legislature = ["id", "chamber_id", "name"]
-django_parliament_chamber = ["id", "code", "name"]
+django_parliament_chamber = ["id", "code", "name", "layout"]
 django_parliament_sitting = ["id", "code"]
 django_parliament_text = ["id", "chamber_id", "code", "title", "url"]
 django_parliament_source = ["id", "code", "name", "publisher", "url", "license"]

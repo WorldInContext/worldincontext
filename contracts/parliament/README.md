@@ -8,7 +8,7 @@ Toutes portent le préfixe `django_parliament_`.
 
 | Table | Colonnes utiles |
 |---|---|
-| `chamber` | `code`, `name`, `place_kind`, `place_key`, `timezone`, `url` |
+| `chamber` | `code`, `name`, `place_kind`, `place_key`, `timezone`, `url`, `layout` |
 | `legislature` | `chamber_id`, `code`, `name`, `starts_on`, `ends_on` |
 | `group` | `legislature_id`, `code`, `name`, `short_name`, `color`, `starts_on`, `ends_on` |
 | `participant` | `scheme`, `code`, `name` |
