@@ -26,10 +26,11 @@ ALLOWED = {
     ("nature.floods", "nature.climate"): "The same grids and outlines.",
     ("culture.press", "links"): "The owners of the media are links.",
     ("politics.leaders", "politics.people"): "A leader is recorded as any other person.",
+    # OrganizationAtlas holds every organization: public, private or not for profit.
+    ("politics.parliament", "economy.companies"): "Both are organizations, recorded alike.",
     # To be undone.
     ("links", "culture.press"): "To leave the media out of its topics.",
     ("politics.people", "politics.leaders"): "To count the careers of the leaders.",
-    ("politics.parliament", "economy.companies"): "An institution is recorded as a company is.",
     ("geography.emblems", "politics.government"): "To find a territory by its code.",
 }
 
