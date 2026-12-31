@@ -104,6 +104,8 @@ class PeopleStudies(Pipeline):
     keep_files = 1
     # Wikidata wants a pause between two questions, and there are four for each person.
     max_duration = timedelta(hours=6)
+    asks_while_recording = True
+    record_by = 25
 
     def fetch(self, dataset, path):
         return self.provider.fetch(dataset, path, codes=known_codes(self.provider.registers))
@@ -141,6 +143,8 @@ class LeadersPipeline(Pipeline):
     keep_files = 1
     # Four questions for each person, with a pause between two.
     max_duration = timedelta(hours=6)
+    asks_while_recording = True
+    record_by = 25
     # Someone who leaves office goes from one import to the other. The career stays.
     max_withdrawn_share = 1
     in_office = True

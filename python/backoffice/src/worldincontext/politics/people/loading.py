@@ -36,13 +36,16 @@ class PersonLoader:
     until the source says something new.
     """
 
+    def __init__(self):
+        #: How many persons in a row had no answer.
+        self.silent = 0
+
     def apply(self, changes, targets):
         """See ``Sink`` in django-data-bridge. Someone who leaves the source is kept."""
         written, failures = {}, {}
-        silent = 0
         for facts in (changes.updated, changes.created):
             for key, fact in facts.items():
-                if silent == _PATIENCE:
+                if self.silent == _PATIENCE:
                     failures[key] = "Not asked: the source no longer answers."
                     continue
                 try:
@@ -55,9 +58,9 @@ class PersonLoader:
                     failures[key] = str(error).strip()
                 except ApiError as error:
                     failures[key] = str(error)
-                    silent += 1
+                    self.silent += 1
                 else:
-                    silent = 0
+                    self.silent = 0
                     if result.unanswered:
                         # What it gave is recorded. The next run asks for the rest.
                         failures[key] = "; ".join(result.errors)

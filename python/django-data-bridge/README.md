@@ -89,6 +89,8 @@ Tous ces attributs sont facultatifs :
 | `refresh_every` | Rythme de l'actualisation. `None` pour une édition fixe ou un calcul |
 | `revision` | À augmenter quand le code tire d'autres faits de la même source : les bases existantes se mettent alors à jour |
 | `max_duration` | Durée après laquelle une exécution est considérée comme perdue, 30 minutes par défaut |
+| `record_by` | Nombre de faits à enregistrer à la fois, pour un import qui dure des heures. S'il s'arrête, ce qui est enregistré reste, et la prochaine exécution continue. `None`, par défaut, pour tout enregistrer ou rien |
+| `asks_while_recording` | L'enregistrement interroge lui-même la source : aucun autre fichier de ce site n'est téléchargé pendant ce temps |
 
 ## Lancer un import
 
@@ -112,6 +114,15 @@ TASKS = {"default": {"BACKEND": "django_tasks_db.DatabaseBackend"}}
 ```sh
 python manage.py db_worker   # à garder en marche, comme le serveur web
 ```
+
+### Télécharger d'avance
+
+`DATA_BRIDGE_DOWNLOADS_AHEAD = 4` télécharge jusqu'à quatre fichiers des imports suivants du lot pendant qu'un import s'enregistre. Par défaut, rien n'est téléchargé d'avance.
+
+- **Le résultat est le même.** Les imports sont lus et enregistrés un par un, dans le même ordre.
+- **Un site n'est interrogé que pour un fichier à la fois.**
+- **Certains imports attendent leur tour :** ceux qui redéfinissent `fetch()`, car leur question peut dépendre de la base, et ceux que l'actualisation peut passer.
+- **Gardez un seul worker.** Les fichiers attendent dans son dossier temporaire, au plus 60. Aucun téléchargement ne commence s'ils font déjà 3 Go.
 
 ### L'actualisation automatique
 

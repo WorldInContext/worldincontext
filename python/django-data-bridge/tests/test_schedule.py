@@ -1,3 +1,5 @@
+import hashlib
+import threading
 import time
 from datetime import timedelta
 from io import StringIO
@@ -5,13 +7,14 @@ from io import StringIO
 import pytest
 import requests
 from catalogue.pipelines import Parts, PriceList
-from data_bridge import DownloadError, SourceRefused, report
+from data_bridge import DataProvider, DownloadError, Fact, SourceRefused, report
 from django.core.management import CommandError, call_command
 from django.db import connection
 from django.urls import reverse
 from django.utils import timezone
 
 from django_data_bridge import in_order
+from django_data_bridge.ahead import Download, Downloads, _next_downloads, downloads, site_of
 from django_data_bridge.checks import check_pipelines
 from django_data_bridge.engine import create_batch, create_run, execute, next_run, start_everything
 from django_data_bridge.models import Batch, PipelineState, RecordedFact, Run, RunProgress
@@ -33,8 +36,6 @@ def fake(name, **attributes):
     """A pipeline whose facts are in ``content``, or that fails if there are none."""
 
     def facts(self, records, dataset):
-        from data_bridge import Fact
-
         if not self.content:
             raise ValueError(f"{name} is closed")
         return [Fact("one", self.content[-1])]
@@ -48,7 +49,7 @@ def fake(name, **attributes):
 def declare(monkeypatch):
     def declare(*classes):
         found = {one.code: one() for one in classes}
-        for module in ("pipelines", "engine", "schedule", "admin", "checks"):
+        for module in ("pipelines", "engine", "schedule", "admin", "checks", "ahead"):
             monkeypatch.setattr(f"django_data_bridge.{module}.get_pipelines", lambda: found)
         command = "django_data_bridge.management.commands.run_pipeline.get_pipelines"
         monkeypatch.setattr(command, lambda: found)
@@ -440,3 +441,115 @@ def test_a_run_shows_its_progress_while_it_records(declare, monkeypatch):
     assert runs() == [("slow", "succeeded")]
     assert seen == [(3, 10)]
     assert not RunProgress.objects.exists()
+
+
+class Site(DataProvider):
+    """A site whose files the test lets through, one name at a time."""
+
+    abstract = True
+
+    def __init__(self, name, host, log, error=None):
+        self.name = self.display_name = name
+        super().__init__()
+        self.dataset_url = f"https://{host}/{name}"
+        self.log, self.error = log, error
+
+    def fetch(self, dataset, path, **query):
+        self.log.append(f"get {self.name}")
+        report(1, 2)
+        if self.error:
+            raise self.error
+        path.write_text(self.name)
+        return hashlib.sha256(self.name.encode()).hexdigest()
+
+    def read(self, path):
+        return [path.read_text()]
+
+
+def site_import(name, host, log, wait=None, error=None, **attributes):
+    class Sink:
+        def apply(self, changes, targets):
+            log.append(f"record {name}")
+            for _ in range(200):
+                if wait is None or wait(log):
+                    break
+                time.sleep(0.05)
+            else:
+                raise AssertionError(log)
+            return {}, {}
+
+    return fake(
+        name,
+        provider=Site(name, host, log, error),
+        facts=lambda self, records, dataset: [Fact(one, one) for one in records],
+        get_sink=lambda self: Sink(),
+        **attributes,
+    )
+
+
+def in_the_order_of_records(log):
+    return [line for line in log if line.startswith("record")]
+
+
+def test_the_next_files_are_downloaded_while_an_import_is_recorded(declare, settings, tmp_path):
+    settings.MEDIA_ROOT = tmp_path
+    settings.DATA_BRIDGE_DOWNLOADS_AHEAD = 3
+    log = []
+
+    def others_are_there(log):
+        return {"get b", "get c", "get closed"} <= set(log)
+
+    declare(
+        site_import("a", "one.org", log, wait=others_are_there),
+        site_import("b", "two.org", log),
+        site_import("c", "data.two.org", log),
+        site_import("closed", "three.org", log, error=SourceRefused("403")),
+        site_import("asks", "four.org", log, fetch=lambda self, dataset, path: ask(log, path)),
+    )
+
+    def ask(log, path):
+        log.append("get asks")
+        path.write_text("asks")
+        return "0" * 64
+
+    start_everything()
+    assert [status for _code, status in runs()] == [*["succeeded"] * 3, "failed", "succeeded"]
+    # The imports themselves keep their order, and each file is asked once.
+    assert in_the_order_of_records(log) == ["record a", "record b", "record c", "record asks"]
+    assert sorted(line for line in log if line.startswith("get")) == [
+        "get a", "get asks", "get b", "get c", "get closed",
+    ]  # fmt: skip
+    # What an import asks for may depend on those before it.
+    assert log.index("get asks") > log.index("record c")
+    assert Run.objects.get(pipeline__code="closed").cause == "refused"
+    assert not downloads.started and not downloads.waiting
+
+
+def test_nothing_is_downloaded_ahead_for_an_import_that_may_be_useless(declare, settings, tmp_path):
+    settings.MEDIA_ROOT = tmp_path
+    settings.DATA_BRIDGE_DOWNLOADS_AHEAD = 3
+    log = []
+    declare(
+        site_import("a", "one.org", log, followed_by=("follower",)),
+        site_import("follower", "two.org", log),
+        site_import("off", "three.org", log),
+    )
+    PipelineState.objects.filter(code="off").update(is_enabled=False)
+    batch = create_batch(["a", "off"])
+    assert [one.run_id for one in _next_downloads(batch.runs.earliest("pk"))] == []
+
+
+def test_a_site_is_asked_for_one_file_at_a_time(declare):
+    log = []
+    first, second = (site_import(name, "a.one.org", log)() for name in "ab")
+    ours = Downloads()
+    with ours.asking(first):
+        ours.waiting = [Download(1, second, site_of(second))]
+        ours.threads = 1
+        worker = threading.Thread(target=ours._work)
+        worker.start()
+        time.sleep(0.2)
+        assert log == []
+    worker.join(timeout=5)
+    assert log == ["get b"]
+    ours.started.pop(1).drop()
