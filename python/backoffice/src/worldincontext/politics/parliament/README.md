@@ -12,9 +12,10 @@ python manage.py run_pipeline bundestag-reports bundestag-reports-20 bundestag-r
 python manage.py run_pipeline us-bills-119 us-house-119 us-senate-119   # Congrès des États-Unis ; remplacez 119 par 116, 117 ou 118 pour les précédents
 python manage.py run_pipeline uk-commons-sittings uk-lords-sittings uk-commons uk-lords    # Royaume-Uni, depuis juillet 2024
 python manage.py run_pipeline uk-commons-58 uk-commons-57 uk-commons-56 uk-lords-58 uk-lords-57 uk-lords-56 uk-lords-55 uk-lords-54 uk-lords-53 uk-lords-52   # ses votes passés, une seule fois
+python manage.py run_pipeline pl-sejm   # Diète de Pologne ; demande un nom et un contact, voir plus bas
 ```
 
-Les sources sont [l'Assemblée nationale](https://data.assemblee-nationale.fr/) et [le Sénat](https://data.senat.fr/), sous Licence Ouverte, [le Bundestag](https://www.bundestag.de/services/opendata) et le Congrès des États-Unis ([Chambre](https://clerk.house.gov/Votes), [Sénat](https://www.senate.gov/legislative/votes_new.htm)) et [le Parlement britannique](https://developer.parliament.uk/), sans compte ni clé. Seules les lois allemandes, lues dans [DIP](https://dip.bundestag.de/), demandent une clé gratuite.
+Les sources sont [l'Assemblée nationale](https://data.assemblee-nationale.fr/) et [le Sénat](https://data.senat.fr/), sous Licence Ouverte, [le Bundestag](https://www.bundestag.de/services/opendata) et le Congrès des États-Unis ([Chambre](https://clerk.house.gov/Votes), [Sénat](https://www.senate.gov/legislative/votes_new.htm)) et [le Parlement britannique](https://developer.parliament.uk/), sans compte ni clé. Seules les lois allemandes, lues dans [DIP](https://dip.bundestag.de/), demandent une clé gratuite. [La Diète de Pologne](https://api.sejm.gov.pl/sejm.html) demande seulement un nom et un contact.
 
 **Load everything** les charge aussi. Ensuite, l'agenda et les scrutins sont redemandés toutes les 6 heures, et le reste chaque jour.
 
@@ -44,6 +45,7 @@ Les sources sont [l'Assemblée nationale](https://data.assemblee-nationale.fr/) 
 | `uk-commons`, `uk-lords` | Votes des deux chambres britanniques depuis juillet 2024, avec le choix de chaque membre | Redemandé toutes les 6 heures ; délai réel pas encore mesuré |
 | `uk-commons-56` à `uk-commons-58` | Les mêmes, aux Communes, de mars 2016 à mai 2024 | Ne changent plus |
 | `uk-lords-52` à `uk-lords-58` | Les mêmes, chez les Lords, de novembre 1999 à mai 2024 | Ne changent plus |
+| `pl-sejm` | Votes de chaque député polonais et séances, depuis novembre 2023 | Redemandé chaque jour ; délai réel pas encore mesuré |
 | `uk-commons-sittings`, `uk-lords-sittings` | Séances britanniques depuis juillet 2024 et à venir, avec leur ordre du jour | Redemandé toutes les 6 heures |
 
 À savoir :
@@ -134,6 +136,21 @@ La source est [le Parlement](https://developer.parliament.uk/), sous Open Parlia
 - **Heures.** L'agenda donne l'heure de début, pas celle de fin. Son service est lent pour les années passées : il n'est lu que depuis juillet 2024.
 - **Durée.** Un fichier par vote aux Communes : jusqu'à vingt minutes par législature. Ensuite, seuls les votes nouveaux ou corrigés sont redemandés. Une période des Lords prend une minute environ.
 - **Après des élections.** Ajoutez la nouvelle législature à `_PARLIAMENTS` dans `providers/uk_parliament.py`, avec la date de fin de l'ancienne, puis ses imports dans `pipelines.py`.
+
+## La Diète de Pologne
+
+`pl-sejm` lit [l'API de la Diète](https://api.sejm.gov.pl/sejm.html), la chambre basse : le vote de chaque député, les clubs et les séances, depuis novembre 2023. Le Sénat polonais n'y est pas.
+
+- **Un nom et un contact sont obligatoires.** La Diète veut savoir qui lit ses données. Donnez-les dans la variable `DATA_BRIDGE_SEJM_USER_AGENT`, par exemple `MonSite/1.0 (https://example.org; admin@example.org)`. Avec Docker, écrivez-la dans le fichier `.env` à la racine. Sans elle, seul cet import échoue.
+- **Premier import long.** La Diète permet 60 demandes par minute, avec un fichier par vote, et répond lentement : comptez environ cinq heures pour 5 800 votes. Ensuite, seuls les nouveaux et les 20 derniers sont redemandés.
+- **Résultat.** La source donne le nombre de voix nécessaires : le résultat en vient. L'étiquette signale les votes à la majorité absolue.
+- **Ce qui est laissé de côté.** Les votes entre plusieurs noms, comme l'élection du président de la Diète, et le compte des présents.
+- **Numéro des députés.** Il change à chaque législature. Une personne élue deux fois y aurait deux fiches.
+- **Clubs.** Chaque vote donne le club de ce jour-là. Un club disparu n'a plus que son sigle. Les couleurs et les places dans la salle ne sont pas publiées.
+- **Séances.** La source donne les jours, sans heure, et un ordre du jour commun à tous les jours d'une même séance.
+- **Vie privée.** La fiche des députés donne aussi leur naissance, leur profession et leur e-mail : elle n'est pas lue.
+- **Licence.** La documentation n'en nomme aucune : citez la source, et demandez à la Diète avant un usage commercial.
+- **Plus loin en arrière.** L'API a aussi les législatures 7 à 9, depuis 2011, soit 23 900 votes. Ajoutez leurs dates à `_TERMS` et une classe par législature.
 
 ## Les lieux de pouvoir
 

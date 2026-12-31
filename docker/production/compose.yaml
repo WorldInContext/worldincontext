@@ -38,6 +38,7 @@ x-backoffice: &backoffice
     SCALEWAY_SECRET_ACCESS_KEY: ${SCALEWAY_SECRET_ACCESS_KEY:-}
     SCALEWAY_PROJECT_ID: ${SCALEWAY_PROJECT_ID:-}
     DATA_BRIDGE_DIP_API_KEY: ${DATA_BRIDGE_DIP_API_KEY:-}
+    DATA_BRIDGE_SEJM_USER_AGENT: ${DATA_BRIDGE_SEJM_USER_AGENT:-}
 
 services:
   # Asks for the certificate by itself, and renews it.

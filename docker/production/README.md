@@ -54,6 +54,7 @@ Ajoutez ces lignes à `.env`, puis relancez la commande de démarrage :
 |---|---|
 | `SIGN_UP=closed` | Seule l'administration crée des comptes |
 | `DATA_BRIDGE_DIP_API_KEY=…` | Clé des documents du Bundestag |
+| `DATA_BRIDGE_SEJM_USER_AGENT=…` | Nom et contact demandés par la Diète de Pologne, comme `MonSite/1.0 (https://example.org; admin@example.org)` |
 | `ADMIN_PORT=8001` | Autre port pour l'administration sur le serveur |
 
 Pour [Google](../README.md#se-connecter-avec-google), l'URI de redirection est `https://app.mon-domaine.org/`.

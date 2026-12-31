@@ -29,6 +29,8 @@ from worldincontext.providers.congress_bills import CongressBillsProvider
 from worldincontext.providers.dip import DipProvider, find_documents
 from worldincontext.providers.hatvp import HatvpProvider
 from worldincontext.providers.legi import LegiProvider
+from worldincontext.providers.sejm import CHAMBER as SEJM_CODE
+from worldincontext.providers.sejm import SejmProvider
 from worldincontext.providers.senat import CHAMBER as SENATE
 from worldincontext.providers.senat import SenatProvider
 from worldincontext.providers.senat_reports import SenatReportsProvider
@@ -242,6 +244,14 @@ UK_LORDS = House(
     timezone="Europe/London",
     url="https://www.parliament.uk/business/lords/",
     layout=Chamber.Layout.BENCHES,
+)
+SEJM = House(
+    code=SEJM_CODE,
+    name="Diète de Pologne",
+    country="POL",
+    timezone="Europe/Warsaw",
+    url="https://www.sejm.gov.pl/",
+    layout=Chamber.Layout.SEMICIRCLE,
 )
 ASSEMBLEE = House(
     code=CHAMBER,
@@ -822,3 +832,14 @@ class UkLords52(UkLordsPipeline):
     code = "uk-lords-52"
     name = "Chambre des lords, 1999-2001 : votes de chaque membre"
     provider = LordsVotesProvider(52)
+
+
+class Sejm(ManyFilesPipeline):
+    code = "pl-sejm"
+    name = "Diète de Pologne : votes de chaque député et séances"
+    house = SEJM
+    provider = SejmProvider(10)
+    page = SejmProvider.site_url
+    needs = ("natural-earth",)  # Poland
+    max_duration = timedelta(hours=9)  # The first time: about five hours, one vote at a time.
+    refresh_every = timedelta(days=1)
