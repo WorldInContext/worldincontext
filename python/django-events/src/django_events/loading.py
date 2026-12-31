@@ -10,7 +10,7 @@ from decimal import Decimal
 
 from django.db import transaction
 from django_temporal_core import TemporalRange
-from django_temporal_core.loading import ERRORS, REVISED, explain
+from django_temporal_core.loading import ERRORS, VersionLoader, explain
 
 from .models import Category, Event, Place, Source
 
@@ -67,55 +67,24 @@ class PlaceLoader:
         return written, failures
 
 
-class EventLoader:
+class EventLoader(VersionLoader):
     """Writes the events of the source whose code is ``source``."""
 
-    def __init__(self, source: str):
-        self.source = source
+    model = Event
 
-    def apply(self, changes, targets):
-        """See ``Sink`` in django-data-bridge."""
-        source = Source.objects.get(code=self.source)
-        categories = dict(Category.objects.values_list("code", "pk"))
-        facts = {**changes.created, **changes.updated}
-        self._add_places(facts.values())
-        written, failures = {}, {}
-        for key in [*facts, *changes.withdrawn]:
-            fact = facts.get(key)
-            try:
-                with transaction.atomic():
-                    former = None
-                    if key not in changes.created:
-                        former = Event.objects.get(pk=targets[key])
-                        if former.known_to is not None:
-                            failures[key] = REVISED
-                            continue
-                        former.retract()
-                    if fact is None:
-                        continue
-                    if fact.category not in categories:
-                        raise ValueError(f"Unknown category: {fact.category}.")
-                    event = _event(fact, source.pk, categories[fact.category])
-                    if former:
-                        event.record_id = former.record_id
-                    event.save()
-            except ERRORS as error:
-                # What was recorded stays true until something can replace it.
-                failures[key] = explain(error)
-            else:
-                written[key] = str(event.pk)
-        return written, failures
-
-    def _add_places(self, facts):
+    def prepare(self, facts):
+        self.source_id = Source.objects.values_list("pk", flat=True).get(code=self.source)
+        self.categories = dict(Category.objects.values_list("code", "pk"))
         known = set(Place.objects.values_list("scheme", "code"))
-        wanted = {place for fact in facts for place in fact.places}
+        wanted = {place for fact in facts.values() for place in fact.places}
         Place.objects.bulk_create(
             Place(scheme=scheme, code=code) for scheme, code in sorted(wanted - known)
         )
 
-
-def _event(fact, source_id, category_id):
-    values = {name: value for name, value in vars(fact).items() if name != "category"}
-    values["places"] = [{"scheme": scheme, "code": code} for scheme, code in fact.places]
-    values["part_of"] = list(fact.part_of)
-    return Event(source_id=source_id, category_id=category_id, **values)
+    def version(self, fact):
+        if fact.category not in self.categories:
+            raise ValueError(f"Unknown category: {fact.category}.")
+        values = {name: value for name, value in vars(fact).items() if name != "category"}
+        values["places"] = [{"scheme": scheme, "code": code} for scheme, code in fact.places]
+        values["part_of"] = list(fact.part_of)
+        return Event(source_id=self.source_id, category_id=self.categories[fact.category], **values)
