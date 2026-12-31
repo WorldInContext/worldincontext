@@ -1,5 +1,6 @@
 # The whole product, for development and to check data. See docker/README.md.
-# Not a deployment: the passwords are public, so every port is only open on this machine.
+# Not a deployment: the passwords are public, so every port is only open on this machine. For a server,
+# see docker/production.
 name: worldincontext
 
 x-backoffice: &backoffice
@@ -7,6 +8,7 @@ x-backoffice: &backoffice
   build:
     context: .
     dockerfile: docker/backoffice.Dockerfile
+    target: development
   init: true
   environment:
     <<: &database

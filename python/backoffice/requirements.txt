@@ -29,6 +29,8 @@ django-allauth[mfa,socialaccount]>=65.23.4,<66
 django-pymissive[brevo,scaleway]>=1.13.1,<2
 django-tasks-db>=0.13,<0.14
 psycopg[binary]
+gunicorn>=26
+whitenoise>=6.11
 pytest>=8
 pytest-django>=4.11
 pyyaml>=6

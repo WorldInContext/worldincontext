@@ -1,4 +1,7 @@
-"""Development settings of the product: the Django libraries together, on PostGIS."""
+"""Settings of the product: the Django libraries together, on PostGIS.
+
+They are those of development, unless the environment has a SECRET_KEY: see docker/production.
+"""
 
 import os
 import sys
@@ -6,6 +9,12 @@ from pathlib import Path
 
 from devproject.settings import *  # noqa: F403
 from devproject.settings import INSTALLED_APPS, MIDDLEWARE, postgres
+from devproject.settings import SECRET_KEY as PUBLIC_KEY
+
+SECRET_KEY = os.environ.get("SECRET_KEY") or PUBLIC_KEY
+DEBUG = SECRET_KEY == PUBLIC_KEY
+# Django is never published: on a server, the admin is reached through SSH.
+ALLOWED_HOSTS = ["localhost", ".localhost", "127.0.0.1", "[::1]"]
 
 # The demo command reuses the sample data of the libraries.
 PYTHON = Path(__file__).resolve().parents[1]
@@ -66,6 +75,11 @@ MIDDLEWARE = [
     "allauth.account.middleware.AccountMiddleware",
     "worldincontext.accounts.entrance.SecondFactorMiddleware",
 ]
+
+if not DEBUG:
+    # Django then no longer serves the files of the admin.
+    MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")
+    STATIC_ROOT = Path(__file__).resolve().parent / "static"
 
 # The entrance of the admin. See "L'entrée de l'administration" in the README.
 AUTHENTICATION_BACKENDS = ["worldincontext.accounts.entrance.StaffBackend"]
