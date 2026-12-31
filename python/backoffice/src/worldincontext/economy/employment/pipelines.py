@@ -2,6 +2,7 @@
 
 from django_data_coverage.models import Authority
 
+from worldincontext.providers.bls_unemployment import StateUnemploymentProvider
 from worldincontext.providers.eurostat_regions import EurostatUnemploymentProvider
 from worldincontext.providers.insee_unemployment import InseeUnemploymentProvider
 from worldincontext.society.safety.pipelines import DivisionSociety, Statistic
@@ -29,3 +30,13 @@ class GermanyDivisionsUnemployment(DivisionSociety):
     authority = Authority.INTERNATIONAL
     needs = ("bkg-germany-divisions",)
     page = EurostatUnemploymentProvider.site_url
+
+
+class UnitedStatesUnemployment(DivisionSociety):
+    code = "bls-unemployment"
+    name = "Chômage des États des États-Unis (BLS)"
+    statistic = UNEMPLOYMENT
+    provider = StateUnemploymentProvider()
+    has_present_codes = True
+    needs = ("census-united-states-divisions",)
+    page = StateUnemploymentProvider.site_url
