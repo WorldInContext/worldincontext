@@ -5,7 +5,7 @@ from datetime import date
 
 from django_elections.loading import ChoiceFact
 
-from worldincontext.society.population.records import ISO
+from worldincontext.territories import ISO
 
 
 @dataclass(frozen=True, kw_only=True)

@@ -29,7 +29,7 @@ La source est la [DGFiP](https://data.economie.gouv.fr/explore/?q=comptes+indivi
 
 Un total et ses parts sont le même indicateur. Le total n'a pas de dimension ; une part en a une, comme `{"public-function": "health"}`. La carte et la course ne comparent que les totaux. La fiche montre le total, puis ses parts, de la plus grande à la plus petite.
 
-Pour ajouter une source, écrivez un fournisseur qui donne `dimensions` à ses `PopulationRecord`, avec les codes de `SPENDING`, `TAXES` ou `LOCAL_COSTS` dans [`pipelines.py`](pipelines.py). Une source qui ne donne qu'un total n'a pas besoin de code : voir [« Ajouter une source sans code »](../../../../README.md#ajouter-une-source-sans-code).
+Pour ajouter une source, écrivez un fournisseur qui donne `dimensions` à ses `FigureRecord`, avec les codes de `SPENDING`, `TAXES` ou `LOCAL_COSTS` dans [`pipelines.py`](pipelines.py). Une source qui ne donne qu'un total n'a pas besoin de code : voir [« Ajouter une source sans code »](../../../../README.md#ajouter-une-source-sans-code).
 
 ## À savoir
 

@@ -1,9 +1,33 @@
-"""Find the part of a country that an official code designates on a given day, and its limits."""
+"""Find the territories that a source speaks of, by the codes that it gives them.
+
+Every line of the application needs it, so nothing here is about one of them.
+"""
 
 from collections import defaultdict
 from datetime import date
 
 from django_geography_core.models import GeometryVersion, TerritoryCode
+
+#: The schemes of the codes of countries: those of today, and the former ones.
+ISO = "iso-3166-1-alpha-3"
+WIKIDATA = "wikidata"
+
+KIND = "territory"
+LEVEL = "country"
+#: Any part of a country: a region or a county.
+DIVISION = "division"
+#: The smallest ones: a municipality, a city or a village.
+CITY = "city"
+#: Codes that sources add to ISO 3166-1, for countries that have none on the map.
+_ADDED_TO_ISO = {"XKX": ("Q1246", WIKIDATA)}  # Kosovo
+
+
+def find_country(code, scheme=ISO):
+    """Keys of the territories that have a code."""
+    if scheme == ISO:
+        code, scheme = _ADDED_TO_ISO.get(code, (code, scheme))
+    codes = TerritoryCode.objects.current().filter(scheme__key=scheme, code=code)
+    return sorted({str(key) for key in codes.values_list("territory_id", flat=True)})
 
 
 class CodesOfTheDay:

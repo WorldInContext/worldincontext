@@ -6,8 +6,9 @@ from decimal import Decimal, InvalidOperation
 from data_bridge import DataProvider, Rejection
 from django_temporal_core import TemporalRange
 
+from worldincontext.figures.records import FigureRecord
 from worldincontext.society.health.months import ends_of_months, rates
-from worldincontext.society.population.records import ISO, PopulationRecord
+from worldincontext.territories import ISO
 
 _FILES = "https://raw.githubusercontent.com/robert-koch-institut"
 _AGS = "de-ags"
@@ -101,7 +102,7 @@ class DivisionInfluenzaProvider(RobertKochProvider):
                 except (InvalidOperation, ValueError) as error:
                     yield Rejection(key, f"Unreadable figure: {error!r}")
                     continue
-                yield PopulationRecord(
+                yield FigureRecord(
                     key=key,
                     country=_GERMANY if self.of_country else code,
                     scheme=ISO if self.of_country else _AGS,

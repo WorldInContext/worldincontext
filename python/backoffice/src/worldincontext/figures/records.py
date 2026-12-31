@@ -1,4 +1,4 @@
-"""What every provider of population yields, whatever the format of its source."""
+"""What every provider of figures yields, whatever they count and the format of their source."""
 
 from dataclasses import dataclass
 from datetime import date, timedelta
@@ -6,12 +6,11 @@ from decimal import Decimal
 
 from django_temporal_core import TemporalRange
 
-ISO = "iso-3166-1-alpha-3"
-WIKIDATA = "wikidata"
+from worldincontext.territories import ISO
 
 
 @dataclass(frozen=True, kw_only=True)
-class PopulationRecord:
+class FigureRecord:
     #: Identity of the figure in the source, the same from one edition to the next.
     key: str
     #: Code of the country: ISO 3166-1 alpha-3 for a country of today, or its Wikidata item for

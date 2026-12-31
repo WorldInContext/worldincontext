@@ -4,7 +4,7 @@ from decimal import Decimal, InvalidOperation
 from data_bridge import Rejection
 from defusedxml import ElementTree
 
-from worldincontext.society.population.records import PopulationRecord, on_first_day
+from worldincontext.figures.records import FigureRecord, on_first_day
 
 from .insee import STATUSES, InseePopulationProvider
 
@@ -61,7 +61,7 @@ class InseeDivisionsProvider(InseePopulationProvider):
             if area[1:2].isdigit():
                 found = True
                 for record in _read_series(area, series):
-                    if isinstance(record, PopulationRecord) and area[0] == "D":
+                    if isinstance(record, FigureRecord) and area[0] == "D":
                         departments.setdefault(area[1:], {})[record.valid] = record
                     yield record
         if not found:
@@ -87,7 +87,7 @@ def _read_series(area, series):
             number = Decimal(figure.get("OBS_VALUE"))
             if not number.is_finite():
                 raise ValueError(number)
-            yield PopulationRecord(
+            yield FigureRecord(
                 key=key,
                 country=area[1:],
                 scheme=_SCHEMES[area[0]],
@@ -111,7 +111,7 @@ def _add_up(code, label, members, departments, last_year=None):
             continue
         records = [part[valid] for part in parts]
         statuses = {record.status for record in records}
-        yield PopulationRecord(
+        yield FigureRecord(
             key=f"R{code}/{year}",
             country=code,
             scheme=_SCHEMES["R"],

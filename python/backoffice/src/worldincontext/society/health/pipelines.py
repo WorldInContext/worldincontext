@@ -1,6 +1,6 @@
 """The sources of public health. Each gives one disease for one level of territory.
 
-To add one, write a provider that yields ``PopulationRecord`` with a rate, not a number of cases:
+To add one, write a provider that yields ``FigureRecord`` with a rate, not a number of cases:
 the map would otherwise only show where many people live.
 """
 
@@ -10,14 +10,14 @@ from datetime import timedelta
 from django_data_coverage.models import Authority, Role
 from django_indicators.models import IndicatorDefinition, IndicatorDisplay, Scale, Unit
 
+from worldincontext.figures.pipelines import DivisionFigures, FigurePipeline
 from worldincontext.providers import johns_hopkins, robert_koch, sante_publique_france
 from worldincontext.providers.world_bank_diseases import (
     HivProvider,
     MalariaProvider,
     TuberculosisProvider,
 )
-from worldincontext.society.population.pipelines import DivisionPopulation, PopulationPipeline
-from worldincontext.society.population.records import ISO
+from worldincontext.territories import ISO
 from worldincontext.themes import HEALTH
 
 
@@ -114,11 +114,10 @@ MALARIA = Disease(
 )
 
 
-class _Shown(PopulationPipeline):
+class _Shown(FigurePipeline):
     """Gives an import the indicator and the unit of its disease."""
 
     disease: Disease
-    revision = 1
 
     @property
     def indicator(self):
@@ -145,7 +144,7 @@ class CountryHealth(_Shown):
     support = Role.VALIDATION
 
 
-class DivisionHealth(_Shown, DivisionPopulation):
+class DivisionHealth(_Shown, DivisionFigures):
     """A disease in the parts of a country, such as its regions and departments."""
 
     followed_by = ("missing-data",)

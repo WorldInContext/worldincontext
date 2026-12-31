@@ -12,7 +12,7 @@ from worldincontext.nature.climate.grid import TWENTIETH_DEGREE, mean
 from worldincontext.nature.climate.pipelines import ClimatePipeline, stack
 from worldincontext.nature.climate.places import get_outlines
 from worldincontext.providers.aqueduct import AqueductFloodsProvider
-from worldincontext.society.population.pipelines import DIVISION, LEVEL
+from worldincontext.territories import DIVISION, LEVEL
 
 #: Square kilometres. Below, the model of the rivers gives the same depth to a whole island: it saw
 #: 68 % of Antigua under water. The source does not vouch for small places either.

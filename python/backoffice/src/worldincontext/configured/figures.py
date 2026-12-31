@@ -10,8 +10,8 @@ from django_indicators.models import IndicatorDisplay, Observation, ObservationS
 from django_temporal_core import TemporalRange
 from providerkit.api import Problem
 
-from worldincontext.society.population.pipelines import PopulationPipeline
-from worldincontext.society.population.records import PopulationRecord, on_first_day
+from worldincontext.figures.pipelines import FigurePipeline
+from worldincontext.figures.records import FigureRecord, on_first_day
 
 #: What the figures can keep.
 _DECIMALS = Observation._meta.get_field("value").decimal_places
@@ -71,7 +71,9 @@ class ConfiguredProvider(DataProvider):
         return self.source.api.get_provider().read(path)
 
 
-class ConfiguredFigures(PopulationPipeline):
+class ConfiguredFigures(FigurePipeline):
+    revision = 2  # A figure of 1 January covers the days until the next one.
+
     def __init__(self, source):
         self.source = source
         self.code, self.name = source.api.code, source.api.display_name
@@ -117,7 +119,7 @@ class ConfiguredFigures(PopulationPipeline):
         if published_on is not None and not isinstance(published_on, date):
             return Rejection(key, "The field published_on must have the type “Date”.")
         try:
-            return PopulationRecord(
+            return FigureRecord(
                 key=key,
                 country=str(values["country"]),
                 scheme=self.source.code_scheme.key,

@@ -6,7 +6,7 @@ from data_bridge import Rejection
 from defusedxml import ElementTree
 from django_temporal_core import TemporalRange
 
-from worldincontext.society.population.records import PopulationRecord
+from worldincontext.figures.records import FigureRecord
 
 from .insee import STATUSES, InseePopulationProvider
 
@@ -63,7 +63,7 @@ def _read_series(series, scheme, code):
             continue
         key = f"{scheme}/{code}/{period}"
         try:
-            yield PopulationRecord(
+            yield FigureRecord(
                 key=key,
                 country=code,
                 scheme=scheme,

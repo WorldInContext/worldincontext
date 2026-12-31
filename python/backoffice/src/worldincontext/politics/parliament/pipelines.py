@@ -31,7 +31,7 @@ from worldincontext.providers.senat import CHAMBER as SENATE
 from worldincontext.providers.senat import SenatProvider
 from worldincontext.providers.senat_reports import SenatReportsProvider
 from worldincontext.providers.wikidata_institutions import WikidataInstitutionsProvider
-from worldincontext.society.population.pipelines import find_country
+from worldincontext.territories import find_country
 
 
 @dataclass(frozen=True)

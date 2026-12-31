@@ -5,7 +5,7 @@ from decimal import Decimal, InvalidOperation
 from data_bridge import DataProvider, Rejection
 from django_temporal_core import TemporalRange
 
-from worldincontext.society.population.records import PopulationRecord
+from worldincontext.figures.records import FigureRecord
 
 #: The last year that this edition estimates. The following ones are projections.
 _LAST_ESTIMATE = 2023
@@ -74,7 +74,7 @@ class UnitedNationsPopulationProvider(DataProvider):
                     yield Rejection(key, f"Unreadable figure: {thousands!r}.")
                     continue
                 scope = _SCOPES.get(row["Notes"])
-                yield PopulationRecord(
+                yield FigureRecord(
                     key=key,
                     country=code,
                     label=row["Location"],

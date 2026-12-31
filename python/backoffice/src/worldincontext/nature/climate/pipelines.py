@@ -15,6 +15,7 @@ from django_indicators.loading import ObservationFact
 from django_indicators.models import IndicatorDefinition, IndicatorDisplay, ObservationStatus, Unit
 from django_temporal_core import TemporalRange
 
+from worldincontext.figures.pipelines import FigurePipeline
 from worldincontext.nature.climate.grid import ONE_DEGREE, QUARTER_DEGREE, mean
 from worldincontext.nature.climate.places import get_levels, get_outlines
 from worldincontext.nature.climate.sea import Ocean
@@ -24,13 +25,7 @@ from worldincontext.providers.climate_portal import (
     ProjectedClimateProvider,
     SeaLevelProvider,
 )
-from worldincontext.society.population.pipelines import (
-    CITY,
-    DIVISION,
-    KIND,
-    LEVEL,
-    PopulationPipeline,
-)
+from worldincontext.territories import CITY, DIVISION, KIND, LEVEL
 from worldincontext.themes import CLIMATE
 
 #: The years averaged for a city: the present reference of the World Meteorological Organization.
@@ -49,7 +44,7 @@ _UNITS = {
 }
 
 
-class ClimatePipeline(PopulationPipeline):
+class ClimatePipeline(FigurePipeline):
     followed_by = ("missing-data",)
     needs = ("natural-earth",)
     # A place without an outline has no figure: it gets one at the next refresh.
@@ -60,7 +55,6 @@ class ClimatePipeline(PopulationPipeline):
     )  # fmt: skip
     # The portal adds the year that has ended in summer.
     refresh_every: timedelta | None = timedelta(days=90)
-    revision = 1
     keep_files = 1
     max_duration = timedelta(hours=2)
     authority = Authority.INTERNATIONAL

@@ -4,7 +4,7 @@ from decimal import Decimal
 from data_bridge import Rejection
 from django_temporal_core import TemporalRange
 
-from worldincontext.society.population.records import PopulationRecord
+from worldincontext.figures.records import FigureRecord
 
 from .destatis_divisions import (
     MUNICIPALITY,
@@ -50,7 +50,7 @@ class DestatisGemeindenProvider(DestatisDivisionsProvider):
                     raise ValueError(f"'{code}' has two figures")
                 continue
             found[code] = value
-            yield PopulationRecord(
+            yield FigureRecord(
                 key=key,
                 country=code,
                 scheme="de-ags",

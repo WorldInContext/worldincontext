@@ -7,7 +7,7 @@ import requests
 from data_bridge import DataProvider, DownloadError, Rejection
 from django_temporal_core import TemporalRange
 
-from worldincontext.society.population.records import PopulationRecord
+from worldincontext.figures.records import FigureRecord
 
 #: The 50 states, the District of Columbia and Puerto Rico.
 _STATES = [f"{code:02}" for code in range(1, 57) if code not in (3, 7, 14, 43, 52)] + ["72"]
@@ -91,7 +91,7 @@ def _read_figure(state, figure):
         # The month 13 would be the mean of the year.
         end = date(year + 1, 1, 1) if month == 12 else date(year, month + 1, 1)
         marks = {note.get("code") for note in figure["footnotes"]}
-        return PopulationRecord(
+        return FigureRecord(
             key=key,
             country=state,
             scheme="us-fips",

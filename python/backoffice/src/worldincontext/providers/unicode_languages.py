@@ -5,7 +5,7 @@ from decimal import Decimal
 from data_bridge import DataProvider, Rejection
 from django_temporal_core import TemporalRange
 
-from worldincontext.society.population.records import PopulationRecord
+from worldincontext.figures.records import FigureRecord
 
 from .files import download_all
 
@@ -62,7 +62,7 @@ class SpeakersProvider(DataProvider):
             if code is None:
                 yield Rejection(short, f"The source gives no code of three letters for {short}.")
                 continue
-            yield PopulationRecord(
+            yield FigureRecord(
                 key=code,
                 country=code,
                 label=short,

@@ -1,6 +1,6 @@
 """What the public administrations spend, collect and owe, in total and by category.
 
-To add a country or a source, write a provider that yields ``PopulationRecord``, with the codes of
+To add a country or a source, write a provider that yields ``FigureRecord``, with the codes of
 ``SPENDING`` or ``TAXES`` in ``dimensions`` for a part of the total, then a pipeline here.
 """
 
@@ -17,6 +17,7 @@ from django_indicators.models import (
     Unit,
 )
 
+from worldincontext.figures.pipelines import CityFigures, DivisionFigures, FigurePipeline
 from worldincontext.providers.dgfip import (
     DgfipCommunesCostsProvider,
     DgfipCommunesDebtProvider,
@@ -34,11 +35,6 @@ from worldincontext.providers.imf import (
     ImfRevenueProvider,
     ImfSpendingHistoryProvider,
     ImfSpendingProvider,
-)
-from worldincontext.society.population.pipelines import (
-    CityPopulation,
-    DivisionPopulation,
-    PopulationPipeline,
 )
 from worldincontext.themes import PUBLIC_MONEY
 
@@ -213,13 +209,12 @@ LOCAL_EQUIPMENT = Amount(
 )
 
 
-class AmountPipeline(PopulationPipeline):
+class AmountPipeline(FigurePipeline):
     """The figures of an ``Amount`` from one source."""
 
     amount: Amount
     # Some series start in 1800, for a few countries only: the rest is not missing.
     is_expected_everywhere = False
-    revision = 1
 
     @property
     def indicator(self):
@@ -320,7 +315,7 @@ class ImfSpendingHistory(ImfHistory):
     amount = SPENDING
 
 
-class DivisionsAccounts(AmountPipeline, DivisionPopulation):
+class DivisionsAccounts(AmountPipeline, DivisionFigures):
     needs = ("ign-france-divisions",)
     page = "https://data.economie.gouv.fr/explore/?q=comptes+individuels+departements+regions"
 
@@ -346,7 +341,7 @@ class FranceDivisionsEquipment(DivisionsAccounts):
     amount = LOCAL_EQUIPMENT
 
 
-class CommunesAccounts(AmountPipeline, CityPopulation):
+class CommunesAccounts(AmountPipeline, CityFigures):
     needs = ("ign-france-communes",)
     page = "https://data.economie.gouv.fr/explore/?q=comptes+individuels+des+communes"
 

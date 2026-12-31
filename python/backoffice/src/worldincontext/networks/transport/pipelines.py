@@ -1,6 +1,6 @@
 """How many people and goods travel, and how punctual the trains are.
 
-To add a source, write a provider that yields ``PopulationRecord``, then a pipeline here.
+To add a source, write a provider that yields ``FigureRecord``, then a pipeline here.
 """
 
 from dataclasses import dataclass, replace
@@ -17,9 +17,9 @@ from django_indicators.models import (
 )
 from django_infrastructures.models import Infrastructure
 
+from worldincontext.figures.pipelines import DivisionFigures, FigurePipeline
 from worldincontext.providers import eurostat_transport as eurostat
 from worldincontext.providers import sncf
-from worldincontext.society.population.pipelines import DivisionPopulation, PopulationPipeline
 from worldincontext.themes import TRANSPORT
 
 
@@ -149,11 +149,10 @@ TGV_PUNCTUALITY = Traffic(
 )
 
 
-class _Shown(PopulationPipeline):
+class _Shown(FigurePipeline):
     """Gives an import the indicator and the unit of its traffic."""
 
     traffic: Traffic
-    revision = 1
     followed_by = ()
     is_expected_everywhere = False
 
@@ -178,7 +177,7 @@ class CountryTraffic(_Shown):
     """The traffic of whole countries."""
 
 
-class RegionTraffic(_Shown, DivisionPopulation):
+class RegionTraffic(_Shown, DivisionFigures):
     """The traffic of the parts of a country."""
 
 

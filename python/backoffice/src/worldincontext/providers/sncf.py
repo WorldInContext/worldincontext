@@ -16,8 +16,8 @@ from data_bridge import DataProvider, Fact, Rejection
 from django_infrastructures.loading import InfrastructureFact
 from django_temporal_core import PartialDate, TemporalRange
 
+from worldincontext.figures.records import FigureRecord
 from worldincontext.networks.infrastructures.kinds import STATIONS
-from worldincontext.society.population.records import PopulationRecord
 
 from .files import download_all
 from .ign_divisions import REGIONS
@@ -172,7 +172,7 @@ class SncfTravellersProvider(_SncfProvider):
             yield self._record(scheme, code, code, year, travellers, counted)
 
     def _record(self, scheme, code, label, year, travellers, counted):
-        return PopulationRecord(
+        return FigureRecord(
             key=f"{scheme}/{code}/{year}",
             country=code,
             scheme=scheme,
@@ -270,7 +270,7 @@ class SncfTerProvider(_SncfProvider):
                 continue
             if value is None:
                 continue
-            yield PopulationRecord(
+            yield FigureRecord(
                 key=f"{code}/{month}",
                 country=code,
                 scheme=_REGION,
@@ -430,7 +430,7 @@ class SncfTgvProvider(_SncfProvider):
             elif late > ran:
                 yield Rejection(key, f"{late} late trains out of {ran}.")
             else:
-                yield PopulationRecord(
+                yield FigureRecord(
                     key=key,
                     country=code,
                     scheme=UIC,

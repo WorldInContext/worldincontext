@@ -10,7 +10,7 @@ import openpyxl
 from data_bridge import DownloadError, Rejection
 from django_temporal_core import TemporalRange
 
-from worldincontext.society.population.records import PopulationRecord
+from worldincontext.figures.records import FigureRecord
 
 from .census import VINTAGE, CensusPopulationProvider
 from .files import download_all, download_text
@@ -82,7 +82,7 @@ class CensusDivisionsPopulationProvider(CensusPopulationProvider):
             if code not in current and code.startswith("09")
         }
         for (code, year), value in sorted(figures.items()):
-            yield PopulationRecord(
+            yield FigureRecord(
                 key=f"{code}/{year}",
                 country=code,
                 scheme="us-fips",

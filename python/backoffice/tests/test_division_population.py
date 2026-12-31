@@ -18,7 +18,7 @@ from django_temporal_core import PartialDate, TemporalRange
 from worldincontext.providers.census_divisions_population import CensusDivisionsPopulationProvider
 from worldincontext.providers.destatis_divisions import DestatisDivisionsProvider
 from worldincontext.providers.insee_divisions import InseeDivisionsProvider
-from worldincontext.society.population.divisions import CodesOfTheDay
+from worldincontext.territories import CodesOfTheDay
 
 
 @pytest.fixture
