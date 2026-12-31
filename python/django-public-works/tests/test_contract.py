@@ -8,11 +8,11 @@ import pytest
 from django.db import connection
 from django.db.models import QuerySet
 from django_temporal_core import TemporalRange
-from django_temporal_core.models import Source
+from django_temporal_core.models import Place, Source
 from townhall.data import load_works
 
 from django_public_works import SCHEMA_CONTRACT_VERSION
-from django_public_works.models import Place, Work
+from django_public_works.models import Work
 
 CONTRACT = Path(__file__).parents[3] / "contracts" / "public-works" / f"v{SCHEMA_CONTRACT_VERSION}"
 #: The types of the parameters, which a server guesses from the driver otherwise.

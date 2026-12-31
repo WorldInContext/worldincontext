@@ -58,6 +58,68 @@ class Source(AuditedModel):
         return self.name
 
 
+class Place(AuditedModel):
+    """Where something is or happened: an address, a town, a region, a country, a battlefield.
+
+    One table for every package that says where its facts are. A place is known by the code of a
+    register, such as an official one, so that it can be matched with the territories of another
+    application. The point only serves to draw a mark.
+    """
+
+    scheme = models.CharField(max_length=100, db_comment="Register of the code.")
+    code = models.CharField(max_length=100)
+    name = models.CharField(max_length=300, blank=True, db_comment="Empty if not known yet.")
+    level = models.CharField(
+        max_length=50,
+        blank=True,
+        db_comment="How precise it is, such as address, municipality or county; empty if the "
+        "register does not say.",
+    )
+    latitude = models.DecimalField(
+        max_digits=8,
+        decimal_places=6,
+        null=True,
+        blank=True,
+        db_comment="WGS 84. For a region or a country, somewhere in the middle: only draw a mark.",
+    )
+    longitude = models.DecimalField(
+        max_digits=9, decimal_places=6, null=True, blank=True, db_comment="WGS 84."
+    )
+    area_km2 = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        db_comment="Tells a town from a country; NULL if it is not known.",
+    )
+    citation = models.TextField(blank=True, db_comment="Source of the name and of the point.")
+
+    class Meta:
+        ordering = ["scheme", "code"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["scheme", "code"], name="%(app_label)s_%(class)s_unique"
+            ),
+            models.CheckConstraint(
+                condition=Q(latitude__isnull=True, longitude__isnull=True)
+                | Q(
+                    latitude__isnull=False,
+                    longitude__isnull=False,
+                    latitude__range=(-90, 90),
+                    longitude__range=(-180, 180),
+                ),
+                name="%(app_label)s_%(class)s_point",
+            ),
+            models.CheckConstraint(
+                condition=Q(area_km2__isnull=True) | Q(area_km2__gt=0),
+                name="%(app_label)s_%(class)s_area",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.name or '?'} ({self.code})"
+
+
 class _Revision:
     """Remembers, until the transaction ends, the instant given to a model's revisions."""
 

@@ -7,8 +7,9 @@ from datetime import date
 import pytest
 from data_bridge import DownloadError, Fact, Rejection
 from django.core.management import call_command
-from django_events.models import Event, Place
+from django_events.models import Event
 from django_temporal_core import TemporalRange
+from django_temporal_core.models import Place
 
 from worldincontext.providers import wikipedia_news
 from worldincontext.providers.wikidata_places import WikidataPlacesProvider

@@ -3,12 +3,12 @@
 from decimal import Decimal
 
 from django_temporal_core import TemporalRange
-from django_temporal_core.models import Source
+from django_temporal_core.models import Place, Source
 
 from django_public_works.amounts import Amount, as_json
 from django_public_works.contractors import Contractor
 from django_public_works.contractors import as_json as contractors_as_json
-from django_public_works.models import AmountKind, Place, Work
+from django_public_works.models import AmountKind, Work
 
 
 def load_works():
@@ -23,11 +23,11 @@ def load_works():
         note="Made up.",
     )
     town = Place.objects.create(
-        scheme="sample", code="1", name="Ville-Exemple", level="municipality",
+        scheme="sample-town", code="1", name="Ville-Exemple", level="municipality",
         latitude=Decimal("47.2"), longitude=Decimal("6.03"),
         citation="Sample points, CC0",
     )  # fmt: skip
-    county = Place.objects.create(scheme="sample", code="A", name="Comté", level="county")
+    county = Place.objects.create(scheme="sample-town", code="A", name="Comté", level="county")
 
     def work(year, title, place, cost=None, grant=None, **values):
         amounts = [

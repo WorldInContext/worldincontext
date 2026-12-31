@@ -1,14 +1,13 @@
 from datetime import date
-from decimal import Decimal
 from types import SimpleNamespace
 
 import pytest
 from django.core.exceptions import ValidationError
 from django_temporal_core import TemporalRange
-from django_temporal_core.models import Source
+from django_temporal_core.models import Place, Source
 
-from django_events.loading import EventFact, EventLoader, PlaceFact, PlaceLoader
-from django_events.models import Category, Event, Place
+from django_events.loading import EventFact, EventLoader
+from django_events.models import Category, Event
 
 pytestmark = pytest.mark.django_db
 LONDON = ("wikidata", "Q84")
@@ -81,17 +80,3 @@ def test_a_correction_by_hand_is_never_overwritten():
     _, failures = load(targets, updated={"a": fact("Other")}, withdrawn=["b"])
     assert set(failures) == {"a", "b"}
     assert titles() == ["Flu", "Plague"]
-
-
-def test_a_place_receives_its_name_and_its_point():
-    load(created={"a": fact()})
-    london = PlaceFact(
-        scheme="wikidata", code="Q84", name="London",
-        latitude=Decimal("51.5"), longitude=Decimal("-0.1"), area_km2=Decimal(1572),
-    )  # fmt: skip
-    lost = PlaceFact(
-        scheme="wikidata", code="Q1", name="Lost", latitude=Decimal(95), longitude=Decimal(0)
-    )
-    written, failures = run(PlaceLoader(), created={"Q84": london, "Q1": lost})
-    assert (written, set(failures)) == ({"Q84": "wikidata/Q84"}, {"Q1"})
-    assert Place.objects.get().name == "London"

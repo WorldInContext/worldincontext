@@ -1445,7 +1445,7 @@ async fn events_are_those_of_the_day_or_the_history_of_a_territory() {
 
     // The continent is too large to be in France, even with its middle there.
     database
-        .execute("UPDATE django_events_place SET longitude = 2.4 WHERE name = 'Continent'")
+        .execute("UPDATE django_temporal_core_place SET longitude = 2.4 WHERE name = 'Continent'")
         .await
         .unwrap();
     let france = territory(&app, "2020-06-01", "France").await;
@@ -1488,7 +1488,7 @@ async fn earthquakes_are_shown_for_a_year_news_for_a_week_and_belong_to_the_near
     for statement in [
         "INSERT INTO django_events_category (code, name, description, position, created_at, updated_at)
          VALUES ('earthquake', 'Séisme', '', 9, now(), now())",
-        "UPDATE django_events_place SET scheme = 'epicentre' WHERE code = 'B1'",
+        "UPDATE django_temporal_core_place SET scheme = 'epicentre' WHERE code = 'B1'",
         "UPDATE django_events_event SET part_of = '[]', title = 'Secousse',
              places = '[{\"scheme\": \"epicentre\", \"code\": \"B1\"}]', category_id =
              (SELECT id FROM django_events_category WHERE code = 'earthquake') WHERE code = 'B1'",
@@ -1535,11 +1535,11 @@ async fn earthquakes_are_shown_for_a_year_news_for_a_week_and_belong_to_the_near
     for (statement, is_there) in [
         // 0.9 degree to the west of the tip of Brittany, then 1.1.
         (
-            "UPDATE django_events_place SET latitude = 48.4, longitude = -5.7 WHERE code = 'B1'",
+            "UPDATE django_temporal_core_place SET latitude = 48.4, longitude = -5.7 WHERE code = 'B1'",
             true,
         ),
         (
-            "UPDATE django_events_place SET longitude = -5.9 WHERE code = 'B1'",
+            "UPDATE django_temporal_core_place SET longitude = -5.9 WHERE code = 'B1'",
             false,
         ),
     ] {

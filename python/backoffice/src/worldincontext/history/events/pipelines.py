@@ -12,8 +12,10 @@ from math import cos, radians
 from data_bridge import Fact
 from django_data_bridge import Pipeline
 from django_data_bridge.models import Snapshot
-from django_events.loading import EventLoader, PlaceFact, PlaceLoader
-from django_events.models import Category, Event, Place
+from django_events.loading import EventLoader
+from django_events.models import Category, Event
+from django_temporal_core.models import Place
+from django_temporal_core.places import PlaceFact, PlaceLoader
 
 from worldincontext.providers.earthquakes import (
     EARTHQUAKE,

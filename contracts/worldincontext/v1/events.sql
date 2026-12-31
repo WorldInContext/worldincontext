@@ -28,12 +28,12 @@ located AS (
         scheme, code, area_km2,
         -- A point of its own, such as a battlefield or a volcano: its size does not matter.
         scheme IN ('epicentre', 'gvp-volcano') OR EXISTS (
-            SELECT 1 FROM django_events_event AS event WHERE event.code = django_events_place.code
+            SELECT 1 FROM django_events_event AS event WHERE event.code = django_temporal_core_place.code
         ) AS is_event,
         -- In degrees. An earthquake under the sea belongs to the history of the nearest coasts.
         CASE WHEN scheme IN ('epicentre', 'gvp-volcano') THEN 1 ELSE 0.1 END AS margin,
         ST_SetSRID(ST_MakePoint(longitude::float8, latitude::float8), 4326) AS point
-    FROM django_events_place
+    FROM django_temporal_core_place
 ),
 pieces AS MATERIALIZED (
     -- Small pieces: a point is compared with a few of them, not with a whole coast.
@@ -126,7 +126,7 @@ LEFT JOIN LATERAL (
     CROSS JOIN LATERAL (
         -- One at a time, with the index: reading every place for each event would be slow.
         SELECT id, name, longitude, latitude, citation
-        FROM django_events_place
+        FROM django_temporal_core_place
         WHERE scheme = wanted.item ->> 'scheme' AND code = wanted.item ->> 'code'
         LIMIT 1
     ) AS place

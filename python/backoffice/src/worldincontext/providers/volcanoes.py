@@ -7,8 +7,9 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 from data_bridge import DataProvider, Fact, Rejection, download
-from django_events.loading import EventFact, PlaceFact
+from django_events.loading import EventFact
 from django_temporal_core import PartialDate, TemporalRange
+from django_temporal_core.places import PlaceFact
 from django_temporal_core.values import Precision
 
 from . import hazel

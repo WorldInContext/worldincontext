@@ -7,8 +7,9 @@ To add a country, write a provider that yields ``Fact`` with a ``WorkFact``, the
 from datetime import timedelta
 
 from django_data_bridge import Pipeline
-from django_public_works.loading import PlaceLoader, WorkLoader
+from django_public_works.loading import WorkLoader
 from django_public_works.models import AmountKind, Nature
+from django_temporal_core.places import PlaceLoader
 
 from worldincontext.providers.bkg_places import BkgPlacesProvider
 from worldincontext.providers.census_places import CensusPlacesProvider

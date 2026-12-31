@@ -39,6 +39,21 @@ La table `django_temporal_core_source` décrit les jeux de données publiés, qu
 
 Pour lister les sources d'un sujet, ne garder que celles auxquelles ses faits renvoient.
 
+## Lieux
+
+La table `django_temporal_core_place` situe les faits, quel que soit leur sujet.
+
+| Colonne | Sens |
+|---|---|
+| `scheme`, `code` | Registre et code du lieu : uniques ensemble |
+| `name` | Vide si on ne le connaît pas encore |
+| `level` | Sa précision, comme `municipality` ou `county`. Vide si le registre ne la donne pas |
+| `latitude`, `longitude` | WGS 84, les deux ou aucune. Ne sert qu'à placer un repère |
+| `area_km2` | Distingue une ville d'un pays. Nulle si on ne la connaît pas |
+| `citation` | Source du nom et du point, à montrer avec les repères |
+
+Un registre peut avoir des dizaines de milliers de lieux : partir des faits d'un sujet, ne pas lire toute la table.
+
 ## Colonnes d'audit
 
 Les tables ont aussi `created_by`, `created_at`, `updated_by` et `updated_at`. Elles servent au suivi interne et ne font pas partie du contrat : `created_by` et `updated_by` désignent des utilisateurs. Un lecteur ne doit ni les utiliser ni les publier.

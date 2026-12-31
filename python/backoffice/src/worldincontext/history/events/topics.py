@@ -27,8 +27,15 @@ _EVENTS = """
             place.scheme, place.code, place.area_km2,
             CASE WHEN place.scheme IN ('epicentre', 'gvp-volcano') THEN 1 ELSE 0.1 END AS margin,
             ST_SetSRID(ST_MakePoint(place.longitude::float8, place.latitude::float8), 4326) AS point
-        FROM django_events_place AS place
+        FROM django_temporal_core_place AS place
         WHERE place.latitude IS NOT NULL AND place.longitude IS NOT NULL
+          -- The other subjects have many places too, such as every town of a country.
+          AND (place.scheme, place.code) IN (
+            SELECT wanted.item ->> 'scheme', wanted.item ->> 'code'
+            FROM django_events_event AS event
+            CROSS JOIN LATERAL jsonb_array_elements(event.places) AS wanted (item)
+            WHERE event.known_to IS NULL
+          )
     ),
     located AS MATERIALIZED (
         SELECT spot.scheme, spot.code, country.territory_id

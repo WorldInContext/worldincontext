@@ -160,6 +160,13 @@ class Price(VersionedRecord):
 
 Dans l'administration, chaque source mène à ce qu'elle dit. Décocher « is published » demande aux lecteurs de tout masquer. Un `VersionLoader` trouve la sienne avec `source_id`.
 
+## Lieux
+
+`Place` situe un fait : un lieu est connu par son code dans un registre, avec un nom, une précision, un point et une surface, tous facultatifs. Dans `django_temporal_core.places` :
+
+- `find_or_add` donne la clé des lieux que citent des faits, et crée sans point ceux qui manquent ;
+- `PlaceLoader()` leur donne ensuite un nom et un point, à partir de `PlaceFact`. C'est une destination pour [`django-data-bridge`](../django-data-bridge/), sans en dépendre.
+
 ## Administration
 
 ```python

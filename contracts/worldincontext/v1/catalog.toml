@@ -1386,7 +1386,7 @@ django_public_works_work = [
     "nature",
 ]
 django_temporal_core_source = ["id", "is_published"]
-django_public_works_place = [
+django_temporal_core_place = [
     "id", "scheme", "code", "name", "level", "latitude", "longitude", "citation",
 ]
 
@@ -1905,7 +1905,7 @@ django_events_event = [
 ]
 django_events_category = ["id", "code", "name"]
 django_temporal_core_source = ["id", "code", "is_published"]
-django_events_place = [
+django_temporal_core_place = [
     "id", "scheme", "code", "name", "latitude", "longitude", "area_km2", "citation",
 ]
 
@@ -1933,7 +1933,7 @@ django_events_event = [
 ]
 django_events_category = ["id", "code"]
 django_temporal_core_source = ["id", "code", "is_published"]
-django_events_place = ["scheme", "code", "latitude", "longitude", "area_km2"]
+django_temporal_core_place = ["scheme", "code", "latitude", "longitude", "area_km2"]
 
 [[query]]
 id = "event_sources"

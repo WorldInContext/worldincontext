@@ -6,7 +6,7 @@ import zipfile
 from decimal import Decimal
 
 from data_bridge import DataProvider, Fact
-from django_public_works.loading import PlaceFact
+from django_temporal_core.places import PlaceFact
 
 from .files import download_all
 

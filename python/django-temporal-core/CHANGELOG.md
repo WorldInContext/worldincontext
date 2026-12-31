@@ -12,3 +12,4 @@ Ce projet suit le [versionnage sémantique](https://semver.org/lang/fr/). Le con
 - `VersionLoader`, base commune des imports de faits versionnés.
 - `bulk_create` rend les objets réutilisables quand il échoue, comme `save`.
 - `Source`, la table commune à toutes les bibliothèques qui enregistrent ce que disent des sources, et `ReferenceAdmin`.
+- `Place` et `PlaceLoader`, les lieux communs aux bibliothèques qui situent leurs faits.

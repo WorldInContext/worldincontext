@@ -4,19 +4,13 @@ from types import SimpleNamespace
 
 import pytest
 from django_temporal_core import TemporalRange
-from django_temporal_core.models import Source
+from django_temporal_core.models import Place, Source
+from django_temporal_core.places import PlaceFact, PlaceLoader, PlaceRef
 
 from django_public_works.amounts import Amount
 from django_public_works.contractors import Contractor
-from django_public_works.loading import (
-    AwardedWorkFact,
-    PlaceFact,
-    PlaceLoader,
-    PlaceRef,
-    WorkFact,
-    WorkLoader,
-)
-from django_public_works.models import AmountKind, Place, Work
+from django_public_works.loading import AwardedWorkFact, WorkFact, WorkLoader
+from django_public_works.models import AmountKind, Work
 
 pytestmark = pytest.mark.django_db
 TOWN = PlaceRef(scheme="insee-commune", code="25318", level="municipality")

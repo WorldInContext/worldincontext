@@ -19,11 +19,11 @@ Toutes portent le préfixe `django_public_works_`.
 | Table | Colonnes utiles |
 |---|---|
 | `work` | `source_id`, `nature`, `reference`, `title`, `title_search`, `place_id`, `owner_name`, `owner_scheme`, `owner_code`, `program`, `category_scheme`, `category_code`, `amounts`, `contractors`, et les colonnes du [contrat temporel](../temporal-core/README.md) version 1 |
-| `place` | `scheme`, `code`, `name`, `level`, `latitude`, `longitude`, `citation` |
 | `amountkind` | `code`, `name`, `description`, `is_cost`, `position` |
 
 ## Règles
 
+- La table des lieux est commune à tous les sujets : voir le [contrat temporel](../temporal-core/README.md#lieux). `place_id` y renvoie.
 - `source_id` renvoie à la table des sources, commune à tous les sujets : voir le [contrat temporel](../temporal-core/README.md#sources). Ne jamais montrer ce que dit une source dont `is_published` est faux.
 - `nature` dit ce qu'est une ligne : `works` pour des travaux, `purchases` pour les autres achats publics, `grants` pour des subventions. Ne pas les mélanger : une subvention peut payer un marché.
 - `amounts` est une liste de `{"kind", "value", "currency", "with_tax"}`, avec au plus un montant par `kind`. `value` est un décimal exact, dans une chaîne. `with_tax` est nul si la source ne dit pas si les taxes sont comprises.

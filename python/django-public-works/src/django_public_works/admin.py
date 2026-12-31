@@ -3,10 +3,9 @@ from django_temporal_core.admin import (
     ReferenceAdmin,
     StateFilter,
     VersionedAdmin,
-    related_list_link,
 )
 
-from .models import AmountKind, Place, Work
+from .models import AmountKind, Work
 
 
 @admin.register(AmountKind)
@@ -17,19 +16,6 @@ class AmountKindAdmin(ReferenceAdmin):
     # Works refer to these codes from JSON, which the database cannot protect.
     def has_delete_permission(self, request, obj=None):
         return False
-
-
-@admin.register(Place)
-class PlaceAdmin(ReferenceAdmin):
-    identity = ["scheme", "code"]
-    list_display = ["name", "scheme", "code", "level", "is_located"]
-    list_filter = ["scheme", "level", ("latitude", admin.EmptyFieldListFilter)]
-    search_fields = ["name", "code"]
-    works = related_list_link("Works", "django_public_works.work", "place")
-
-    @admin.display(description="on the map", boolean=True)
-    def is_located(self, obj):
-        return obj.latitude is not None
 
 
 @admin.register(Work)
