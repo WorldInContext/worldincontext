@@ -39,9 +39,9 @@ Lancez ensuite `python manage.py migrate`.
 
 ```python
 from datetime import date
-from django_events.models import Category, Event, Place
-from django_temporal_core.models import Source
+from django_events.models import Category, Event
 from django_temporal_core import PartialDate, TemporalRange
+from django_temporal_core.models import Place, Source
 
 Place.objects.create(scheme="wikidata", code="Q84", name="Londres")
 Event.objects.create(
@@ -72,8 +72,8 @@ python manage.py runserver              # http://localhost:8000
 | Modèle | Rôle |
 |---|---|
 | `Category` | Un type d'événement : épidémie, guerre, traité, séisme |
-| `Place` | Un lieu, connu par son code dans un registre, avec un point pour le montrer et sa surface |
-| `Source` | Un jeu de données publié, avec son éditeur, son adresse et sa licence |
+| `Place`, de `django_temporal_core` | Un lieu, connu par son code dans un registre, avec un point pour le montrer et sa surface |
+| `Source`, de `django_temporal_core` | Un jeu de données publié, avec son éditeur, son adresse et sa licence |
 | `Event` | Ce qu'une source dit d'un événement. Hérite de `VersionedRecord` : `correct`, `retract`, `as_of` |
 
 `Event.location` garde les mots de la source, et `Event.places` les lieux que vous y avez reconnus. Si vous n'en reconnaissez qu'une partie, le lecteur a toujours le texte entier.
@@ -84,7 +84,7 @@ python manage.py runserver              # http://localhost:8000
 
 ## Importer des événements
 
-`django_events.loading.EventLoader("code-de-la-source")` est une destination (`Sink`) pour [`django-data-bridge`](../django-data-bridge/), sans en dépendre. Chaque fait est un `EventFact`. La source et la catégorie doivent exister ; un lieu inconnu est créé sans nom ni point. `PlaceLoader` donne ensuite à chaque lieu son nom, son point et sa surface. Une correction faite à la main n'est jamais écrasée.
+`django_events.loading.EventLoader("code-de-la-source")` est une destination (`Sink`) pour [`django-data-bridge`](../django-data-bridge/), sans en dépendre. Chaque fait est un `EventFact`. La source et la catégorie doivent exister ; un lieu inconnu est créé sans nom ni point. `django_temporal_core.places.PlaceLoader` donne ensuite à chaque lieu son nom, son point et sa surface. Une correction faite à la main n'est jamais écrasée.
 
 ## Limites de cette version
 

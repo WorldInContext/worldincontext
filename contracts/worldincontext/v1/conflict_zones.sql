@@ -78,7 +78,7 @@ spots AS MATERIALIZED (
     CROSS JOIN LATERAL jsonb_array_elements(named.places) AS wanted (item)
     CROSS JOIN LATERAL (
         SELECT longitude, latitude, area_km2
-        FROM django_events_place
+        FROM django_temporal_core_place
         WHERE scheme = wanted.item ->> 'scheme' AND code = wanted.item ->> 'code'
         LIMIT 1
     ) AS place

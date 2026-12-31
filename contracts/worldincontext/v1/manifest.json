@@ -406,43 +406,6 @@
         }
       }
     },
-    "django_events_place": {
-      "model": "django_events.Place",
-      "columns": {
-        "area_km2": {
-          "type": "numeric(12, 2)",
-          "null": true
-        },
-        "citation": {
-          "type": "text",
-          "null": false
-        },
-        "code": {
-          "type": "varchar(100)",
-          "null": false
-        },
-        "id": {
-          "type": "bigint",
-          "null": false
-        },
-        "latitude": {
-          "type": "numeric(8, 6)",
-          "null": true
-        },
-        "longitude": {
-          "type": "numeric(9, 6)",
-          "null": true
-        },
-        "name": {
-          "type": "varchar(300)",
-          "null": false
-        },
-        "scheme": {
-          "type": "varchar(100)",
-          "null": false
-        }
-      }
-    },
     "django_heritage_kind": {
       "model": "django_heritage.Kind",
       "columns": {
@@ -2094,43 +2057,6 @@
         }
       }
     },
-    "django_public_works_place": {
-      "model": "django_public_works.Place",
-      "columns": {
-        "citation": {
-          "type": "text",
-          "null": false
-        },
-        "code": {
-          "type": "varchar(100)",
-          "null": false
-        },
-        "id": {
-          "type": "bigint",
-          "null": false
-        },
-        "latitude": {
-          "type": "numeric(8, 6)",
-          "null": true
-        },
-        "level": {
-          "type": "varchar(50)",
-          "null": false
-        },
-        "longitude": {
-          "type": "numeric(9, 6)",
-          "null": true
-        },
-        "name": {
-          "type": "varchar(300)",
-          "null": false
-        },
-        "scheme": {
-          "type": "varchar(100)",
-          "null": false
-        }
-      }
-    },
     "django_public_works_work": {
       "model": "django_public_works.Work",
       "columns": {
@@ -2216,6 +2142,47 @@
         },
         "valid_to_precision": {
           "type": "varchar(16)",
+          "null": false
+        }
+      }
+    },
+    "django_temporal_core_place": {
+      "model": "django_temporal_core.Place",
+      "columns": {
+        "area_km2": {
+          "type": "numeric(12, 2)",
+          "null": true
+        },
+        "citation": {
+          "type": "text",
+          "null": false
+        },
+        "code": {
+          "type": "varchar(100)",
+          "null": false
+        },
+        "id": {
+          "type": "bigint",
+          "null": false
+        },
+        "latitude": {
+          "type": "numeric(8, 6)",
+          "null": true
+        },
+        "level": {
+          "type": "varchar(50)",
+          "null": false
+        },
+        "longitude": {
+          "type": "numeric(9, 6)",
+          "null": true
+        },
+        "name": {
+          "type": "varchar(300)",
+          "null": false
+        },
+        "scheme": {
+          "type": "varchar(100)",
           "null": false
         }
       }

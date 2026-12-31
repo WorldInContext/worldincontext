@@ -16,7 +16,7 @@ SELECT
     count(*) AS works
 FROM django_public_works_work AS work
 JOIN django_temporal_core_source AS source ON source.id = work.source_id
-LEFT JOIN django_public_works_place AS place ON place.id = work.place_id
+LEFT JOIN django_temporal_core_place AS place ON place.id = work.place_id
 WHERE source.is_published
   AND ($3 IS NULL OR work.nature = $3)
   AND work.known_to IS NULL

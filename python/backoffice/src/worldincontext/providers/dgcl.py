@@ -10,9 +10,10 @@ from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 from data_bridge import DataProvider, DownloadError, Fact, Rejection
 from django_public_works.amounts import Amount
-from django_public_works.loading import PlaceRef, WorkFact
+from django_public_works.loading import WorkFact
 from django_public_works.text import searchable
 from django_temporal_core import TemporalRange
+from django_temporal_core.places import PlaceRef
 
 from worldincontext.providers.files import download_all, download_text
 from worldincontext.providers.ign_places import COMMUNE, DEPARTMENT

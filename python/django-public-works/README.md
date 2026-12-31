@@ -42,8 +42,8 @@ Lancez ensuite `python manage.py migrate`.
 from decimal import Decimal
 
 from django_public_works.amounts import Amount, as_json
-from django_public_works.models import AmountKind, Place, Work
-from django_temporal_core.models import Source
+from django_public_works.models import AmountKind, Work
+from django_temporal_core.models import Place, Source
 from django_temporal_core import TemporalRange
 
 AmountKind.objects.create(code="planned_cost", name="Coût prévu", is_cost=True)
@@ -63,7 +63,7 @@ work.correct(title="Création d'un giratoire")  # l'ancien titre reste dans l'hi
 
 ## Importer une source
 
-`WorkLoader` et `PlaceLoader` sont des destinations pour [`django-data-bridge`](../django-data-bridge/), sans en dépendre :
+`WorkLoader` et `django_temporal_core.places.PlaceLoader` sont des destinations pour [`django-data-bridge`](../django-data-bridge/), sans en dépendre :
 
 - `WorkLoader("grants", Nature.GRANTS)` enregistre des `WorkFact`, révise ceux qui changent et retire ceux qui disparaissent. Une correction faite à la main n'est jamais écrasée. `AwardedWorkFact` y ajoute les entreprises retenues.
 - `PlaceLoader()` donne un nom et un point aux lieux, à partir de `PlaceFact`. Il peut passer avant ou après les travaux : un lieu inconnu est créé sans point.

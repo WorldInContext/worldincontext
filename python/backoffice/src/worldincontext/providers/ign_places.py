@@ -8,7 +8,7 @@ from pathlib import Path
 from urllib.parse import urlencode
 
 from data_bridge import DataProvider, DownloadError, Fact, Rejection, download
-from django_public_works.loading import PlaceFact
+from django_temporal_core.places import PlaceFact
 
 COMMUNE = "insee-commune"
 DEPARTMENT = "insee-departement"

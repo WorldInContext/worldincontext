@@ -7,7 +7,7 @@ from decimal import Decimal
 from itertools import batched
 
 from data_bridge import Fact, Rejection
-from django_events.loading import PlaceFact
+from django_temporal_core.places import PlaceFact
 
 from worldincontext.providers.wikidata_query import WikidataQueryProvider, values_of
 

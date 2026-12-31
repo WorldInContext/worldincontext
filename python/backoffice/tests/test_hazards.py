@@ -8,8 +8,8 @@ from datetime import date
 
 import pytest
 from data_bridge import Fact, Rejection
-from django_events.models import Place
 from django_temporal_core import PartialDate, TemporalRange
+from django_temporal_core.models import Place
 
 from worldincontext.history.events.pipelines import Epicentres
 from worldincontext.providers import hazel

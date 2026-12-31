@@ -6,7 +6,7 @@ from django_temporal_core.admin import (
     related_list_link,
 )
 
-from .models import Category, Event, Place
+from .models import Category, Event
 
 
 @admin.register(Category)
@@ -14,22 +14,6 @@ class CategoryAdmin(ReferenceAdmin):
     list_display = ["code", "name", "position"]
     search_fields = ["code", "name"]
     events = related_list_link("Events", "django_events.event", "category")
-
-
-@admin.register(Place)
-class PlaceAdmin(ReferenceAdmin):
-    identity = ["scheme", "code"]
-    list_display = ["name", "scheme", "code", "area_km2", "is_located"]
-    list_filter = ["scheme", ("latitude", admin.EmptyFieldListFilter)]
-    search_fields = ["name", "code"]
-
-    # Events refer to places from JSON, which the database cannot protect.
-    def has_delete_permission(self, request, obj=None):
-        return False
-
-    @admin.display(description="on the map", boolean=True)
-    def is_located(self, obj):
-        return obj.latitude is not None
 
 
 @admin.register(Event)

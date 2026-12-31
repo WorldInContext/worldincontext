@@ -58,94 +58,6 @@ class Migration(migrations.Migration):
             },
         ),
         migrations.CreateModel(
-            name="Place",
-            fields=[
-                (
-                    "id",
-                    models.BigAutoField(
-                        auto_created=True,
-                        primary_key=True,
-                        serialize=False,
-                        verbose_name="ID",
-                    ),
-                ),
-                ("created_at", models.DateTimeField(auto_now_add=True, null=True)),
-                ("updated_at", models.DateTimeField(auto_now=True, null=True)),
-                (
-                    "created_by",
-                    models.CharField(blank=True, editable=False, max_length=255, null=True),
-                ),
-                (
-                    "updated_by",
-                    models.CharField(blank=True, editable=False, max_length=255, null=True),
-                ),
-                (
-                    "scheme",
-                    models.CharField(db_comment="Register of the code.", max_length=100),
-                ),
-                ("code", models.CharField(max_length=100)),
-                (
-                    "name",
-                    models.CharField(
-                        blank=True, db_comment="Empty if not known yet.", max_length=300
-                    ),
-                ),
-                (
-                    "level",
-                    models.CharField(
-                        db_comment="How precise it is, such as address, municipality or county.",
-                        max_length=50,
-                    ),
-                ),
-                (
-                    "latitude",
-                    models.DecimalField(
-                        blank=True,
-                        db_comment="WGS 84.",
-                        decimal_places=6,
-                        max_digits=8,
-                        null=True,
-                    ),
-                ),
-                (
-                    "longitude",
-                    models.DecimalField(
-                        blank=True,
-                        db_comment="WGS 84.",
-                        decimal_places=6,
-                        max_digits=9,
-                        null=True,
-                    ),
-                ),
-                (
-                    "citation",
-                    models.TextField(blank=True, db_comment="Source of the name and of the point."),
-                ),
-            ],
-            options={
-                "ordering": ["scheme", "code"],
-                "constraints": [
-                    models.UniqueConstraint(
-                        fields=("scheme", "code"),
-                        name="django_public_works_place_unique",
-                    ),
-                    models.CheckConstraint(
-                        condition=models.Q(
-                            models.Q(("latitude__isnull", True), ("longitude__isnull", True)),
-                            models.Q(
-                                ("latitude__isnull", False),
-                                ("latitude__range", (-90, 90)),
-                                ("longitude__isnull", False),
-                                ("longitude__range", (-180, 180)),
-                            ),
-                            _connector="OR",
-                        ),
-                        name="django_public_works_place_point",
-                    ),
-                ],
-            },
-        ),
-        migrations.CreateModel(
             name="Work",
             fields=[
                 (
@@ -339,7 +251,7 @@ class Migration(migrations.Migration):
                         null=True,
                         on_delete=django.db.models.deletion.PROTECT,
                         related_name="works",
-                        to="django_public_works.place",
+                        to="django_temporal_core.place",
                     ),
                 ),
                 (

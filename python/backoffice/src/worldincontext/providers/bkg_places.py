@@ -4,7 +4,7 @@ from collections import defaultdict
 from decimal import Decimal
 
 from data_bridge import DataProvider, Fact
-from django_public_works.loading import PlaceFact
+from django_temporal_core.places import PlaceFact
 
 from .layers import zipped_layer
 

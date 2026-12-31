@@ -4,9 +4,9 @@ from datetime import date
 from decimal import Decimal
 
 from django_temporal_core import PartialDate, TemporalRange
-from django_temporal_core.models import Source
+from django_temporal_core.models import Place, Source
 
-from django_events.models import Category, Event, Place
+from django_events.models import Category, Event
 
 
 def load_events():

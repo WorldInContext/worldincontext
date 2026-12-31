@@ -4,7 +4,7 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from townhall.data import load_works
 
-from django_public_works.models import AmountKind, Place, Work
+from django_public_works.models import AmountKind, Work
 
 pytestmark = pytest.mark.django_db
 AMOUNT = {"kind": "planned_cost", "value": "1.50", "currency": "EUR", "with_tax": None}
@@ -44,10 +44,7 @@ def test_amounts_say_what_they_are(works, amounts, reason):
         work.clean()
 
 
-def test_the_database_refuses_half_a_point_and_half_a_code(works):
-    for wrong in ({"latitude": 1}, {"latitude": 91, "longitude": 0}):
-        with pytest.raises(IntegrityError), transaction.atomic():
-            Place.objects.create(scheme="sample", code="x", level="address", **wrong)
+def test_the_database_refuses_half_a_code(works):
     for wrong in ({"owner_code": "123"}, {"category_scheme": "cpv"}, {"title": ""}):
         with pytest.raises(IntegrityError), transaction.atomic():
             works[0].correct(**wrong)
@@ -59,7 +56,7 @@ def test_the_admin_shows_and_corrects_works(works, client):
     page = client.get("/admin/django_public_works/work/?q=giratoire").content.decode()
     assert "planned_cost: 5000 EUR" in page
     assert "Réfection" not in page
-    for path in (f"work/{works[0].pk}/change/", "place/", "amountkind/"):
+    for path in (f"work/{works[0].pk}/change/", "amountkind/"):
         assert client.get(f"/admin/django_public_works/{path}").status_code == 200
     kind = AmountKind.objects.first()
     url = f"/admin/django_public_works/amountkind/{kind.pk}/delete/"

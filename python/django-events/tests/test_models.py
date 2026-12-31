@@ -6,7 +6,7 @@ from django.core.exceptions import ValidationError
 from django.core.management import call_command
 from django.db import IntegrityError, transaction
 
-from django_events.models import Event, Place
+from django_events.models import Event
 
 pytestmark = pytest.mark.django_db
 
@@ -55,18 +55,12 @@ def test_a_toll_is_known_or_bounded_but_not_both():
         flu.correct(deaths=0)
 
 
-def test_a_point_is_whole_and_on_earth():
-    for wrong in ({"latitude": 1}, {"latitude": 91, "longitude": 0}, {"area_km2": 0}):
-        with pytest.raises(IntegrityError), transaction.atomic():
-            Place.objects.create(scheme="sample", code="1", **wrong)
-
-
 def test_the_example_and_the_admin(admin_client, capsys):
     call_command("demo")
     call_command("demo")
     assert "Peste (Exempleville and Exampleland)" in capsys.readouterr().out
     assert Event.objects.count() == 6
-    for model in ("event", "place", "category"):
+    for model in ("event", "category"):
         page = admin_client.get(f"/admin/django_events/{model}/")
         assert page.status_code == 200
     assert "&lt; 10000" in admin_client.get("/admin/django_events/event/").text

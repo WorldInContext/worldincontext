@@ -13,7 +13,7 @@ from django.utils.text import capfirst
 from django_boosted import AdminBoostModel, admin_boost_link, admin_boost_view
 
 from .exceptions import TemporalError
-from .models import Source
+from .models import Place, Source
 
 
 def related_list_link(label, model, field, **options):
@@ -74,25 +74,22 @@ class ReferenceAdmin(AuditedAdmin):
         return [*self.identity, *fields] if obj else fields
 
 
-@admin.register(Source)
-class SourceAdmin(ReferenceAdmin):
-    list_display = ["code", "name", "publisher", "is_published"]
-    list_filter = ["is_published"]
-    search_fields = ["code", "name"]
+class SharedAdmin(ReferenceAdmin):
+    """For a table that several packages refer to: shows which rows do."""
 
     def get_object(self, request, *args, **kwargs):
-        source = super().get_object(request, *args, **kwargs)
-        if source:
-            source.reader = request.user  # For ``records``, which does not receive the request.
-        return source
+        obj = super().get_object(request, *args, **kwargs)
+        if obj:
+            obj.reader = request.user  # For ``records``, which does not receive the request.
+        return obj
 
     def get_readonly_fields(self, request, obj=None):
         fields = super().get_readonly_fields(request, obj)
         return [*fields, "records"] if obj else fields
 
-    @admin.display(description="what it says")
+    @admin.display(description="used by")
     def records(self, obj):
-        """A link to the rows of each model that refer to this source."""
+        """A link to the rows of each model that refer to this one."""
         links = []
         for relation in obj._meta.get_fields(include_hidden=True):
             model = relation.related_model if relation.one_to_many else None
@@ -107,6 +104,30 @@ class SourceAdmin(ReferenceAdmin):
                 label = capfirst(model._meta.verbose_name_plural)
                 links.append((f"{url}?{field}__id__exact={obj.pk}", label))
         return format_html_join(", ", '<a href="{}">{}</a>', links) or "-"
+
+
+@admin.register(Source)
+class SourceAdmin(SharedAdmin):
+    list_display = ["code", "name", "publisher", "is_published"]
+    list_filter = ["is_published"]
+    search_fields = ["code", "name"]
+
+
+@admin.register(Place)
+class PlaceAdmin(SharedAdmin):
+    identity = ["scheme", "code"]
+    list_display = ["name", "scheme", "code", "level", "area_km2", "is_located"]
+    list_filter = ["scheme", "level", ("latitude", admin.EmptyFieldListFilter)]
+    search_fields = ["name", "code"]
+    show_full_result_count = False  # There can be many.
+
+    # Some facts, such as events, refer to places from JSON, which the database cannot protect.
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    @admin.display(description="on the map", boolean=True)
+    def is_located(self, obj):
+        return obj.latitude is not None
 
 
 class StateFilter(admin.SimpleListFilter):

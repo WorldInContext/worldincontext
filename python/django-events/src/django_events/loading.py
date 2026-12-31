@@ -1,18 +1,17 @@
 """Record events from an external source, and revise them when the source changes.
 
-``EventLoader`` and ``PlaceLoader`` are sinks for django-data-bridge, but they only rely on the
-shape of what they receive, so this package does not depend on it.
+``EventLoader`` is a sink for django-data-bridge, but it only relies on the shape of what it
+receives, so this package does not depend on it.
 """
 
 from dataclasses import dataclass, field
 from datetime import date
-from decimal import Decimal
 
-from django.db import transaction
 from django_temporal_core import TemporalRange
-from django_temporal_core.loading import ERRORS, VersionLoader, explain
+from django_temporal_core.loading import VersionLoader
+from django_temporal_core.places import PlaceRef, find_or_add
 
-from .models import Category, Event, Place
+from .models import Category, Event
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -35,38 +34,6 @@ class EventFact:
     published_on: date | None = field(default=None, metadata={"fingerprint": False})
 
 
-@dataclass(frozen=True, kw_only=True)
-class PlaceFact:
-    """The name, the point and the size of a place, from a register."""
-
-    scheme: str
-    code: str
-    name: str
-    latitude: Decimal | None = None
-    longitude: Decimal | None = None
-    area_km2: Decimal | None = None
-    citation: str = field(default="", metadata={"fingerprint": False})
-
-
-class PlaceLoader:
-    """Fills the places. One that leaves the register stays: events still refer to it."""
-
-    def apply(self, changes, targets):
-        """See ``Sink`` in django-data-bridge."""
-        written, failures = {}, {}
-        for key, fact in {**changes.created, **changes.updated}.items():
-            values = dict(vars(fact))
-            identity = {name: values.pop(name) for name in ("scheme", "code")}
-            try:
-                with transaction.atomic():
-                    Place.objects.update_or_create(**identity, defaults=values)
-            except ERRORS as error:
-                failures[key] = explain(error)
-            else:
-                written[key] = f"{fact.scheme}/{fact.code}"
-        return written, failures
-
-
 class EventLoader(VersionLoader):
     """Writes the events of the source whose code is ``source``."""
 
@@ -74,10 +41,10 @@ class EventLoader(VersionLoader):
 
     def prepare(self, facts):
         self.categories = dict(Category.objects.values_list("code", "pk"))
-        known = set(Place.objects.values_list("scheme", "code"))
-        wanted = {place for fact in facts.values() for place in fact.places}
-        Place.objects.bulk_create(
-            Place(scheme=scheme, code=code) for scheme, code in sorted(wanted - known)
+        find_or_add(
+            PlaceRef(scheme=scheme, code=code)
+            for fact in facts.values()
+            for scheme, code in fact.places
         )
 
     def version(self, fact):

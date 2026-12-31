@@ -2,7 +2,7 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import Q
 from django_temporal_core.audit import AuditedModel
-from django_temporal_core.models import Source, VersionedRecord
+from django_temporal_core.models import Place, Source, VersionedRecord
 
 from . import contractors
 from .amounts import problem
@@ -38,49 +38,6 @@ class AmountKind(AuditedModel):
 
     def __str__(self):
         return self.name
-
-
-class Place(AuditedModel):
-    """Where works are, as precisely as a source says: an address, a city, a county.
-
-    It is known by a code of an official register, so that it can be matched with the
-    territories of another application. The point only serves to draw a mark.
-    """
-
-    scheme = models.CharField(max_length=100, db_comment="Register of the code.")
-    code = models.CharField(max_length=100)
-    name = models.CharField(max_length=300, blank=True, db_comment="Empty if not known yet.")
-    level = models.CharField(
-        max_length=50, db_comment="How precise it is, such as address, municipality or county."
-    )
-    latitude = models.DecimalField(
-        max_digits=8, decimal_places=6, null=True, blank=True, db_comment="WGS 84."
-    )
-    longitude = models.DecimalField(
-        max_digits=9, decimal_places=6, null=True, blank=True, db_comment="WGS 84."
-    )
-    citation = models.TextField(blank=True, db_comment="Source of the name and of the point.")
-
-    class Meta:
-        ordering = ["scheme", "code"]
-        constraints = [
-            models.UniqueConstraint(
-                fields=["scheme", "code"], name="%(app_label)s_%(class)s_unique"
-            ),
-            models.CheckConstraint(
-                condition=Q(latitude__isnull=True, longitude__isnull=True)
-                | Q(
-                    latitude__isnull=False,
-                    longitude__isnull=False,
-                    latitude__range=(-90, 90),
-                    longitude__range=(-180, 180),
-                ),
-                name="%(app_label)s_%(class)s_point",
-            ),
-        ]
-
-    def __str__(self):
-        return f"{self.name or '?'} ({self.code})"
 
 
 class Work(VersionedRecord):

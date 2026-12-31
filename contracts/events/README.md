@@ -9,11 +9,11 @@ Toutes portent le préfixe `django_events_`.
 | Table | Colonnes utiles |
 |---|---|
 | `event` | `source_id`, `category_id`, `code`, `part_of`, `title`, `location`, `places`, `deaths`, `deaths_below`, `citation`, `note`, et les colonnes du [contrat temporel](../temporal-core/README.md) version 1 |
-| `place` | `scheme`, `code`, `name`, `latitude`, `longitude`, `area_km2`, `citation` |
 | `category` | `code`, `name`, `description`, `position` |
 
 ## Règles
 
+- La table des lieux est commune à tous les sujets : voir le [contrat temporel](../temporal-core/README.md#lieux). `places` y renvoie par `scheme` et `code`.
 - `source_id` renvoie à la table des sources, commune à tous les sujets : voir le [contrat temporel](../temporal-core/README.md#sources). Ne jamais montrer ce que dit une source dont `is_published` est faux.
 - `valid` va du premier jour de l'événement au lendemain du dernier. Une source ne donne souvent que l'année : les bornes « au plus tôt » et « au plus tard » le disent.
 - **`deaths` est nul quand le nombre n'est pas connu.** Ne jamais afficher zéro à sa place. `deaths_below` est rempli quand la source dit seulement qu'il y en a eu moins que ce nombre.

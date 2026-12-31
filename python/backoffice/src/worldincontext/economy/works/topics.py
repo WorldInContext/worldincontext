@@ -20,7 +20,7 @@ _WORKS = """
             ST_SetSRID(ST_MakePoint(place.longitude::float8, place.latitude::float8), 4326) AS point
         FROM django_public_works_work AS work
         JOIN django_temporal_core_source AS source ON source.id = work.source_id
-        JOIN django_public_works_place AS place ON place.id = work.place_id
+        JOIN django_temporal_core_place AS place ON place.id = work.place_id
         WHERE work.known_to IS NULL AND source.is_published
           AND place.latitude IS NOT NULL AND place.longitude IS NOT NULL
         GROUP BY work.nature, source.code, place.id

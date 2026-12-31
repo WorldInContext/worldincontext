@@ -14,9 +14,10 @@ import openpyxl
 from data_bridge import DataProvider, Fact, Rejection
 from django_public_works.amounts import Amount
 from django_public_works.contractors import Contractor
-from django_public_works.loading import AwardedWorkFact, PlaceRef
+from django_public_works.loading import AwardedWorkFact
 from django_public_works.text import searchable
 from django_temporal_core import TemporalRange
+from django_temporal_core.places import PlaceRef
 
 from .files import download_all
 from .ign_places import COMMUNE

@@ -7,8 +7,8 @@ from types import SimpleNamespace
 
 import pytest
 from data_bridge import Rejection
-from django_public_works.loading import PlaceRef
 from django_temporal_core import TemporalRange
+from django_temporal_core.places import PlaceRef
 
 from worldincontext.providers import oeffentliche_vergabe
 from worldincontext.providers.oeffentliche_vergabe import OeffentlicheVergabeProvider
