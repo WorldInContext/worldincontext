@@ -8,10 +8,11 @@ from django.db.models import Count
 from django_data_bridge.models import RecordedFact
 from django_data_bridge.pipelines import get_pipelines
 
-from worldincontext.politics.leaders.pipelines import LeadersPipeline
 from worldincontext.progress.collect import SourceInfo, TopicInfo
 from worldincontext.territories import find_country
 from worldincontext.themes import POLITICS
+
+from .pipelines import LeadersPipeline
 
 CAREERS = "careers"
 _FRANCE = "FRA"
@@ -40,11 +41,10 @@ def collect(world):
     )
     registers = []
     for code, pipeline in get_pipelines().items():
-        package = type(pipeline).__module__.rpartition(".")[0]
-        if package == __package__:
-            registers.append(code)
-        elif not isinstance(pipeline, LeadersPipeline):
+        if type(pipeline).__module__.rpartition(".")[0] != __package__:
             continue
+        if not isinstance(pipeline, LeadersPipeline):
+            registers.append(code)
         yield SourceInfo(
             code=code,
             name=pipeline.name,

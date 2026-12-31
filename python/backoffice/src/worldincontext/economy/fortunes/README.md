@@ -1,6 +1,6 @@
 # Les plus grosses fortunes
 
-Qui sont les personnes les plus riches d'un pays, et ce qu'elles possèdent, ont fondé ou dirigent. Ce sont des [liens](../../links/README.md), comme pour les [médias](../../culture/press/README.md) : un pays mène à une personne, qui mène à ses sociétés. Il n'y a pas de modèle à part.
+Qui sont les personnes les plus riches d'un pays, et ce qu'elles possèdent, ont fondé ou dirigent. Ce sont des [liens](../../links/README.md), comme pour les [médias](../../links/media/README.md) : un pays mène à une personne, qui mène à ses sociétés. Il n'y a pas de modèle à part.
 
 ```sh
 python manage.py run_pipeline largest-fortunes wikidata-fortunes   # après les frontières

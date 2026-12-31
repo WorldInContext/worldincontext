@@ -238,7 +238,7 @@ Pour ajouter une série de la Banque mondiale, écrivez un fournisseur de quelqu
 
 ## Les liens entre pays
 
-Alliances, sanctions, aide, commerce, armes, migrants et réfugiés : voir [`links`](src/worldincontext/links/README.md). Les propriétaires des médias en sont aussi : voir [`press`](src/worldincontext/culture/press/README.md). Les plus grosses fortunes et leurs sociétés aussi : voir [`fortunes`](src/worldincontext/economy/fortunes/README.md).
+Alliances, sanctions, aide, commerce, armes, migrants et réfugiés : voir [`links`](src/worldincontext/links/README.md). Les propriétaires des médias en sont aussi : voir [`links/media`](src/worldincontext/links/media/README.md). Les plus grosses fortunes et leurs sociétés aussi : voir [`fortunes`](src/worldincontext/economy/fortunes/README.md).
 
 ## Les infrastructures
 
@@ -640,12 +640,12 @@ Les domaines sont rangés dans les huit grandes lignes de l'application :
 |---|---|---|
 | Géographie | `geography` | `borders`, `emblems`, `languages` |
 | Histoire | `history` | `events` |
-| Politique | `politics` | `government`, `leaders`, `people`, `elections`, `parliament` |
-| Économie | `economy` | `gdp`, `employment`, `finances`, `works`, `companies` |
+| Politique | `politics` | `government`, `people`, `elections`, `parliament` |
+| Économie | `economy` | `gdp`, `employment`, `finances`, `works`, `companies`, `fortunes` |
 | Société | `society` | `population`, `health`, `safety` |
 | Nature | `nature` | `climate`, `floods` |
 | Réseaux | `networks` | `infrastructures`, `transport` |
-| Culture et médias | `culture` | `heritage`, `press` |
+| Culture et médias | `culture` | `heritage` |
 
 Ce qui sert à plusieurs lignes reste à côté : `figures`, `territories`, `links`, `configured`, `progress`, `gaps`, `validation` et `providers`.
 
@@ -653,7 +653,8 @@ Ce qui sert à plusieurs lignes reste à côté : `figures`, `territories`, `lin
 
 - `figures` : un chiffre, son import (`FigurePipeline`, `DivisionFigures`, `CityFigures`) et un indicateur décrit dans le code (`Statistic`) ;
 - `sources` : déclarer la source d'un import (`declare_source`), dans la table commune à tous les sujets ;
-- `territories` : retrouver un territoire par son code.
+- `territories` : retrouver un territoire par son code ;
+- `publication` : dire quels jours une source couvre (`publish` pour des chiffres, `cover` pour le reste).
 
 `tests/test_boundaries.py` le vérifie, et liste les exceptions avec leur raison.
 

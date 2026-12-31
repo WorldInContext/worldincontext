@@ -1,11 +1,61 @@
-"""Say which figures the API may show: those whose source is published for that day."""
+"""Say what the API may show: that whose source is published for that day."""
 
-from datetime import timedelta
+from collections import defaultdict
+from datetime import date, timedelta
 from itertools import groupby
 
 from django.db import transaction
 from django_data_coverage.models import CoverageRecord, Dataset, Stage
 from django_indicators.models import Observation
+
+from worldincontext.territories import KIND
+
+
+def dataset_of(source):
+    """The dataset of a source, with the same code and the same words."""
+    dataset, _ = Dataset.objects.update_or_create(
+        code=source.code,
+        defaults={
+            "name": source.name[:200],
+            "source": source.publisher,
+            "url": source.url,
+            "license": source.license,
+        },
+    )
+    return dataset
+
+
+def cover(dataset, domain, periods):
+    """Publish ``dataset`` for the days on which it knows something of a territory.
+
+    ``periods`` gives the key of a territory, a first day and the day after the last one. A day
+    that is None has no limit. The periods of a territory can overlap.
+    """
+    known = defaultdict(list)
+    for key, start, end in periods:
+        known[str(key)].append((start or date.min, end or date.max))
+    dataset.replace_coverage(
+        CoverageRecord(
+            domain=domain,
+            subject_kind=KIND,
+            subject_key=key,
+            valid_from=None if start == date.min else start,
+            valid_to=None if end == date.max else end,
+            stage=Stage.PUBLISHED,
+        )
+        for key, days in known.items()
+        for start, end in _merged(days)
+    )
+
+
+def _merged(periods):
+    merged = []
+    for start, end in sorted(periods):
+        if merged and start <= merged[-1][1]:
+            merged[-1] = merged[-1][0], max(merged[-1][1], end)
+        else:
+            merged.append((start, end))
+    return merged
 
 
 @transaction.atomic
@@ -18,15 +68,7 @@ def publish(source, *, granularity, stage=Stage.PUBLISHED):
     The domain is the code of the indicator, so that each one has its own days and gaps.
     ``granularity`` is the level of all the subjects, or the level of each one by key.
     """
-    dataset, _ = Dataset.objects.update_or_create(
-        code=source.code,
-        defaults={
-            "name": source.name[:200],
-            "source": source.publisher,
-            "url": source.url,
-            "license": source.license,
-        },
-    )
+    dataset = dataset_of(source)
     observations = Observation.objects.current().filter(series__source=source)
     figures = observations.order_by("series_id", "valid_from_earliest").values_list(
         "series_id",

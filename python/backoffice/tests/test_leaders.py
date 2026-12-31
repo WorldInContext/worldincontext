@@ -14,8 +14,8 @@ from django_temporal_core import PartialDate, TemporalRange
 from django_temporal_core.models import Source
 from providerkit.api import ApiError
 
-from worldincontext.politics.leaders.people import items_of_leaders
 from worldincontext.politics.people import loading
+from worldincontext.politics.people.leaders import items_of_leaders
 from worldincontext.politics.people.loading import PersonFact, PersonLoader
 from worldincontext.providers.wikidata_leaders import WikidataLeadersProvider
 

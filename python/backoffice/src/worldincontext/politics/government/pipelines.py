@@ -25,10 +25,11 @@ from worldincontext.providers.wikidata_government import (
     WikidataMinistersProvider,
 )
 from worldincontext.sources import declare_source
+from worldincontext.territories import KIND, Places
 
 from .official import ended_by, in_office_officially
-from .places import COUNTRY, EXECUTIVES, Places
-from .publication import KIND, publish
+from .places import COUNTRY, EXECUTIVES, GovernedPlaces
+from .publication import publish
 from .records import EXECUTIVE
 from .setup import ROLES, ensure_vocabulary
 from .timeline import between, settle
@@ -59,7 +60,7 @@ class GovernmentPipeline(Pipeline):
     page: str
 
     def facts(self, records, dataset):
-        places, usable = Places(), []
+        places, usable = GovernedPlaces(), []
         lost, today = {}, timezone.localdate()
         for record in records:
             if isinstance(record, Rejection):
@@ -221,7 +222,7 @@ class WikidataHeads(GovernmentPipeline):
     page = WikidataHeadsProvider.site_url
 
     def fetch(self, dataset, path):
-        places = Places()
+        places = GovernedPlaces()
         return self.provider.fetch(
             dataset,
             path,
