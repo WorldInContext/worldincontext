@@ -21,6 +21,7 @@ classifiers = [
 ]
 
 [project.optional-dependencies]
+boosted = ["django-boosted>=1.4.1,<2"]
 emails = [
     "django-allauth>=65.23.4,<66",
     "django-pymissive>=1.13.1,<2",

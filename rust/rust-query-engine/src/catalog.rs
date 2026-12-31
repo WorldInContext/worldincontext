@@ -110,6 +110,7 @@ struct Definition {
     order_by: Vec<String>,
     max_rows: u32,
     timeout_ms: u32,
+    manager: Option<String>,
     #[serde(default)]
     reads: BTreeMap<String, BTreeSet<String>>,
 }
@@ -127,6 +128,8 @@ pub struct Query {
     pub output: BTreeMap<String, OutputType>,
     pub max_rows: u32,
     pub timeout_ms: u32,
+    /// The method of a Django manager that the SQL was written from. The engine does not use it.
+    pub manager: Option<String>,
     /// Tables and columns it needs. The engine does not check them.
     pub reads: BTreeMap<String, BTreeSet<String>>,
     pub(crate) statement: Statement,
@@ -254,6 +257,7 @@ impl Definition {
             output: self.output,
             max_rows: self.max_rows,
             timeout_ms: self.timeout_ms,
+            manager: self.manager,
             reads: self.reads,
             statement: Statement {
                 rows: rows.into(),

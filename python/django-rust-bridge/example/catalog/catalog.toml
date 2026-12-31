@@ -14,3 +14,30 @@ output = { code = "text", quantity = "integer", supplier = "text" }
 [query.reads]
 stock_part = ["code", "quantity", "supplier_id"]
 stock_supplier = ["id", "name"]
+
+# Django writes the SQL of the next two, from the methods of the managers.
+[[query]]
+id = "search_parts"
+version = 1
+manager = "stock.Part.objects.search"
+sql = "search_parts.sql"
+exposed = true
+parameters = [
+    { name = "at_least", type = "integer" },
+    { name = "text", type = "text", required = false },
+]
+order_by = ["quantity desc", "code"]
+max_rows = 1000
+timeout_ms = 1000
+output = { code = "text", quantity = "integer", supplier_name = "text" }
+
+[[query]]
+id = "supplier_totals"
+version = 1
+manager = "stock.Supplier.objects.with_totals"
+sql = "supplier_totals.sql"
+exposed = true
+order_by = ["name"]
+max_rows = 1000
+timeout_ms = 1000
+output = { name = "text", parts = "integer", quantity = "integer" }

@@ -79,6 +79,27 @@ async fn serves_exposed_queries() {
     assert_eq!(get(&app, "/healthz").await.0, StatusCode::OK);
 }
 
+/// Django wrote this SQL from its managers, and does not run here.
+#[tokio::test]
+async fn serves_the_queries_of_django_managers() {
+    let app = app("managers").await;
+    let bolt = json!({"code": "bolt", "quantity": 500, "supplier_name": "Acme"});
+    let gear = json!({"code": "gear", "quantity": 0, "supplier_name": "Acme"});
+    for (uri, rows) in [
+        ("search_parts?at_least=0", json!([bolt, gear])),
+        ("search_parts?at_least=1", json!([bolt])),
+        ("search_parts?at_least=0&text=EA", json!([gear])),
+        ("search_parts?at_least=0&text=%25", json!([])),
+        (
+            "supplier_totals",
+            json!([{"name": "Acme", "parts": 3, "quantity": 500}]),
+        ),
+    ] {
+        let (status, body) = get(&app, &format!("/v1/queries/{uri}")).await;
+        assert_eq!((status, &body["rows"]), (StatusCode::OK, &rows), "{uri}");
+    }
+}
+
 #[tokio::test]
 async fn errors_are_structured() {
     let app = app("errors").await;
@@ -183,7 +204,13 @@ async fn start_with(test: &str, file: &str, from: &str, to: &str) -> String {
     let url = std::env::var("DATABASE_URL").unwrap();
     let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join(test);
     std::fs::create_dir_all(&folder).unwrap();
-    for name in ["catalog.toml", "manifest.json", "parts_in_stock.sql"] {
+    for name in [
+        "catalog.toml",
+        "manifest.json",
+        "parts_in_stock.sql",
+        "search_parts.sql",
+        "supplier_totals.sql",
+    ] {
         let mut content = std::fs::read_to_string(catalog().with_file_name(name)).unwrap();
         if name == file {
             assert!(content.contains(from));

@@ -4,7 +4,7 @@ Deux fichiers décrivent ce qu'une API Rust peut lire dans la base d'un projet D
 
 | Fichier | Écrit par | Lu par |
 |---|---|---|
-| `catalog.toml` | vous | [`rust-query-engine`](../../rust/rust-query-engine/) et `export_manifest` |
+| `catalog.toml` et ses fichiers SQL | vous, sauf le SQL des requêtes avec `manager`, écrit par `export_manifest` | [`rust-query-engine`](../../rust/rust-query-engine/) et `export_manifest` |
 | `manifest.json` | la commande `export_manifest` de [`django-rust-bridge`](../../python/django-rust-bridge/) | [`rust-django-bridge`](../../rust/rust-django-bridge/) et [`rust-django-auth`](../../rust/rust-django-auth/) (Rust) |
 
 Chaque format a son numéro de version. Un lecteur refuse une version ou un champ qu'il ne connaît pas.
@@ -34,6 +34,8 @@ stock_supplier = ["id", "name"]
 - **Colonnes de sortie :** `text`, `text[]`, `integer`, `boolean`, `decimal`, `date`, `timestamp`, `uuid`, `json` ou `geojson` (géométrie PostGIS, arrondie à 5 décimales). Une colonne du SQL qui n'est pas déclarée n'est jamais renvoyée. Un `decimal` devient une chaîne, pour ne pas être arrondi.
 - **SQL :** une seule instruction `SELECT`, écrite pour PostgreSQL, sans point-virgule final.
 - **`exposed` :** une requête non exposée ne sert qu'au code Rust de l'application, qui applique ses propres règles autour.
+
+- **`manager` :** facultatif, une méthode de manager Django comme `stock.Part.objects.search`. `export_manifest` écrit alors le fichier `sql` et trouve les colonnes lues : `reads` est interdit. [Ce qu'un manager peut faire](../../python/django-rust-bridge/README.md#requêtes-écrites-avec-un-manager). Rust ne se sert pas de ce champ.
 
 ## `manifest.json`, version 6
 
@@ -69,7 +71,7 @@ stock_supplier = ["id", "name"]
 }
 ```
 
-`tables` contient seulement les colonnes citées dans `reads`. `auth` décrit à part ce qui sert à la connexion, dans le même format (`auth.tables` est abrégé ici) ; les requêtes n'y ont pas accès. `is_active` est nul si le modèle d'utilisateur n'a pas cette colonne. Au démarrage, Rust vérifie que chacune existe dans la base, avec ce type et cette nullabilité, et que son compte peut la lire. La longueur d'un `varchar` et la précision d'un `numeric` ne sont pas comparées.
+`tables` contient seulement les colonnes citées dans `reads` ou lues par un `manager`. `auth` décrit à part ce qui sert à la connexion, dans le même format (`auth.tables` est abrégé ici) ; les requêtes n'y ont pas accès. `is_active` est nul si le modèle d'utilisateur n'a pas cette colonne. Au démarrage, Rust vérifie que chacune existe dans la base, avec ce type et cette nullabilité, et que son compte peut la lire. La longueur d'un `varchar` et la précision d'un `numeric` ne sont pas comparées.
 
 Pour les comptes :
 

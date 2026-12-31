@@ -1,0 +1,44 @@
+{% extends "admin_boost/admin_boost_form.html" %}
+
+{% block content %}
+{% if error %}<p class="errornote">{{ error }}</p>{% endif %}
+<ul class="object-tools" style="float: none; margin: 0 0 20px; padding: 0">
+  {% for item in queries %}
+  <li><a href="?query={{ item.id|urlencode }}"{% if item == query %} aria-current="page" style="background: var(--link-fg)"{% endif %}>{{ item.id }}</a></li>
+  {% endfor %}
+</ul>
+{% if query %}
+<p class="help"><code>{{ query.source }}</code></p>
+<form method="get">
+  <input type="hidden" name="query" value="{{ query.id }}">
+  <fieldset class="module aligned">
+    {% for field in form %}
+    <div class="form-row">
+      {{ field.errors }}
+      {{ field.label_tag }} {{ field }}
+    </div>
+    {% endfor %}
+  </fieldset>
+  <div class="submit-row"><input type="submit" class="default" name="run" value="Run"></div>
+</form>
+{% endif %}
+{% if rows is not None %}
+<p>
+  {% if is_too_long %}
+  More than {{ query.max_rows }} rows: the API would refuse to answer. Here are the first ones.
+  {% else %}
+  {{ rows|length }} row{{ rows|length|pluralize }}.
+  {% endif %}
+</p>
+<div class="module" style="overflow-x: auto">
+  <table>
+    <thead><tr>{% for name in query.output %}<th scope="col">{{ name }}</th>{% endfor %}</tr></thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>{% for value in row %}<td>{{ value|default_if_none:"–" }}</td>{% endfor %}</tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}

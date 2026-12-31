@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from devproject.settings import *  # noqa: F403
 from devproject.settings import INSTALLED_APPS, MIDDLEWARE, databases
 
@@ -16,6 +18,7 @@ if DATABASES["default"]["ENGINE"] != "django.db.backends.mysql":
     INSTALLED_APPS += ["django_geoaddress", "django_providerkit", "django_pymissive"]
 MIDDLEWARE = [*MIDDLEWARE, "allauth.account.middleware.AccountMiddleware"]
 
+RUST_BRIDGE_CATALOGS = [Path(__file__).parent / "catalog" / "catalog.toml"]
 RUST_BRIDGE_EMAILS = {
     "SECRET": "development-only-0123456789abcdef",
     "APP_URL": "http://localhost:8090/",

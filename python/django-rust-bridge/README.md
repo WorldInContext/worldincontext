@@ -38,6 +38,63 @@ python manage.py export_manifest chemin/catalog.toml --check   # en CI : échoue
 
 Le dossier [`example/`](example/) contient un stock de pièces où le téléphone du fournisseur reste privé.
 
+## Requêtes écrites avec un manager
+
+Une requête peut venir d'une méthode de manager : la même méthode sert alors au back-office et à l'API Rust. Dans le catalogue, donnez `manager` et n'écrivez pas `reads` :
+
+```python
+class PartQuerySet(models.QuerySet):
+    def search(self, at_least, text=None):
+        parts = self.filter(quantity__gte=at_least).annotate(supplier_name=F("supplier__name"))
+        if text is not None:
+            parts = parts.filter(code__icontains=text)
+        return parts
+```
+
+```toml
+[[query]]
+id = "search_parts"
+version = 1
+manager = "stock.Part.objects.search"   # application.Modèle.manager.méthode
+sql = "search_parts.sql"                # écrit par export_manifest, à versionner
+parameters = [
+    { name = "at_least", type = "integer" },
+    { name = "text", type = "text", required = false },
+]
+order_by = ["quantity desc", "code"]
+max_rows = 1000
+timeout_ms = 1000
+output = { code = "text", quantity = "integer", supplier_name = "text" }
+```
+
+`export_manifest` appelle la méthode une fois, écrit le SQL et trouve seul les colonnes lues. Rust l'exécute ensuite sans Django. Une méthode modifiée n'a d'effet dans l'API qu'après un nouvel export : `--check` le vérifie en CI.
+
+| Dans la méthode | À l'export |
+|---|---|
+| `filter`, `exclude`, `Q`, `F`, jointures, `annotate`, agrégats, `Case`, `Subquery`, `Exists`, `union`, `[:10]` | Oui |
+| Appeler d'autres méthodes du QuerySet | Oui |
+| `if text is not None` sur un paramètre facultatif | Oui : les deux cas sont écrits, avec 3 paramètres facultatifs au plus |
+| `Now()` de `django.db.models.functions` | Oui, calculé à chaque exécution |
+| `if at_least > 5`, `int(at_least)`, `f"{text}"`, `[:limit]` | Refusé : la valeur n'est connue qu'à l'exécution. Utilisez `Case` et `When` |
+| `timezone.now()`, `date.today()` et toute autre date fixe | Refusé : la date serait figée dans le SQL |
+| `list()`, `count()`, `exists()`, `get()` | Refusé : la réponse serait figée dans le SQL |
+| `RawSQL`, `extra()`, `raw()`, `select_for_update()` | Refusé : écrivez la requête en SQL |
+| Champ calculé en Python (`from_db_value`), géométrie, durée, tableau | Refusé en sortie |
+
+**Ce que l'export ne peut pas voir :** une valeur prise ailleurs que dans les paramètres, comme l'utilisateur courant, un réglage, la langue ou `date.today().year`, est figée le jour de l'export. Passez-la en paramètre. Pour une requête qui dépend de l'utilisateur, gardez aussi `exposed = false` et laissez le code Rust donner son identifiant. De même, `text is None` est toujours faux pour un paramètre obligatoire.
+
+L'export du SQL demande PostgreSQL dans les réglages, sans serveur à joindre.
+
+### Essayer les requêtes
+
+Avec [django-boosted](https://pypi.org/project/django-boosted/) (`django-rust-bridge[boosted]`) dans `INSTALLED_APPS`, l'administration a une page **Try the queries of the API** : choisissez une requête, remplissez ses paramètres et voyez ses lignes. Elle est réservée aux superutilisateurs et n'apparaît qu'avec ce réglage :
+
+```python
+RUST_BRIDGE_CATALOGS = [BASE_DIR / "chemin/catalog.toml"]
+```
+
+La page exécute la méthode du manager avec Django, sans le délai maximal du catalogue. Elle montre donc le code actuel, même s'il n'est pas encore exporté. Un manager qui coupe ses lignes (`[:10]`) ne peut pas y être essayé.
+
 ## Connexions à l'API
 
 L'administration liste les sessions ouvertes sur l'API Rust. Supprimer une session déconnecte aussitôt l'appareil. Désactiver un compte ou changer son mot de passe ferme aussi ses sessions.
@@ -90,7 +147,8 @@ Django répond aussitôt 202, puis une tâche envoie le message. Il faut donc un
 |---|---|
 | `export_manifest` | La commande ci-dessus. `--database` choisit une autre connexion |
 | `django_rust_bridge.manifest.build_manifest(catalog_path, using="default")` | Le même manifeste, sous forme de dictionnaire |
-| `django_rust_bridge.manifest.ManifestError` | Une table ou une colonne déclarée n'existe pas dans les modèles |
+| `django_rust_bridge.manifest.ManifestError` | Une table ou une colonne déclarée n'existe pas dans les modèles, ou un manager ne peut pas être exporté |
+| `RUST_BRIDGE_CATALOGS` | Les catalogues de [la page d'essai](#essayer-les-requêtes) |
 | `django_rust_bridge.urls` | L'adresse que l'API appelle pour [les e-mails](#e-mails) |
 | `django_rust_bridge.MANIFEST_VERSION` | La version du format |
 
@@ -101,7 +159,8 @@ Django répond aussitôt 202, puis une tâche envoie le message. Il faut donc un
 | Modèles gérés ou non, tables de relations M2M, héritage multi-table | Oui, table par table |
 | Types des colonnes et colonnes nullables | Oui |
 | Clés, index et contraintes | Pas encore exportés |
-| Valeurs par défaut, `clean()`, signaux, managers, serializers | Non, et ils ne seront jamais traduits en Rust |
+| Valeurs par défaut, `clean()`, signaux, serializers | Non, et ils ne seront jamais traduits en Rust |
+| Managers et QuerySets | [Les méthodes citées par le catalogue](#requêtes-écrites-avec-un-manager), en lecture |
 | Comptes et mots de passe | Oui, pour se connecter, créer un compte et changer un mot de passe |
 | django-allauth | Services OpenID Connect et adresses vérifiées |
 | Groupes et permissions | Pas encore |
