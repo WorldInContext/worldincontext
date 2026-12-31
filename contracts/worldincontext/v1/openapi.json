@@ -7397,7 +7397,7 @@
             "oneOf": [
               {
                 "$ref": "#/components/schemas/Period",
-                "description": "How long the link lasts. Null when there is a value: see the period of the group."
+                "description": "How long the link lasts or, with a value, what the value is about: always show it. Null\nwhen the group has a period."
               },
               {
                 "type": "null"
@@ -7459,7 +7459,7 @@
             "oneOf": [
               {
                 "$ref": "#/components/schemas/Period",
-                "description": "What the values are about: the last period known on this day. Always show it: it can be\nup to five years older. Null for links without a value."
+                "description": "What the values are about: the last period known on this day. Always show it: it can be\nup to five years older. Null for links without a value, and when each link has its own."
               },
               {
                 "type": "null"
@@ -7481,7 +7481,7 @@
               "null"
             ],
             "format": "int64",
-            "description": "Sum of the values below. Null for links without a value."
+            "description": "Sum of the values below. Null for links without a value, and when each link has its own\nperiod: those of different years must never be added."
           },
           "unit": {
             "type": "string",

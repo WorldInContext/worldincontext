@@ -7,17 +7,19 @@ from django.utils.text import slugify
 from django_links.models import Kind, Link, Source
 
 from worldincontext.culture.press.records import OWNS, PUBLISHES
+from worldincontext.links.records import FORTUNE, FOUNDED, LEADS, RANKED
 from worldincontext.progress.collect import YEAR, TopicInfo, sources_of
 from worldincontext.themes import ECONOMY, POLITICS, POPULATION
 
+#: The media and the fortunes have a topic of their own, in their package.
+ELSEWHERE = (OWNS, PUBLISHES, FORTUNE, RANKED, FOUNDED, LEADS)
 #: By theme of the links. The others are between states.
 SECTORS = {"Commerce": ECONOMY, "Aide": ECONOMY, "Migrations": POPULATION}
 
 
 def collect(world):
     topics, kinds = {}, {}
-    # The media have a topic of their own, in their package.
-    for kind in Kind.objects.exclude(code__in=(OWNS, PUBLISHES)).order_by("position", "code"):
+    for kind in Kind.objects.exclude(code__in=ELSEWHERE).order_by("position", "code"):
         name = kind.theme or kind.name
         kinds[kind.code] = code = f"links:{slugify(name)}"
         # Links without a value, such as an alliance or sanctions, are not for every country.

@@ -13,7 +13,7 @@ from django_geography_core.models import Territory
 from django_links.loading import End, LinkFact, LinkLoader
 from django_links.models import Kind, Source
 
-from worldincontext.links.records import OFF_THE_MAP
+from worldincontext.links.records import OFF_THE_MAP, OWNS
 from worldincontext.providers.cepii import ARMS, EXPORTS, BaciProvider
 from worldincontext.providers.eu_sanctions import SANCTIONS, EuSanctionsProvider
 from worldincontext.providers.un_migrants import MIGRANTS, UnitedNationsMigrantsProvider
@@ -39,6 +39,18 @@ class LinkKind:
     description: str
     position: int
     unit: str = ""
+    keeps_each_last: bool = False
+
+
+#: For the media and the fortunes: who owns a newspaper often owns other companies.
+OWNERSHIP = LinkKind(
+    OWNS,
+    "Médias",
+    "Possède",
+    "Appartient à",
+    "Tout ou partie, d'après la source : la part est donnée quand elle est connue.",
+    60,
+)
 
 
 class LinkPipeline(Pipeline):
@@ -48,7 +60,7 @@ class LinkPipeline(Pipeline):
     #: What a reader must know to understand this source.
     note = ""
     needs = ("natural-earth",)
-    after = ("cliopatria",)  # It knows the countries of the past.
+    after: tuple[str, ...] = ("cliopatria",)  # It knows the countries of the past.
 
     def facts(self, records, dataset):
         ends = {}

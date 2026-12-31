@@ -1,4 +1,8 @@
 """The links between the media, their owners and their countries."""
 
-#: From a country to a media, and from an owner to what it owns: a media, or another owner.
-PUBLISHES, OWNS = "publishes-media", "owns-media"
+from worldincontext.links.records import OWNS
+
+__all__ = ["OWNS", "PUBLISHES"]
+
+#: From a country to a media. From an owner to what it owns, a media or another owner: ``OWNS``.
+PUBLISHES = "publishes-media"

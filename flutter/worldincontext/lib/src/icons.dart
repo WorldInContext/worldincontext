@@ -43,6 +43,7 @@ abstract final class AppIcons {
   static const sanctions = IconData(0xe01c, fontFamily: _family);
   static const trade = IconData(0xe01e, fontFamily: _family);
   static const news = Icons.newspaper;
+  static const fortune = Icons.diamond_outlined;
 
   // The logo, in one colour.
   static const logo = IconData(0xe009, fontFamily: _family);
@@ -68,6 +69,7 @@ abstract final class AppIcons {
     'commerce' => trade,
     'migrations' => migrations,
     'aide' => publicMoney,
+    'fortunes' => fortune,
     'transports et reseaux' => Icons.route,
     'medias' => news,
     _ => null,

@@ -238,7 +238,7 @@ Pour ajouter une série de la Banque mondiale, écrivez un fournisseur de quelqu
 
 ## Les liens entre pays
 
-Alliances, sanctions, aide, commerce, armes, migrants et réfugiés : voir [`links`](src/worldincontext/links/README.md). Les propriétaires des médias en sont aussi : voir [`press`](src/worldincontext/culture/press/README.md).
+Alliances, sanctions, aide, commerce, armes, migrants et réfugiés : voir [`links`](src/worldincontext/links/README.md). Les propriétaires des médias en sont aussi : voir [`press`](src/worldincontext/culture/press/README.md). Les plus grosses fortunes et leurs sociétés aussi : voir [`fortunes`](src/worldincontext/economy/fortunes/README.md).
 
 ## Les infrastructures
 

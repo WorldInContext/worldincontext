@@ -8,7 +8,8 @@ import 'links_api.dart';
 import 'links_controller.dart';
 import 'parts.dart';
 
-/// What ties the territory that is open to the others, and to its media. Nothing at all when nothing is known.
+/// What ties the territory that is open to the others, and to its media
+/// and fortunes. Nothing at all when nothing is known.
 class LinksSection extends StatelessWidget {
   const LinksSection({super.key, required this.links, required this.onOpen});
 
@@ -161,7 +162,8 @@ class _GroupCardState extends State<_GroupCard> {
             _LinkRow(
               link,
               unit: unit,
-              total: total,
+              // The share of a link that is alone says nothing.
+              total: links.length > 1 ? total : null,
               onTap: widget.onPartner(link.partner),
             ),
           Wrap(
@@ -213,7 +215,8 @@ class _LinkRow extends StatelessWidget {
     final Link(:partner, :title, :value, :period) = link;
     final details = [
       if (title.isNotEmpty) title,
-      if (period != null) formatMembership(period),
+      if (period != null)
+        value == null ? formatMembership(period) : formatPeriod(period),
       if (value != null && total != null && total! > 0 && value > 0)
         formatShare(value / total!),
     ];

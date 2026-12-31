@@ -2291,6 +2291,19 @@ async fn what_ties_a_country_to_the_others() {
     let members = json!(["Membres", null, [["France", null]]]);
     assert_eq!(groups(&links(union, "1995-06-01").await), [members]);
 
+    // When each link keeps its own last value, nothing is added up.
+    let each = "UPDATE django_links_kind SET keeps_each_last = true WHERE code = 'exports'";
+    database.execute(each).await.unwrap();
+    let kept = links(format!("territory/{id}"), "1980-06-01").await;
+    assert_eq!(
+        groups(&kept)[1],
+        json!(["Vend à", null, [[east, 2000], [west, 500]]])
+    );
+    let sales = &kept["groups"][1];
+    assert_eq!(sales["period"], Value::Null);
+    let period = &sales["links"][1]["period"];
+    assert_eq!(period["from"]["earliest"], "1979-01-01");
+
     let unknown = links("territory/x".into(), "1980-06-01").await;
     assert_eq!(
         (&unknown["groups"], &unknown["sources"]),
