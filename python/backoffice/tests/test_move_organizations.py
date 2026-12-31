@@ -69,7 +69,7 @@ def former(db):
     for key, target in targets.items():
         digest = RecordedFact.digest(key)
         RecordedFact.objects.create(
-            pipeline=state, run=run, key=key, key_digest=digest, fingerprint="x", target=target
+            pipeline=state, run=run, key=key, key_digest=digest, fingerprint=digest, target=target
         )
 
 

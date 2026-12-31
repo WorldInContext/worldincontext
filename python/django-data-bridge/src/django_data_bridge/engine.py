@@ -17,7 +17,7 @@ from django.utils import timezone
 from providerkit import Fallback, call_with_fallback
 
 from .ahead import downloads
-from .models import Batch, Issue, PipelineState, RecordedFact, Run, Snapshot
+from .models import Batch, Issue, PipelineState, RecordedFact, Run, Snapshot, shorten
 from .pipelines import get_pipeline, get_pipelines, in_order
 from .progress import Reporter
 
@@ -419,7 +419,8 @@ def _count(run, changes, failures):
 
 def _compare(run, pipeline, facts):
     recorded = {fact.key: fact for fact in RecordedFact.objects.filter(pipeline=run.pipeline_id)}
-    changes = compare({key: fact.fingerprint for key, fact in recorded.items()}, facts)
+    known = {key: fact.fingerprint for key, fact in recorded.items()}
+    changes = compare(known, facts, shorten)
     lost = len(changes.withdrawn)
     if lost > pipeline.max_withdrawn_share * len(recorded) and not run.allow_withdrawals:
         raise TooManyWithdrawals(
