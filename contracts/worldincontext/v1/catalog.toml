@@ -2284,12 +2284,13 @@ url = "text"
 license = "text"
 refresh_days = "integer"
 read_at = "timestamp"
+copied_on = "date"
 is_late = "boolean"
 [query.reads]
 progress_topic = ["id", "code", "is_published"]
 progress_entry = ["topic_id", "source_id"]
 progress_topicsource = ["id", "code", "name", "publisher", "url", "license", "refresh_days"]
-django_data_bridge_pipelinestate = ["code", "published_at"]
+django_data_bridge_pipelinestate = ["code", "published_at", "copied_on"]
 
 [[query]]
 id = "progress_countries"

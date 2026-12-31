@@ -1,4 +1,5 @@
 import threading
+from datetime import date, timedelta
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from io import StringIO
 from pathlib import Path
@@ -8,13 +9,15 @@ from catalogue.models import Part, PriceSummary
 from catalogue.pipelines import Parts, PartSink
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import CommandError, call_command
 from django.test import override_settings
 from django.urls import reverse
 
 from django_data_bridge import get_pipelines
-from django_data_bridge.engine import create_run, execute, start
+from django_data_bridge.engine import create_run, execute, keep_file, start
 from django_data_bridge.models import Issue, PipelineState, RecordedFact, Run, Snapshot
+from django_data_bridge.schedule import freshness
 
 HEADER = "reference,price\n"
 CATALOGUE = HEADER + "bolt,1.50\nnut,0.50\nscrew,2.00\n"
@@ -255,7 +258,7 @@ def test_running_needs_its_own_permission(client):
     user.user_permissions.add(Permission.objects.get(codename="view_pipelinestate"))
     client.force_login(user)
     assert "run-view" not in client.get(url("pipelinestate_change", state.pk)).text
-    for name in ("run_view", "run_allowing_withdrawals_view"):
+    for name in ("run_view", "run_allowing_withdrawals_view", "add_copy_view"):
         page = url(f"pipelinestate_{name}", state.pk)
         assert client.post(page, {"action": "confirm"}).status_code == 403
     assert not Run.objects.exists()
@@ -332,3 +335,91 @@ def test_pipelines_can_come_from_a_function(caplog):
     # The one that takes a known code is ignored, and the project still works.
     assert list(get_pipelines()) == ["parts", "price-list", "described"]
     assert "Pipeline parts" in caplog.text
+
+
+def deposit(client, text, day="2026-12-01"):
+    state = PipelineState.objects.get_or_create(code="parts", defaults={"name": "Parts"})[0]
+    file = SimpleUploadedFile("mine.csv", text.encode())
+    page = url("pipelinestate_add_copy_view", state.pk)
+    asked = client.get(page).text
+    assert "exactly as Fictional supplier gives it" in asked
+    assert 'enctype="multipart/form-data"' in asked
+    return client.post(page, {"file": file, "copied_on": day})
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_copy_added_by_hand_replaces_a_source_that_does_not_answer(admin_client, supplier):
+    supplier["text"] = ""
+    assert run().status == "failed"
+    assert deposit(admin_client, CATALOGUE).status_code == 302
+    copied = Run.objects.filter(pipeline__code="parts").first()
+    assert (copied.status, copied.created) == ("succeeded", 3)
+    assert "404" in copied.source_error
+    state = PipelineState.objects.with_activity().get(code="parts")
+    assert state.copied_on == copied.snapshot.copied_on == date(2026, 12, 1)
+    now = freshness(state, Parts())
+    assert now.level == "copy"
+    assert now.next_refresh == state.published_at + timedelta(days=1)
+    page = admin_client.get(url("pipelinestate_changelist")).text
+    assert "The source could not be reached: Parts" in page
+    assert admin_client.get(url("run_changelist")).status_code == 200
+    assert not admin_client.get(url("snapshot_change", copied.snapshot.pk)).context[
+        "has_delete_permission"
+    ]
+    kept = admin_client.get(url("snapshot_download_view", copied.snapshot.pk))
+    assert b"".join(kept.streaming_content).decode() == CATALOGUE
+
+    # Still nothing: the copy stays, and this is not a failure.
+    again = run()
+    assert counts(again) == (0, 0, 0, 3, 0)
+    assert again.source_error
+    # An older copy is not used, a more recent one is.
+    deposit(admin_client, CATALOGUE.replace("1.50", "1.10"), "2026-11-01")
+    assert str(Part.objects.get(reference="bolt").price) == "1.50"
+    deposit(admin_client, CATALOGUE.replace("1.50", "1.60"), "2026-12-02")
+    assert str(Part.objects.get(reference="bolt").price) == "1.60"
+
+    supplier["text"] = CATALOGUE.replace("1.50", "1.75")
+    direct = run()
+    assert counts(direct) == (0, 1, 0, 2, 0)
+    assert not direct.source_error
+    state.refresh_from_db()
+    assert state.copied_on is None
+    # What the source gave itself is more recent than the copies.
+    supplier["text"] = ""
+    assert run().status == "failed"
+    assert str(Part.objects.get(reference="bolt").price) == "1.75"
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_copy_that_cannot_be_right_is_refused(admin_client, supplier, monkeypatch):
+    assert "There is nothing in this file." in deposit(admin_client, HEADER).text
+    late = deposit(admin_client, CATALOGUE, "2999-01-01").text
+    assert "not come yet" in late and "exactly as Fictional supplier gives it" in late
+    monkeypatch.setenv("DATA_BRIDGE_PARTS_SHA256", "0" * 64)
+    assert "This is another file" in deposit(admin_client, CATALOGUE).text
+    assert not Snapshot.objects.exists() and not supplier["downloads"]
+
+
+@pytest.mark.django_db
+def test_a_copy_of_another_edition_is_not_used(supplier, monkeypatch):
+    first = run()
+    PipelineState.objects.update(published_at=None)
+    supplier["text"] = ""
+    assert counts(run()) == (0, 0, 0, 3, 0)
+    PipelineState.objects.update(published_at=None)
+    Snapshot.objects.filter(pk=first.snapshot.pk).update(url="https://example.org/2025.csv")
+    assert run().status == "failed"
+
+
+@pytest.mark.django_db
+def test_a_copy_added_by_mistake_can_be_deleted(admin_client, supplier, tmp_path):
+    path = tmp_path / "copy"
+    path.write_text(CATALOGUE)
+    provider = Parts.provider
+    kept = keep_file(provider, provider.describe(), path, "0" * 64, copied_on=date(2026, 12, 1))
+    file = Path(kept.file.path)
+    assert file.exists()
+    page = url("snapshot_delete", kept.pk)
+    assert admin_client.post(page, {"post": "yes"}).status_code == 302
+    assert not Snapshot.objects.exists() and not file.exists()

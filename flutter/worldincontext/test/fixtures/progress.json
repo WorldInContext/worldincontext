@@ -1139,6 +1139,7 @@
       "url": "",
       "license": "",
       "read_at": null,
+      "copied_on": null,
       "refresh_days": null,
       "is_late": false
     },
@@ -1149,6 +1150,7 @@
       "url": "https://example.org/",
       "license": "CC0 1.0",
       "read_at": null,
+      "copied_on": null,
       "refresh_days": null,
       "is_late": false
     },
@@ -1159,6 +1161,7 @@
       "url": "",
       "license": "",
       "read_at": null,
+      "copied_on": null,
       "refresh_days": null,
       "is_late": false
     },
@@ -1169,6 +1172,7 @@
       "url": "https://example.org/",
       "license": "CC0 1.0",
       "read_at": null,
+      "copied_on": null,
       "refresh_days": null,
       "is_late": false
     },
@@ -1179,6 +1183,7 @@
       "url": "",
       "license": "",
       "read_at": null,
+      "copied_on": null,
       "refresh_days": null,
       "is_late": false
     },
@@ -1189,6 +1194,7 @@
       "url": "https://www.insee.fr/fr/statistiques/7746154",
       "license": "",
       "read_at": null,
+      "copied_on": null,
       "refresh_days": null,
       "is_late": false
     },
@@ -1199,6 +1205,7 @@
       "url": "https://example.org/elections",
       "license": "CC0",
       "read_at": null,
+      "copied_on": null,
       "refresh_days": null,
       "is_late": false
     },
@@ -1209,6 +1216,7 @@
       "url": "",
       "license": "CC0 1.0",
       "read_at": null,
+      "copied_on": null,
       "refresh_days": null,
       "is_late": false
     },
@@ -1219,6 +1227,7 @@
       "url": "",
       "license": "CC0 1.0",
       "read_at": null,
+      "copied_on": null,
       "refresh_days": null,
       "is_late": false
     },
@@ -1229,6 +1238,7 @@
       "url": "",
       "license": "CC0 1.0",
       "read_at": null,
+      "copied_on": null,
       "refresh_days": null,
       "is_late": false
     },
@@ -1239,6 +1249,7 @@
       "url": "",
       "license": "CC0 1.0",
       "read_at": null,
+      "copied_on": null,
       "refresh_days": null,
       "is_late": false
     },
@@ -1249,6 +1260,7 @@
       "url": "https://example.org/works",
       "license": "CC0",
       "read_at": null,
+      "copied_on": null,
       "refresh_days": null,
       "is_late": false
     },
@@ -1259,6 +1271,7 @@
       "url": "https://fred.stlouisfed.org/data/POPTOTFRA647NWDB",
       "license": "",
       "read_at": null,
+      "copied_on": null,
       "refresh_days": null,
       "is_late": false
     }

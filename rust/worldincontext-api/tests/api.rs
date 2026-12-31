@@ -1958,8 +1958,8 @@ async fn the_progress_says_what_is_known_of_each_country() {
         "UPDATE progress_topic SET recent_days = 100000 WHERE code = 'laws'",
         "UPDATE progress_topicsource SET refresh_days = 7 WHERE code = 'demo-minutes'",
         "INSERT INTO django_data_bridge_pipelinestate
-             (code, name, published_at, signature, created_at, updated_at)
-         VALUES ('demo-minutes', '', now() - interval '10 days', '', now(), now())",
+             (code, name, published_at, copied_on, signature, created_at, updated_at)
+         VALUES ('demo-minutes', '', now() - interval '10 days', '2026-12-01', '', now(), now())",
         "UPDATE progress_topic SET is_published = false WHERE code = 'government'",
     ] {
         database.execute(sql).await.unwrap();
@@ -1974,6 +1974,7 @@ async fn the_progress_says_what_is_known_of_each_country() {
     let minutes = minutes.unwrap();
     assert_eq!(minutes["is_late"], true);
     assert!(minutes["read_at"].is_string());
+    assert_eq!(minutes["copied_on"], "2026-12-01");
 
     let (_, nothing) = get(
         &app,

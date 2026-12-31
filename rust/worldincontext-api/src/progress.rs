@@ -74,6 +74,9 @@ struct ProgressSource {
     /// When it was last read with success. Null if no import reads it.
     #[schema(value_type = Option<String>, format = DateTime)]
     read_at: Option<String>,
+    /// Day of the copy that the data comes from, when the source could not be reached. Null if it
+    /// comes from the source itself.
+    copied_on: Option<Date>,
     /// How often it is read again, in days. Null for a fixed edition.
     refresh_days: Option<i64>,
     /// Whether it should already have been read again.
@@ -115,6 +118,7 @@ struct SourceRow {
     license: String,
     refresh_days: Option<i64>,
     read_at: Option<String>,
+    copied_on: Option<Date>,
     is_late: bool,
 }
 
@@ -186,6 +190,7 @@ pub async fn progress(
                 url: row.url,
                 license: row.license,
                 read_at: row.read_at,
+                copied_on: row.copied_on,
                 refresh_days: row.refresh_days,
                 is_late: row.is_late,
             });

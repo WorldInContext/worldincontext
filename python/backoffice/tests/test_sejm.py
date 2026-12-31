@@ -2,10 +2,15 @@
 
 import json
 from datetime import date
+from pathlib import Path
 
 import pytest
+from data_bridge import DownloadError
+from django.conf import settings
 from django.core.management import CommandError, call_command
+from django_data_bridge.engine import keep_file
 from django_data_bridge.models import Issue
+from django_data_bridge.pipelines import get_pipeline
 from django_parliament.models import Ballot, Group, Sitting
 
 from worldincontext.providers import files, sejm
@@ -119,3 +124,42 @@ def test_it_must_say_who_asks(site, world_loaded, monkeypatch):
     with pytest.raises(CommandError):
         call_command("run_pipeline", "pl-sejm")
     assert site[1] == []
+
+
+@pytest.mark.django_db
+def test_an_interrupted_import_goes_on_from_where_it_stopped(site, world_loaded, monkeypatch):
+    votes, asked = site
+    votes[3] = vote(3)
+    monkeypatch.setattr(sejm, "_LATEST", 1)
+    download = files.download
+
+    def close(url, path, **options):
+        if url.endswith("/votings/1/3"):
+            raise DownloadError("closed")
+        download(url, path, **options)
+
+    monkeypatch.setattr(files, "download", close)
+    with pytest.raises(CommandError, match="closed"):
+        call_command("run_pipeline", "pl-sejm")
+    assert not Ballot.objects.exists()
+    asked.clear()
+    monkeypatch.setattr(files, "download", download)
+    call_command("run_pipeline", "pl-sejm")
+    assert [url[-4:] for url in asked if "/votings/" in url] == ["/1/3"]
+    assert Ballot.objects.count() == 3
+    assert not list(Path(settings.MEDIA_ROOT, "data-bridge-received").iterdir())
+
+
+@pytest.mark.django_db
+def test_a_copy_of_the_archive_spares_the_first_import(site, world_loaded, tmp_path, monkeypatch):
+    votes, asked = site
+    monkeypatch.setattr(sejm, "_LATEST", 1)
+    provider = get_pipeline("pl-sejm").provider
+    path = tmp_path / "copy"
+    sha256 = provider.fetch(provider.describe(), path)
+    keep_file(provider, provider.describe(), path, sha256, copied_on=Today(2023, 11, 19))
+    votes[3] = vote(3)
+    asked.clear()
+    call_command("run_pipeline", "pl-sejm")
+    assert [url[-4:] for url in asked if "/votings/" in url] == ["/1/3"]
+    assert Ballot.objects.count() == 3

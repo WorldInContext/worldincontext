@@ -8,6 +8,7 @@ La bibliothèque ne sait rien des données transportées. Vous déclarez d'où e
 - relancer un import ne crée pas de doublon ;
 - un fait inutilisable est mis de côté avec la raison, sans arrêter les autres ;
 - si un import échoue, les dernières données valides restent en place ;
+- si la source ne répond pas, une copie déposée à la main peut la remplacer ;
 - un seul bouton charge toutes les sources dans le bon ordre, puis chacune est actualisée à son rythme ;
 - une source qui perd soudain plus de 10 % de son contenu est refusée, sauf accord explicite.
 
@@ -125,6 +126,19 @@ La commande ne fait que confier au worker ce qui est dû :
 Rien ne démarre tout seul dans une base vide. Une source essayée seule est ensuite actualisée, sans entraîner les autres.
 
 La liste des imports montre la dernière mise à jour, la prochaine et l'état de chacun. Un message en haut signale les échecs, et les sources en retard de plus d'un jour.
+
+## Quand la source ne répond pas
+
+Chaque import essaie d'abord la source. Si elle est injoignable (`DownloadError`), il utilise la copie la plus récente qu'il a, sans jamais remplacer des données par de plus anciennes.
+
+Pour déposer une copie, ouvrez l'import dans l'administration, puis **Add a copy**. Donnez le fichier tel que la source le publie et le jour où il en vient. Il faut la permission `run_pipeline` et celle de modifier un import. Un fichier illisible, vide, ou différent de l'empreinte attendue est refusé. L'import est ensuite lancé.
+
+- **Ce qui se voit :** l'import passe à l'état « from a copy », avec le jour de la copie. L'exécution garde l'erreur de la source dans `source_error`.
+- **Ensuite :** la source est redemandée chaque jour. Dès qu'elle répond, ses données remplacent celles de la copie. Avec `refresh_days` à `0`, elle ne l'est plus.
+- **Copie d'une autre installation :** le bouton **Download** d'un fichier conservé (« snapshot ») donne de quoi la déposer ailleurs. C'est le moyen de le faire pour un import qui réunit plusieurs fichiers.
+- **Licence :** vérifiez que celle de la source permet de garder une copie. La bibliothèque l'affiche, mais ne juge pas.
+
+Une copie n'est pas utilisée si l'adresse de la source a changé depuis son dépôt, car c'est souvent une autre édition. Une copie jamais utilisée peut être supprimée.
 
 ## Erreurs
 

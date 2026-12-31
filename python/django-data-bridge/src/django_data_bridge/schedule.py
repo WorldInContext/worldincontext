@@ -28,6 +28,7 @@ class Level(models.TextChoices):
     WAITING = "waiting", "waiting"
     RUNNING = "running", "running"
     FRESH = "fresh", "up to date"
+    COPY = "copy", "from a copy"
     LATE = "late", "late"
     FAILING = "failing", "failing"
     REMOVED = "removed", "no longer declared"
@@ -56,6 +57,8 @@ def freshness(state, pipeline: Pipeline | None, now=None) -> Freshness:
         level = Level.NEVER
     elif due and due < now - _LATE:
         level = Level.LATE
+    elif state.copied_on:
+        level = Level.COPY
     else:
         level = Level.FRESH
     return Freshness(level, due)
@@ -77,6 +80,8 @@ def _next_refresh(state, pipeline, now):
     if state.published_at is None:
         return now
     every = interval(state, pipeline)
+    if state.copied_on:  # The source did not answer: ask it again soon.
+        every = min(every or _LAST_RETRY, _LAST_RETRY)
     regular = state.published_at + every if every else None
     if state.signature != pipeline.signature():
         return min(now, regular) if regular else now

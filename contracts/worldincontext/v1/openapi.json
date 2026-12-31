@@ -8341,6 +8341,14 @@
           "code": {
             "type": "string"
           },
+          "copied_on": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Day of the copy that the data comes from, when the source could not be reached. Null if it\ncomes from the source itself."
+          },
           "is_late": {
             "type": "boolean",
             "description": "Whether it should already have been read again."
