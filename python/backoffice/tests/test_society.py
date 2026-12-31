@@ -1,12 +1,14 @@
 """Crime and unemployment, from small files with the form of the real ones: no test uses the network."""  # noqa: E501
 
+import json
 import zipfile
 from datetime import date
 
 import pytest
-from data_bridge import Rejection
+from data_bridge import DownloadError, Rejection
 from django_indicators.models import IndicatorDefinition, IndicatorDisplay
 
+from worldincontext.providers.bls_unemployment import _STATES, StateUnemploymentProvider
 from worldincontext.providers.cdc_homicides import HomicidesProvider
 from worldincontext.providers.eurostat_regions import EurostatCrimeProvider
 from worldincontext.providers.insee_unemployment import InseeUnemploymentProvider
@@ -209,3 +211,45 @@ def test_an_import_completes_the_indicator_of_the_catalogue(db):
     homicides = IndicatorDisplay.objects.get(indicator__code="homicide-rate")
     assert (homicides.unit.code, homicides.theme) == ("deaths-per-100000", "Sécurité")
     assert IndicatorDefinition.objects.filter(code="robberies").count() == 1
+
+
+def bls(series, *figures):
+    data = [
+        {"year": year, "period": period, "value": value, "footnotes": [{"code": note}]}
+        for year, period, value, note in figures
+    ]
+    return {"seriesID": f"LASST{series}0000000000003", "data": data}
+
+
+def test_the_american_unemployment_is_given_by_month(tmp_path):
+    path = tmp_path / "answers.json"
+    alaska = bls(
+        "02",
+        ("2026", "M11", "4.7", "P"),
+        ("2025", "M12", "5.1", None),
+        ("2025", "M10", "-", "X"),
+        ("2025", "M13", "5.0", None),
+    )
+    others = [bls(state, ("2025", "M01", "4.0", None)) for state in _STATES if state != "02"]
+    path.write_text(json.dumps([alaska, *others[:-1], bls("72")]))
+    records = list(StateUnemploymentProvider().read(path))
+    figures, rejected = summary(records)
+    assert figures["us-fips", "02", "2026-11-01"] == ("4.7", "provisional")
+    assert figures["us-fips", "02", "2025-12-01"] == ("5.1", "reported")
+    assert len(figures) == 2 + 50
+    assert rejected == ["02/2025-M13", "LASST720000000000003"]
+    assert records[1].valid.end.latest == date(2026, 1, 1)
+
+
+def test_the_daily_limit_of_the_american_service_is_an_error(tmp_path, monkeypatch):
+    class Answer:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"status": "REQUEST_NOT_PROCESSED", "message": ["The daily limit."]}
+
+    monkeypatch.setattr("requests.post", lambda *args, **options: Answer())
+    provider = StateUnemploymentProvider()
+    with pytest.raises(DownloadError, match="The daily limit"):
+        provider.fetch(provider.describe(), tmp_path / "answers.json")

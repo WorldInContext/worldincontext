@@ -24,7 +24,9 @@ def create_database():
                 return
             cursor.execute(f"CREATE DATABASE {connection.ops.quote_name(name)}")
     except OperationalError as error:
-        sys.exit(f"{error}\nIs the server running? Try: docker compose up -d --wait (in python/)")
+        sys.exit(
+            f"{error}\nIs the server running? Try: docker compose up -d --wait (in python/)"
+        )
     print(f"Created database {name}")
 
 
