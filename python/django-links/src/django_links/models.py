@@ -38,6 +38,12 @@ class Kind(AuditedModel):
         blank=True,
         db_comment="What the values count, such as USD or person. Empty for links without a value.",
     )
+    keeps_each_last = models.BooleanField(
+        default=False,
+        db_default=False,
+        db_comment="Whether each link shows its own last value, such as the fortune of a person, "
+        "and not only those of the last period. Their years can differ: never add them.",
+    )
     position = models.PositiveSmallIntegerField(default=0, db_comment="Order of display.")
 
     class Meta:

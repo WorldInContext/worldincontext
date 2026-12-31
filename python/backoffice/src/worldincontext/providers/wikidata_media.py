@@ -40,7 +40,7 @@ _DATES = (_CREATED, _PUBLISHED, _BORN, _CLOSED, _ENDED, _DIED)
 #: ISO codes of countries that are no more. The map knows these by their item.
 _WITHDRAWN = {"BYS", "CSK", "DDR", "SCG", "SUN", "YUG"}
 #: Countries whose code is only on the item of their realm.
-_REALMS = {"Q55": "NLD", "Q35": "DNK"}
+_REALMS = {"Q55": "NLD", "Q35": "DNK", "Q756617": "DNK"}
 #: Without a date, an owner was one when this import was written.
 _CHECKED_ON = date(2026, 12, 30)
 _PREFERRED = "http://wikiba.se/ontology#PreferredRank"

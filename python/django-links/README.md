@@ -56,6 +56,8 @@ sale.correct(value=1250)  # l'ancienne valeur reste dans l'historique
 
 `Party` ne dépend d'aucune application : `kind` et `key` désignent un objet d'une autre. Une alliance est aussi une partie : chaque membre a un lien vers elle, plutôt qu'un lien vers chacun des autres.
 
+Avec une valeur, seuls les liens de la dernière période connue se lisent ensemble. Pour un type `keeps_each_last=True`, comme la fortune d'une personne, chaque lien garde sa propre dernière valeur.
+
 `value` est un nombre entier dans l'unité du type. Il est nul exactement quand le type n'a pas d'unité.
 
 ## Importer une source

@@ -512,6 +512,50 @@ void main() {
       expect(find.widgetWithText(ListRow, 'Gazette'), findsOneWidget);
     });
 
+    testWidgets('each fortune is shown with its own year', (tester) async {
+      final group = (fixture('members')['groups']! as List).first as Json;
+      final link = (group['links']! as List).last as Json;
+      Json fortune(String name, int billions, int year) {
+        Json day(int year) => {
+          'earliest': '$year-01-01',
+          'latest': '$year-01-01',
+          'precision': 'day',
+        };
+        return {
+          ...link,
+          'partner': {'kind': 'person', 'key': name, 'name': name},
+          'title': '',
+          'value': billions * 1000000000,
+          'period': {
+            'from': day(year),
+            'to': day(year + 1),
+            'certainly_valid': false,
+          },
+        };
+      }
+
+      client.overrides['links'] = {
+        ...fixture('members'),
+        'groups': [
+          {
+            ...group,
+            'kind': 'fortune',
+            'theme': 'Fortunes',
+            'name': 'Plus grosses fortunes',
+            'unit': 'USD',
+            'links': [fortune('Ann', 20, 1979), fortune('Bob', 15, 1977)],
+          },
+        ],
+      };
+      await openIn1980(tester);
+      expect(find.text('Fortunes'), findsOneWidget);
+      expect(find.textContaining(RegExp('20.*Md')), findsOneWidget);
+      expect(find.text('année 1979'), findsOneWidget);
+      expect(find.text('année 1977'), findsOneWidget);
+      // Nothing is added up: 35 would mix two years.
+      expect(find.textContaining(RegExp('35.*Md')), findsNothing);
+    });
+
     testWidgets('a failure can be retried', (tester) async {
       await start(tester);
       await openFrance(tester);

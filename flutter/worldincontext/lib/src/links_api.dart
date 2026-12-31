@@ -5,7 +5,8 @@ import 'api.dart';
 import 'json.dart';
 import 'config.dart';
 
-/// What ties the countries together: alliances, sanctions, trade, aid, migration. And who owns the media.
+/// What ties the countries together: alliances, sanctions, trade, aid, migration. And who owns
+/// the media, or the largest fortunes.
 class LinksApi {
   LinksApi(this._client);
 
@@ -62,7 +63,7 @@ class LinkGroup {
   /// Empty for links without a value.
   final String unit;
 
-  /// Of the values. Null without them.
+  /// Of the values. Null without them, and when each link has its own.
   final Period? period;
 
   final int? total;
@@ -87,7 +88,7 @@ class Link {
 
   final int? value;
 
-  /// How long it lasts. Null with a value: see the one of the group.
+  /// How long it lasts or, with a value, what it is about. Null when the group has one.
   final Period? period;
 
   final String evidence;

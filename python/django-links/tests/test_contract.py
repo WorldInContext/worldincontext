@@ -9,7 +9,7 @@ from django.db import connection
 from embassy.data import load_links
 
 from django_links import SCHEMA_CONTRACT_VERSION
-from django_links.models import Source
+from django_links.models import Kind, Link, Source
 
 CONTRACT = Path(__file__).parents[3] / "contracts" / "links" / f"v{SCHEMA_CONTRACT_VERSION}"
 TYPES = ("text", "text", "date")
@@ -57,6 +57,18 @@ def test_a_value_stands_for_five_years():
     load_links()
     assert ("exports >", "Sud", 500, False) in links("country", "north", date(1983, 12, 31))
     assert len(links("country", "north", date(1984, 1, 2))) == 1
+
+
+def test_a_kind_can_keep_the_last_value_of_each_partner():
+    load_links()
+    Kind.objects.filter(code="exports").update(keeps_each_last=True)
+    Link.objects.get(value=500).retract()
+    # The one of 1978 is not hidden by the one of 1979, to another country.
+    assert links("country", "north", date(1979, 6, 1))[1:3] == [
+        ("exports >", "Île", 2000, True),
+        ("exports >", "Sud", 400, False),
+    ]
+    assert ("exports >", "Sud", 400, False) not in links("country", "north", date(1983, 1, 2))
 
 
 def test_the_members_of_an_organization():

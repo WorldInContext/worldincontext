@@ -4,7 +4,8 @@
 -- $3 date: day consulted.
 -- Without a value, a link is given on the days when it is possibly valid. With one, it is given
 -- if it is of the last period that the source knows by that day for this party, kind and
--- direction, unless that period started more than five years before.
+-- direction, unless that period started more than five years before. When the kind
+-- "keeps_each_last", the last period is the one of each partner.
 WITH side AS (
     SELECT link.id, link.destination_id AS partner_id, TRUE AS is_origin
     FROM django_links_link AS link
@@ -35,7 +36,9 @@ possible AS (
         side.is_origin,
         kind.unit <> '' AS has_value,
         RANK() OVER (
-            PARTITION BY link.source_id, link.kind_id, side.is_origin
+            PARTITION BY
+                link.source_id, link.kind_id, side.is_origin,
+                CASE WHEN kind.keeps_each_last THEN side.partner_id END
             ORDER BY link.valid_from_earliest DESC NULLS LAST
         ) AS age
     FROM side

@@ -13,6 +13,14 @@ ORGANIZATION = "organization"
 MEDIA, PERSON = "media", "person"
 #: The parties that are not on the map: the code of the source is their key.
 OFF_THE_MAP = (ORGANIZATION, MEDIA, PERSON)
+#: From an owner, a person or not, to what it owns. The media and the fortunes share it.
+OWNS = "owns-media"
+#: From a country to a person, with an estimate in dollars.
+FORTUNE = "fortune"
+#: From a person to the ranking of the first ten of each year, with the same estimate.
+RANKED = "world-fortune-ranking"
+#: From a person to an organization.
+FOUNDED, LEADS = "founded", "leads"
 
 
 @dataclass(frozen=True)

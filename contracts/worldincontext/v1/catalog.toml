@@ -2041,7 +2041,7 @@ django_links_link = [
     "valid_to_earliest", "valid_to_latest", "valid_to_precision", "published_on", "known_to",
 ]
 django_links_party = ["id", "kind", "key", "label"]
-django_links_kind = ["id", "code", "unit", "position"]
+django_links_kind = ["id", "code", "unit", "keeps_each_last", "position"]
 django_links_source = ["id", "code", "is_published"]
 
 [[query]]
@@ -2078,9 +2078,11 @@ reverse_name = "text"
 description = "text"
 theme = "text"
 unit = "text"
+keeps_each_last = "boolean"
 [query.reads]
 django_links_kind = [
-    "code", "name", "reverse_name", "description", "theme", "unit", "position",
+    "code", "name", "reverse_name", "description", "theme", "unit", "keeps_each_last",
+    "position",
 ]
 
 [[query]]

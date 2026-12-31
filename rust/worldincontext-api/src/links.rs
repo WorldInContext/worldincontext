@@ -58,9 +58,10 @@ struct LinkGroup {
     #[schema(example = "USD")]
     unit: String,
     /// What the values are about: the last period known on this day. Always show it: it can be
-    /// up to five years older. Null for links without a value.
+    /// up to five years older. Null for links without a value, and when each link has its own.
     period: Option<Period>,
-    /// Sum of the values below. Null for links without a value.
+    /// Sum of the values below. Null for links without a value, and when each link has its own
+    /// period: those of different years must never be added.
     total: Option<i64>,
     /// The largest values first, or in the order of the names.
     links: Vec<Link>,
@@ -73,7 +74,8 @@ struct Link {
     title: String,
     /// In the unit of the group. It can be negative, such as an aid that is paid back.
     value: Option<i64>,
-    /// How long the link lasts. Null when there is a value: see the period of the group.
+    /// How long the link lasts or, with a value, what the value is about: always show it. Null
+    /// when the group has a period.
     period: Option<Period>,
     /// A web page that shows this very link. Often empty: the one of the source then helps.
     evidence: String,
@@ -111,6 +113,7 @@ struct Kind {
     description: String,
     theme: String,
     unit: String,
+    keeps_each_last: bool,
 }
 
 #[derive(Deserialize)]
@@ -206,6 +209,7 @@ fn grouped(rows: Vec<Row>, kinds: &[Kind], names: &HashMap<String, String>) -> V
             group.kind == row.kind && group.is_origin == row.is_origin && group.source == row.source
         });
         if !same {
+            let shared = row.value.filter(|_| !kind.keeps_each_last);
             groups.push(LinkGroup {
                 kind: row.kind.clone(),
                 theme: kind.theme.clone(),
@@ -218,8 +222,8 @@ fn grouped(rows: Vec<Row>, kinds: &[Kind], names: &HashMap<String, String>) -> V
                 is_origin: row.is_origin,
                 source: row.source.clone(),
                 unit: kind.unit.clone(),
-                period: row.value.map(|_| period(&row)),
-                total: row.value.map(|_| 0),
+                period: shared.map(|_| period(&row)),
+                total: shared.map(|_| 0),
                 links: Vec::new(),
             });
         }
@@ -227,7 +231,7 @@ fn grouped(rows: Vec<Row>, kinds: &[Kind], names: &HashMap<String, String>) -> V
         add(group, row, names);
     }
     for group in &mut groups {
-        if group.total.is_none() {
+        if group.unit.is_empty() {
             // The names of the day are not those that sorted the rows.
             group.links.sort_by_cached_key(|link| {
                 (link.partner.name.to_lowercase(), link.partner.key.clone())
@@ -238,8 +242,8 @@ fn grouped(rows: Vec<Row>, kinds: &[Kind], names: &HashMap<String, String>) -> V
 }
 
 fn add(group: &mut LinkGroup, row: Row, names: &HashMap<String, String>) {
-    let period = row.value.is_none().then(|| period(&row));
-    if let Some(period) = &period {
+    let period = group.period.is_none().then(|| period(&row));
+    if let Some(period) = period.as_ref().filter(|_| row.value.is_none()) {
         // A source can give two periods that overlap, for one membership.
         let known = group
             .links

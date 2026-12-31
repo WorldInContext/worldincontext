@@ -1158,6 +1158,10 @@
           "type": "bigint",
           "null": false
         },
+        "keeps_each_last": {
+          "type": "boolean",
+          "null": false
+        },
         "name": {
           "type": "varchar(200)",
           "null": false
