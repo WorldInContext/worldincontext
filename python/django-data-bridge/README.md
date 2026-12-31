@@ -129,7 +129,7 @@ La liste des imports montre la dernière mise à jour, la prochaine et l'état d
 
 ## Quand la source ne répond pas
 
-Chaque import essaie d'abord la source. Si elle est injoignable (`DownloadError`), il utilise la copie la plus récente qu'il a, sans jamais remplacer des données par de plus anciennes.
+Chaque import essaie d'abord la source. Si elle est injoignable (`DownloadError`), il essaie les moyens de repli du provider, puis utilise la copie la plus récente qu'il a, sans jamais remplacer des données par de plus anciennes.
 
 Pour déposer une copie, ouvrez l'import dans l'administration, puis **Add a copy**. Donnez le fichier tel que la source le publie et le jour où il en vient. Il faut la permission `run_pipeline` et celle de modifier un import. Un fichier illisible, vide, ou différent de l'empreinte attendue est refusé. L'import est ensuite lancé.
 
@@ -137,6 +137,23 @@ Pour déposer une copie, ouvrez l'import dans l'administration, puis **Add a cop
 - **Ensuite :** la source est redemandée chaque jour. Dès qu'elle répond, ses données remplacent celles de la copie. Avec `refresh_days` à `0`, elle ne l'est plus.
 - **Copie d'une autre installation :** le bouton **Download** d'un fichier conservé (« snapshot ») donne de quoi la déposer ailleurs. C'est le moyen de le faire pour un import qui réunit plusieurs fichiers.
 - **Licence :** vérifiez que celle de la source permet de garder une copie. La bibliothèque l'affiche, mais ne juge pas.
+
+Un provider peut avoir ses propres moyens de repli, par exemple un miroir ou une archive. Il les essaie dans `find_fallback()`, écrit le fichier au chemin donné, et dit d'où il vient et de quel jour il est :
+
+```python
+from datetime import date
+
+from data_bridge import DataProvider, download
+from providerkit import Fallback
+
+
+class RatesProvider(DataProvider):
+    def find_fallback(self, service_name, dataset, path):
+        download("https://mirror.example.org/rates.csv", path)
+        return Fallback(path, origin="mirror.example.org", day=date(2026, 12, 1))
+```
+
+Ce fichier est gardé comme une copie : les mêmes règles s'appliquent, et la plus récente sert.
 
 Une copie n'est pas utilisée si l'adresse de la source a changé depuis son dépôt, car c'est souvent une autre édition. Une copie jamais utilisée peut être supprimée.
 

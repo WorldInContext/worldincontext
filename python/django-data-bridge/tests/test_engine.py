@@ -1,3 +1,4 @@
+import hashlib
 import threading
 from datetime import date, timedelta
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -7,12 +8,14 @@ from pathlib import Path
 import pytest
 from catalogue.models import Part, PriceSummary
 from catalogue.pipelines import Parts, PartSink
+from data_bridge import DownloadError
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import CommandError, call_command
 from django.test import override_settings
 from django.urls import reverse
+from providerkit import Fallback
 
 from django_data_bridge import get_pipelines
 from django_data_bridge.engine import create_run, execute, keep_file, start
@@ -410,6 +413,49 @@ def test_a_copy_of_another_edition_is_not_used(supplier, monkeypatch):
     PipelineState.objects.update(published_at=None)
     Snapshot.objects.filter(pk=first.snapshot.pk).update(url="https://example.org/2025.csv")
     assert run().status == "failed"
+
+
+def mirror(text, day):
+    def find_fallback(self, service_name, dataset, path):
+        assert service_name == "fetch" and not path.exists()
+        if text is None:
+            raise DownloadError("The mirror is down.")
+        path.write_text(text)
+        return Fallback(path, "mirror", day)
+
+    return find_fallback
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_provider_can_have_its_own_fallback(admin_client, supplier, monkeypatch):
+    supplier["text"] = ""
+    provider = type(Parts.provider)
+    monkeypatch.setattr(provider, "find_fallback", mirror(CATALOGUE, date(2026, 12, 1)))
+    replaced = run()
+    assert (replaced.status, replaced.created) == ("succeeded", 3)
+    assert "404" in replaced.source_error
+    assert PipelineState.objects.get(code="parts").copied_on == date(2026, 12, 1)
+    # A copy added by hand is used if it is more recent, or if the mirror is down.
+    deposit(admin_client, CATALOGUE.replace("1.50", "1.60"), "2026-12-02")
+    assert str(Part.objects.get(reference="bolt").price) == "1.60"
+    monkeypatch.setattr(provider, "find_fallback", mirror(None, None))
+    assert counts(run()) == (0, 0, 0, 3, 0)
+    recent = CATALOGUE.replace("1.50", "1.70")
+    monkeypatch.setattr(provider, "find_fallback", mirror(recent, date(2026, 12, 3)))
+    assert counts(run()) == (0, 1, 0, 2, 0)
+
+
+@pytest.mark.django_db
+def test_the_fallback_of_a_provider_must_be_the_expected_file(supplier, monkeypatch):
+    supplier["text"] = ""
+    provider = type(Parts.provider)
+    monkeypatch.setattr(provider, "find_fallback", mirror(CATALOGUE, None))
+    monkeypatch.setenv("DATA_BRIDGE_PARTS_SHA256", "0" * 64)
+    assert run().status == "failed"
+    assert not Snapshot.objects.exists()
+    expected = hashlib.sha256(CATALOGUE.encode()).hexdigest()
+    monkeypatch.setenv("DATA_BRIDGE_PARTS_SHA256", expected)
+    assert run().status == "succeeded"
 
 
 @pytest.mark.django_db

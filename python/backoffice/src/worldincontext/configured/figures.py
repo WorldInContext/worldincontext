@@ -4,11 +4,11 @@ import re
 from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 
-from data_bridge import DataProvider, Dataset, Rejection, fingerprint
+from data_bridge import DataProvider, Dataset, DownloadError, Rejection, fingerprint
 from django.db import DatabaseError, transaction
 from django_indicators.models import IndicatorDisplay, Observation, ObservationStatus
 from django_temporal_core import TemporalRange
-from providerkit.api import Problem
+from providerkit.api import Problem, UnreachableApi
 
 from worldincontext.figures.pipelines import FigurePipeline
 from worldincontext.figures.records import FigureRecord, on_first_day
@@ -38,6 +38,7 @@ class ConfiguredProvider(DataProvider):
     abstract = True
     name = "configured"  # ProviderKit wants a default, even when it is given another one.
     display_name = "Configured"
+    unreachable_errors = (DownloadError, UnreachableApi)
 
     def __init__(self, source):
         api = source.api
