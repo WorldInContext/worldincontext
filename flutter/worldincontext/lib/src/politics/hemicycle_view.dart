@@ -342,10 +342,13 @@ class _BallotSeatsState extends State<_BallotSeats> {
 
 /// Whether as many people are named on each side as were counted.
 bool _namesMatch(Ballot ballot) {
+  final Tally(:votesFor, :against, :abstentions) = ballot.summary.tally;
+  int named(String position) =>
+      ballot.votes.where((vote) => vote.position == position).length;
+  // Where abstentions are not counted, they are votes on both sides.
+  final both = abstentions == null ? named('abstention') : 0;
   bool match(String position, int? counted) =>
-      counted == null ||
-      counted == ballot.votes.where((vote) => vote.position == position).length;
-  final Tally(:votesFor, :against) = ballot.summary.tally;
+      counted == null || counted == named(position) + both;
   return match('for', votesFor) && match('against', against);
 }
 

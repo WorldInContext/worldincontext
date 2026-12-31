@@ -3186,6 +3186,18 @@ void main() {
       expect(find.textContaining('diffèrent un peu'), findsOneWidget);
     });
 
+    testWidgets('an abstention is a vote on both sides if not counted', (
+      tester,
+    ) async {
+      client.overrides['ballots'] = fixture('ballots')
+        ..['votes_for'] = 2
+        ..['votes_against'] = 2
+        ..['abstentions'] = null;
+      await start(tester);
+      await showTopic(tester, 'Votes au parlement');
+      expect(find.textContaining('diffèrent un peu'), findsNothing);
+    });
+
     testWidgets('a room without a known layout says so', (tester) async {
       client.overrides['ballots'] = fixture('ballots')..['chamber_layout'] = '';
       await start(tester);
