@@ -7,15 +7,16 @@ of the same portal, add a class of a few lines. The README says what the figures
 
 from datetime import date, timedelta
 from decimal import Decimal
+from functools import partial
 
 import numpy as np
 from data_bridge import Fact, Rejection
 from django_data_coverage.models import Authority
 from django_indicators.loading import ObservationFact
-from django_indicators.models import IndicatorDefinition, IndicatorDisplay, ObservationStatus, Unit
+from django_indicators.models import ObservationStatus
 from django_temporal_core import TemporalRange
 
-from worldincontext.figures.pipelines import FigurePipeline
+from worldincontext.figures.statistics import Statistic, StatisticPipeline
 from worldincontext.nature.climate.grid import ONE_DEGREE, QUARTER_DEGREE, mean
 from worldincontext.nature.climate.places import get_levels, get_outlines
 from worldincontext.nature.climate.sea import Ocean
@@ -34,17 +35,17 @@ _BLUE, _RED, _BROWN = "#1F6FB5", "#C0392B", "#8A5A1C"
 #: On both sides of zero, the palest blue would be that of the sea.
 _PURPLE, _GREEN = "#6C3FA0", "#1E7B4F"
 _CELLS = "sur les dernières limites du territoire (mailles de 0,25°, 28 km au plus)"
-_UNITS = {
-    "degree-celsius": ("degrés Celsius", "°C"),
-    "millimetre": ("millimètres", "mm"),
-    "metre": ("mètres", "m"),
-    "metre-per-second": ("mètres par seconde", "m/s"),
-    "percent": ("pour cent", "%"),
-    "day": ("jours", "jours"),
-}
+_CELSIUS = ("degree-celsius", "degrés Celsius", "°C")
+_MILLIMETRES = ("millimetre", "millimètres", "mm")
+_METRES = ("metre", "mètres", "m")
+_WIND = ("metre-per-second", "mètres par seconde", "m/s")
+_PERCENT = ("percent", "pour cent", "%")
+_DAYS = ("day", "jours", "jours")
+#: Their limits are typed, not computed: the cities of three countries would decide for the world.
+_Measure = partial(Statistic, theme=CLIMATE, decimals=1)
 
 
-class ClimatePipeline(FigurePipeline):
+class ClimatePipeline(StatisticPipeline):
     followed_by = ("missing-data",)
     needs = ("natural-earth",)
     # A place without an outline has no figure: it gets one at the next refresh.
@@ -61,15 +62,6 @@ class ClimatePipeline(FigurePipeline):
     levels: tuple[str, ...] = (LEVEL, DIVISION, CITY)
     page = "https://climateknowledgeportal.worldbank.org/"
     status: str
-    #: For the readers. An administrator can change all that follows: see ``IndicatorDisplay``.
-    title: str
-    definition: str
-    #: Place in the list of the indicators.
-    order: int
-    decimals = 1
-    #: Typed, not computed: the cities of three countries would decide for the world.
-    limits: str
-    color = low_color = ""
 
     def get_granularity(self):
         return get_levels()
@@ -94,30 +86,6 @@ class ClimatePipeline(FigurePipeline):
                     status=self.status,
                 ),
             )
-
-    def prepare(self):
-        self.record_source()
-        name, symbol = _UNITS[self.unit]
-        unit, _ = Unit.objects.get_or_create(
-            code=self.unit, defaults={"name": name, "symbol": symbol}
-        )
-        indicator, _ = IndicatorDefinition.objects.get_or_create(
-            code=self.indicator, defaults={"name": self.title, "definition": self.definition}
-        )
-        IndicatorDisplay.objects.get_or_create(
-            indicator=indicator,
-            defaults={
-                "unit": unit,
-                "is_published": True,
-                "position": self.order,
-                "theme": CLIMATE,
-                "decimals": self.decimals,
-                "scale": "manual",
-                "limits": self.limits,
-                "color": self.color,
-                "low_color": self.low_color,
-            },
-        )
 
 
 class ObservedClimate(ClimatePipeline):
@@ -176,18 +144,21 @@ class SeaLevel(ClimatePipeline):
     code = "sea-level-projections"
     name = "Projections du niveau de la mer (GIEC, NASA)"
     provider = SeaLevelProvider()
-    indicator, unit, order, decimals = "projected-sea-level", "metre", 60, 2
-    status = ObservationStatus.FORECAST
-    refresh_every = None  # The edition is chosen in the provider.
-    title = "Projection : montée de la mer"
-    definition = (
+    statistic = _Measure(
+        "projected-sea-level",
+        "Projection : montée de la mer",
         "Montée moyenne de la mer le long des côtes du territoire, par rapport à la moyenne "
         "1995-2014, si les émissions suivent le scénario intermédiaire SSP2-4.5. Le mouvement du "
         "sol est compris. C'est une projection, pas une prévision, et pas une carte des zones "
-        "inondées : elle ne dit rien des marées, des tempêtes ni des digues."
+        "inondées : elle ne dit rien des marées, des tempêtes ni des digues.",
+        _METRES,
+        "0.1 0.2 0.3 0.5 0.7 1",
+        60,
+        decimals=2,
+        color=_BLUE,
     )
-    limits = "0.1 0.2 0.3 0.5 0.7 1"
-    color = _BLUE
+    status = ObservationStatus.FORECAST
+    refresh_every = None  # The edition is chosen in the provider.
 
     def facts(self, records, dataset):
         records = iter(records)
@@ -230,90 +201,125 @@ class Temperature(ObservedClimate):
     code = "era5-temperature"
     name = "Température moyenne (ERA5)"
     provider = ObservedClimateProvider("tas")
-    indicator, unit, order = "temperature", "degree-celsius", 20
-    title = "Température moyenne"
-    definition = "Température de l'air à 2 mètres du sol, moyenne de l'année, jour et nuit."
-    limits = "-5 0 5 10 15 20 25"
-    color, low_color = _RED, _PURPLE
+    statistic = _Measure(
+        "temperature",
+        "Température moyenne",
+        "Température de l'air à 2 mètres du sol, moyenne de l'année, jour et nuit.",
+        _CELSIUS,
+        "-5 0 5 10 15 20 25",
+        20,
+        color=_RED,
+        low_color=_PURPLE,
+    )
 
 
 class Precipitation(ObservedClimate):
     code = "era5-precipitation"
     name = "Précipitations (ERA5)"
     provider = ObservedClimateProvider("pr")
-    indicator, unit, order, decimals = "precipitation", "millimetre", 21, 0
-    title = "Pluie et neige"
-    definition = "Hauteur d'eau tombée dans l'année, pluie et neige fondue."
-    limits = "100 250 500 800 1200 2000 3000"
-    color = _BLUE
+    statistic = _Measure(
+        "precipitation",
+        "Pluie et neige",
+        "Hauteur d'eau tombée dans l'année, pluie et neige fondue.",
+        _MILLIMETRES,
+        "100 250 500 800 1200 2000 3000",
+        21,
+        decimals=0,
+        color=_BLUE,
+    )
 
 
 class Humidity(ObservedClimate):
     code = "era5-humidity"
     name = "Humidité relative (ERA5)"
     provider = ObservedClimateProvider("hurs")
-    indicator, unit, order, decimals = "relative-humidity", "percent", 22, 0
-    title = "Humidité de l'air"
-    definition = "Humidité relative de l'air près du sol, moyenne de l'année."
-    limits = "30 40 50 60 70 80"
-    color = _BLUE
+    statistic = _Measure(
+        "relative-humidity",
+        "Humidité de l'air",
+        "Humidité relative de l'air près du sol, moyenne de l'année.",
+        _PERCENT,
+        "30 40 50 60 70 80",
+        22,
+        decimals=0,
+        color=_BLUE,
+    )
 
 
 class Wind(ObservedClimate):
     code = "era5-wind"
     name = "Vent moyen (ERA5)"
     provider = ObservedClimateProvider("sfcwind")
-    indicator, unit, order = "wind-speed", "metre-per-second", 23
-    title = "Vent moyen"
-    definition = "Vitesse du vent près du sol, moyenne de l'année. Les rafales n'y sont pas."
-    limits = "1 2 3 4 5 6"
+    statistic = _Measure(
+        "wind-speed",
+        "Vent moyen",
+        "Vitesse du vent près du sol, moyenne de l'année. Les rafales n'y sont pas.",
+        _WIND,
+        "1 2 3 4 5 6",
+        23,
+    )
 
 
 class HotDays(ObservedClimate):
     code = "era5-hot-days"
     name = "Jours très chauds (ERA5)"
     provider = ObservedClimateProvider("hd35")
-    indicator, unit, order = "hot-days", "day", 24
-    title = "Jours à 35 °C ou plus"
-    definition = "Nombre de jours de l'année où la température atteint 35 °C."
-    limits = "1 5 15 30 60 120"
-    color = _RED
+    statistic = _Measure(
+        "hot-days",
+        "Jours à 35 °C ou plus",
+        "Nombre de jours de l'année où la température atteint 35 °C.",
+        _DAYS,
+        "1 5 15 30 60 120",
+        24,
+        color=_RED,
+    )
 
 
 class FrostDays(ObservedClimate):
     code = "era5-frost-days"
     name = "Jours de gel (ERA5)"
     provider = ObservedClimateProvider("fd")
-    indicator, unit, order = "frost-days", "day", 25
-    title = "Jours de gel"
-    definition = "Nombre de jours de l'année où la température descend sous 0 °C."
-    limits = "1 15 45 90 150 250"
-    color = _BLUE
+    statistic = _Measure(
+        "frost-days",
+        "Jours de gel",
+        "Nombre de jours de l'année où la température descend sous 0 °C.",
+        _DAYS,
+        "1 15 45 90 150 250",
+        25,
+        color=_BLUE,
+    )
 
 
 class HeavyRain(ObservedClimate):
     code = "era5-heavy-rain"
     name = "Pluies extrêmes (ERA5)"
     provider = ObservedClimateProvider("rx5day")
-    indicator, unit, order, decimals = "heaviest-rain", "millimetre", 26, 0
-    title = "Plus forte pluie en 5 jours"
-    definition = (
+    statistic = _Measure(
+        "heaviest-rain",
+        "Plus forte pluie en 5 jours",
         "Eau tombée pendant les 5 jours les plus pluvieux de l'année. Des pluies fortes peuvent "
-        "causer des crues, mais ce chiffre ne compte pas les inondations."
+        "causer des crues, mais ce chiffre ne compte pas les inondations.",
+        _MILLIMETRES,
+        "25 50 75 100 150 250",
+        26,
+        decimals=0,
+        color=_BLUE,
     )
-    limits = "25 50 75 100 150 250"
-    color = _BLUE
 
 
 class DrySpell(ObservedClimate):
     code = "era5-dry-spell"
     name = "Sécheresse (ERA5)"
     provider = ObservedClimateProvider("cdd")
-    indicator, unit, order, decimals = "longest-dry-spell", "day", 27, 0
-    title = "Plus longue période sans pluie"
-    definition = "Nombre de jours de suite avec moins de 1 mm d'eau, au plus long de l'année."
-    limits = "15 30 45 60 90 150"
-    color = _BROWN
+    statistic = _Measure(
+        "longest-dry-spell",
+        "Plus longue période sans pluie",
+        "Nombre de jours de suite avec moins de 1 mm d'eau, au plus long de l'année.",
+        _DAYS,
+        "15 30 45 60 90 150",
+        27,
+        decimals=0,
+        color=_BROWN,
+    )
 
 
 # Projected: CMIP6
@@ -328,41 +334,59 @@ class ProjectedWarming(ProjectedClimate):
     code = "cmip6-warming"
     name = "Projections de la température (CMIP6)"
     provider = ProjectedClimateProvider("tas")
-    indicator, unit, order = "projected-warming", "degree-celsius", 61
-    title = "Projection : réchauffement"
-    definition = f"Hausse de la température moyenne, {_PROJECTED}"
-    limits = "0.5 1 1.5 2 3 4"
-    color = _RED
+    statistic = _Measure(
+        "projected-warming",
+        "Projection : réchauffement",
+        f"Hausse de la température moyenne, {_PROJECTED}",
+        _CELSIUS,
+        "0.5 1 1.5 2 3 4",
+        61,
+        color=_RED,
+    )
 
 
 class ProjectedHotDays(ProjectedClimate):
     code = "cmip6-hot-days"
     name = "Projections des jours très chauds (CMIP6)"
     provider = ProjectedClimateProvider("hd35")
-    indicator, unit, order = "projected-hot-days", "day", 62
-    title = "Projection : jours à 35 °C en plus"
-    definition = f"Jours de plus dans l'année où il fait 35 °C ou plus, {_PROJECTED}"
-    limits = "1 5 10 20 40 80"
-    color = _RED
+    statistic = _Measure(
+        "projected-hot-days",
+        "Projection : jours à 35 °C en plus",
+        f"Jours de plus dans l'année où il fait 35 °C ou plus, {_PROJECTED}",
+        _DAYS,
+        "1 5 10 20 40 80",
+        62,
+        color=_RED,
+    )
 
 
 class ProjectedPrecipitation(ProjectedClimate):
     code = "cmip6-precipitation"
     name = "Projections des précipitations (CMIP6)"
     provider = ProjectedClimateProvider("prpercnt")
-    indicator, unit, order = "projected-precipitation", "percent", 63
-    title = "Projection : pluie et neige"
-    definition = f"Changement de la hauteur d'eau tombée dans l'année, {_PROJECTED}"
-    limits = "-10 -5 0 5 10 20"
-    color, low_color = _GREEN, _BROWN
+    statistic = _Measure(
+        "projected-precipitation",
+        "Projection : pluie et neige",
+        f"Changement de la hauteur d'eau tombée dans l'année, {_PROJECTED}",
+        _PERCENT,
+        "-10 -5 0 5 10 20",
+        63,
+        color=_GREEN,
+        low_color=_BROWN,
+    )
 
 
 class ProjectedHeavyRain(ProjectedClimate):
     code = "cmip6-heavy-rain"
     name = "Projections des pluies extrêmes (CMIP6)"
     provider = ProjectedClimateProvider("rx5day")
-    indicator, unit, order = "projected-heaviest-rain", "millimetre", 64
-    title = "Projection : fortes pluies"
-    definition = f"Eau en plus pendant les 5 jours les plus pluvieux de l'année, {_PROJECTED}"
-    limits = "-5 0 5 10 20 40"
-    color, low_color = _GREEN, _BROWN
+    statistic = _Measure(
+        "projected-heaviest-rain",
+        "Projection : fortes pluies",
+        f"Eau en plus pendant les 5 jours les plus pluvieux de l'année, {_PROJECTED}",
+        _MILLIMETRES,
+        "-5 0 5 10 20 40",
+        64,
+        color=_GREEN,
+        low_color=_BROWN,
+    )

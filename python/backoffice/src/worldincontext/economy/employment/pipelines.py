@@ -3,12 +3,12 @@
 from django_data_coverage.models import Authority
 
 from worldincontext.configured.catalogue import get_descriptions
-from worldincontext.figures.statistics import DivisionStatistic, Statistic
+from worldincontext.figures.statistics import RED, DivisionStatistic, Statistic
 from worldincontext.providers.bls_unemployment import StateUnemploymentProvider
 from worldincontext.providers.eurostat_regions import EurostatUnemploymentProvider
 from worldincontext.providers.insee_unemployment import InseeUnemploymentProvider
 
-UNEMPLOYMENT = Statistic.from_description(get_descriptions()["world-bank-unemployment"])
+UNEMPLOYMENT = Statistic.from_description(get_descriptions()["world-bank-unemployment"], color=RED)
 
 
 class FranceDivisionsUnemployment(DivisionStatistic):

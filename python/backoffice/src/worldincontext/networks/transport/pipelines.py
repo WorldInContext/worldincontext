@@ -3,80 +3,25 @@
 To add a source, write a provider that yields ``FigureRecord``, then a pipeline here.
 """
 
-from dataclasses import dataclass, replace
+from dataclasses import replace
+from functools import partial
 
 from data_bridge import Rejection
 from django_data_coverage.models import Authority, Role
-from django_indicators.models import (
-    Dimension,
-    DimensionValue,
-    IndicatorDefinition,
-    IndicatorDisplay,
-    Scale,
-    Unit,
-)
 from django_infrastructures.models import Infrastructure
 
-from worldincontext.figures.pipelines import DivisionFigures, FigurePipeline
+from worldincontext.figures.pipelines import DivisionFigures
+from worldincontext.figures.statistics import CountryStatistic, Statistic
 from worldincontext.providers import eurostat_transport as eurostat
 from worldincontext.providers import sncf
 from worldincontext.themes import TRANSPORT
 
-
-@dataclass(frozen=True)
-class Traffic:
-    """An indicator, and how the readers first see it. An administrator can change that."""
-
-    code: str
-    name: str
-    definition: str
-    #: Code, name and symbol.
-    unit: tuple[str, str, str]
-    limits: str
-    position: int
-    decimals: int = 0
-    color: str = ""
-    #: Not for what changes from one month to the next: see ``IndicatorDisplay``.
-    keeps_last: bool = True
-    #: Code, name and values of what the figures are split by, if they are.
-    dimension: tuple[str, str, dict[str, str]] | None = None
-
-    def show(self):
-        """Create what is missing, and leave the rest as an administrator chose it."""
-        code, name, symbol = self.unit
-        unit, _ = Unit.objects.get_or_create(code=code, defaults={"name": name, "symbol": symbol})
-        indicator, _ = IndicatorDefinition.objects.get_or_create(
-            code=self.code, defaults={"name": self.name, "definition": self.definition}
-        )
-        IndicatorDisplay.objects.get_or_create(
-            indicator=indicator,
-            defaults={
-                "unit": unit,
-                "is_published": True,
-                "theme": TRANSPORT,
-                "position": self.position,
-                "decimals": self.decimals,
-                "scale": Scale.MANUAL,
-                "limits": self.limits,
-                "color": self.color,
-                "keeps_last": self.keeps_last,
-            },
-        )
-        if self.dimension:
-            code, name, values = self.dimension
-            dimension, _ = Dimension.objects.get_or_create(code=code, defaults={"name": name})
-            indicator.dimensions.add(dimension)
-            for code, name in values.items():
-                DimensionValue.objects.get_or_create(
-                    dimension=dimension, code=code, defaults={"name": name}
-                )
-
-
+_Traffic = partial(Statistic, theme=TRANSPORT)
 _PASSENGERS = ("passenger", "passagers", "")
 _TONNES = ("tonne", "tonnes", "t")
 _PERCENT = ("percent", "pour cent", "%")
 _PARTIAL = "Avant 2004, de petits aéroports manquent : le chiffre est une estimation."
-AIRPORT_PASSENGERS = Traffic(
+AIRPORT_PASSENGERS = _Traffic(
     "airport-passengers",
     "Passagers des aéroports",
     "Passagers arrivés et partis dans l'année, quelle que soit la compagnie. À l'intérieur d'un "
@@ -85,7 +30,7 @@ AIRPORT_PASSENGERS = Traffic(
     "100000 1000000 5000000 20000000 50000000 100000000 200000000",
     170,
 )
-AIRPORT_FREIGHT = Traffic(
+AIRPORT_FREIGHT = _Traffic(
     "airport-freight",
     "Fret aérien",
     f"Marchandises et courrier chargés et déchargés des avions dans l'année. {_PARTIAL}",
@@ -93,7 +38,7 @@ AIRPORT_FREIGHT = Traffic(
     "1000 10000 50000 200000 1000000 2000000",
     171,
 )
-PORT_PASSENGERS = Traffic(
+PORT_PASSENGERS = _Traffic(
     "port-passengers",
     "Passagers des ports",
     "Passagers embarqués et débarqués dans l'année, surtout des ferries. Dans le total d'un pays, "
@@ -103,7 +48,7 @@ PORT_PASSENGERS = Traffic(
     "100000 1000000 3000000 10000000 20000000 40000000",
     172,
 )
-PORT_FREIGHT = Traffic(
+PORT_FREIGHT = _Traffic(
     "port-freight",
     "Marchandises des ports",
     "Poids des marchandises chargées et déchargées dans les ports de mer dans l'année. Dans le "
@@ -113,7 +58,7 @@ PORT_FREIGHT = Traffic(
     173,
 )
 
-STATION_PASSENGERS = Traffic(
+STATION_PASSENGERS = _Traffic(
     "station-passengers",
     "Voyageurs des gares",
     "Voyageurs montés et descendus dans les gares SNCF dans l'année, estimés par la SNCF. Un "
@@ -123,7 +68,7 @@ STATION_PASSENGERS = Traffic(
     "1000000 5000000 20000000 50000000 100000000 500000000",
     174,
 )
-TER_PUNCTUALITY = Traffic(
+TER_PUNCTUALITY = _Traffic(
     "ter-punctuality",
     "Ponctualité des TER",
     "Part des trains régionaux arrivés à leur terminus avec moins de 5 minutes de retard dans le "
@@ -134,7 +79,7 @@ TER_PUNCTUALITY = Traffic(
     decimals=1,
     keeps_last=False,
 )
-TGV_PUNCTUALITY = Traffic(
+TGV_PUNCTUALITY = _Traffic(
     "tgv-punctuality",
     "Ponctualité des TGV",
     "Part des TGV à l'heure à leur arrivée dans le mois, vers chaque destination. Un train est en "
@@ -149,39 +94,21 @@ TGV_PUNCTUALITY = Traffic(
 )
 
 
-class _Shown(FigurePipeline):
-    """Gives an import the indicator and the unit of its traffic."""
-
-    traffic: Traffic
-    followed_by = ()
-    is_expected_everywhere = False
-
-    @property
-    def indicator(self):
-        return self.traffic.code
-
-    @property
-    def unit(self):
-        return self.traffic.unit[0]
-
+class TrafficPipeline(CountryStatistic):
     @property
     def page(self):
         return self.provider.site_url
 
-    def prepare(self):
-        self.traffic.show()
-        super().prepare()
 
-
-class CountryTraffic(_Shown):
+class CountryTraffic(TrafficPipeline):
     """The traffic of whole countries."""
 
 
-class RegionTraffic(_Shown, DivisionFigures):
+class RegionTraffic(TrafficPipeline, DivisionFigures):
     """The traffic of the parts of a country."""
 
 
-class PlaceTraffic(_Shown):
+class PlaceTraffic(TrafficPipeline):
     """The traffic of airports or stations: the infrastructures of another import.
 
     The key of a figure is the ``record_id`` of the infrastructure, the same in all its versions.
@@ -230,56 +157,56 @@ class EuropeRegionTraffic(RegionTraffic):
 class EuropeAirPassengers(EuropeTraffic):
     code = "eurostat-airport-passengers"
     name = "Passagers des aéroports des pays d'Europe (Eurostat)"
-    traffic = AIRPORT_PASSENGERS
+    statistic = AIRPORT_PASSENGERS
     provider = eurostat.AIR_PASSENGERS
 
 
 class EuropeAirFreight(EuropeTraffic):
     code = "eurostat-airport-freight"
     name = "Fret aérien des pays d'Europe (Eurostat)"
-    traffic = AIRPORT_FREIGHT
+    statistic = AIRPORT_FREIGHT
     provider = eurostat.AIR_FREIGHT
 
 
 class EuropeSeaPassengers(EuropeTraffic):
     code = "eurostat-port-passengers"
     name = "Passagers des ports des pays d'Europe (Eurostat)"
-    traffic = PORT_PASSENGERS
+    statistic = PORT_PASSENGERS
     provider = eurostat.SEA_PASSENGERS
 
 
 class EuropeSeaFreight(EuropeTraffic):
     code = "eurostat-port-freight"
     name = "Marchandises des ports des pays d'Europe (Eurostat)"
-    traffic = PORT_FREIGHT
+    statistic = PORT_FREIGHT
     provider = eurostat.SEA_FREIGHT
 
 
 class RegionAirPassengers(EuropeRegionTraffic):
     code = "eurostat-airport-passengers-regions"
     name = "Passagers des aéroports des régions de France et des Länder (Eurostat)"
-    traffic = AIRPORT_PASSENGERS
+    statistic = AIRPORT_PASSENGERS
     provider = eurostat.REGION_AIR_PASSENGERS
 
 
 class RegionAirFreight(EuropeRegionTraffic):
     code = "eurostat-airport-freight-regions"
     name = "Fret aérien des régions de France et des Länder (Eurostat)"
-    traffic = AIRPORT_FREIGHT
+    statistic = AIRPORT_FREIGHT
     provider = eurostat.REGION_AIR_FREIGHT
 
 
 class RegionSeaPassengers(EuropeRegionTraffic):
     code = "eurostat-port-passengers-regions"
     name = "Passagers des ports des régions de France et des Länder (Eurostat)"
-    traffic = PORT_PASSENGERS
+    statistic = PORT_PASSENGERS
     provider = eurostat.REGION_SEA_PASSENGERS
 
 
 class RegionSeaFreight(EuropeRegionTraffic):
     code = "eurostat-port-freight-regions"
     name = "Marchandises des ports des régions de France et des Länder (Eurostat)"
-    traffic = PORT_FREIGHT
+    statistic = PORT_FREIGHT
     provider = eurostat.REGION_SEA_FREIGHT
 
 
@@ -299,14 +226,14 @@ class AirportTraffic(PlaceTraffic):
 class EachAirportPassengers(AirportTraffic):
     code = "eurostat-airport-passengers-each"
     name = "Passagers de chaque aéroport d'Europe (Eurostat)"
-    traffic = AIRPORT_PASSENGERS
+    statistic = AIRPORT_PASSENGERS
     provider = eurostat.AIRPORT_PASSENGERS
 
 
 class EachAirportFreight(AirportTraffic):
     code = "eurostat-airport-freight-each"
     name = "Fret de chaque aéroport d'Europe (Eurostat)"
-    traffic = AIRPORT_FREIGHT
+    statistic = AIRPORT_FREIGHT
     provider = eurostat.AIRPORT_FREIGHT
 
 
@@ -329,21 +256,21 @@ class StationTraffic(PlaceTraffic):
 class EachStationPassengers(StationTraffic):
     code = "sncf-station-passengers-each"
     name = "Voyageurs de chaque gare jusqu'en 2024 (SNCF)"
-    traffic = STATION_PASSENGERS
+    statistic = STATION_PASSENGERS
     provider = sncf.TRAVELLERS_BY_STATION
 
 
 class EachStationPassengersSince2025(StationTraffic):
     code = "sncf-station-passengers-each-2025"
     name = "Voyageurs de chaque gare depuis 2025 (SNCF)"
-    traffic = STATION_PASSENGERS
+    statistic = STATION_PASSENGERS
     provider = sncf.TRAVELLERS_BY_STATION_SINCE_2025
 
 
 class TgvPunctuality(StationTraffic):
     code = "sncf-tgv-punctuality"
     name = "Ponctualité des TGV au départ de chaque gare (SNCF)"
-    traffic = TGV_PUNCTUALITY
+    statistic = TGV_PUNCTUALITY
     provider = sncf.SncfTgvProvider()
 
 
@@ -354,19 +281,19 @@ class FranceTraffic(RegionTraffic):
 class DivisionStationPassengers(FranceTraffic):
     code = "sncf-station-passengers"
     name = "Voyageurs des gares des régions et départements jusqu'en 2024 (SNCF)"
-    traffic = STATION_PASSENGERS
+    statistic = STATION_PASSENGERS
     provider = sncf.TRAVELLERS_BY_DIVISION
 
 
 class DivisionStationPassengersSince2025(FranceTraffic):
     code = "sncf-station-passengers-2025"
     name = "Voyageurs des gares des régions et départements depuis 2025 (SNCF)"
-    traffic = STATION_PASSENGERS
+    statistic = STATION_PASSENGERS
     provider = sncf.TRAVELLERS_BY_DIVISION_SINCE_2025
 
 
 class TerPunctuality(FranceTraffic):
     code = "sncf-ter-punctuality"
     name = "Ponctualité des TER par région (SNCF)"
-    traffic = TER_PUNCTUALITY
+    statistic = TER_PUNCTUALITY
     provider = sncf.SncfTerProvider()

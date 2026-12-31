@@ -7,9 +7,8 @@ receives, so this package does not depend on it.
 from dataclasses import dataclass, field
 from decimal import Decimal
 
-from django.db import transaction
 from django_temporal_core import TemporalRange
-from django_temporal_core.loading import ERRORS, REVISED, explain
+from django_temporal_core.loading import VersionLoader
 
 from .models import Kind, Site, Source
 
@@ -34,46 +33,18 @@ class SiteFact:
     renown: int = field(default=0, metadata={"fingerprint": False})
 
 
-class SiteLoader:
+class SiteLoader(VersionLoader):
     """Writes the sites of the source whose code is ``source``."""
 
-    def __init__(self, source: str):
-        self.source = source
+    model = Site
 
-    def apply(self, changes, targets):
-        """See ``Sink`` in django-data-bridge."""
-        source = Source.objects.get(code=self.source)
-        kinds = dict(Kind.objects.values_list("code", "pk"))
-        facts = {**changes.created, **changes.updated}
-        written, failures = {}, {}
-        for key in [*facts, *changes.withdrawn]:
-            fact = facts.get(key)
-            try:
-                with transaction.atomic():
-                    former = None
-                    if key not in changes.created:
-                        former = Site.objects.get(pk=targets[key])
-                        if former.known_to is not None:
-                            failures[key] = REVISED
-                            continue
-                        former.retract()
-                    if fact is None:
-                        continue
-                    if fact.kind not in kinds:
-                        raise ValueError(f"Unknown kind: {fact.kind}.")
-                    site = _site(fact, source.pk, kinds[fact.kind])
-                    if former:
-                        site.record_id = former.record_id
-                    site.save()
-            except ERRORS as error:
-                # What was recorded stays true until something can replace it.
-                failures[key] = explain(error)
-            else:
-                written[key] = str(site.pk)
-        return written, failures
+    def prepare(self, facts):
+        self.source_id = Source.objects.values_list("pk", flat=True).get(code=self.source)
+        self.kinds = dict(Kind.objects.values_list("code", "pk"))
 
-
-def _site(fact, source_id, kind_id):
-    values = {name: value for name, value in vars(fact).items() if name != "kind"}
-    values["protections"] = [{"name": name, "since": since} for name, since in fact.protections]
-    return Site(source_id=source_id, kind_id=kind_id, **values)
+    def version(self, fact):
+        if fact.kind not in self.kinds:
+            raise ValueError(f"Unknown kind: {fact.kind}.")
+        values = {name: value for name, value in vars(fact).items() if name != "kind"}
+        values["protections"] = [{"name": name, "since": since} for name, since in fact.protections]
+        return Site(source_id=self.source_id, kind_id=self.kinds[fact.kind], **values)

@@ -30,8 +30,8 @@ class FigureRecord:
     #: Parts of a country only: the day when the code had this meaning, if it is not the first
     #: day of the figure.
     coded_on: date | None = None
-    #: Pairs of codes, from dimension to value, for a part of the total: see ``Amount`` in
-    #: ``worldincontext.economy.finances``.
+    #: Pairs of codes, from dimension to value, for a part of the total: see ``dimension`` in
+    #: ``Statistic``.
     dimensions: tuple[tuple[str, str], ...] = ()
 
 

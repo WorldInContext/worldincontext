@@ -4,20 +4,13 @@ To add a country or a source, write a provider that yields ``FigureRecord``, wit
 ``SPENDING`` or ``TAXES`` in ``dimensions`` for a part of the total, then a pipeline here.
 """
 
-from dataclasses import dataclass, field
 from datetime import timedelta
+from functools import partial
 
 from django_data_coverage.models import Authority, Role
-from django_indicators.models import (
-    Dimension,
-    DimensionValue,
-    IndicatorDefinition,
-    IndicatorDisplay,
-    Scale,
-    Unit,
-)
 
-from worldincontext.figures.pipelines import CityFigures, DivisionFigures, FigurePipeline
+from worldincontext.figures.pipelines import CityFigures, DivisionFigures
+from worldincontext.figures.statistics import Statistic, StatisticPipeline
 from worldincontext.providers.dgfip import (
     DgfipCommunesCostsProvider,
     DgfipCommunesDebtProvider,
@@ -38,125 +31,86 @@ from worldincontext.providers.imf import (
 )
 from worldincontext.themes import PUBLIC_MONEY
 
-
-@dataclass(frozen=True)
-class Amount:
-    """An indicator of public money, whose total can be made of categories."""
-
-    code: str
-    name: str
-    definition: str
-    limits: str
-    position: int
-    #: Code and name of what the categories are.
-    dimension: tuple[str, str] | None = None
-    categories: dict[str, str] = field(default_factory=dict)
-    #: Code, name and symbol.
-    unit: tuple[str, str, str] = ("percent-of-gdp", "% du PIB", "% du PIB")
-    decimals: int = 1
-    #: For an amount that can be under 0.
-    low_color: str = ""
-
-    def show(self):
-        """Create what is missing, and leave the rest as an administrator chose it."""
-        code, name, symbol = self.unit
-        unit, _ = Unit.objects.get_or_create(code=code, defaults={"name": name, "symbol": symbol})
-        indicator, _ = IndicatorDefinition.objects.get_or_create(
-            code=self.code, defaults={"name": self.name, "definition": self.definition}
-        )
-        if self.dimension:
-            self.show_categories(indicator)
-        IndicatorDisplay.objects.get_or_create(
-            indicator=indicator,
-            defaults={
-                "unit": unit,
-                "is_published": True,
-                "theme": PUBLIC_MONEY,
-                "position": self.position,
-                "decimals": self.decimals,
-                "scale": Scale.MANUAL,
-                "limits": self.limits,
-                "low_color": self.low_color,
-            },
-        )
-
-    def show_categories(self, indicator):
-        code, name = self.dimension
-        dimension, _ = Dimension.objects.get_or_create(code=code, defaults={"name": name})
-        indicator.dimensions.add(dimension)
-        for code, name in self.categories.items():
-            DimensionValue.objects.get_or_create(
-                dimension=dimension, code=code, defaults={"name": name}
-            )
-
-
-SPENDING = Amount(
+_Amount = partial(Statistic, theme=PUBLIC_MONEY, decimals=1)
+_OF_GDP = ("percent-of-gdp", "% du PIB", "% du PIB")
+SPENDING = _Amount(
     "public-spending",
     "Dépenses publiques",
     "Tout ce que dépensent l'État, les collectivités et la sécurité sociale dans l'année, "
     "comparé à ce que le pays produit. Les retraites et les remboursements de soins y sont. Ce "
     "n'est pas une part du PIB : une grande partie est reversée aux ménages.",
+    _OF_GDP,
     "20 30 40 45 50 55",
     20,
-    ("public-function", "Fonction"),
-    {
-        "social-protection": "Protection sociale (retraites, famille, chômage)",
-        "health": "Santé",
-        "education": "Enseignement",
-        "economic-affairs": "Affaires économiques (transports, énergie, entreprises)",
-        "general-services": "Services généraux (dont intérêts de la dette)",
-        "defence": "Défense",
-        "public-order": "Police, justice et pompiers",
-        "recreation-culture": "Loisirs, culture et culte",
-        "housing": "Logement et équipements collectifs",
-        "environment": "Protection de l'environnement",
-    },
+    dimension=(
+        "public-function",
+        "Fonction",
+        {
+            "social-protection": "Protection sociale (retraites, famille, chômage)",
+            "health": "Santé",
+            "education": "Enseignement",
+            "economic-affairs": "Affaires économiques (transports, énergie, entreprises)",
+            "general-services": "Services généraux (dont intérêts de la dette)",
+            "defence": "Défense",
+            "public-order": "Police, justice et pompiers",
+            "recreation-culture": "Loisirs, culture et culte",
+            "housing": "Logement et équipements collectifs",
+            "environment": "Protection de l'environnement",
+        },
+    ),
 )
-TAXES = Amount(
+TAXES = _Amount(
     "taxes",
     "Impôts et cotisations",
     "Impôts, taxes et cotisations sociales de l'année, comparés à ce que le pays produit. Un pays "
     "où la retraite ou la santé se paient à des assurances privées a un taux plus bas, sans que "
     "ses habitants paient forcément moins.",
+    _OF_GDP,
     "15 20 25 30 35 40",
     21,
-    ("tax", "Impôt"),
-    {
-        "vat": "TVA",
-        "customs": "Droits de douane et taxes sur les importations",
-        "other-products": "Autres taxes sur les produits (carburants, tabac, alcool)",
-        "production": "Impôts sur la production (foncier, salaires)",
-        "household-income": "Impôts sur le revenu des ménages",
-        "corporate-income": "Impôts sur les bénéfices des sociétés",
-        "other-current": "Autres impôts courants",
-        "capital": "Impôts sur le capital (successions, donations)",
-        "social-contributions": "Cotisations sociales",
-    },
+    dimension=(
+        "tax",
+        "Impôt",
+        {
+            "vat": "TVA",
+            "customs": "Droits de douane et taxes sur les importations",
+            "other-products": "Autres taxes sur les produits (carburants, tabac, alcool)",
+            "production": "Impôts sur la production (foncier, salaires)",
+            "household-income": "Impôts sur le revenu des ménages",
+            "corporate-income": "Impôts sur les bénéfices des sociétés",
+            "other-current": "Autres impôts courants",
+            "capital": "Impôts sur le capital (successions, donations)",
+            "social-contributions": "Cotisations sociales",
+        },
+    ),
 )
-DEBT = Amount(
+DEBT = _Amount(
     "public-debt",
     "Dette publique",
     "Tout ce que doivent l'État, les collectivités et la sécurité sociale, comparé à ce que le "
     "pays produit en un an. C'est la dette brute : ce que l'État possède n'en est pas retiré. "
     "100 % ne veut pas dire que le pays est en faillite, car une dette se rembourse sur des "
     "dizaines d'années.",
+    _OF_GDP,
     "20 40 60 80 100 150",
     22,
 )
-BALANCE = Amount(
+BALANCE = _Amount(
     "public-balance",
     "Solde public",
     "Recettes publiques moins dépenses publiques de l'année, comparées à ce que le pays produit. "
     "Sous zéro, c'est un déficit : le pays emprunte la différence.",
+    _OF_GDP,
     "-8 -5 -3 0 2 5",
     23,
     low_color="#B4532A",
 )
-REVENUE = Amount(
+REVENUE = _Amount(
     "public-revenue",
     "Recettes publiques",
     "Tout ce que reçoivent l'État, les collectivités et la sécurité sociale dans l'année : "
     "impôts, cotisations, mais aussi ventes, dividendes, pétrole ou aide d'autres pays.",
+    _OF_GDP,
     "15 20 25 30 40 50",
     24,
 )
@@ -165,68 +119,56 @@ _WHOSE = (
     "Une commune se compare aux communes, un département aux départements, une région aux "
     "régions : ils n'ont pas les mêmes tâches."
 )
-LOCAL_DEBT = Amount(
+LOCAL_DEBT = _Amount(
     "local-debt",
     "Dette des collectivités",
     "Ce que la commune, le département ou la région doit encore à la fin de l'année, divisé par "
     f"son nombre d'habitants. La dette de l'intercommunalité n'y est pas. {_WHOSE}",
+    _PER_INHABITANT,
     "100 250 500 750 1000 2000",
     25,
-    unit=_PER_INHABITANT,
     decimals=0,
 )
-LOCAL_COSTS = Amount(
+LOCAL_COSTS = _Amount(
     "local-running-costs",
     "Fonctionnement des collectivités",
     "Ce que la commune, le département ou la région dépense dans l'année pour fonctionner : "
     "salaires, achats, aides sociales, subventions, intérêts. Les travaux n'y sont pas. "
     f"{_WHOSE}",
+    _PER_INHABITANT,
     "200 400 600 900 1100 1300 1600 2500",
     26,
-    ("local-cost", "Dépense"),
-    {
-        "staff": "Personnel",
-        "purchases": "Achats et services",
-        "social-aid": "Aides à la personne (RSA, autonomie, handicap)",
-        "care-homes": "Frais de séjour et d'hébergement (enfants, personnes âgées, handicap)",
-        "contributions": "Participations obligatoires (lycées, transports)",
-        "subsidies": "Subventions versées",
-        "interest": "Charges financières (dont intérêts de la dette)",
-    },
-    unit=_PER_INHABITANT,
+    dimension=(
+        "local-cost",
+        "Dépense",
+        {
+            "staff": "Personnel",
+            "purchases": "Achats et services",
+            "social-aid": "Aides à la personne (RSA, autonomie, handicap)",
+            "care-homes": "Frais de séjour et d'hébergement (enfants, personnes âgées, handicap)",
+            "contributions": "Participations obligatoires (lycées, transports)",
+            "subsidies": "Subventions versées",
+            "interest": "Charges financières (dont intérêts de la dette)",
+        },
+    ),
     decimals=0,
 )
-LOCAL_EQUIPMENT = Amount(
+LOCAL_EQUIPMENT = _Amount(
     "local-equipment",
     "Équipement des collectivités",
     "Ce que la commune, le département ou la région dépense elle-même dans l'année en travaux, "
     "terrains et matériel. Un seul chantier peut multiplier le chiffre d'une petite commune : "
     f"regardez plusieurs années. {_WHOSE}",
+    _PER_INHABITANT,
     "50 100 200 300 500 1000",
     27,
-    unit=_PER_INHABITANT,
     decimals=0,
 )
 
 
-class AmountPipeline(FigurePipeline):
-    """The figures of an ``Amount`` from one source."""
-
-    amount: Amount
+class AmountPipeline(StatisticPipeline):
     # Some series start in 1800, for a few countries only: the rest is not missing.
     is_expected_everywhere = False
-
-    @property
-    def indicator(self):
-        return self.amount.code
-
-    @property
-    def unit(self):
-        return self.amount.unit[0]
-
-    def prepare(self):
-        self.amount.show()
-        super().prepare()
 
 
 class EurostatSpending(AmountPipeline):
@@ -235,7 +177,7 @@ class EurostatSpending(AmountPipeline):
     provider = EurostatSpendingProvider()
     page = provider.site_url
     authority = Authority.INTERNATIONAL
-    amount = SPENDING
+    statistic = SPENDING
 
 
 class EurostatTaxes(AmountPipeline):
@@ -244,7 +186,7 @@ class EurostatTaxes(AmountPipeline):
     provider = EurostatTaxesProvider()
     page = provider.site_url
     authority = Authority.INTERNATIONAL
-    amount = TAXES
+    statistic = TAXES
 
 
 class ImfPipeline(AmountPipeline):
@@ -264,28 +206,28 @@ class ImfDebt(ImfPipeline):
     code = "imf-public-debt"
     name = "Dette publique de tous les pays (FMI)"
     provider = ImfDebtProvider()
-    amount = DEBT
+    statistic = DEBT
 
 
 class ImfBalance(ImfPipeline):
     code = "imf-public-balance"
     name = "Solde public de tous les pays (FMI)"
     provider = ImfBalanceProvider()
-    amount = BALANCE
+    statistic = BALANCE
 
 
 class ImfRevenue(ImfPipeline):
     code = "imf-public-revenue"
     name = "Recettes publiques de tous les pays (FMI)"
     provider = ImfRevenueProvider()
-    amount = REVENUE
+    statistic = REVENUE
 
 
 class ImfSpending(ImfPipeline):
     code = "imf-public-spending"
     name = "Dépenses publiques de tous les pays (FMI)"
     provider = ImfSpendingProvider()
-    amount = SPENDING
+    statistic = SPENDING
 
 
 class ImfHistory(ImfPipeline):
@@ -298,21 +240,21 @@ class ImfDebtHistory(ImfHistory):
     code = "imf-public-debt-history"
     name = "Dette publique depuis 1800 (FMI)"
     provider = ImfDebtHistoryProvider()
-    amount = DEBT
+    statistic = DEBT
 
 
 class ImfRevenueHistory(ImfHistory):
     code = "imf-public-revenue-history"
     name = "Recettes publiques depuis 1800 (FMI)"
     provider = ImfRevenueHistoryProvider()
-    amount = REVENUE
+    statistic = REVENUE
 
 
 class ImfSpendingHistory(ImfHistory):
     code = "imf-public-spending-history"
     name = "Dépenses publiques depuis 1800 (FMI)"
     provider = ImfSpendingHistoryProvider()
-    amount = SPENDING
+    statistic = SPENDING
 
 
 class DivisionsAccounts(AmountPipeline, DivisionFigures):
@@ -324,21 +266,21 @@ class FranceDivisionsDebt(DivisionsAccounts):
     code = "dgfip-divisions-debt"
     name = "Dette des départements et régions de France (DGFiP)"
     provider = DgfipDivisionsDebtProvider()
-    amount = LOCAL_DEBT
+    statistic = LOCAL_DEBT
 
 
 class FranceDivisionsCosts(DivisionsAccounts):
     code = "dgfip-divisions-costs"
     name = "Dépenses de fonctionnement des départements et régions de France (DGFiP)"
     provider = DgfipDivisionsCostsProvider()
-    amount = LOCAL_COSTS
+    statistic = LOCAL_COSTS
 
 
 class FranceDivisionsEquipment(DivisionsAccounts):
     code = "dgfip-divisions-equipment"
     name = "Dépenses d'équipement des départements et régions de France (DGFiP)"
     provider = DgfipDivisionsEquipmentProvider()
-    amount = LOCAL_EQUIPMENT
+    statistic = LOCAL_EQUIPMENT
 
 
 class CommunesAccounts(AmountPipeline, CityFigures):
@@ -350,18 +292,18 @@ class FranceCommunesDebt(CommunesAccounts):
     code = "dgfip-communes-debt"
     name = "Dette des communes de France (DGFiP)"
     provider = DgfipCommunesDebtProvider()
-    amount = LOCAL_DEBT
+    statistic = LOCAL_DEBT
 
 
 class FranceCommunesCosts(CommunesAccounts):
     code = "dgfip-communes-costs"
     name = "Dépenses de fonctionnement des communes de France (DGFiP)"
     provider = DgfipCommunesCostsProvider()
-    amount = LOCAL_COSTS
+    statistic = LOCAL_COSTS
 
 
 class FranceCommunesEquipment(CommunesAccounts):
     code = "dgfip-communes-equipment"
     name = "Dépenses d'équipement des communes de France (DGFiP)"
     provider = DgfipCommunesEquipmentProvider()
-    amount = LOCAL_EQUIPMENT
+    statistic = LOCAL_EQUIPMENT
