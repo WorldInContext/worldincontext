@@ -1,8 +1,8 @@
-# django-rust-auth
+# rust-django-auth
 
 Les comptes d'un projet Django, sans appeler Django : se connecter avec un mot de passe ou avec un service configuré dans [django-allauth](https://docs.allauth.org/), créer un compte, changer son mot de passe et activer la double authentification.
 
-Tout est lu et écrit dans la base PostgreSQL du projet. Django peut donc être arrêté. Seule exception, facultative : [les e-mails](#liens-par-e-mail), que Django envoie. Il garde les migrations et l'administration, et la commande `export_manifest` de [`django-rust-bridge`](../../python/django-rust-bridge/) décrit ses tables.
+Tout est lu et écrit dans la base PostgreSQL du projet. Django peut donc être arrêté. Seule exception, facultative : [les e-mails](#liens-par-e-mail), que Django envoie. Il garde les migrations et l'administration, et la commande `export_manifest` de [`rust-django-bridge`](../../python/django-rust-bridge/) décrit ses tables.
 
 ## Démarrage
 
@@ -14,7 +14,7 @@ let app = bridge.serve(routes, public_routes, auth.access(), allowed_origins);
 axum::serve(listener, app.into_make_service_with_connect_info::<SocketAddr>()).await?;
 ```
 
-`bridge` vient de [`django-rust-bridge`](../django-rust-bridge/). `routes` demande un jeton, `public_routes` non. Sans `into_make_service_with_connect_info`, tous les clients partagent la même limite d'essais.
+`bridge` vient de [`rust-django-bridge`](../rust-django-bridge/). `routes` demande un jeton, `public_routes` non. Sans `into_make_service_with_connect_info`, tous les clients partagent la même limite d'essais.
 
 ## Connexion
 

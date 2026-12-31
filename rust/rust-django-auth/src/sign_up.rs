@@ -8,7 +8,7 @@ use std::net::IpAddr;
 use axum::extract::State;
 use axum::http::{Extensions, HeaderMap, StatusCode};
 use axum::response::Response;
-use django_rust_bridge::{ApiError, ApiJson, quote};
+use rust_django_bridge::{ApiError, ApiJson, quote};
 use sqlx::{AssertSqlSafe, PgConnection};
 use unicode_normalization::UnicodeNormalization;
 

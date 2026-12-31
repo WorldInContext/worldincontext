@@ -5,7 +5,7 @@ use std::net::IpAddr;
 use axum::extract::State;
 use axum::http::{Extensions, HeaderMap, StatusCode};
 use axum::response::Response;
-use django_rust_bridge::{ApiError, ApiJson};
+use rust_django_bridge::{ApiError, ApiJson};
 use serde::Deserialize;
 use sqlx::AssertSqlSafe;
 

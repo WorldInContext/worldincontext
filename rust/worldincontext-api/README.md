@@ -24,7 +24,7 @@ Dans un conteneur, l'API doit écouter sur `0.0.0.0`. Utilisez alors `AUTH=off-i
 | `AUTH_DATABASE_URL` | La même base, avec le compte qui connecte les utilisateurs | `DATABASE_URL` |
 | `AUTH` | `required`, ou `off` et `off-in-container` pour le développement local | `required` |
 | `SIGN_UP` | `open` laisse chacun créer un compte ; `closed` réserve cela à l'administration | `closed` |
-| `EMAIL_API_URL` | Adresse interne de Django qui [envoie les liens](../django-rust-auth/README.md#liens-par-e-mail) | aucune : pas de lien |
+| `EMAIL_API_URL` | Adresse interne de Django qui [envoie les liens](../rust-django-auth/README.md#liens-par-e-mail) | aucune : pas de lien |
 | `EMAIL_API_SECRET` | Le secret partagé avec Django, de 32 caractères ou plus | aucun |
 | `LISTEN` | Adresse d'écoute | `127.0.0.1:8080` |
 | `ALLOWED_ORIGINS` | Origines des clients web, séparées par des virgules | aucune |
@@ -60,7 +60,7 @@ curl -H "Content-Type: application/json" -d '{"username": "admin", "password": "
 curl -H "Authorization: Bearer <access_token>" "http://127.0.0.1:8080/v1/queries/perspectives"
 ```
 
-Les comptes sont ceux du back-office. Tous les comptes actifs lisent les mêmes données. Le fonctionnement des jetons, l'ajout de Google et la création de compte sont décrits dans [`django-rust-auth`](../django-rust-auth/).
+Les comptes sont ceux du back-office. Tous les comptes actifs lisent les mêmes données. Le fonctionnement des jetons, l'ajout de Google et la création de compte sont décrits dans [`rust-django-auth`](../rust-django-auth/).
 
 ## Routes
 

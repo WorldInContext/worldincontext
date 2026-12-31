@@ -100,7 +100,7 @@ CACHES = {
     }
 }
 
-# The same rules as the API, which cannot run this code: see rust/django-rust-auth.
+# The same rules as the API, which cannot run this code: see rust/rust-django-auth.
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": f"django.contrib.auth.password_validation.{name}"}
     for name in (

@@ -331,49 +331,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "django-rust-auth"
-version = "0.1.0"
-dependencies = [
- "argon2",
- "axum",
- "base64 0.22.1",
- "django-rust-bridge",
- "getrandom 0.4.4",
- "hmac",
- "pbkdf2",
- "reqwest",
- "rustls",
- "serde",
- "serde_json",
- "sha1",
- "sha2",
- "sqlx",
- "subtle",
- "thiserror",
- "tokio",
- "tracing",
- "unicode-normalization",
- "url",
-]
-
-[[package]]
-name = "django-rust-bridge"
-version = "0.1.0"
-dependencies = [
- "axum",
- "rust-query-engine",
- "serde",
- "serde_json",
- "sha2",
- "sqlx",
- "thiserror",
- "tokio",
- "tower",
- "tower-http",
- "tracing",
-]
-
-[[package]]
 name = "dotenvy"
 version = "0.15.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1281,6 +1238,49 @@ dependencies = [
  "libc",
  "untrusted",
  "windows-sys 0.52.0",
+]
+
+[[package]]
+name = "rust-django-auth"
+version = "0.1.0"
+dependencies = [
+ "argon2",
+ "axum",
+ "base64 0.22.1",
+ "getrandom 0.4.4",
+ "hmac",
+ "pbkdf2",
+ "reqwest",
+ "rust-django-bridge",
+ "rustls",
+ "serde",
+ "serde_json",
+ "sha1",
+ "sha2",
+ "sqlx",
+ "subtle",
+ "thiserror",
+ "tokio",
+ "tracing",
+ "unicode-normalization",
+ "url",
+]
+
+[[package]]
+name = "rust-django-bridge"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "rust-query-engine",
+ "serde",
+ "serde_json",
+ "sha2",
+ "sqlx",
+ "thiserror",
+ "tokio",
+ "tower",
+ "tower-http",
+ "tracing",
 ]
 
 [[package]]
@@ -2466,9 +2466,9 @@ version = "0.1.0"
 dependencies = [
  "axum",
  "base64 0.23.1",
- "django-rust-auth",
- "django-rust-bridge",
  "hmac",
+ "rust-django-auth",
+ "rust-django-bridge",
  "serde",
  "serde_json",
  "sha1",

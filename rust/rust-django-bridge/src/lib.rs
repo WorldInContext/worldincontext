@@ -3,7 +3,7 @@
 //! Django owns the tables and writes them. It exports a manifest of the columns that the
 //! queries need; [`Bridge::connect`] refuses to start on a database that does not match it.
 //!
-//! The crate `django-rust-auth` signs users in, and gives the [`Access`] that needs it.
+//! The crate `rust-django-auth` signs users in, and gives the [`Access`] that needs it.
 
 mod bridge;
 mod http;

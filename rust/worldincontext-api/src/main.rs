@@ -3,8 +3,8 @@ use std::error::Error;
 use std::net::SocketAddr;
 use std::path::PathBuf;
 
-use django_rust_auth::{Accounts, Auth, AuthOptions, EmailOptions};
-use django_rust_bridge::{Access, Bridge, Manifest};
+use rust_django_auth::{Accounts, Auth, AuthOptions, EmailOptions};
+use rust_django_bridge::{Access, Bridge, Manifest};
 use tokio::net::TcpListener;
 use tracing_subscriber::EnvFilter;
 use utoipa::OpenApi;

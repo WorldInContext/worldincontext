@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 
 use common::{catalog, contracts, copy};
-use django_rust_bridge::Bridge;
+use rust_django_bridge::Bridge;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use sqlx::{Executor, PgConnection};

@@ -5,7 +5,7 @@ Deux fichiers décrivent ce qu'une API Rust peut lire dans la base d'un projet D
 | Fichier | Écrit par | Lu par |
 |---|---|---|
 | `catalog.toml` | vous | [`rust-query-engine`](../../rust/rust-query-engine/) et `export_manifest` |
-| `manifest.json` | la commande `export_manifest` de [`django-rust-bridge`](../../python/django-rust-bridge/) | [`django-rust-bridge`](../../rust/django-rust-bridge/) et [`django-rust-auth`](../../rust/django-rust-auth/) (Rust) |
+| `manifest.json` | la commande `export_manifest` de [`django-rust-bridge`](../../python/django-rust-bridge/) | [`rust-django-bridge`](../../rust/rust-django-bridge/) et [`rust-django-auth`](../../rust/rust-django-auth/) (Rust) |
 
 Chaque format a son numéro de version. Un lecteur refuse une version ou un champ qu'il ne connaît pas.
 

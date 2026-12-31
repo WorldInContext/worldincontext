@@ -4,7 +4,7 @@
 //! is only asked to send e-mails, if you want links to sign in.
 //!
 //! Everything is read and written in the database of the project. Django describes its tables in
-//! the manifest of `django-rust-bridge`, and its admin still manages the accounts.
+//! the manifest of `rust-django-bridge`, and its admin still manages the accounts.
 
 mod accounts;
 mod change;

@@ -2,8 +2,8 @@ use std::collections::BTreeSet;
 
 use axum::Json;
 use axum::extract::State;
-use django_rust_bridge::query_engine::Snapshot;
-use django_rust_bridge::{ApiError, ApiPath, ApiQuery, Bridge};
+use rust_django_bridge::query_engine::Snapshot;
+use rust_django_bridge::{ApiError, ApiPath, ApiQuery, Bridge};
 use serde::{Deserialize, Serialize};
 use serde_json::value::RawValue;
 use time::Date;

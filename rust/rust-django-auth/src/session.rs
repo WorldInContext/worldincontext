@@ -16,8 +16,8 @@ use axum::middleware::{Next, from_fn_with_state};
 use axum::response::{IntoResponse, Response};
 use axum::routing::post;
 use axum::{Json, Router};
-use django_rust_bridge::query_engine::Error;
-use django_rust_bridge::{Access, ApiError, ApiJson, Bridge, quote};
+use rust_django_bridge::query_engine::Error;
+use rust_django_bridge::{Access, ApiError, ApiJson, Bridge, quote};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use sqlx::postgres::{PgConnectOptions, PgPool, PgPoolOptions};
@@ -343,7 +343,7 @@ impl Auth {
         let accounts = Accounts::load(catalog.with_file_name("manifest.json"))
             .map_err(StartError::Manifest)?;
         let connection = PgConnectOptions::from_str(database_url)?
-            .application_name("django-rust-auth")
+            .application_name("rust-django-auth")
             .options([("statement_timeout", "5000")]);
         let pool = PgPoolOptions::new()
             .max_connections(10)

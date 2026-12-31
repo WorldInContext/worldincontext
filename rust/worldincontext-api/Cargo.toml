@@ -11,8 +11,8 @@ publish.workspace = true
 
 [dependencies]
 axum.workspace = true
-django-rust-auth = { version = "0.1.0", path = "../django-rust-auth" }
-django-rust-bridge = { version = "0.1.0", path = "../django-rust-bridge" }
+rust-django-auth = { version = "0.1.0", path = "../rust-django-auth" }
+rust-django-bridge = { version = "0.1.0", path = "../rust-django-bridge" }
 serde.workspace = true
 serde_json.workspace = true
 time.workspace = true

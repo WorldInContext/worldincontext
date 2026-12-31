@@ -1,4 +1,4 @@
-# django-rust-bridge (Rust)
+# rust-django-bridge
 
 Sert la base PostgreSQL d'un projet Django par une API Rust en lecture seule. Django garde les migrations, l'administration et les écritures.
 
@@ -15,7 +15,7 @@ axum::serve(listener, app).await?;
 
 `connect` refuse de démarrer si la base ne correspond pas au manifeste (migration oubliée, type différent, droit manquant) ou si une requête est invalide. Le message liste toutes les différences.
 
-`Access::Open` ne demande pas de compte : gardez-le pour le développement local. `Access::Restricted` reçoit la fonction qui protège `routes` et les requêtes, mais pas `public_routes`. [`django-rust-auth`](../django-rust-auth/) en fournit une, avec les comptes de Django.
+`Access::Open` ne demande pas de compte : gardez-le pour le développement local. `Access::Restricted` reçoit la fonction qui protège `routes` et les requêtes, mais pas `public_routes`. [`rust-django-auth`](../rust-django-auth/) en fournit une, avec les comptes de Django.
 
 `serve` complète vos propres routes Axum avec :
 

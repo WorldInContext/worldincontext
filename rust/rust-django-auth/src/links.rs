@@ -10,7 +10,7 @@ use axum::extract::State;
 use axum::http::{Extensions, HeaderMap, StatusCode};
 use axum::response::Response;
 use axum::routing::post;
-use django_rust_bridge::{ApiError, ApiJson, quote};
+use rust_django_bridge::{ApiError, ApiJson, quote};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use sqlx::{AssertSqlSafe, FromRow};

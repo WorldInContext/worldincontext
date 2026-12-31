@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use django_rust_bridge::query_engine::{Error, Snapshot};
+use rust_django_bridge::query_engine::{Error, Snapshot};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 use uuid::Uuid;

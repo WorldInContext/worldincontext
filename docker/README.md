@@ -92,7 +92,7 @@ Le code Python est partagé avec le conteneur : l'administration, le `worker` et
 2. Dans l'administration, ajoutez une [Social application](http://localhost:8000/admin/socialaccount/socialapp/add/) : *Provider* Google, *Name* `Google`, puis l'identifiant et le secret du client. Laissez *Provider ID* vide et *Settings* à `{}`.
 3. Rechargez http://localhost:8090 : le bouton **Continuer avec Google** apparaît. Utilisez bien `localhost`, pas `127.0.0.1`.
 
-La première connexion crée un compte sans droits d'administration. Pour ouvrir plutôt un compte qui existe déjà, voir [les comptes reliés](../rust/django-rust-auth/README.md#services-externes).
+La première connexion crée un compte sans droits d'administration. Pour ouvrir plutôt un compte qui existe déjà, voir [les comptes reliés](../rust/rust-django-auth/README.md#services-externes).
 
 Tout le monde peut créer un compte. Pour l'interdire, écrivez `SIGN_UP=closed` dans `.env`, puis relancez la commande de démarrage.
 
