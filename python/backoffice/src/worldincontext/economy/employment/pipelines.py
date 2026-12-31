@@ -2,15 +2,16 @@
 
 from django_data_coverage.models import Authority
 
+from worldincontext.configured.catalogue import get_descriptions
+from worldincontext.figures.statistics import DivisionStatistic, Statistic
 from worldincontext.providers.bls_unemployment import StateUnemploymentProvider
 from worldincontext.providers.eurostat_regions import EurostatUnemploymentProvider
 from worldincontext.providers.insee_unemployment import InseeUnemploymentProvider
-from worldincontext.society.safety.pipelines import DivisionSociety, Statistic
 
-UNEMPLOYMENT = Statistic.from_catalogue("world-bank-unemployment")
+UNEMPLOYMENT = Statistic.from_description(get_descriptions()["world-bank-unemployment"])
 
 
-class FranceDivisionsUnemployment(DivisionSociety):
+class FranceDivisionsUnemployment(DivisionStatistic):
     code = "insee-unemployment-divisions"
     name = "Chômage des régions et départements de France (Insee)"
     statistic = UNEMPLOYMENT
@@ -19,7 +20,7 @@ class FranceDivisionsUnemployment(DivisionSociety):
     page = "https://www.insee.fr/fr/statistiques/series/102760732"
 
 
-class GermanyDivisionsUnemployment(DivisionSociety):
+class GermanyDivisionsUnemployment(DivisionStatistic):
     code = "eurostat-unemployment-germany"
     name = "Chômage des Länder d'Allemagne (Eurostat)"
     statistic = UNEMPLOYMENT
@@ -32,7 +33,7 @@ class GermanyDivisionsUnemployment(DivisionSociety):
     page = EurostatUnemploymentProvider.site_url
 
 
-class UnitedStatesUnemployment(DivisionSociety):
+class UnitedStatesUnemployment(DivisionStatistic):
     code = "bls-unemployment"
     name = "Chômage des États des États-Unis (BLS)"
     statistic = UNEMPLOYMENT

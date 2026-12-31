@@ -13,7 +13,7 @@ from decimal import Decimal
 from data_bridge import DataProvider, Rejection
 from django_temporal_core import TemporalRange
 
-from worldincontext.society.population.records import PopulationRecord
+from worldincontext.figures.records import FigureRecord
 
 from .files import download_all
 
@@ -70,7 +70,7 @@ class ImfProvider(DataProvider):
                 if not isinstance(value, Decimal):
                     yield Rejection(key, f"Unreadable figure: {value!r}.")
                     continue
-                yield PopulationRecord(
+                yield FigureRecord(
                     key=key,
                     country=_OTHER_CODES.get(code, code),
                     label=countries[code]["label"],

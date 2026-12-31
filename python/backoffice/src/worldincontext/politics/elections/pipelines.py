@@ -21,9 +21,7 @@ from worldincontext.providers.french_referendums import FrenchReferendumsProvide
 from worldincontext.providers.german_elections import GermanElectionsProvider
 from worldincontext.providers.german_state_elections import GermanStateElectionsProvider
 from worldincontext.providers.us_elections import UsElectionsProvider
-from worldincontext.society.population.divisions import CodesOfTheDay
-from worldincontext.society.population.pipelines import find_country
-from worldincontext.society.population.records import ISO, WIKIDATA
+from worldincontext.territories import ISO, WIKIDATA, CodesOfTheDay, find_country
 
 KIND = "territory"
 

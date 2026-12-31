@@ -9,7 +9,7 @@ from decimal import Decimal
 from data_bridge import Rejection
 from django_temporal_core import TemporalRange
 
-from worldincontext.society.population.records import PopulationRecord
+from worldincontext.figures.records import FigureRecord
 
 from .census import VINTAGE
 from .census_divisions_population import (
@@ -74,7 +74,7 @@ class CensusPlacesPopulationProvider(CensusDivisionsPopulationProvider):
                 for code, label, year, value in found:
                     if len(names[code]) > 1:
                         continue
-                    yield PopulationRecord(
+                    yield FigureRecord(
                         key=f"{code}/{year}",
                         country=code,
                         scheme="us-fips",

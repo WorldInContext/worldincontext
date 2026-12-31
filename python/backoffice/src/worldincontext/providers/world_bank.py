@@ -6,7 +6,7 @@ from decimal import Decimal
 from data_bridge import DataProvider
 from django_temporal_core import TemporalRange
 
-from worldincontext.society.population.records import PopulationRecord
+from worldincontext.figures.records import FigureRecord
 
 MID_YEAR_RESIDENTS = "Population résidente, estimée au milieu de l'année"
 
@@ -41,7 +41,7 @@ class WorldBankPopulationProvider(DataProvider):
             # Without a code, it is a group of countries. Without a value, nothing is known.
             if not code or row["value"] is None:
                 continue
-            yield PopulationRecord(
+            yield FigureRecord(
                 key=f"{code}/{row['date']}",
                 country=code,
                 label=row["country"]["value"],

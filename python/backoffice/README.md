@@ -175,7 +175,7 @@ Chacune est la source officielle des territoires qu'elle décrit. Elle passe apr
 - **Connecticut.** Le Census Bureau a remplacé ses comtés par neuf régions en 2022. Les chiffres de 2020 et 2021 des anciens comtés viennent de l'édition 2021.
 - **Lacunes.** Aucun chiffre n'est importé pour les Kreise et les Bezirke de RDA, ni pour Berlin-Ouest et la Sarre avant 1961.
 
-Pour ajouter un pays, écrivez un fournisseur qui produit des `PopulationRecord` avec le code de chaque territoire, puis un import `DivisionPopulation` de quelques lignes. Si la source donne aux lieux leur code actuel même dans le passé, ajoutez `has_present_codes = True`.
+Pour ajouter un pays, écrivez un fournisseur qui produit des `FigureRecord` avec le code de chaque territoire, puis un import `DivisionPopulation` de quelques lignes. Si la source donne aux lieux leur code actuel même dans le passé, ajoutez `has_present_codes = True`.
 
 ### Communes, Gemeinden et villes
 
@@ -196,7 +196,7 @@ Ces imports suivent les mêmes règles que ceux des régions, et passent après 
 
 ### Les pays
 
-Un pays est retrouvé par son code ISO 3166-1 alpha-3, ou par sa fiche Wikidata s'il n'existe plus : importez d'abord les frontières. Pour ajouter la source officielle d'un autre pays, écrivez un fournisseur qui produit des `PopulationRecord`, puis un import de quelques lignes avec `official_for` dans `society/population/pipelines.py`.
+Un pays est retrouvé par son code ISO 3166-1 alpha-3, ou par sa fiche Wikidata s'il n'existe plus : importez d'abord les frontières. Pour ajouter la source officielle d'un autre pays, écrivez un fournisseur qui produit des `FigureRecord`, puis un import de quelques lignes avec `official_for` dans `society/population/pipelines.py`.
 
 À savoir :
 
@@ -296,7 +296,7 @@ Pour en ajouter une à la même source, copiez une entrée de `indicators` : ses
 - **Comtés américains.** Quand il y a de 1 à 9 morts, le CDC ne donne qu'une estimation, ou rien. Leur chômage manque : le demander au BLS prendrait des centaines de requêtes.
 - **Codes allemands.** `providers/german_nuts.csv` relie les codes européens aux codes officiels, d'après le BKG (VG250, 2026).
 
-Pour ajouter une source, écrivez un fournisseur qui donne des `PopulationRecord` avec un taux, puis un import dans `society/safety/pipelines.py`.
+Pour ajouter une source, écrivez un fournisseur qui donne des `FigureRecord` avec un taux, puis un import dans `society/safety/pipelines.py`.
 
 ### Les langues
 
@@ -333,7 +333,7 @@ Des totaux par territoire, jamais des données sur des personnes. Chaque chiffre
 - **Une épidémie s'arrête.** La carte ne garde pas son dernier chiffre (`keeps_last`), et `missing-data` n'attend pas de chiffre partout (`is_expected_everywhere`).
 - **Conditions de l'OMS.** Son propre site interdit d'associer ses données à la promotion d'une entreprise. Les mêmes chiffres viennent donc de la Banque mondiale, sous CC BY 4.0.
 
-Pour ajouter une source, écrivez un fournisseur qui produit des `PopulationRecord`, puis un import `CountryHealth` ou `DivisionHealth` dans `society/health/pipelines.py`. `society/health/months.py` ramène au mois des totaux de chaque jour.
+Pour ajouter une source, écrivez un fournisseur qui produit des `FigureRecord`, puis un import `CountryHealth` ou `DivisionHealth` dans `society/health/pipelines.py`. `society/health/months.py` ramène au mois des totaux de chaque jour.
 
 ## Les événements
 
@@ -646,7 +646,14 @@ Les domaines sont rangés dans les huit grandes lignes de l'application :
 | Réseaux | `networks` | `infrastructures`, `transport` |
 | Culture et médias | `culture` | `heritage`, `press` |
 
-Ce qui sert à plusieurs lignes reste à côté : `links`, `configured`, `progress`, `gaps`, `validation` et `providers`.
+Ce qui sert à plusieurs lignes reste à côté : `figures`, `territories`, `links`, `configured`, `progress`, `gaps`, `validation` et `providers`.
+
+**Un domaine n'importe pas un autre domaine**, sauf les frontières, qui portent toute la carte. Ce que plusieurs partagent va dans un module neutre :
+
+- `figures` : un chiffre, son import (`FigurePipeline`, `DivisionFigures`, `CityFigures`) et un indicateur décrit dans le code (`Statistic`) ;
+- `territories` : retrouver un territoire par son code.
+
+`tests/test_boundaries.py` le vérifie, et liste les exceptions avec leur raison.
 
 Donnez-lui son rythme (`refresh_every`) et ce qui doit passer avant lui (`needs`, `after`). Si vous modifiez plus tard les faits qu'il tire de la même source, augmentez sa `revision` : les bases existantes se mettront à jour. Voir [les attributs](../django-data-bridge/README.md#ordre-rythme-et-mise-à-jour).
 

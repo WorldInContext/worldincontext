@@ -5,9 +5,9 @@ import zipfile
 
 from data_bridge import Rejection
 
+from worldincontext.figures.pipelines import FigurePipeline
 from worldincontext.geography.languages.pipelines import Chinese, French
 from worldincontext.providers.unicode_languages import SpeakersProvider
-from worldincontext.society.population.pipelines import PopulationPipeline
 
 
 def read(tmp_path, language):
@@ -44,6 +44,6 @@ def test_two_writings_are_the_same_people(tmp_path):
 
 
 def test_each_language_has_its_own_import():
-    assert issubclass(French, PopulationPipeline)
+    assert issubclass(French, FigurePipeline)
     assert French.provider.name != Chinese.provider.name
     assert French.indicator != Chinese.indicator

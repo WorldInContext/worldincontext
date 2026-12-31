@@ -14,7 +14,7 @@ from django.db.models import Q
 from django_geography_core.models import GeometryVersion
 
 from worldincontext.geography.borders.setup import LEVELS, REFERENCE
-from worldincontext.society.population.pipelines import CITY, DIVISION, LEVEL
+from worldincontext.territories import CITY, DIVISION, LEVEL
 
 #: The maps whose territories have figures, with their level. A territory of several maps, such as
 #: Puerto Rico, belongs to the first one.

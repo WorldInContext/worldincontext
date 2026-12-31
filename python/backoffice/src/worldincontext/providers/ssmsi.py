@@ -5,7 +5,8 @@ from decimal import Decimal
 from data_bridge import DataProvider, Rejection
 from django_temporal_core import TemporalRange
 
-from worldincontext.society.population.records import ISO, PopulationRecord
+from worldincontext.figures.records import FigureRecord
+from worldincontext.territories import ISO
 
 _DEPARTMENT = "insee-departement"
 _REGION = "insee-region"
@@ -78,7 +79,7 @@ class RecordedCrimeProvider(DataProvider):
                 members[*place, year] += 1
         for (scheme, code, year), number in crimes.items():
             key = scheme, code, year
-            yield PopulationRecord(
+            yield FigureRecord(
                 key="/".join(key),
                 country=code,
                 scheme=scheme,

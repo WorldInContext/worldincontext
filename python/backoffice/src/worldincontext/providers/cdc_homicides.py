@@ -8,7 +8,7 @@ from urllib.parse import urlencode
 from data_bridge import DataProvider, Rejection
 from django_temporal_core import TemporalRange
 
-from worldincontext.society.population.records import PopulationRecord
+from worldincontext.figures.records import FigureRecord
 
 from .files import download_all
 
@@ -71,7 +71,7 @@ def _read_row(row):
         is_unknown = value == _UNKNOWN
         if value < 0 and not is_unknown:
             raise ValueError(value)
-        return PopulationRecord(
+        return FigureRecord(
             key=key,
             country=row["geoid"],
             scheme="us-fips",

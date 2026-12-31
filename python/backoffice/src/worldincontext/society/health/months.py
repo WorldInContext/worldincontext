@@ -6,7 +6,7 @@ from decimal import Decimal
 from data_bridge import Rejection
 from django_temporal_core import TemporalRange
 
-from worldincontext.society.population.records import PopulationRecord
+from worldincontext.figures.records import FigureRecord
 
 _TENTH = Decimal("0.1")
 
@@ -44,7 +44,7 @@ def rates(code, scheme, label, added, residents, counted):
                 key, f"{label}: the source took back {-count} more than it added that month."
             )
             continue
-        yield PopulationRecord(
+        yield FigureRecord(
             key=key,
             country=code,
             scheme=scheme,

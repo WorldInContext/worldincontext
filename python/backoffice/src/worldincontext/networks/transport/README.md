@@ -41,5 +41,5 @@ L'API donne les chiffres d'un territoire comme les autres indicateurs, et ceux d
 
 ## Ajouter une source
 
-1. Écrivez dans `providers/` un fournisseur qui donne des `PopulationRecord`. Chaque source a le sien : ce qui est propre à son format y reste.
+1. Écrivez dans `providers/` un fournisseur qui donne des `FigureRecord`. Chaque source a le sien : ce qui est propre à son format y reste.
 2. Ajoutez un import dans `pipelines.py` : `CountryTraffic`, `RegionTraffic`, ou `PlaceTraffic` pour les chiffres d'une infrastructure.

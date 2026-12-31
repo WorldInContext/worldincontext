@@ -2,20 +2,17 @@
 
 Most figures of society by country need no code: see ``configured/catalogue``. Those here come
 from sources that are more than a table by country. To add one, write a provider that yields
-``PopulationRecord`` with a rate, then a pipeline here.
+``FigureRecord`` with a rate, then a pipeline here.
 """
 
-from dataclasses import dataclass
-
 from django_data_coverage.models import Authority, Role
-from django_indicators.models import IndicatorDefinition, IndicatorDisplay, Scale, Unit
 
 from worldincontext.configured.catalogue import get_descriptions
+from worldincontext.figures.statistics import CountryStatistic, DivisionStatistic, Statistic
 from worldincontext.providers.cdc_homicides import HomicidesProvider
 from worldincontext.providers.eurostat_regions import EurostatCrimeProvider
 from worldincontext.providers.ssmsi import RecordedCrimeProvider
-from worldincontext.society.population.pipelines import DivisionPopulation, PopulationPipeline
-from worldincontext.society.population.records import ISO
+from worldincontext.territories import ISO
 from worldincontext.themes import SECURITY
 
 _FACTS = ("recorded-crimes-per-100000", "faits pour 100 000 habitants")
@@ -23,62 +20,7 @@ _VICTIMS = ("recorded-victims-per-100000", "victimes pour 100 000 habitants")
 _UNREPORTED = "Un chiffre bas peut vouloir dire que peu de victimes portent plainte."
 _ONLY_FRANCE = "Pour la France seulement : chaque pays compte autrement."
 
-
-@dataclass(frozen=True)
-class Statistic:
-    """An indicator, and how the readers first see it. An administrator can change that."""
-
-    code: str
-    name: str
-    definition: str
-    unit: tuple[str, str]
-    limits: str
-    position: int
-    symbol: str = ""
-    theme: str = SECURITY
-    decimals: int = 0
-
-    @classmethod
-    def from_catalogue(cls, source):
-        """The indicator of a source without code, that this one completes."""
-        figures = get_descriptions()[source]["figures"]
-        indicator, unit, display = (figures[name] for name in ("indicator", "unit", "display"))
-        return cls(
-            code=indicator["code"],
-            name=indicator["name"],
-            definition=indicator["definition"],
-            unit=(unit["code"], unit["name"]),
-            symbol=unit.get("symbol", ""),
-            limits=display["limits"],
-            position=display["position"],
-            theme=display["theme"],
-            decimals=display["decimals"],
-        )
-
-    def show(self):
-        """Create what is missing, and leave the rest as an administrator chose it."""
-        unit, _ = Unit.objects.get_or_create(
-            code=self.unit[0], defaults={"name": self.unit[1], "symbol": self.symbol}
-        )
-        indicator, _ = IndicatorDefinition.objects.get_or_create(
-            code=self.code, defaults={"name": self.name, "definition": self.definition}
-        )
-        IndicatorDisplay.objects.get_or_create(
-            indicator=indicator,
-            defaults={
-                "unit": unit,
-                "is_published": True,
-                "position": self.position,
-                "theme": self.theme,
-                "decimals": self.decimals,
-                "scale": Scale.MANUAL,
-                "limits": self.limits,
-                "color": "#B3261E",
-            },
-        )
-
-
-HOMICIDES = Statistic.from_catalogue("world-bank-homicide-rate")
+HOMICIDES = Statistic.from_description(get_descriptions()["world-bank-homicide-rate"])
 ROBBERIES = Statistic(
     "robberies",
     "Vols avec violence",
@@ -87,6 +29,7 @@ ROBBERIES = Statistic(
     _FACTS,
     "10 25 50 100 200 400",
     113,
+    SECURITY,
 )
 BURGLARIES = Statistic(
     "burglaries",
@@ -96,6 +39,7 @@ BURGLARIES = Statistic(
     _FACTS,
     "25 50 100 200 300 400",
     114,
+    SECURITY,
 )
 VEHICLE_THEFTS = Statistic(
     "vehicle-thefts",
@@ -104,6 +48,7 @@ VEHICLE_THEFTS = Statistic(
     _FACTS,
     "10 25 50 100 200 300",
     115,
+    SECURITY,
 )
 FAMILY_VIOLENCE = Statistic(
     "family-violence",
@@ -113,6 +58,7 @@ FAMILY_VIOLENCE = Statistic(
     _VICTIMS,
     "100 200 300 400 500 600",
     116,
+    SECURITY,
 )
 OTHER_VIOLENCE = Statistic(
     "other-violence",
@@ -122,6 +68,7 @@ OTHER_VIOLENCE = Statistic(
     _VICTIMS,
     "150 200 250 300 400 600",
     117,
+    SECURITY,
 )
 SEXUAL_VIOLENCE = Statistic(
     "sexual-violence",
@@ -131,6 +78,7 @@ SEXUAL_VIOLENCE = Statistic(
     _VICTIMS,
     "50 100 150 200 250 300",
     118,
+    SECURITY,
 )
 SCAMS = Statistic(
     "scams",
@@ -140,36 +88,8 @@ SCAMS = Statistic(
     _VICTIMS,
     "200 300 400 500 700 900",
     119,
+    SECURITY,
 )
-
-
-class _Shown(PopulationPipeline):
-    """Gives an import the indicator and the unit of its statistic."""
-
-    statistic: Statistic
-    revision = 1
-    followed_by = ()
-    is_expected_everywhere = False
-
-    @property
-    def indicator(self):
-        return self.statistic.code
-
-    @property
-    def unit(self):
-        return self.statistic.unit[0]
-
-    def prepare(self):
-        self.statistic.show()
-        super().prepare()
-
-
-class CountrySociety(_Shown):
-    """A statistic of whole countries."""
-
-
-class DivisionSociety(_Shown, DivisionPopulation):
-    """A statistic of the parts of a country, such as its regions and departments."""
 
 
 # France: the ministry of the Interior and Insee
@@ -178,13 +98,13 @@ _RECORDED_FACTS = "Faits enregistrés par la police et la gendarmerie"
 _RECORDED_VICTIMS = "Victimes enregistrées par la police et la gendarmerie"
 
 
-class FranceCrime(CountrySociety):
+class FranceCrime(CountryStatistic):
     authority = Authority.OFFICIAL
     official_for = (("FRA", ISO),)
     page = RecordedCrimeProvider.site_url
 
 
-class FranceDivisionsCrime(DivisionSociety):
+class FranceDivisionsCrime(DivisionStatistic):
     needs = ("ign-france-divisions",)
     page = RecordedCrimeProvider.site_url
 
@@ -300,13 +220,13 @@ _RECORDED_BY_POLICE = "Faits enregistrés par la police, classés de la même fa
 _ROBBERY, _BURGLARY, _VEHICLE_THEFT = "ICCS0401", "ICCS05012", "ICCS050211"
 
 
-class EuropeCrime(CountrySociety):
+class EuropeCrime(CountryStatistic):
     authority = Authority.INTERNATIONAL
     support = Role.VALIDATION
     page = EurostatCrimeProvider.site_url
 
 
-class GermanyDivisionsCrime(DivisionSociety):
+class GermanyDivisionsCrime(DivisionStatistic):
     authority = Authority.INTERNATIONAL
     needs = ("bkg-germany-divisions",)
     page = EurostatCrimeProvider.site_url
@@ -364,7 +284,7 @@ class GermanyDivisionsVehicleThefts(GermanyDivisionsCrime):
 # United States: the health agency
 
 
-class UnitedStatesHomicides(DivisionSociety):
+class UnitedStatesHomicides(DivisionStatistic):
     code = "cdc-homicides"
     name = "Homicides des États et comtés des États-Unis (CDC)"
     statistic = HOMICIDES

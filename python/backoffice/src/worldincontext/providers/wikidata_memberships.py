@@ -11,7 +11,7 @@ from django_temporal_core import PartialDate, TemporalRange
 from worldincontext.links.records import ORGANIZATION, LinkRecord, Partner
 from worldincontext.providers.wikidata_events import _after, _date
 from worldincontext.providers.wikidata_query import WikidataQueryProvider, values_of
-from worldincontext.society.population.records import WIKIDATA
+from worldincontext.territories import WIKIDATA
 
 MILITARY, MEMBER = "military-alliance", "membership"
 #: Add a line for another one, after a look at its members in Wikidata: many organizations only

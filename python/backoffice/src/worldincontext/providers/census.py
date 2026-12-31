@@ -8,8 +8,8 @@ import openpyxl
 from data_bridge import DataProvider, DownloadError, Rejection
 from django_temporal_core import TemporalRange
 
+from worldincontext.figures.records import FigureRecord
 from worldincontext.providers.files import download_all, download_text
-from worldincontext.society.population.records import PopulationRecord
 
 _HISTORY = "popclockest.txt"
 _NINETIES = "us-est90int-07-{year}.csv"
@@ -82,7 +82,7 @@ class CensusPopulationProvider(DataProvider):
             if year not in figures:
                 yield Rejection(str(year), "The source has no figure for this year.")
                 continue
-            yield PopulationRecord(
+            yield FigureRecord(
                 key=str(year),
                 country="USA",
                 label="États-Unis",

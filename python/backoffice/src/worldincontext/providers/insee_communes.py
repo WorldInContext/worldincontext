@@ -7,7 +7,7 @@ from decimal import Decimal
 from data_bridge import Rejection
 from django_temporal_core import TemporalRange
 
-from worldincontext.society.population.records import PopulationRecord
+from worldincontext.figures.records import FigureRecord
 
 from .insee import InseePopulationProvider
 
@@ -65,7 +65,7 @@ def _read_row(row, labels):
     try:
         year = int(row["TIME_PERIOD"])
         day = _CENSUSES.get(year) or date(year, 1, 1)
-        return PopulationRecord(
+        return FigureRecord(
             key=key,
             country=code,
             scheme="insee-commune",

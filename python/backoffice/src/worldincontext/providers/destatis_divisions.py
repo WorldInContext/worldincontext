@@ -10,7 +10,7 @@ import openpyxl
 from data_bridge import DownloadError, Rejection
 from django_temporal_core import TemporalRange
 
-from worldincontext.society.population.records import PopulationRecord
+from worldincontext.figures.records import FigureRecord
 
 from .destatis import DestatisPopulationProvider
 from .files import download_all, download_text
@@ -186,7 +186,7 @@ def _add_up(source):
         is_saarland = edition == same_edition and code.startswith(saarland)
         figure_day = other_day if is_saarland else counted_on
         start = first_day(figure_day)
-        yield PopulationRecord(
+        yield FigureRecord(
             key=f"{code}/{edition}",
             country=code,
             scheme="de-ags",

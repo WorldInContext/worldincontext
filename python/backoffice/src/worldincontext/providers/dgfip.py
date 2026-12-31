@@ -15,7 +15,7 @@ from urllib.parse import urlencode
 from data_bridge import DataProvider, DownloadError, Rejection
 from django_temporal_core import TemporalRange
 
-from worldincontext.society.population.records import PopulationRecord
+from worldincontext.figures.records import FigureRecord
 
 from .files import download_all, download_text
 
@@ -109,7 +109,7 @@ class DgfipProvider(DataProvider):
                 continue
             if part and not value:  # It has often been counted in another part.
                 continue
-            yield PopulationRecord(
+            yield FigureRecord(
                 key=key,
                 country=code,
                 scheme=scheme,

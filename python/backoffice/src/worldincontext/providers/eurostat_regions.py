@@ -8,7 +8,8 @@ from pathlib import Path
 from data_bridge import DataProvider, Rejection
 from django_temporal_core import TemporalRange
 
-from worldincontext.society.population.records import ISO, PopulationRecord
+from worldincontext.figures.records import FigureRecord
+from worldincontext.territories import ISO
 
 from .eurostat import COUNTRIES
 
@@ -80,7 +81,7 @@ class EurostatAreasProvider(DataProvider):
             if flags - _KNOWN_FLAGS:
                 raise ValueError(row["OBS_FLAG"])
             statuses = [_STATUSES[flag] for flag in sorted(flags) if flag in _STATUSES]
-            return PopulationRecord(
+            return FigureRecord(
                 key=key,
                 country=code,
                 scheme=scheme,

@@ -18,7 +18,7 @@ from data_bridge import DataProvider
 from django_elections.loading import AffiliationRef, ChoiceFact
 
 from worldincontext.politics.elections.records import ElectionRecord, ResultRecord, add_up
-from worldincontext.society.population.records import ISO
+from worldincontext.territories import ISO
 
 REGISTER = "us-fips"
 _COUNTRY = "USA"

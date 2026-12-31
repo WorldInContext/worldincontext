@@ -7,12 +7,12 @@ and a pipeline here.
 from django_data_coverage.models import Authority, Role
 from django_indicators.models import IndicatorDefinition, IndicatorDisplay, Scale, Unit
 
+from worldincontext.figures.pipelines import FigurePipeline
 from worldincontext.providers.world_bank import WorldBankGdpProvider
-from worldincontext.society.population.pipelines import PopulationPipeline
 from worldincontext.themes import ECONOMY
 
 
-class WorldBankGdp(PopulationPipeline):
+class WorldBankGdp(FigurePipeline):
     code = "world-bank-gdp"
     name = "Produit intérieur brut de tous les pays (Banque mondiale)"
     provider = WorldBankGdpProvider()
@@ -22,7 +22,6 @@ class WorldBankGdp(PopulationPipeline):
     page = provider.site_url
     indicator = "gdp"
     unit = "current-us-dollar"
-    revision = 1
 
     def prepare(self):
         """Create what is missing, and leave the rest as an administrator chose it."""

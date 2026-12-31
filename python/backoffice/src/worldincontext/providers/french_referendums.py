@@ -8,7 +8,7 @@ from data_bridge import DataProvider, Rejection
 from django_elections.loading import ChoiceFact
 
 from worldincontext.politics.elections.records import ElectionRecord, ResultRecord, add_up
-from worldincontext.society.population.records import ISO
+from worldincontext.territories import ISO
 
 from .files import download_all
 from .french_places import ABROAD, COMMUNE, commune, department, is_department, place_of

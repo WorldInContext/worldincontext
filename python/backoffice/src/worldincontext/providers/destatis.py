@@ -7,8 +7,9 @@ from urllib.parse import urljoin
 import openpyxl
 from data_bridge import DataProvider, DownloadError, Rejection, download
 
+from worldincontext.figures.records import FigureRecord, on_first_day
 from worldincontext.providers.files import download_text
-from worldincontext.society.population.records import WIKIDATA, PopulationRecord, on_first_day
+from worldincontext.territories import WIKIDATA
 
 _REPORT = re.compile(r'href="([^"]*bevoelkerungsfortschreibung-[^"]*-(\d{13})\.xlsx[^"]*)"')
 _SHEET = "csv-12411-01"
@@ -97,7 +98,7 @@ class DestatisPopulationProvider(DataProvider):
             if not isinstance(value, int):
                 yield Rejection(key, f"Not a number of persons: {value!r}")
                 continue
-            yield PopulationRecord(
+            yield FigureRecord(
                 key=key,
                 **country,
                 label=label,

@@ -10,7 +10,7 @@ from django_data_bridge.pipelines import get_pipelines
 
 from worldincontext.politics.leaders.pipelines import LeadersPipeline
 from worldincontext.progress.collect import SourceInfo, TopicInfo
-from worldincontext.society.population.pipelines import find_country
+from worldincontext.territories import find_country
 from worldincontext.themes import POLITICS
 
 CAREERS = "careers"

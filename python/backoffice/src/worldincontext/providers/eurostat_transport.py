@@ -12,7 +12,8 @@ from pathlib import Path
 from data_bridge import DataProvider, Rejection
 from django_temporal_core import TemporalRange
 
-from worldincontext.society.population.records import ISO, PopulationRecord
+from worldincontext.figures.records import FigureRecord
+from worldincontext.territories import ISO
 
 from .eurostat import COUNTRIES
 
@@ -133,7 +134,7 @@ class EurostatTransportProvider(DataProvider):
             if code is None:
                 return Rejection(key, "Unknown country.")
             is_doubtful = self.is_air and year <= _LAST_DOUBTFUL_YEAR
-            return PopulationRecord(
+            return FigureRecord(
                 key=key,
                 country=code,
                 scheme=scheme,

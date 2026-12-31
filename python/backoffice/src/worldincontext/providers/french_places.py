@@ -1,6 +1,6 @@
 """The codes that the French Ministry of the Interior gives to places in its results."""
 
-from worldincontext.society.population.records import ISO
+from worldincontext.territories import ISO
 
 DEPARTMENT, COMMUNE = "insee-departement", "insee-commune"
 #: Overseas departments: code of the ministry, code of Insee.

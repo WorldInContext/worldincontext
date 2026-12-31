@@ -24,7 +24,7 @@ from worldincontext.providers.wikidata_memberships import (
     WikidataMembershipsProvider,
 )
 from worldincontext.providers.world_bank_aid import AID, WorldBankAidProvider
-from worldincontext.society.population.pipelines import KIND, find_country
+from worldincontext.territories import KIND, find_country
 
 
 @dataclass(frozen=True)

@@ -6,16 +6,15 @@ To add a language, add a pipeline of a few lines.
 from django_data_coverage.models import Authority
 from django_indicators.models import IndicatorDefinition, IndicatorDisplay, Scale, Unit
 
+from worldincontext.figures.pipelines import FigurePipeline
 from worldincontext.providers.unicode_languages import SpeakersProvider
-from worldincontext.society.population.pipelines import PopulationPipeline
 from worldincontext.themes import LANGUAGES
 
 
-class Speakers(PopulationPipeline):
+class Speakers(FigurePipeline):
     provider: SpeakersProvider
     followed_by = ()
     refresh_every = None  # The edition is chosen in the provider.
-    revision = 1
     authority = Authority.COMMUNITY
     page = "https://www.unicode.org/cldr/charts/latest/supplemental/territory_language_information.html"
     unit = "percent"
