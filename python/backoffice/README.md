@@ -250,13 +250,13 @@ Passagers et marchandises des aéroports et des ports d'Europe, voyageurs des ga
 
 ## La société, les ressources et l'environnement
 
-Soixante-six indicateurs par pays, dont l'espérance de vie, sont livrés sans code, dans [`configured/catalogue`](src/worldincontext/configured/catalogue/) :
+Soixante-douze indicateurs par pays, dont l'espérance de vie, sont livrés sans code, dans [`configured/catalogue`](src/worldincontext/configured/catalogue/) :
 
 | Thème | Indicateurs |
 |---|---|
-| Population | enfants par femme, population des villes |
+| Population | enfants par femme, population des villes, habitants de 65 ans ou plus |
 | Économie et niveau de vie | développement humain (IDH), extrême pauvreté, inégalités de revenu (indice de Gini), part du revenu des 10 % les plus riches, utilisateurs d'Internet |
-| Emploi | chômage, chômage des jeunes, personnes qui ont un emploi, femmes qui travaillent ou cherchent un emploi |
+| Emploi | chômage, chômage des jeunes, personnes qui ont un emploi, femmes qui travaillent ou cherchent un emploi, emplois dans l'agriculture, l'industrie et les services, âge de sortie du travail des hommes et des femmes |
 | Éducation | adultes qui savent lire et écrire, niveau des élèves en mathématiques (PISA), niveau des élèves en lecture (PISA), adultes ayant fini le lycée, inscrits dans le supérieur, enfants qui finissent l'école primaire |
 | Santé | espérance de vie, mortalité des enfants, mortalité des mères, médecins, lits d'hôpital, dépenses de santé, sous-alimentation, adultes en surpoids, adultes qui fument, suicides |
 | Sécurité | homicides, stabilité politique, morts sur la route |
@@ -269,6 +269,7 @@ Soixante-six indicateurs par pays, dont l'espérance de vie, sont livrés sans c
 `python manage.py add_catalogue` les ajoute à une base, prêts à importer avec les autres. Docker le fait à chaque démarrage. Une source déjà là n'est jamais modifiée ; `add_catalogue --replace world-bank-literacy` la reprend du catalogue, par exemple si son adresse a changé.
 
 - **Sources.** La Banque mondiale (CC BY 4.0), qui reprend l'OIT, l'Unesco, l'OMS, la FAO, l'Agence internationale de l'énergie ou l'ONUDC. Our World in Data pour l'IDH (PNUD, CC BY 3.0 IGO), la démocratie et les libertés (V-Dem, CC BY-SA 4.0 : une copie modifiée se partage sous la même licence) et PISA (OCDE, à citer).
+- **Âge de sortie du travail.** Il vient de l'OCDE (CC BY 4.0), pour une cinquantaine de pays, dont un seul en Afrique. C'est l'âge où l'on cesse de travailler et d'en chercher, pas celui de la première pension ni l'âge légal. Aucune source trouvée ne le donne par secteur.
 - **Des avis, pas des mesures.** Les notes de démocratie, de libertés, de corruption et de stabilité viennent d'experts et d'enquêtes. L'application le dit.
 - **Dates.** Beaucoup de séries s'arrêtent un à six ans avant aujourd'hui. Une enquête n'a pas lieu tous les ans : entre deux années d'enquête, la carte reste grise.
 - **Criminalité.** Seuls les homicides sont comparés : pour les vols ou les agressions, tout dépend des plaintes et des lois de chaque pays.

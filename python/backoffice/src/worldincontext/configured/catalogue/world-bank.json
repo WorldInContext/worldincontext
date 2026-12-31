@@ -137,6 +137,44 @@
     },
     {
       "words": {
+        "indicator": "population-65-and-over",
+        "series": "SP.POP.65UP.TO.ZS",
+        "title": "Population ages 65 and above (% of total population)",
+        "name": "Habitants de 65 ans ou plus",
+        "counted": "Habitants de 65 ans ou plus"
+      },
+      "figures": {
+        "indicator": {
+          "code": "population-65-and-over",
+          "name": "Habitants de 65 ans ou plus",
+          "definition": "Part des habitants qui ont 65 ans ou plus, qu'ils travaillent encore ou non."
+        },
+        "unit": {
+          "code": "percent",
+          "name": "pour cent",
+          "symbol": "%"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Population",
+          "position": 3,
+          "decimals": 1,
+          "limits": "3 5 8 12 17 22"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 1
+          },
+          "status": {
+            "constant": "estimated"
+          }
+        }
+      }
+    },
+    {
+      "words": {
         "indicator": "extreme-poverty",
         "series": "SI.POV.DDAY",
         "title": "Poverty headcount ratio at $3.00 a day (2021 PPP) (% of population)",
@@ -418,6 +456,120 @@
           "position": 13,
           "decimals": 1,
           "limits": "15 25 40 50 60 70"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 1
+          },
+          "status": {
+            "constant": "estimated"
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "agriculture-employment",
+        "series": "SL.AGR.EMPL.ZS",
+        "title": "Employment in agriculture (% of total employment) (modeled ILO estimate)",
+        "name": "Emplois dans l'agriculture",
+        "counted": "Emplois, estimation de l'Organisation internationale du travail"
+      },
+      "figures": {
+        "indicator": {
+          "code": "agriculture-employment",
+          "name": "Emplois dans l'agriculture",
+          "definition": "Part des personnes en emploi qui travaillent dans l'agriculture, la forêt, la chasse ou la pêche. Le total des trois secteurs fait 100."
+        },
+        "unit": {
+          "code": "percent",
+          "name": "pour cent",
+          "symbol": "%"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Emploi",
+          "position": 30,
+          "decimals": 1,
+          "limits": "2 6 13 24 36 50"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 1
+          },
+          "status": {
+            "constant": "estimated"
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "industry-employment",
+        "series": "SL.IND.EMPL.ZS",
+        "title": "Employment in industry (% of total employment) (modeled ILO estimate)",
+        "name": "Emplois dans l'industrie",
+        "counted": "Emplois, estimation de l'Organisation internationale du travail"
+      },
+      "figures": {
+        "indicator": {
+          "code": "industry-employment",
+          "name": "Emplois dans l'industrie",
+          "definition": "Part des personnes en emploi qui travaillent dans les usines, les mines, le bâtiment, l'énergie ou l'eau. Le total des trois secteurs fait 100."
+        },
+        "unit": {
+          "code": "percent",
+          "name": "pour cent",
+          "symbol": "%"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Emploi",
+          "position": 31,
+          "decimals": 1,
+          "limits": "8 12 16 20 24 30"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 1
+          },
+          "status": {
+            "constant": "estimated"
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "services-employment",
+        "series": "SL.SRV.EMPL.ZS",
+        "title": "Employment in services (% of total employment) (modeled ILO estimate)",
+        "name": "Emplois dans les services",
+        "counted": "Emplois, estimation de l'Organisation internationale du travail"
+      },
+      "figures": {
+        "indicator": {
+          "code": "services-employment",
+          "name": "Emplois dans les services",
+          "definition": "Part des personnes en emploi qui travaillent dans le commerce, les transports, la santé, l'enseignement, l'administration ou les autres services. Le total des trois secteurs fait 100."
+        },
+        "unit": {
+          "code": "percent",
+          "name": "pour cent",
+          "symbol": "%"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Emploi",
+          "position": 32,
+          "decimals": 1,
+          "limits": "30 40 50 60 70 78"
         }
       },
       "config": {

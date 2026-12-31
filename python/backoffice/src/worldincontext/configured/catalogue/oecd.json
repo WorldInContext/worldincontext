@@ -1,0 +1,137 @@
+{
+  "source": {
+    "name": "oecd-{indicator}",
+    "display_name": "{name} (OCDE)",
+    "publisher": "OECD",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "citation": "OECD, Pensions at a glance (database): {title}",
+    "site_url": "https://data-explorer.oecd.org/?tm=pensions%20at%20a%20glance",
+    "documentation_url": "https://www.oecd.org/en/publications/pensions-at-a-glance-2025_e40274c1-en.html",
+    "config": {
+      "url": "https://sdmx.oecd.org/public/rest/data/OECD.ELS.SPD,DSD_PAG@DF_PAG,1.0/.A.ELMEA.Y.{sex}.._Z",
+      "params": {
+        "format": "csvfile"
+      },
+      "format": "csv",
+      "fields": {
+        "country": {
+          "path": "REF_AREA"
+        },
+        "period": {
+          "path": "TIME_PERIOD"
+        },
+        "value": {
+          "path": "OBS_VALUE",
+          "type": "decimal"
+        },
+        "population": {
+          "constant": "{counted}"
+        },
+        "status": {
+          "constant": "estimated"
+        }
+      },
+      "rules": [
+        {
+          "path": "REF_AREA",
+          "test": "differs",
+          "value": "OECD_REP"
+        },
+        {
+          "path": "REF_AREA",
+          "test": "differs",
+          "value": "EU27"
+        },
+        {
+          "path": "REF_AREA",
+          "test": "differs",
+          "value": "EU28"
+        },
+        {
+          "path": "OBS_VALUE",
+          "test": "filled"
+        }
+      ]
+    },
+    "figures": {
+      "code_scheme": "iso-3166-1-alpha-3",
+      "period": "year",
+      "authority": "international",
+      "support": "validation",
+      "is_expected_everywhere": false,
+      "official_for": [],
+      "refresh_days": 30
+    }
+  },
+  "indicators": [
+    {
+      "words": {
+        "indicator": "labour-market-exit-age-men",
+        "sex": "M",
+        "title": "Effective labour market exit age, men",
+        "name": "Âge de sortie du travail des hommes",
+        "counted": "Hommes de 40 ans ou plus"
+      },
+      "figures": {
+        "indicator": {
+          "code": "labour-market-exit-age-men",
+          "name": "Âge de sortie du travail des hommes",
+          "definition": "Âge moyen auquel les hommes de 40 ans ou plus quittent le travail et n'en cherchent plus, d'après les départs des cinq années précédentes. Ce n'est ni l'âge légal de la retraite, ni l'âge de la première pension."
+        },
+        "unit": {
+          "code": "year",
+          "name": "ans"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Emploi",
+          "position": 33,
+          "decimals": 1,
+          "limits": "58 60 62 64 66 68"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 1
+          }
+        }
+      }
+    },
+    {
+      "words": {
+        "indicator": "labour-market-exit-age-women",
+        "sex": "F",
+        "title": "Effective labour market exit age, women",
+        "name": "Âge de sortie du travail des femmes",
+        "counted": "Femmes de 40 ans ou plus"
+      },
+      "figures": {
+        "indicator": {
+          "code": "labour-market-exit-age-women",
+          "name": "Âge de sortie du travail des femmes",
+          "definition": "Âge moyen auquel les femmes de 40 ans ou plus quittent le travail et n'en cherchent plus, d'après les départs des cinq années précédentes. Ce n'est ni l'âge légal de la retraite, ni l'âge de la première pension."
+        },
+        "unit": {
+          "code": "year",
+          "name": "ans"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Emploi",
+          "position": 34,
+          "decimals": 1,
+          "limits": "58 60 62 64 66 68"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 1
+          }
+        }
+      }
+    }
+  ]
+}
