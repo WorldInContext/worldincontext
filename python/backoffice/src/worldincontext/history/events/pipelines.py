@@ -4,14 +4,12 @@ To add others, write a provider that yields ``Fact`` with an ``EventFact``,
 then an ``EventPipeline`` with its categories. The model, the API and the application do not change.
 """
 
-import zipfile
 from datetime import timedelta
 from decimal import Decimal
 from math import cos, radians
 
 from data_bridge import Fact
 from django_data_bridge import Pipeline
-from django_data_bridge.models import Snapshot
 from django_events.loading import EventLoader
 from django_events.models import Category, Event
 from django_temporal_core.models import Place
@@ -24,6 +22,7 @@ from worldincontext.providers.earthquakes import (
     point_of,
 )
 from worldincontext.providers.epidemics import EPIDEMIC, WIKIDATA, EpidemicsProvider
+from worldincontext.providers.former import fetch_the_rest
 from worldincontext.providers.ucdp import CELLS, CONFLICT, FIGHTING, UcdpProvider, middle_of
 from worldincontext.providers.volcanoes import (
     ACCIDENT,
@@ -169,11 +168,7 @@ class News(EventPipeline):
     )
 
     def fetch(self, dataset, path):
-        former = Snapshot.objects.filter(provider=self.provider.name).exclude(file="").first()
-        if former is None or not former.file.storage.exists(former.file.name):
-            return self.provider.fetch(dataset, path)
-        with former.file.open("rb") as file, zipfile.ZipFile(file) as archive:
-            return self.provider.fetch(dataset, path, archive)
+        return fetch_the_rest(self.provider, dataset, path)
 
 
 class ConflictCells(Pipeline):

@@ -3,6 +3,7 @@ from typing import Any
 
 from django.db import models
 from django.db.models import Count, Exists, F, Max, Q
+from django.utils import timezone
 from django_temporal_core.audit import AuditedModel
 
 
@@ -35,6 +36,13 @@ class PipelineState(AuditedModel):
         blank=True,
         editable=False,
         db_comment="Digest of the declaration of the pipeline that recorded this result.",
+    )
+    copied_on = models.DateField(
+        "copy of",
+        null=True,
+        editable=False,
+        db_comment="Day of the copy that the result comes from, because the source could not be "
+        "reached. Null if the source itself answered.",
     )
     refresh_days = models.PositiveSmallIntegerField(
         "refresh every (days)",
@@ -73,6 +81,12 @@ class Snapshot(AuditedModel):
     license = models.CharField(max_length=200, blank=True)
     license_url = models.URLField(max_length=500, blank=True)
     citation = models.TextField(blank=True, db_comment="Credit to show with the data.")
+    copied_on = models.DateField(
+        "copy of",
+        null=True,
+        db_comment="Day when someone got this file from the source, before they added it by hand. "
+        "Null if it was downloaded here.",
+    )
 
     class Meta:
         ordering = ["-id"]
@@ -84,6 +98,15 @@ class Snapshot(AuditedModel):
 
     def __str__(self):
         return f"{self.provider} {self.version}".strip()
+
+    @property
+    def day(self):
+        """When the source had this content."""
+        return self.copied_on or timezone.localdate(self.created_at)
+
+    @property
+    def has_file(self):
+        return bool(self.file) and self.file.storage.exists(self.file.name)
 
 
 class Batch(AuditedModel):
@@ -140,6 +163,9 @@ class Run(AuditedModel):
     unchanged = models.PositiveIntegerField(default=0)
     set_aside = models.PositiveIntegerField(
         default=0, db_comment="Facts that could not be used: see the issues."
+    )
+    source_error = models.TextField(
+        blank=True, db_comment="Why the source could not be reached, if a copy was used instead."
     )
     error = models.TextField(blank=True)
 

@@ -27,8 +27,9 @@ def download_all(
     The archive only depends on the files: the same ones always give the same SHA-256. Compress
     long texts: the archive is kept. ``texts`` are other contents to add, by name.
     ``pause`` is a number of seconds to wait between two files, for a site that needs it.
-    The files that ``former`` has, an archive of the last time, are copied instead of being asked
-    again, except those named in ``fresh``. ``user_agent`` is our name, for a site that asks for it.
+    The files that ``former`` has, a ``FormerFiles``, are copied instead of being asked again,
+    except those named in ``fresh``. It keeps the new ones, in case the import is interrupted.
+    ``user_agent`` is our name, for a site that asks for it.
     """
     method = zipfile.ZIP_DEFLATED if compress else zipfile.ZIP_STORED
     with tempfile.TemporaryDirectory() as folder, zipfile.ZipFile(path, "w") as archive:
@@ -39,7 +40,10 @@ def download_all(
                 archive.writestr(zipfile.ZipInfo(name, _NO_DATE), former.read(name), method)
                 continue
             _download_gently(url, file, pause, user_agent)
-            archive.writestr(zipfile.ZipInfo(name, _NO_DATE), file.read_bytes(), method)
+            content = file.read_bytes()
+            if former is not None:
+                former.keep(name, content)
+            archive.writestr(zipfile.ZipInfo(name, _NO_DATE), content, method)
         for name, text in dict(texts).items():
             archive.writestr(zipfile.ZipInfo(name, _NO_DATE), text, method)
     return hashlib.sha256(path.read_bytes()).hexdigest()

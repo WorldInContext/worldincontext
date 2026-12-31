@@ -2496,6 +2496,10 @@ void main() {
         'refresh_days': 30,
         'is_late': true,
       });
+      sources[2].addAll({
+        'read_at': '2026-12-19T10:00:00Z',
+        'copied_on': '2026-12-01',
+      });
       return progress;
     }
 
@@ -2516,6 +2520,12 @@ void main() {
       expect(find.text('En retard'), findsOneWidget);
       expect(
         find.text('Lue le 20 décembre 2026, relue tous les 7 jours'),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          'Copie du 1er décembre 2026, source injoignable, redemandée chaque jour',
+        ),
         findsOneWidget,
       );
 

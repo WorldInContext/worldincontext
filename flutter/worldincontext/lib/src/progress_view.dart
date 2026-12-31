@@ -50,12 +50,16 @@ String formatLevels(KnownTopic topic) => [
 ].join(', ');
 
 /// How often a source is read again, and when it was for the last time.
+///
+/// If the source could not be reached, only the day of the copy matters.
 String formatReading(ProgressSource source) => [
-  switch (source.readAt) {
-    final day? => 'Lue le ${formatDay(day)}',
-    null => 'Date de lecture inconnue',
+  switch ((source.copiedOn, source.readAt)) {
+    (final day?, _) => 'Copie du ${formatDay(day)}, source injoignable',
+    (_, final day?) => 'Lue le ${formatDay(day)}',
+    _ => 'Date de lecture inconnue',
   },
   switch (source.refreshDays) {
+    _ when source.copiedOn != null => 'redemandée chaque jour',
     null => 'édition fixe',
     1 => 'relue chaque jour',
     final days => 'relue tous les $days jours',

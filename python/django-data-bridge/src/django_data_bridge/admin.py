@@ -3,11 +3,12 @@ from collections import defaultdict
 from django.contrib import admin, messages
 from django.core.exceptions import PermissionDenied
 from django.db.models import Count, Q
-from django.http import HttpResponseRedirect
+from django.http import FileResponse, HttpResponseRedirect
 from django.urls import reverse
 from django.utils import timezone
 from django_boosted import AdminBoostModel, admin_boost_link, admin_boost_view
 
+from .copies import copy_form
 from .engine import start, start_everything
 from .models import Batch, Issue, PipelineState, Run, Snapshot
 from .pipelines import get_pipelines
@@ -25,6 +26,7 @@ _FRESHNESS_COLORS = {
     Level.WAITING: "secondary",
     Level.RUNNING: "info",
     Level.FRESH: "success",
+    Level.COPY: "warning",
     Level.LATE: "warning",
     Level.FAILING: "danger",
     Level.REMOVED: "secondary",
@@ -67,6 +69,7 @@ class PipelineAdmin(ReadOnlyAdmin):
         "name",
         "freshness_label",
         "last_update",
+        "copied_on",
         "next_refresh",
         "rhythm",
         "license",
@@ -78,6 +81,7 @@ class PipelineAdmin(ReadOnlyAdmin):
         "code",
         "freshness_label",
         "last_update",
+        "copied_on",
         "next_refresh",
         "rhythm",
         "refresh_days",
@@ -139,6 +143,12 @@ class PipelineAdmin(ReadOnlyAdmin):
                 request,
                 f"The last import failed: {', '.join(names[Level.FAILING])}. The last valid data "
                 "is still in place. The reason is in the runs.",
+            )
+        if names[Level.COPY]:
+            messages.warning(
+                request,
+                f"The source could not be reached: {', '.join(names[Level.COPY])}. The data comes "
+                "from a copy. The source is asked again every day.",
             )
         if names[Level.LATE]:
             messages.warning(
@@ -224,6 +234,23 @@ class PipelineAdmin(ReadOnlyAdmin):
             }
         return self._start(request, [obj], allow_withdrawals=True)
 
+    @admin_boost_view("adminform", "Add a copy", permission=_RUN, dropdown=True)
+    def add_copy_view(self, request, obj, form=None):
+        """For a source that cannot be reached from here, or that takes hours."""
+        if not self.has_run_permission(request):
+            raise PermissionDenied
+        pipeline = _declared(obj)
+        if pipeline is None or pipeline.provider is None:
+            messages.error(request, f"“{obj}” does not read any file.")
+            return HttpResponseRedirect(self._list_url("pipelinestate"))
+        if form is None:
+            return {"form": copy_form(pipeline.provider)(), "has_file_field": True}
+        if problem := form.keep():
+            form.add_error("file", problem)
+            return {"form": form, "has_file_field": True}
+        messages.info(request, "The copy is kept. It is only used if the source does not answer.")
+        return self._start(request, [obj])
+
     @admin_boost_link("Runs", permission="django_data_bridge.view_run")
     def runs_link(self, request, obj):
         return self._list_url("run", pipeline__id__exact=obj.pk)
@@ -270,11 +297,12 @@ class RunAdmin(ReadOnlyAdmin):
         "withdrawn",
         "unchanged",
         "set_aside",
+        "copy_of",
         "started_at",
         "finished_at",
     ]
     list_filter = ["status", "pipeline"]
-    list_select_related = ["pipeline"]
+    list_select_related = ["pipeline", "snapshot"]
 
     def lookup_allowed(self, lookup, value, request=None):
         return lookup == "batch__id__exact" or super().lookup_allowed(lookup, value, request)
@@ -282,6 +310,10 @@ class RunAdmin(ReadOnlyAdmin):
     @admin.display(description="status", ordering="status")
     def status_label(self, obj):
         return self._status(obj.status)
+
+    @admin.display(description="copy of")
+    def copy_of(self, obj):
+        return obj.snapshot.day if obj.source_error and obj.snapshot else None
 
     @admin_boost_link("Issues", permission="django_data_bridge.view_issue")
     def issues_link(self, request, obj):
@@ -301,5 +333,36 @@ class IssueAdmin(ReadOnlyAdmin):
 
 @admin.register(Snapshot)
 class SnapshotAdmin(ReadOnlyAdmin):
-    list_display = ["provider", "version", "license", "publisher", "size", "created_at"]
+    list_display = [
+        "provider",
+        "version",
+        "license",
+        "publisher",
+        "size",
+        "copied_on",
+        "created_at",
+    ]
     list_filter = ["provider"]
+
+    def has_delete_permission(self, request, obj=None):
+        """Only a copy added by mistake, before a run uses it."""
+        return (
+            obj is not None
+            and obj.copied_on is not None
+            and not obj.runs.exists()
+            and request.user.has_perm(_RUN)
+        )
+
+    def delete_model(self, request, obj):
+        file = obj.file
+        super().delete_model(request, obj)
+        if file:
+            file.delete(save=False)
+
+    @admin_boost_view("adminform", "Download", permission="view")
+    def download_view(self, request, obj):
+        """To use the file in another installation, as a copy."""
+        if not obj.has_file:
+            messages.error(request, "This file is no longer kept.")
+            return HttpResponseRedirect(self._list_url("snapshot"))
+        return FileResponse(obj.file.open("rb"), as_attachment=True)

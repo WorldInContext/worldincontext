@@ -26,6 +26,10 @@
           "type": "varchar(100)",
           "null": false
         },
+        "copied_on": {
+          "type": "date",
+          "null": true
+        },
         "published_at": {
           "type": "timestamp with time zone",
           "null": true

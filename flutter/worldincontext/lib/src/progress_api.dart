@@ -134,12 +134,16 @@ class ProgressSource extends Source {
         final String instant => DateTime.parse(instant).toLocal(),
         _ => null,
       },
+      copiedOn = readDay(json['copied_on']),
       refreshDays = json['refresh_days'] as int?,
       isLate = json['is_late']! as bool,
       super.fromJson();
 
   /// The last time that it was read with success.
   final DateTime? readAt;
+
+  /// The day of the copy that was read, if the source could not be reached.
+  final DateTime? copiedOn;
 
   /// Null for a fixed edition.
   final int? refreshDays;

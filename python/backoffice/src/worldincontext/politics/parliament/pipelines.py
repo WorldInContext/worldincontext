@@ -5,13 +5,11 @@ few pipelines with its ``House``, that also gives the layout of its room. Nothin
 chambers exist.
 """
 
-import zipfile
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
 
 from data_bridge import Fact, Rejection
 from django_data_bridge import Pipeline
-from django_data_bridge.models import Snapshot
 from django_data_coverage.models import Authority
 from django_parliament.loading import BallotFact, GroupFact, ParliamentLoader, SittingFact, TextFact
 from django_parliament.models import Chamber, Group, Sitting, Text, TextStep
@@ -27,6 +25,7 @@ from worldincontext.providers.congress import HOUSE, HouseProvider, SenateProvid
 from worldincontext.providers.congress import SENATE as US_SENATE
 from worldincontext.providers.congress_bills import CongressBillsProvider
 from worldincontext.providers.dip import DipProvider, find_documents
+from worldincontext.providers.former import fetch_the_rest
 from worldincontext.providers.hatvp import HatvpProvider
 from worldincontext.providers.legi import LegiProvider
 from worldincontext.providers.sejm import CHAMBER as SEJM_CODE
@@ -154,11 +153,7 @@ class FormerFilePipeline(_PoliticsPipeline):
     keep_files = 1
 
     def fetch(self, dataset, path):
-        former = Snapshot.objects.filter(provider=self.provider.name).exclude(file="").first()
-        if former is None or not former.file.storage.exists(former.file.name):
-            return self.provider.fetch(dataset, path)
-        with former.file.open("rb") as file, zipfile.ZipFile(file) as archive:
-            return self.provider.fetch(dataset, path, archive)
+        return fetch_the_rest(self.provider, dataset, path)
 
 
 class ManyFilesPipeline(FormerFilePipeline, ParliamentPipeline):

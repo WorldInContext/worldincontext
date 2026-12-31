@@ -50,6 +50,10 @@ Derrière un proxy, indiquez à allauth où lire l'adresse du client, avec [`ALL
 
 Seul ce qui a changé est enregistré, et l'ancienne version est gardée. Le rythme de chaque source se change dans l'administration. Les échecs et les retards y sont signalés en haut de la liste. Voir [`django-data-bridge`](../django-data-bridge/README.md#lactualisation-automatique).
 
+**Si un site ne répond pas**, déposez une copie de son fichier : dans l'administration, ouvrez l'import, puis **Add a copy**. Les données sont chargées, et l'application affiche « Copie du… » jusqu'à ce que le site réponde. Voir [`django-data-bridge`](../django-data-bridge/README.md#quand-la-source-ne-répond-pas).
+
+**Un import de plusieurs heures** (votes des parlements) reprend où il s'est arrêté : les fichiers déjà reçus attendent dans `media/data-bridge-received`. L'archive complète d'une autre installation, déposée comme copie, évite aussi le premier chargement.
+
 **Une base existante n'a jamais besoin d'être vidée.** Après une mise à jour du code, `migrate` puis `refresh_pipelines` suffisent.
 
 `python manage.py demo` ajoute un petit jeu d'essai, utilisé par les tests de l'API : des contours dessinés à la main, dans la perspective `demo`, la population et les dirigeants de la France en 1980 et 2020, et des travaux inventés. Cette population vient de l'Insee et de la Banque mondiale.

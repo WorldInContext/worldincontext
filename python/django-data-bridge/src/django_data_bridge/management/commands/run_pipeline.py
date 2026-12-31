@@ -55,6 +55,11 @@ class Command(BaseCommand):
                 f"{run.pipeline.code}: {run.created} created, {run.updated} updated, "
                 f"{run.withdrawn} withdrawn, {run.unchanged} unchanged, {run.set_aside} set aside"
             )
+            if run.source_error:
+                self.stdout.write(
+                    f"{run.pipeline.code}: from the copy of {run.snapshot.day}, because the source "
+                    f"could not be reached. {run.source_error}"
+                )
         for run in batch.runs.filter(status=Run.Status.SKIPPED).order_by("pk"):
             text = f"{run.pipeline.code}: skipped. {run.step}"
             self.stdout.write(text)

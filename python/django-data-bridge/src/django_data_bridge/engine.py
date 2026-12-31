@@ -7,9 +7,10 @@ from functools import partial
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from data_bridge import compare
+from data_bridge import DownloadError, compare
 from django.core.files import File
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from .models import Batch, Issue, PipelineState, RecordedFact, Run, Snapshot
@@ -156,8 +157,8 @@ def _execute(run, pipeline):
             _step(run, "Fetching the file")
             path = Path(folder) / "data"
             dataset = pipeline.provider.describe()
-            run.snapshot = _fetch(pipeline, dataset, path)
-            run.save(update_fields=["snapshot"])
+            run.snapshot = _fetch(run, pipeline, dataset, path)
+            run.save(update_fields=["snapshot", "source_error"])
             records = pipeline.provider.read(path)
         _step(run, "Reading")
         facts = list(pipeline.facts(records, dataset))
@@ -176,20 +177,77 @@ def _delete_former_files(current, keep):
         snapshot.save()
 
 
-def _fetch(pipeline, dataset, path):
-    """Put the file in ``path`` and return its snapshot, downloading it only if needed."""
+def _fetch(run, pipeline, dataset, path):
+    """Put the file in ``path`` and return its snapshot, downloading it only if needed.
+
+    If the source cannot be reached, a copy kept here can take its place: see ``_find_copy()``.
+    """
     provider = pipeline.provider
     if dataset.sha256:
         kept = Snapshot.objects.filter(provider=provider.name, sha256=dataset.sha256).first()
-        if kept and kept.file and kept.file.storage.exists(kept.file.name):
-            with kept.file.open("rb") as source, path.open("wb") as copy:
-                shutil.copyfileobj(source, copy)
+        if kept and kept.has_file:
+            _write(kept, path)
             return kept
-    sha256 = pipeline.fetch(dataset, path)
+    try:
+        sha256 = pipeline.fetch(dataset, path)
+    except DownloadError as error:
+        kept = _find_copy(run.pipeline, pipeline, dataset)
+        if kept is None:
+            raise
+        logger.warning("%s: a copy of %s is used. %s", run.pipeline.code, kept.day, error)
+        run.source_error = str(error)
+        _write(kept, path)
+        return kept
+    return keep_file(provider, dataset, path, sha256)
+
+
+def _write(snapshot, path):
+    with snapshot.file.open("rb") as source, path.open("wb") as copy:
+        shutil.copyfileobj(source, copy)
+
+
+def _find_copy(state, pipeline, dataset):
+    """The file to use when the source cannot be reached, or None to keep what is recorded.
+
+    Never one that is older than what is recorded. One that is already in use is read again: the
+    run then says that the data is still that of the copy, and the source is asked again later.
+    """
+    if dataset.sha256:  # Only this very file is right, and it is not here.
+        return None
+    # Another address is often another edition.
+    copies = Snapshot.objects.filter(provider=pipeline.provider.name, url=dataset.url)
+    if state.published_at is None:
+        return _latest(copies)
+    done = state.runs.filter(status=Run.Status.SUCCEEDED).exclude(snapshot=None)
+    current = done.values_list("snapshot", flat=True).first() or 0
+    day = state.copied_on or timezone.localdate(state.published_at)
+    wanted = Q(copied_on__gt=day) | Q(copied_on=day, pk__gt=current)
+    if state.copied_on:
+        wanted |= Q(pk=current)
+    return _latest(copies.filter(wanted))
+
+
+def _latest(snapshots):
+    found = sorted(snapshots.exclude(file=""), key=lambda one: (one.day, one.pk), reverse=True)
+    return next((one for one in found if one.has_file), None)
+
+
+def latest_file(provider):
+    """The snapshot with the latest file of a provider, or None."""
+    return _latest(Snapshot.objects.filter(provider=provider.name))
+
+
+def keep_file(provider, dataset, path, sha256, *, copied_on=None):
+    """Keep the file of ``path`` and return its snapshot.
+
+    ``copied_on`` is for a file that someone got from the source by hand: the day they did.
+    """
     snapshot = Snapshot.objects.filter(provider=provider.name, sha256=sha256).first()
     if snapshot is None:
         snapshot = Snapshot(provider=provider.name, sha256=sha256)
-    if not snapshot.file or not snapshot.file.storage.exists(snapshot.file.name):
+    if copied_on:
+        snapshot.copied_on = copied_on
+    if not snapshot.has_file:
         for name in ("version", "url", "publisher", "license", "license_url", "citation"):
             setattr(snapshot, name, getattr(dataset, name))
         snapshot.size = path.stat().st_size
@@ -197,13 +255,18 @@ def _fetch(pipeline, dataset, path):
         with path.open("rb") as file:
             snapshot.file.save(name, File(file), save=False)
         snapshot.save()
+    elif copied_on:
+        snapshot.url = dataset.url
+        snapshot.save()
     return snapshot
 
 
 def _publish(run, pipeline, dataset, facts):
     # Writing first locks the row on every database, so that concurrent runs take turns.
     PipelineState.objects.filter(pk=run.pipeline_id).update(
-        published_at=timezone.now(), signature=pipeline.signature()
+        published_at=timezone.now(),
+        signature=pipeline.signature(),
+        copied_on=run.snapshot.day if run.source_error else None,
     )
     recorded = {fact.key: fact for fact in RecordedFact.objects.filter(pipeline=run.pipeline_id)}
     changes = compare({key: fact.fingerprint for key, fact in recorded.items()}, facts)
