@@ -19,14 +19,16 @@ _ATTEMPTS = 5
 _NO_DATE = (1980, 1, 1, 0, 0, 0)
 
 
-def download_all(urls, path, *, compress=False, texts=(), pause=0, former=None, fresh=()):
+def download_all(
+    urls, path, *, compress=False, texts=(), pause=0, former=None, fresh=(), user_agent=""
+):
     """Write the files of ``urls``, by name, to one archive and return its SHA-256.
 
     The archive only depends on the files: the same ones always give the same SHA-256. Compress
     long texts: the archive is kept. ``texts`` are other contents to add, by name.
     ``pause`` is a number of seconds to wait between two files, for a site that needs it.
     The files that ``former`` has, an archive of the last time, are copied instead of being asked
-    again, except those named in ``fresh``.
+    again, except those named in ``fresh``. ``user_agent`` is our name, for a site that asks for it.
     """
     method = zipfile.ZIP_DEFLATED if compress else zipfile.ZIP_STORED
     with tempfile.TemporaryDirectory() as folder, zipfile.ZipFile(path, "w") as archive:
@@ -36,22 +38,23 @@ def download_all(urls, path, *, compress=False, texts=(), pause=0, former=None, 
             if name in known:
                 archive.writestr(zipfile.ZipInfo(name, _NO_DATE), former.read(name), method)
                 continue
-            _download_gently(url, file, pause)
+            _download_gently(url, file, pause, user_agent)
             archive.writestr(zipfile.ZipInfo(name, _NO_DATE), file.read_bytes(), method)
         for name, text in dict(texts).items():
             archive.writestr(zipfile.ZipInfo(name, _NO_DATE), text, method)
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def _download_gently(url, file, pause):
+def _download_gently(url, file, pause, user_agent=""):
     """After too many requests, some sites refuse the next ones or answer with an empty file.
 
     With a ``pause``, wait longer and longer before asking again.
     """
+    named = {"user_agent": user_agent} if user_agent else {}
     for attempt in range(1, _ATTEMPTS + 1):
         time.sleep(pause)
         try:
-            download(url, file)
+            download(url, file, **named)
             if file.stat().st_size:
                 return
             raise data_bridge.DownloadError(f"{url}: the file is empty.")
