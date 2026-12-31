@@ -11,7 +11,7 @@ from collections import defaultdict
 from datetime import date
 
 import requests
-from data_bridge import DataProvider, DownloadError, Rejection
+from data_bridge import DataProvider, DownloadError, Rejection, SourceRefused
 from django_parliament.loading import Step, TextFact
 from django_parliament.models import Text, TextStep
 from requests.adapters import HTTPAdapter
@@ -124,6 +124,7 @@ class DipProvider(DataProvider):
     license = "Conditions d'utilisation de DIP, source à citer"
     license_url = "https://dip.bundestag.de/über-dip/nutzungsbedingungen"
     dataset_url = _API
+    required_settings = (KEY,)
 
     def __init__(self, term):
         self.term = term
@@ -147,7 +148,7 @@ class DipProvider(DataProvider):
             try:
                 answer = session.get(url, params=query | {"cursor": cursor}, timeout=60)
                 if answer.status_code == 401:
-                    raise DownloadError(f"{url}: the key is missing or too old. Set {KEY}: {_HELP}")
+                    raise SourceRefused(f"{url}: the key is missing or too old. Set {KEY}: {_HELP}")
                 answer.raise_for_status()
                 page = answer.json()
             except requests.RequestException as error:

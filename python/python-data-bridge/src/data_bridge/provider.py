@@ -1,5 +1,6 @@
 """What a source must say about itself, built on ProviderKit."""
 
+import os
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
@@ -62,6 +63,12 @@ class DataProvider(ProviderBase):
     dataset_version = ""
     dataset_url = ""
     dataset_sha256 = ""
+    #: Environment variables without which the source refuses to answer, such as an access key.
+    required_settings: tuple[str, ...] = ()
+
+    def get_missing_settings(self) -> list[str]:
+        """Those of ``required_settings`` that are empty: the source is then not worth asking."""
+        return [name for name in self.required_settings if not os.environ.get(name, "").strip()]
 
     def describe(self) -> Dataset:
         url = self._get_config_or_env("url")

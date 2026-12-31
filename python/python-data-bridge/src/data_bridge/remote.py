@@ -6,7 +6,15 @@ import time
 import requests
 from providerkit.kit.retry import RateLimitError, call_with_rate_limit
 
-from .download import _FAILURES, _LONGEST_WAIT, DownloadError, _get_validator, _ServerError
+from .download import (
+    _FAILURES,
+    _LONGEST_WAIT,
+    DownloadError,
+    SourceUnavailable,
+    _get_validator,
+    _ServerError,
+    find_cause,
+)
 
 
 class RemoteFile(io.RawIOBase):
@@ -76,10 +84,10 @@ class RemoteFile(io.RawIOBase):
                 return self._request(start, length)
             except (*_FAILURES, _ServerError) as error:
                 if attempt == self.attempts:
-                    raise DownloadError(f"{self.url}: {error}") from error
+                    raise SourceUnavailable(f"{self.url}: {error}") from error
                 time.sleep(min(2**attempt, _LONGEST_WAIT))
             except (requests.RequestException, RateLimitError) as error:
-                raise DownloadError(f"{self.url}: {error}") from error
+                raise (find_cause(error) or DownloadError)(f"{self.url}: {error}") from error
 
     def _request(self, start, length):
         headers = {

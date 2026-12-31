@@ -209,7 +209,8 @@ def test_the_documents_that_a_title_names():
 
 
 @pytest.mark.django_db
-def test_the_votes_are_linked_to_their_bill(api, site, world_loaded):  # noqa: F811
+def test_the_votes_are_linked_to_their_bill(api, site, world_loaded, monkeypatch):  # noqa: F811
+    monkeypatch.setenv(dip.KEY, "abc")
     site["a.pdf"] = cover(1, "Gesetzentwurf Drucksachen 21/321 und 21/999")
     site["b.pdf"] = cover(2, "Änderungsantrag zu dem Gesetzentwurf Drucksache 21/330")
     call_command("run_pipeline", "bundestag")

@@ -1,0 +1,47 @@
+{% extends "admin/base_site.html" %}
+{% block extrahead %}{{ block.super }}
+{% if progress.left is not None or progress.running %}<meta http-equiv="refresh" content="10">{% endif %}
+<style>
+  .import-progress progress { width: 100%; height: 1.2rem; accent-color: var(--primary); }
+  .import-progress li { margin: .4rem 0; }
+</style>
+{% endblock %}
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url "admin:index" %}">Home</a> &rsaquo;
+  <a href="{{ changelist_url }}">{{ opts.verbose_name_plural|capfirst }}</a> &rsaquo; {{ title }}
+</div>
+{% endblock %}
+{% block content %}
+<div id="content-main" class="import-progress">
+  <h2>{{ progress.done }} of {{ progress.total }} imports done</h2>
+  <progress max="{{ progress.total }}" value="{{ progress.done }}" aria-label="Imports done"></progress>
+  <p>
+    {% if progress.done == progress.total %}Finished.
+    {% elif progress.left is not None %}About {{ progress.text_left }} left, from how long they took before.
+    {% else %}The time left is not known yet.{% endif %}
+  </p>
+  <p>{% for status, label, count, url in statuses %}<a href="{{ url }}">{{ label }} {{ count }}</a> {% endfor %}</p>
+  {% if progress.running %}
+  <h2>Now</h2>
+  <ul>
+    {% for run in progress.running %}
+    <li>
+      <strong>{{ run.pipeline }}</strong>, since {{ run.started_at|timesince }}. {{ run.step }}
+      {% if run.progress %}<br>
+      <progress max="{{ run.progress.total }}" value="{{ run.progress.done }}" aria-label="{{ run.pipeline }}"></progress>
+      {{ run.progress.done }} of {{ run.progress.total }}{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% if failures %}
+  <h2>Failed</h2>
+  <ul>
+    {% for run in failures %}
+    <li><strong>{{ run.pipeline }}</strong>: {% if run.cause %}{{ run.get_cause_display }}. {% endif %}{{ run.error|truncatechars:300 }}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</div>
+{% endblock %}

@@ -29,7 +29,7 @@ Une commande lance la base PostGIS, l'administration Django, l'API Rust et l'app
 ## Charger les données
 
 1. Dans l'[administration](http://localhost:8000/admin/django_data_bridge/pipelinestate/), cliquez sur **Load everything**, puis confirmez.
-2. La page des exécutions montre toutes les sources, dans l'ordre où elles passent. Le service `worker` les télécharge et les enregistre. Comptez une dizaine de minutes pour les pays, les régions et les départements, puis une demi-heure pour les villes, ou plus si Wikidata demande d'attendre.
+2. La page d'avancement montre ce qui est fait, ce qui est en cours et le temps restant. Elle se recharge seule. Le service `worker` télécharge et enregistre les sources. Comptez plusieurs heures pour tout : environ huit et demie sur un Mac récent, fin 2026. Les données déjà chargées se consultent sans attendre la fin.
 3. Rechargez l'application, reconnectez-vous et choisissez *Frontières de référence*, *Régions, Länder et États* ou *Départements, Kreise et comtés*. Les communes s'ouvrent depuis la fiche de leur département. Certains territoires anciens n'ont pas de nom français connu : l'application les affiche sans nom.
 
 Si une source est indisponible, les autres sont chargées quand même, et elle est réessayée plus tard.

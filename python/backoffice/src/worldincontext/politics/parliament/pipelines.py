@@ -717,6 +717,7 @@ class UsBills119(UsBillsPipeline):
 class UsBills120(UsBillsPipeline):
     code = "us-bills-120"
     name = "Congrès des États-Unis, 2027-2028 : lois et textes"
+    may_be_empty = True  # until the Congress starts
     provider = CongressBillsProvider(120)
     refresh_every = timedelta(days=1)
 

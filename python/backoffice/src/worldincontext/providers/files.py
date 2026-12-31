@@ -35,11 +35,13 @@ def download_all(
     with tempfile.TemporaryDirectory() as folder, zipfile.ZipFile(path, "w") as archive:
         file = Path(folder) / "file"
         known = set(former.namelist()).difference(fresh) if former else ()
-        for name, url in urls.items():
+        asked = False
+        for name, url in data_bridge.track(urls.items(), len(urls)):
             if name in known:
                 archive.writestr(zipfile.ZipInfo(name, _NO_DATE), former.read(name), method)
                 continue
-            _download_gently(url, file, pause, user_agent)
+            _download_gently(url, file, pause, user_agent, has_answered=asked)
+            asked = True
             content = file.read_bytes()
             if former is not None:
                 former.keep(name, content)
@@ -49,10 +51,11 @@ def download_all(
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def _download_gently(url, file, pause, user_agent=""):
+def _download_gently(url, file, pause, user_agent="", *, has_answered=False):
     """After too many requests, some sites refuse the next ones or answer with an empty file.
 
-    With a ``pause``, wait longer and longer before asking again.
+    With a ``pause``, wait longer and longer before asking again. A site that refuses the very
+    first request, unlike one that ``has_answered``, will not change its mind in a few minutes.
     """
     named = {"user_agent": user_agent} if user_agent else {}
     for attempt in range(1, _ATTEMPTS + 1):
@@ -62,8 +65,9 @@ def _download_gently(url, file, pause, user_agent=""):
             if file.stat().st_size:
                 return
             raise data_bridge.DownloadError(f"{url}: the file is empty.")
-        except data_bridge.DownloadError:
-            if not pause or attempt == _ATTEMPTS:
+        except data_bridge.DownloadError as error:
+            is_final = isinstance(error, data_bridge.SourceRefused) and not has_answered
+            if not pause or is_final or attempt == _ATTEMPTS:
                 raise
         time.sleep(20 * attempt)
 

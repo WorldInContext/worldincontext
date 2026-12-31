@@ -69,6 +69,19 @@ changes.fingerprints  # à garder, et à redonner dans `known` la prochaine fois
 
 L'adresse, la version et l'empreinte se configurent comme toute valeur ProviderKit, par exemple `DATA_BRIDGE_PRICES_URL`. Une autre adresse désactive l'empreinte d'origine : donnez aussi `DATA_BRIDGE_PRICES_SHA256`.
 
+## Réglages obligatoires
+
+Une source qui demande une clé, ou un contact, le dit dans `required_settings`, avec le nom des variables d'environnement. `get_missing_settings()` renvoie celles qui manquent.
+
+## Erreurs
+
+`DownloadError` a deux cas particuliers :
+
+- `SourceUnavailable` : la source ne marche pas pour le moment. C'est aussi le cas quand une page web arrive à la place d'un fichier de données (`.zip`, `.csv`, `.json`…), comme pendant une maintenance ;
+- `SourceRefused` : elle répond, mais refuse l'accès (401, 403…).
+
+`find_cause(error)` retrouve ce cas derrière une autre erreur, par exemple celle d'un fournisseur qui utilise `requests` directement.
+
 ## Limites de cette version
 
 - Une source aboutit à un seul fichier. Une API paginée demande de redéfinir `fetch` ; il n'y a ni curseur, ni flux continu.

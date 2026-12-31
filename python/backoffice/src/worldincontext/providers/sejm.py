@@ -63,6 +63,7 @@ class SejmProvider(DataProvider):
     site_url = "https://www.sejm.gov.pl/"
     documentation_url = "https://api.sejm.gov.pl/sejm.html"
     dataset_url = _API
+    required_settings = (CONTACT,)
 
     def __init__(self, term):
         self.term = term

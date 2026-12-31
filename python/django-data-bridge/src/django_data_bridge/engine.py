@@ -8,7 +8,7 @@ from functools import partial
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from data_bridge import compare
+from data_bridge import SourceRefused, SourceUnavailable, compare, find_cause
 from django.core.files import File
 from django.db import transaction
 from django.db.models import Q
@@ -17,9 +17,14 @@ from providerkit import Fallback, call_with_fallback
 
 from .models import Batch, Issue, PipelineState, RecordedFact, Run, Snapshot
 from .pipelines import get_pipeline, get_pipelines, in_order
+from .progress import Reporter
 
 logger = logging.getLogger(__name__)
 _BATCH = 500
+_CAUSES = {
+    SourceUnavailable: Run.Cause.UNAVAILABLE,
+    SourceRefused: Run.Cause.REFUSED,
+}
 
 
 class TooManyWithdrawals(Exception):
@@ -68,10 +73,19 @@ def start(*codes, **options):
 
 
 def start_everything():
-    """Load every source, and keep them up to date from then on. None if imports are pending."""
+    """Load every source that is enabled, and keep them up to date from then on.
+
+    None if imports are pending.
+    """
     if Run.objects.pending().exists():
         return None
-    return start(*get_pipelines(), reason=Batch.Reason.EVERYTHING)
+    return start(*enabled_codes(), reason=Batch.Reason.EVERYTHING)
+
+
+def enabled_codes():
+    """The pipelines that nobody turned off."""
+    disabled = PipelineState.objects.filter(is_enabled=False).values_list("code", flat=True)
+    return [code for code in get_pipelines() if code not in set(disabled)]
 
 
 def hand_over(batch):
@@ -99,6 +113,10 @@ def _reason_to_skip(run):
     code = run.pipeline.code
     if code not in pipelines:
         return "No longer in DATA_BRIDGE_PIPELINES."
+    if not run.pipeline.is_enabled:
+        return "Disabled."
+    if missing := missing_settings(pipelines[code]):
+        return f"Not configured: set {', '.join(missing)}"
     needs = pipelines[code].needs
     loaded = PipelineState.objects.filter(code__in=needs).exclude(published_at=None)
     if missing := set(needs) - set(loaded.values_list("code", flat=True)):
@@ -123,6 +141,16 @@ def _reason_to_skip(run):
     return "Nothing changed in what it follows."
 
 
+def missing_settings(pipeline):
+    """What must be set before asking the source, unless a copy can replace it."""
+    missing = pipeline.provider.get_missing_settings() if pipeline.provider else []
+    if missing and Snapshot.objects.filter(
+        provider=pipeline.provider.name, copied_on__isnull=False
+    ).exclude(file=""):
+        return []
+    return missing
+
+
 def execute(run):
     """Execute a queued run here and now. Its failure is recorded in it, not raised."""
     claimed = Run.objects.filter(pk=run.pk, status=Run.Status.QUEUED).update(
@@ -132,13 +160,15 @@ def execute(run):
     if not claimed:  # A task queue may deliver the same task twice.
         return run
     try:
-        _execute(run, get_pipeline(run.pipeline.code))
+        with Reporter(run) as reporter:
+            _execute(run, get_pipeline(run.pipeline.code), reporter)
     except BaseException as error:
         logger.exception("Run %s of %s failed", run.pk, run.pipeline.code)
         # Counters set before a rollback describe nothing.
         Run.objects.filter(pk=run.pk).update(
             status=Run.Status.FAILED,
             error=f"{type(error).__name__}: {error}",
+            cause=_CAUSES.get(find_cause(error), ""),
             finished_at=timezone.now(),
         )
         run.refresh_from_db()
@@ -147,24 +177,25 @@ def execute(run):
     return run
 
 
-def _step(run, text):
+def _step(run, text, reporter):
     run.step = text
     run.save(update_fields=["step"])
+    reporter.start_step()
 
 
-def _execute(run, pipeline):
+def _execute(run, pipeline, reporter):
     with tempfile.TemporaryDirectory(prefix="data-bridge-") as folder:
         dataset, records = None, ()
         if pipeline.provider is not None:
-            _step(run, "Fetching the file")
+            _step(run, "Fetching the file", reporter)
             path = Path(folder) / "data"
             dataset = pipeline.provider.describe()
             run.snapshot = _fetch(run, pipeline, dataset, path)
             run.save(update_fields=["snapshot", "source_error"])
             records = pipeline.provider.read(path)
-        _step(run, "Reading")
+        _step(run, "Reading", reporter)
         facts = list(pipeline.facts(records, dataset))
-    _step(run, f"Recording what changed among {len(facts)} facts")
+    _step(run, f"Recording what changed among {len(facts)} facts", reporter)
     with transaction.atomic():
         _publish(run, pipeline, dataset, facts)
     if run.snapshot and pipeline.keep_files:
