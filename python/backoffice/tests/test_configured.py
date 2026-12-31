@@ -15,6 +15,7 @@ from django_data_coverage.models import CoverageRecord, SourceRule
 from django_data_coverage.ranking import SourceRanking
 from django_indicators.models import IndicatorDefinition, IndicatorDisplay, Observation
 from django_providerkit.sources import ApiSource
+from providerkit.api import ApiError, UnreachableApi
 from providerkit.api.client import Answer, Client
 from test_population import countries, insee, world_bank  # noqa: F401 - a fixture
 
@@ -155,6 +156,31 @@ def test_a_source_cannot_take_the_place_of_the_code(answers, countries):  # noqa
     with pytest.raises(ValidationError, match="already called insee-population"):
         FigureSource.load(data)
     assert not ApiSource.objects.exists()
+
+
+def test_an_api_that_does_not_answer_is_replaced_by_the_last_copy(
+    answers,
+    countries,  # noqa: F811
+    monkeypatch,
+):
+    code = "world-bank-population-configured"
+    source = FigureSource.load(description("world-bank-population"), activate=True)
+    first = run(code)
+    # Something else changed, so that the source is asked again.
+    PipelineState.objects.filter(code=code).update(published_at=None)
+    monkeypatch.setattr(Client, "get", _refuse(UnreachableApi("HTTP 503")))
+    replaced = run(code)
+    assert (replaced.snapshot, replaced.source_error) == (first.snapshot, "HTTP 503")
+    monkeypatch.setattr(Client, "get", _refuse(ApiError("HTTP 401")))
+    PipelineState.objects.filter(code=code).update(published_at=None)
+    assert "401" in execute(create_run(source.api.code)).error
+
+
+def _refuse(error):
+    def get(client, url, params=None):
+        raise error
+
+    return get
 
 
 def test_the_site_works_without_the_table(db, monkeypatch):

@@ -4,6 +4,7 @@ Ce projet suit le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ## 0.1.0 (non publiée)
 
+- Un provider peut avoir ses propres moyens de repli, avec `find_fallback()` de ProviderKit 1.1.9.
 - Copies déposées à la main dans l'administration, utilisées quand la source ne répond pas. L'import dit alors de quel jour elles sont, et redemande la source chaque jour.
 - `"monprojet.**.pipelines"` : trouve aussi les imports des packages rangés dans d’autres.
 - `DATA_BRIDGE_PIPELINE_SOURCES` : des imports qui ne sont pas des classes, par exemple décrits dans la base.

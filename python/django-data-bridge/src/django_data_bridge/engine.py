@@ -1,5 +1,6 @@
 """Run a pipeline: fetch, read, compare with the last time, and record the difference."""
 
+import hashlib
 import logging
 import shutil
 import tempfile
@@ -7,11 +8,12 @@ from functools import partial
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from data_bridge import DownloadError, compare
+from data_bridge import compare
 from django.core.files import File
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
+from providerkit import Fallback, call_with_fallback
 
 from .models import Batch, Issue, PipelineState, RecordedFact, Run, Snapshot
 from .pipelines import get_pipeline, get_pipelines, in_order
@@ -180,7 +182,7 @@ def _delete_former_files(current, keep):
 def _fetch(run, pipeline, dataset, path):
     """Put the file in ``path`` and return its snapshot, downloading it only if needed.
 
-    If the source cannot be reached, a copy kept here can take its place: see ``_find_copy()``.
+    If the source cannot be reached, a copy kept here can take its place: see ``_find_fallback()``.
     """
     provider = pipeline.provider
     if dataset.sha256:
@@ -188,17 +190,44 @@ def _fetch(run, pipeline, dataset, path):
         if kept and kept.has_file:
             _write(kept, path)
             return kept
+    outcome = call_with_fallback(
+        lambda: pipeline.fetch(dataset, path),
+        lambda: _find_fallback(run.pipeline, pipeline, dataset, path),
+        provider.unreachable_errors,
+    )
+    if outcome.fallback is None:
+        return keep_file(provider, dataset, path, outcome.value)
+    kept, run.source_error = outcome.value, str(outcome.error)
+    logger.warning("%s: a copy of %s is used. %s", run.pipeline.code, kept.day, outcome.error)
+    _write(kept, path)
+    return kept
+
+
+def _find_fallback(state, pipeline, dataset, path):
+    """The snapshot that replaces the source, or None to keep what is recorded.
+
+    What the provider finds by its own means is kept as a copy, next to those added by hand. The
+    most recent one is used.
+    """
+    provider = pipeline.provider
+    path.unlink(missing_ok=True)  # The source may have given a part of it.
     try:
-        sha256 = pipeline.fetch(dataset, path)
-    except DownloadError as error:
-        kept = _find_copy(run.pipeline, pipeline, dataset)
-        if kept is None:
-            raise
-        logger.warning("%s: a copy of %s is used. %s", run.pipeline.code, kept.day, error)
-        run.source_error = str(error)
-        _write(kept, path)
-        return kept
-    return keep_file(provider, dataset, path, sha256)
+        found = provider.find_fallback("fetch", dataset, path)
+    except provider.unreachable_errors as error:
+        logger.warning("%s: its fallback cannot be reached either. %s", state.code, error)
+        found = None
+    kept = None
+    if found is not None:
+        with path.open("rb") as file:
+            sha256 = hashlib.file_digest(file, "sha256").hexdigest()
+        if not dataset.sha256 or sha256 == dataset.sha256.lower():
+            day = found.day or timezone.localdate()
+            kept = keep_file(provider, dataset, path, sha256, copied_on=day)
+        else:
+            logger.warning("%s: %s is another file.", state.code, found.origin or "its fallback")
+    if not dataset.sha256:
+        kept = _find_copy(state, pipeline, dataset)
+    return kept and Fallback(kept, str(kept), kept.day)
 
 
 def _write(snapshot, path):
@@ -207,13 +236,11 @@ def _write(snapshot, path):
 
 
 def _find_copy(state, pipeline, dataset):
-    """The file to use when the source cannot be reached, or None to keep what is recorded.
+    """The latest copy, or None to keep what is recorded.
 
     Never one that is older than what is recorded. One that is already in use is read again: the
     run then says that the data is still that of the copy, and the source is asked again later.
     """
-    if dataset.sha256:  # Only this very file is right, and it is not here.
-        return None
     # Another address is often another edition.
     copies = Snapshot.objects.filter(provider=pipeline.provider.name, url=dataset.url)
     if state.published_at is None:

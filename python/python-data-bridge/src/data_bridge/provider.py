@@ -5,9 +5,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from providerkit import ProviderBase
+from providerkit import Fallback, ProviderBase
 
-from .download import download
+from .download import DownloadError, download
 
 
 @dataclass(frozen=True)
@@ -33,6 +33,7 @@ class DataProvider(ProviderBase):
     """
 
     abstract = True
+    unreachable_errors: tuple[type[Exception], ...] = (DownloadError,)
     config_prefix = "DATA_BRIDGE"
     config_keys = ["version", "url", "sha256"]
     provider_key = "key"
@@ -83,6 +84,15 @@ class DataProvider(ProviderBase):
         is what the caller wants from such a source.
         """
         return download(dataset.url, path, sha256=dataset.sha256)
+
+    def find_fallback(self, _service_name: str, *_args: Any, **_kwargs: Any) -> Fallback | None:
+        """What replaces the source when ``fetch()`` cannot reach it, or None.
+
+        Override it for a source that has another means, such as a mirror or an archive. It is
+        called with ``"fetch"``, the dataset and the path: write the file there, and return its
+        origin and the day when the source had this content.
+        """
+        return None
 
     def read(self, path: Path) -> Iterator[Any]:
         """Yield the records of the file, one at a time.

@@ -4,6 +4,7 @@ Ce projet suit le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ## 0.1.0 (non publiée)
 
+- `find_fallback()` de ProviderKit 1.1.9 : un fournisseur peut remplacer sa source quand `fetch()` ne l'atteint pas.
 - `RemoteFile(block=None)` demande exactement ce qui est lu, par exemple pour un fichier Parquet.
 - Première version : fournisseurs fondés sur ProviderKit, téléchargement vérifié, lecture GeoJSON et comparaison avec la version précédente.
 - `download(accept=…)` demande un type de contenu, pour les services qui l'exigent.
