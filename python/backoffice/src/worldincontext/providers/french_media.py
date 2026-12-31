@@ -11,8 +11,15 @@ from data_bridge import DataProvider, Rejection
 from django.utils.text import slugify
 from django_temporal_core import PartialDate, TemporalRange
 
-from worldincontext.culture.press.records import OWNS, PUBLISHES
-from worldincontext.links.records import MEDIA, ORGANIZATION, PERSON, LinkRecord, Partner
+from worldincontext.links.records import (
+    MEDIA,
+    ORGANIZATION,
+    OWNS,
+    PERSON,
+    PUBLISHES,
+    LinkRecord,
+    Partner,
+)
 
 from .files import download_all
 

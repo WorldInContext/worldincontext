@@ -10,8 +10,15 @@ from itertools import batched
 from data_bridge import Rejection
 from django_temporal_core import PartialDate, TemporalRange
 
-from worldincontext.culture.press.records import OWNS, PUBLISHES
-from worldincontext.links.records import MEDIA, ORGANIZATION, PERSON, LinkRecord, Partner
+from worldincontext.links.records import (
+    MEDIA,
+    ORGANIZATION,
+    OWNS,
+    PERSON,
+    PUBLISHES,
+    LinkRecord,
+    Partner,
+)
 from worldincontext.providers.wikidata_events import _after, _date
 from worldincontext.providers.wikidata_query import WikidataQueryProvider, values_of
 

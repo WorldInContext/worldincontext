@@ -15,9 +15,9 @@ from django_geography_core.loading import (
 from django_geography_core.models import EmblemImage, TerritoryEmblem
 from django_temporal_core import PartialDate, TemporalRange
 
-from worldincontext.politics.government.places import Places
 from worldincontext.providers.commons_images import CommonsImagesProvider
 from worldincontext.providers.wikidata_emblems import EMBLEM_PROPERTIES, WikidataEmblemsProvider
+from worldincontext.territories import Places
 
 from .publication import publish
 
