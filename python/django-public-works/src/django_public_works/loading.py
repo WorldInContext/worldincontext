@@ -14,7 +14,7 @@ from django_temporal_core.loading import BATCH, VersionLoader, by_halves
 from . import contractors
 from .amounts import Amount, as_json, problem
 from .contractors import Contractor
-from .models import AmountKind, Place, Source, Work
+from .models import AmountKind, Nature, Place, Work
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -103,12 +103,15 @@ class PlaceLoader:
 
 
 class WorkLoader(VersionLoader):
-    """Writes the works of the source whose code is ``source``."""
+    """Writes the works of the source whose code is ``source``. They are all of one ``nature``."""
 
     model = Work
 
+    def __init__(self, source, nature=Nature.WORKS):
+        super().__init__(source)
+        self.nature = nature
+
     def prepare(self, facts):
-        self.source_id = Source.objects.values_list("pk", flat=True).get(code=self.source)
         self.kinds = set(AmountKind.objects.values_list("code", flat=True))
         wanted = {(f.place.scheme, f.place.code): f.place for f in facts.values() if f.place}
         known = set(Place.objects.values_list("scheme", "code"))
@@ -132,5 +135,10 @@ class WorkLoader(VersionLoader):
         values = {name: value for name, value in vars(fact).items() if name not in apart}
         place = fact.place and self.places[fact.place.scheme, fact.place.code]
         return Work(
-            source_id=self.source_id, place_id=place, amounts=amounts, contractors=chosen, **values
+            source_id=self.source_id,
+            nature=self.nature,
+            place_id=place,
+            amounts=amounts,
+            contractors=chosen,
+            **values,
         )

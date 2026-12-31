@@ -8,7 +8,7 @@ import pytest
 from django.core.management import call_command
 from django.utils import timezone
 from django_data_bridge.models import Issue, PipelineState
-from django_elections.models import Election, Result, Source
+from django_elections.models import Election, Result
 from django_geography_core.models import (
     CodeScheme,
     Perspective,
@@ -18,6 +18,7 @@ from django_geography_core.models import (
     TerritoryRelation,
 )
 from django_temporal_core import PartialDate, TemporalRange
+from django_temporal_core.models import Source
 
 from worldincontext.politics.elections.records import ResultRecord, add_up
 from worldincontext.providers import french_referendums

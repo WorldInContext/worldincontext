@@ -28,7 +28,7 @@ SELECT
 FROM django_infrastructures_infrastructure AS one
 JOIN django_infrastructures_category AS category ON category.id = one.category_id
 JOIN django_infrastructures_kind AS kind ON kind.id = category.kind_id
-JOIN django_infrastructures_source AS source ON source.id = one.source_id
+JOIN django_temporal_core_source AS source ON source.id = one.source_id
 CROSS JOIN detail
 WHERE kind.code = $2
   AND kind.is_line

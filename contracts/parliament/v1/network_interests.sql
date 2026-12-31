@@ -10,9 +10,12 @@ SELECT
 FROM django_parliament_interest AS interest
 JOIN (
     SELECT
-        id,
-        ROW_NUMBER() OVER (PARTITION BY participant_id ORDER BY filed_on DESC, id DESC) AS recency
-    FROM django_parliament_declaration
-    WHERE COALESCE(published_on, filed_on) <= $1
+        declaration.id,
+        ROW_NUMBER() OVER (
+            PARTITION BY participant_id ORDER BY filed_on DESC, declaration.id DESC
+        ) AS recency
+    FROM django_parliament_declaration AS declaration
+    JOIN django_temporal_core_source AS source ON source.id = declaration.source_id
+    WHERE COALESCE(published_on, filed_on) <= $1 AND source.is_published
 ) AS declared ON declared.id = interest.declaration_id AND declared.recency = 1
 WHERE interest.organization <> '' AND interest.kind <> 'office'

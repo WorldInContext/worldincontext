@@ -11,7 +11,7 @@ from django.db.models import Q
 from django_temporal_core import TemporalRange
 from django_temporal_core.loading import BATCH, VersionLoader
 
-from .models import IdentifierScheme, Office, Person, PersonCode, Role, Source, Term
+from .models import IdentifierScheme, Office, Person, PersonCode, Role, Term
 from .names import name_words, same_name
 
 
@@ -103,7 +103,6 @@ class TermLoader(VersionLoader):
     model = Term
 
     def prepare(self, facts):
-        self.source_id = Source.objects.values_list("pk", flat=True).get(code=self.source)
         self.roles = dict(Role.objects.values_list("key", "pk"))
         self.schemes = dict(IdentifierScheme.objects.values_list("key", "pk"))
 

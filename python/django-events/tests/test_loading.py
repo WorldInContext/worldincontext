@@ -5,9 +5,10 @@ from types import SimpleNamespace
 import pytest
 from django.core.exceptions import ValidationError
 from django_temporal_core import TemporalRange
+from django_temporal_core.models import Source
 
 from django_events.loading import EventFact, EventLoader, PlaceFact, PlaceLoader
-from django_events.models import Category, Event, Place, Source
+from django_events.models import Category, Event, Place
 
 pytestmark = pytest.mark.django_db
 LONDON = ("wikidata", "Q84")

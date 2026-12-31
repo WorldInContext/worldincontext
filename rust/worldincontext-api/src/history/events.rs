@@ -10,7 +10,7 @@ use time::Date;
 use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
-use crate::facts::Period;
+use crate::facts::{CitedSource, Period};
 use crate::map::{known_perspective, parsed};
 
 #[derive(Deserialize, IntoParams)]
@@ -41,7 +41,7 @@ pub struct Events {
     /// They can overlap, such as a pandemic and one of its waves: never add their deaths.
     events: Vec<Event>,
     /// Every published source. Always show those of the events: some licences require it.
-    sources: Vec<EventSource>,
+    sources: Vec<CitedSource>,
     /// Citations of the sources of the points. Always show them with the marks: some licences
     /// require it.
     point_sources: BTreeSet<String>,
@@ -91,19 +91,6 @@ struct EventPlace {
     /// Longitude and latitude of the mark to draw: the middle of a region or of a country. Null
     /// if there is nothing to draw.
     point: Option<[f64; 2]>,
-}
-
-#[derive(Deserialize, Serialize, ToSchema)]
-struct EventSource {
-    code: String,
-    name: String,
-    publisher: String,
-    /// Empty if there is none.
-    url: String,
-    /// Empty if it is not known.
-    license: String,
-    /// What a reader must know, such as which events the source leaves out.
-    note: String,
 }
 
 #[derive(Deserialize)]
@@ -202,7 +189,7 @@ pub struct ConflictZones {
     /// One per war, or per fight whose war is not known. They can overlap.
     zones: Vec<ConflictZone>,
     /// Every published source of events. Always show those of the zones: some licences require it.
-    sources: Vec<EventSource>,
+    sources: Vec<CitedSource>,
 }
 
 #[derive(Deserialize, Serialize, ToSchema)]

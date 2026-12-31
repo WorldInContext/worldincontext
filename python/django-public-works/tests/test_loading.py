@@ -4,6 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 from django_temporal_core import TemporalRange
+from django_temporal_core.models import Source
 
 from django_public_works.amounts import Amount
 from django_public_works.contractors import Contractor
@@ -15,7 +16,7 @@ from django_public_works.loading import (
     WorkFact,
     WorkLoader,
 )
-from django_public_works.models import AmountKind, Place, Source, Work
+from django_public_works.models import AmountKind, Place, Work
 
 pytestmark = pytest.mark.django_db
 TOWN = PlaceRef(scheme="insee-commune", code="25318", level="municipality")

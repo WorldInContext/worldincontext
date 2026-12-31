@@ -3,6 +3,8 @@
 from datetime import UTC, date, datetime
 from types import SimpleNamespace
 
+from django_temporal_core.models import Source
+
 from django_parliament.loading import (
     BallotFact,
     CastVote,
@@ -20,7 +22,7 @@ from django_parliament.loading import (
     Step,
     TextFact,
 )
-from django_parliament.models import Chamber, Source
+from django_parliament.models import Chamber
 
 ADA, BEN, CLEO = (Person("demo", str(n), name) for n, name in enumerate(("Ada", "Ben", "Cleo")))
 IN_CHAMBER = {"chamber": "demo-council"}

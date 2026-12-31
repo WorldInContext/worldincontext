@@ -118,7 +118,10 @@ jobs:
       - run: docker compose up --build --detach --wait
       - name: The application answers over HTTPS
         run: |
-          docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt "$RUNNER_TEMP/root.crt"
+          # Caddy has just started: it can still be making its certificate.
+          root=/data/caddy/pki/authorities/local/root.crt
+          timeout 60 sh -c "until docker compose exec -T caddy test -s $root; do sleep 1; done"
+          docker compose cp "caddy:$root" "$RUNNER_TEMP/root.crt"
           echo "CURL_CA_BUNDLE=$RUNNER_TEMP/root.crt" >> "$GITHUB_ENV"
           export CURL_CA_BUNDLE="$RUNNER_TEMP/root.crt"
           curl --fail --silent --show-error --retry 5 --retry-all-errors https://localhost | grep WorldInContext

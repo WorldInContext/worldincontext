@@ -77,7 +77,7 @@ SELECT
     possible.published_on
 FROM possible
 JOIN django_links_kind AS kind ON kind.id = possible.kind_id
-JOIN django_links_source AS source ON source.id = possible.source_id
+JOIN django_temporal_core_source AS source ON source.id = possible.source_id
 JOIN django_links_party AS partner ON partner.id = possible.partner_id
 WHERE source.is_published
   AND (NOT possible.has_value OR possible.age = 1)

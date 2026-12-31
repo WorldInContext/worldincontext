@@ -9,11 +9,13 @@ WITH holder AS (
     FROM django_mandates_term AS term
     JOIN django_mandates_office AS office ON office.id = term.office_id
     JOIN django_mandates_person AS person ON person.id = term.person_id
+    JOIN django_temporal_core_source AS source ON source.id = term.source_id
     WHERE office.subject_kind = $1
       AND office.subject_key = $2
       AND (term.valid_from_earliest IS NULL OR term.valid_from_earliest <= $3)
       AND (term.valid_to_latest IS NULL OR term.valid_to_latest > $3)
       AND term.known_to IS NULL
+      AND source.is_published
 ),
 named AS (
     SELECT holder.person_id, scheme.key AS scheme, known.code

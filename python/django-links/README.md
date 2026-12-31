@@ -38,7 +38,8 @@ Lancez ensuite `python manage.py migrate`.
 ## Démarrage
 
 ```python
-from django_links.models import Kind, Link, Party, Source
+from django_links.models import Kind, Link, Party
+from django_temporal_core.models import Source
 from django_temporal_core import TemporalRange
 
 sale = Link.objects.create(

@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 from council.data import ADA, changes, load
 from django.db import connection
+from django_temporal_core.models import Source
 
 from django_parliament import SCHEMA_CONTRACT_VERSION
 from django_parliament.loading import (
@@ -199,3 +200,36 @@ def test_a_text_that_two_chambers_follow_is_one():
     assert [step["kind"] for step in steps] == [
         "introduced", "adopted", "enacted", "published", "in_force", "in_force",
     ]  # fmt: skip
+
+
+def test_a_source_that_is_not_published_is_never_read():
+    place, chamber = ("city", "42"), "demo-council"
+    period = datetime(2020, 1, 1, tzinfo=UTC), datetime(2021, 1, 1, tzinfo=UTC)
+    law = Text.objects.get(code="t1")
+    TextStep.objects.create(
+        text=law, source=law.source, position=9, happened_on=DAY, kind="enacted", title="Law"
+    )
+    field = Ballot._meta.get_field("record_id")
+    key = field.get_db_prep_value(Ballot.objects.get(code="b1").record_id, connection)
+    questions = [
+        ("ballot", key),
+        ("ballots", chamber, DAY),
+        ("person_votes", "demo", "0", DAY, 10),
+        ("sittings", chamber, *period),
+        ("agenda", chamber, *period),
+        ("speeches", chamber, "s1", 1, 10),
+        ("declaration", "demo", "0", DAY),
+        ("network_people", DAY, DAY),
+        ("network_interests", DAY),
+        ("laws", *place, DAY, 10),
+        ("text", chamber, "t1"),
+        ("text_steps", law.pk),
+        ("text_ballots", law.pk),
+    ]
+    for question in questions:
+        assert query(*question), question
+    Source.objects.update(is_published=False)
+    for question in questions:
+        assert query(*question) == [], question
+    (days,) = query("ballot_days", chamber, DAY)
+    assert set(days.values()) == {None}

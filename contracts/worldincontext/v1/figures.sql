@@ -105,7 +105,7 @@ SELECT
     END AS authority_rank
 FROM published
 JOIN django_data_coverage_dataset AS dataset ON dataset.id = published.dataset_id
-JOIN django_indicators_source AS source ON source.code = dataset.code
+JOIN django_temporal_core_source AS source ON source.code = dataset.code AND source.is_published
 JOIN django_indicators_indicatordefinition AS indicator ON indicator.code = published.domain
 JOIN django_indicators_indicatordisplay AS display
   ON display.indicator_id = indicator.id AND display.is_published

@@ -23,10 +23,14 @@ SELECT
 FROM django_parliament_textstep AS step
 JOIN django_parliament_text AS text ON text.id = step.text_id
 JOIN django_parliament_chamber AS chamber ON chamber.id = text.chamber_id
+JOIN django_temporal_core_source AS source ON source.id = text.source_id
+JOIN django_temporal_core_source AS step_source ON step_source.id = step.source_id
 WHERE chamber.place_kind = $1
   AND chamber.place_key = $2
   AND step.kind = 'enacted'
   AND step.happened_on <= $3
   AND text.same_as_id IS NULL
+  AND source.is_published
+  AND step_source.is_published
 ORDER BY step.happened_on DESC, text.law_number DESC, text.id DESC
 LIMIT $4

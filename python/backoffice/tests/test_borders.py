@@ -18,8 +18,9 @@ from django_geography_core.models import (
     TerritoryName,
     TerritoryRelation,
 )
-from django_indicators.models import IndicatorDefinition, Series, Source, Subject, Unit
+from django_indicators.models import IndicatorDefinition, Series, Subject, Unit
 from django_temporal_core import PartialDate, TemporalRange
+from django_temporal_core.models import Source
 from providerkit.helpers import get_providers
 
 from worldincontext.geography.borders.facts import (

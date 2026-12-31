@@ -9,7 +9,7 @@ SELECT
          ELSE min(site.valid_from_earliest) END AS first_day
 FROM django_heritage_kind AS kind
 JOIN django_heritage_site AS site ON site.kind_id = kind.id
-JOIN django_heritage_source AS source ON source.id = site.source_id
+JOIN django_temporal_core_source AS source ON source.id = site.source_id
 WHERE source.is_published
   AND site.known_to IS NULL
 GROUP BY kind.id

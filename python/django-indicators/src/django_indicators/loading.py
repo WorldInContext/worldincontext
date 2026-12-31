@@ -10,15 +10,7 @@ from decimal import Decimal
 from django_temporal_core import TemporalRange
 from django_temporal_core.loading import BATCH, VersionLoader
 
-from .models import (
-    IndicatorDefinition,
-    Observation,
-    ObservationStatus,
-    Series,
-    Source,
-    Subject,
-    Unit,
-)
+from .models import IndicatorDefinition, Observation, ObservationStatus, Series, Subject, Unit
 
 #: What makes a series of a source.
 _IDENTITY = ("indicator_id", "subject_id", "unit_id", "population", "dimensions_key")
@@ -54,7 +46,6 @@ class ObservationLoader(VersionLoader):
     model = Observation
 
     def prepare(self, facts):
-        self.source_id = Source.objects.values_list("pk", flat=True).get(code=self.source)
         self.indicators = dict(IndicatorDefinition.objects.values_list("code", "pk"))
         self.units = dict(Unit.objects.values_list("code", "pk"))
         self._find_known(facts.values())

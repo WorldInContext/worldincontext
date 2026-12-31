@@ -39,7 +39,8 @@ Lancez ensuite `python manage.py migrate`.
 
 ```python
 from datetime import date
-from django_events.models import Category, Event, Place, Source
+from django_events.models import Category, Event, Place
+from django_temporal_core.models import Source
 from django_temporal_core import PartialDate, TemporalRange
 
 Place.objects.create(scheme="wikidata", code="Q84", name="Londres")

@@ -265,8 +265,9 @@ async fn source_rules() {
              (domain, capability, granularity, accepts_partial, accepts_stale)
          SELECT DISTINCT row->>'domain', 'open_profile', '', false, false
          FROM jsonb_array_elements($1->'cases') AS row",
-        "INSERT INTO django_indicators_source (code, name, publisher, url, license)
-         SELECT code, '', '', '', '' FROM django_data_coverage_dataset
+        "INSERT INTO django_temporal_core_source (code, name, publisher, url, license, note,
+             is_published)
+         SELECT code, '', '', '', '', '', true FROM django_data_coverage_dataset
          WHERE $1::jsonb IS NOT NULL",
         "INSERT INTO django_indicators_subject (kind, key, label)
          SELECT DISTINCT row->>'subject_kind', row->>'subject_key', ''
@@ -284,7 +285,7 @@ async fn source_rules() {
              population, dimensions, dimensions_key)
          SELECT display.indicator_id, subject.id, source.id, display.unit_id, '', '{}', 'total'
          FROM django_indicators_indicatordisplay AS display, django_indicators_subject AS subject,
-             django_indicators_source AS source",
+             django_temporal_core_source AS source",
         "INSERT INTO django_indicators_observation (series_id, value, value_decimals, status,
              record_id, known_from, valid_from_earliest, valid_from_latest, valid_from_precision,
              valid_to_earliest, valid_to_latest, valid_to_precision)

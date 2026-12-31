@@ -13,7 +13,6 @@ Toutes portent le préfixe `django_indicators_`.
 | `indicatordefinition` | `code`, `name`, `definition` |
 | `subject` | `kind`, `key`, `label` |
 | `unit` | `code`, `name`, `symbol` |
-| `source` | `code`, `name`, `publisher`, `url`, `license` |
 | `methodversion` | `code`, `version`, `description`, `url` |
 | `dimension`, `dimensionvalue` | `code`, `name`, et `dimension_id` pour les valeurs |
 | `indicatordefinition_dimensions` | Dimensions permises pour un indicateur |
@@ -21,6 +20,7 @@ Toutes portent le préfixe `django_indicators_`.
 
 ## Règles
 
+- `source_id` renvoie à la table des sources, commune à tous les sujets : voir le [contrat temporel](../temporal-core/README.md#sources). Ne jamais montrer ce que dit une source dont `is_published` est faux.
 - `value` est un décimal exact, avec 26 chiffres avant la virgule et 12 après. Le lire dans un flottant peut l'altérer. `value_decimals` donne le nombre de décimales publiées : `0.100000000000` avec `value_decimals` à 2 s'affiche `0.10`.
 - `value` est nulle exactement quand `status` vaut `missing`, `not_applicable`, `not_collected` ou `suppressed`. Elle est présente, éventuellement à zéro, pour `reported`, `provisional`, `estimated` et `forecast`. La base le garantit. Un client ne doit jamais afficher zéro à la place d'une valeur nulle.
 - L'absence de ligne signifie que ce système n'a rien enregistré. Ce n'est pas `not_collected`.

@@ -3,7 +3,8 @@ from decimal import Decimal
 import pytest
 from django.core.management import call_command
 from django_data_coverage.models import SourceRule
-from django_indicators.models import Observation, SeriesComparison, Source
+from django_indicators.models import Observation, SeriesComparison
+from django_temporal_core.models import Source
 
 
 def compare(**which):

@@ -130,26 +130,6 @@ class Migration(migrations.Migration):
             field=models.CharField(blank=True, editable=False, max_length=255, null=True),
         ),
         migrations.AddField(
-            model_name="source",
-            name="created_at",
-            field=models.DateTimeField(auto_now_add=True, null=True),
-        ),
-        migrations.AddField(
-            model_name="source",
-            name="created_by",
-            field=models.CharField(blank=True, editable=False, max_length=255, null=True),
-        ),
-        migrations.AddField(
-            model_name="source",
-            name="updated_at",
-            field=models.DateTimeField(auto_now=True, null=True),
-        ),
-        migrations.AddField(
-            model_name="source",
-            name="updated_by",
-            field=models.CharField(blank=True, editable=False, max_length=255, null=True),
-        ),
-        migrations.AddField(
             model_name="subject",
             name="created_at",
             field=models.DateTimeField(auto_now_add=True, null=True),

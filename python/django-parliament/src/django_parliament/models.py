@@ -2,8 +2,7 @@ from django.db import models
 from django.db.models import F, Q
 from django_temporal_core import NoCertainOverlap
 from django_temporal_core.audit import AuditedModel
-from django_temporal_core.models import VersionedRecord
-from django_temporal_core.sources import SourceModel
+from django_temporal_core.models import Source, VersionedRecord
 
 _UNIQUE = "%(app_label)s_%(class)s_unique"
 
@@ -15,10 +14,6 @@ def _ends_after_start(start, end, name):
         | Q(**{f"{end}__gte": F(start)}),
         name=f"%(app_label)s_%(class)s_{name}",
     )
-
-
-class Source(SourceModel):
-    """A published dataset, precise enough for a reader to find the facts again."""
 
 
 class Chamber(AuditedModel):

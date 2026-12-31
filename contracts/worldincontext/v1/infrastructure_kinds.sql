@@ -19,7 +19,7 @@ WHERE EXISTS (
     SELECT 1
     FROM django_infrastructures_infrastructure AS one
     JOIN django_infrastructures_category AS category ON category.id = one.category_id
-    JOIN django_infrastructures_source AS source ON source.id = one.source_id
+    JOIN django_temporal_core_source AS source ON source.id = one.source_id
     WHERE category.kind_id = kind.id
       AND source.is_published
       AND one.known_to IS NULL

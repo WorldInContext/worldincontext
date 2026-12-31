@@ -18,7 +18,6 @@ from .models import (
     Legislature,
     Participant,
     Sitting,
-    Source,
     Speech,
     Text,
     TextStep,
@@ -37,13 +36,6 @@ class ReadOnlyAdmin(AuditedAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return False
-
-
-@admin.register(Source)
-class SourceAdmin(ReferenceAdmin):
-    list_display = ["code", "name", "publisher", "license"]
-    search_fields = ["code", "name"]
-    ballots = related_list_link("Ballots", "django_parliament.ballot", "source")
 
 
 @admin.register(Chamber)

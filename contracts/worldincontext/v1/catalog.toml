@@ -451,7 +451,7 @@ django_indicators_indicatordefinition = ["id", "code"]
 django_indicators_subject = ["id", "kind", "key"]
 django_indicators_unit = ["id", "code", "name", "symbol"]
 django_indicators_methodversion = ["id", "code", "version"]
-django_indicators_source = ["id", "code", "name", "publisher", "url", "license"]
+django_temporal_core_source = ["id", "code", "name", "publisher", "url", "license", "is_published"]
 django_indicators_indicatordisplay = ["indicator_id", "is_published", "unit_id", "keeps_last"]
 django_data_coverage_coveragerecord = [
     "dataset_id", "domain", "subject_kind", "subject_key", "granularity",
@@ -503,7 +503,7 @@ django_indicators_indicatordefinition = ["id", "code"]
 django_indicators_subject = ["id", "kind", "key"]
 django_indicators_unit = ["id", "code", "name", "symbol"]
 django_indicators_methodversion = ["id", "code", "version"]
-django_indicators_source = ["id", "code", "name", "publisher", "url", "license"]
+django_temporal_core_source = ["id", "code", "name", "publisher", "url", "license", "is_published"]
 django_indicators_indicatordisplay = ["indicator_id", "is_published", "unit_id", "keeps_last"]
 django_data_coverage_coveragerecord = [
     "dataset_id", "domain", "subject_kind", "subject_key", "granularity",
@@ -548,7 +548,7 @@ django_indicators_series = [
 django_indicators_indicatordefinition = ["id", "code"]
 django_indicators_indicatordisplay = ["indicator_id", "is_published", "unit_id", "keeps_last"]
 django_indicators_subject = ["id", "kind", "key"]
-django_indicators_source = ["id", "code"]
+django_temporal_core_source = ["id", "code", "is_published"]
 django_data_coverage_coveragerecord = [
     "dataset_id", "domain", "subject_kind", "subject_key", "granularity",
     "valid_from", "valid_to", "stage", "is_complete", "expires_at", "audience",
@@ -598,7 +598,7 @@ output = { code = "text", name = "text", publisher = "text", url = "text", licen
 [query.reads]
 django_indicators_indicatordefinition = ["id", "code"]
 django_indicators_series = ["indicator_id", "source_id"]
-django_indicators_source = ["id", "code", "name", "publisher", "url", "license"]
+django_temporal_core_source = ["id", "code", "name", "publisher", "url", "license", "is_published"]
 
 [[query]]
 id = "front_ballots"
@@ -638,7 +638,7 @@ django_parliament_ballot = [
 ]
 django_parliament_legislature = ["id", "chamber_id"]
 django_parliament_chamber = ["id", "code", "name", "place_kind", "place_key"]
-django_parliament_source = ["id", "code", "publisher", "license"]
+django_temporal_core_source = ["id", "code", "publisher", "license", "is_published"]
 
 [[query]]
 id = "front_moves"
@@ -722,9 +722,10 @@ latest = "date"
 previous = "date"
 next = "date"
 [query.reads]
-django_parliament_ballot = ["legislature_id", "valid_from_earliest", "known_to"]
+django_parliament_ballot = ["legislature_id", "valid_from_earliest", "known_to", "source_id"]
 django_parliament_legislature = ["id", "chamber_id"]
 django_parliament_chamber = ["id", "code"]
+django_temporal_core_source = ["id", "is_published"]
 
 [[query]]
 id = "parliament_ballots"
@@ -746,9 +747,10 @@ votes_for = "integer"
 votes_against = "integer"
 abstentions = "integer"
 [query.reads]
-django_parliament_ballot = ["record_id", "number", "title", "outcome", "votes_for", "votes_against", "abstentions", "legislature_id", "valid_from_earliest", "known_to"]
+django_parliament_ballot = ["record_id", "number", "title", "outcome", "votes_for", "votes_against", "abstentions", "legislature_id", "valid_from_earliest", "known_to", "source_id"]
 django_parliament_legislature = ["id", "chamber_id"]
 django_parliament_chamber = ["id", "code"]
+django_temporal_core_source = ["id", "is_published"]
 
 [[query]]
 id = "parliament_ballot"
@@ -794,7 +796,7 @@ django_parliament_legislature = ["id", "chamber_id", "name"]
 django_parliament_chamber = ["id", "code", "name", "layout"]
 django_parliament_sitting = ["id", "code"]
 django_parliament_text = ["id", "chamber_id", "code", "title", "url"]
-django_parliament_source = ["id", "code", "name", "publisher", "url", "license"]
+django_temporal_core_source = ["id", "code", "name", "publisher", "url", "license", "is_published"]
 
 [[query]]
 id = "parliament_laws"
@@ -818,9 +820,10 @@ law_number = "text"
 enacted_on = "date"
 in_force_on = "date"
 [query.reads]
-django_parliament_textstep = ["text_id", "happened_on", "kind"]
-django_parliament_text = ["id", "chamber_id", "code", "title", "kind", "law_number", "same_as_id"]
+django_parliament_textstep = ["text_id", "happened_on", "kind", "source_id"]
+django_parliament_text = ["id", "chamber_id", "code", "title", "kind", "law_number", "same_as_id", "source_id"]
 django_parliament_chamber = ["id", "code", "place_kind", "place_key"]
+django_temporal_core_source = ["id", "is_published"]
 
 [[query]]
 id = "parliament_moving_texts"
@@ -845,9 +848,10 @@ moved_on = "date"
 step = "text"
 body = "text"
 [query.reads]
-django_parliament_textstep = ["text_id", "position", "happened_on", "kind", "title", "body"]
-django_parliament_text = ["id", "chamber_id", "code", "title", "kind", "status", "same_as_id"]
+django_parliament_textstep = ["text_id", "position", "happened_on", "kind", "title", "body", "source_id"]
+django_parliament_text = ["id", "chamber_id", "code", "title", "kind", "status", "same_as_id", "source_id"]
 django_parliament_chamber = ["id", "code", "place_kind", "place_key"]
+django_temporal_core_source = ["id", "is_published"]
 
 [[query]]
 id = "parliament_text"
@@ -877,7 +881,7 @@ source_license = "text"
 [query.reads]
 django_parliament_text = ["id", "chamber_id", "source_id", "code", "title", "kind", "status", "law_number", "summary", "document_url", "same_as_id"]
 django_parliament_chamber = ["id", "code", "name"]
-django_parliament_source = ["id", "name", "publisher", "license"]
+django_temporal_core_source = ["id", "name", "publisher", "license", "is_published"]
 
 [[query]]
 id = "parliament_text_pages"
@@ -891,8 +895,9 @@ max_rows = 20
 timeout_ms = 2000
 output = { chamber_name = "text", url = "text" }
 [query.reads]
-django_parliament_text = ["id", "chamber_id", "url", "same_as_id"]
+django_parliament_text = ["id", "chamber_id", "url", "same_as_id", "source_id"]
 django_parliament_chamber = ["id", "name"]
+django_temporal_core_source = ["id", "is_published"]
 
 [[query]]
 id = "parliament_text_steps"
@@ -914,7 +919,8 @@ stage = "text"
 detail = "text"
 url = "text"
 [query.reads]
-django_parliament_textstep = ["text_id", "position", "happened_on", "kind", "title", "body", "stage", "detail", "url"]
+django_parliament_textstep = ["text_id", "position", "happened_on", "kind", "title", "body", "stage", "detail", "url", "source_id"]
+django_temporal_core_source = ["id", "is_published"]
 
 [[query]]
 id = "parliament_text_ballots"
@@ -937,10 +943,11 @@ votes_for = "integer"
 votes_against = "integer"
 abstentions = "integer"
 [query.reads]
-django_parliament_ballot = ["record_id", "number", "title", "outcome", "votes_for", "votes_against", "abstentions", "legislature_id", "text_id", "valid_from_earliest", "known_to"]
+django_parliament_ballot = ["record_id", "number", "title", "outcome", "votes_for", "votes_against", "abstentions", "legislature_id", "text_id", "valid_from_earliest", "known_to", "source_id"]
 django_parliament_text = ["id", "same_as_id"]
 django_parliament_legislature = ["id", "chamber_id"]
 django_parliament_chamber = ["id", "name"]
+django_temporal_core_source = ["id", "is_published"]
 
 [[query]]
 id = "parliament_ballot_groups"
@@ -1021,9 +1028,10 @@ intended = "text"
 reason = "text"
 [query.reads]
 django_parliament_vote = ["ballot_id", "participant_id", "group_id", "position", "by_proxy", "intended", "reason"]
-django_parliament_ballot = ["id", "record_id", "known_to", "valid_from_earliest", "number", "title", "outcome"]
+django_parliament_ballot = ["id", "record_id", "known_to", "valid_from_earliest", "number", "title", "outcome", "source_id"]
 django_parliament_participant = ["id", "scheme", "code", "name"]
 django_parliament_group = ["id", "name"]
+django_temporal_core_source = ["id", "is_published"]
 
 [[query]]
 id = "parliament_sittings"
@@ -1049,9 +1057,10 @@ room = "text"
 url = "text"
 has_report = "boolean"
 [query.reads]
-django_parliament_sitting = ["id", "code", "kind", "title", "starts_at", "time_known", "ends_at", "status", "room", "url", "chamber_id"]
+django_parliament_sitting = ["id", "code", "kind", "title", "starts_at", "time_known", "ends_at", "status", "room", "url", "chamber_id", "source_id"]
 django_parliament_chamber = ["id", "code"]
 django_parliament_speech = ["sitting_id"]
+django_temporal_core_source = ["id", "is_published"]
 
 [[query]]
 id = "parliament_agenda"
@@ -1072,9 +1081,10 @@ title = "text"
 text_url = "text"
 [query.reads]
 django_parliament_agendaitem = ["sitting_id", "position", "title", "text_id"]
-django_parliament_sitting = ["id", "code", "starts_at", "chamber_id"]
+django_parliament_sitting = ["id", "code", "starts_at", "chamber_id", "source_id"]
 django_parliament_chamber = ["id", "code"]
 django_parliament_text = ["id", "url"]
+django_temporal_core_source = ["id", "is_published"]
 
 [[query]]
 id = "parliament_speeches"
@@ -1098,9 +1108,10 @@ scheme = "text"
 code = "text"
 [query.reads]
 django_parliament_speech = ["sitting_id", "position", "participant_id", "speaker", "heading", "content"]
-django_parliament_sitting = ["id", "code", "chamber_id"]
+django_parliament_sitting = ["id", "code", "chamber_id", "source_id"]
 django_parliament_chamber = ["id", "code"]
 django_parliament_participant = ["id", "scheme", "code"]
+django_temporal_core_source = ["id", "is_published"]
 
 [[query]]
 id = "parliament_declaration"
@@ -1126,7 +1137,7 @@ source_license = "text"
 [query.reads]
 django_parliament_declaration = ["id", "participant_id", "source_id", "role", "filed_on", "published_on", "url"]
 django_parliament_participant = ["id", "scheme", "code"]
-django_parliament_source = ["id", "name", "publisher", "license"]
+django_temporal_core_source = ["id", "name", "publisher", "license", "is_published"]
 
 [[query]]
 id = "parliament_interests"
@@ -1223,13 +1234,13 @@ source_publisher = "text"
 source_url = "text"
 source_license = "text"
 [query.reads]
-django_parliament_ballot = ["id", "legislature_id", "known_to", "valid_from_earliest"]
+django_parliament_ballot = ["id", "legislature_id", "known_to", "valid_from_earliest", "source_id"]
 django_parliament_legislature = ["id", "chamber_id"]
 django_parliament_vote = ["ballot_id", "participant_id", "group_id"]
 django_parliament_declaration = ["id", "participant_id", "source_id", "filed_on", "published_on"]
 django_parliament_participant = ["id", "scheme", "code", "name"]
 django_parliament_chamber = ["id", "code", "name"]
-django_parliament_source = ["id", "name", "publisher", "url", "license"]
+django_temporal_core_source = ["id", "name", "publisher", "url", "license", "is_published"]
 django_parliament_group = ["id", "name", "color"]
 
 [[query]]
@@ -1243,7 +1254,8 @@ timeout_ms = 5000
 output = { id = "integer", version = "integer", kind = "text", organization = "text" }
 [query.reads]
 django_parliament_interest = ["id", "declaration_id", "kind", "organization"]
-django_parliament_declaration = ["id", "participant_id", "filed_on", "published_on"]
+django_parliament_declaration = ["id", "participant_id", "filed_on", "published_on", "source_id"]
+django_temporal_core_source = ["id", "is_published"]
 
 [[query]]
 id = "heritage_kinds"
@@ -1256,7 +1268,7 @@ output = { code = "text", name = "text", description = "text", first_day = "date
 [query.reads]
 django_heritage_kind = ["id", "code", "name", "description", "position"]
 django_heritage_site = ["kind_id", "source_id", "valid_from_earliest", "known_to"]
-django_heritage_source = ["id", "is_published"]
+django_temporal_core_source = ["id", "is_published"]
 
 [[query]]
 id = "heritage_sites"
@@ -1284,7 +1296,7 @@ django_heritage_site = [
     "valid_to_earliest", "valid_to_latest", "valid_to_precision", "known_to",
 ]
 django_heritage_kind = ["id", "code"]
-django_heritage_source = ["id", "is_published"]
+django_temporal_core_source = ["id", "is_published"]
 
 [[query]]
 id = "heritage_site"
@@ -1322,7 +1334,7 @@ django_heritage_site = [
     "valid_to_earliest", "valid_to_latest", "valid_to_precision", "known_to",
 ]
 django_heritage_kind = ["id", "code"]
-django_heritage_source = ["id", "code", "is_published"]
+django_temporal_core_source = ["id", "code", "is_published"]
 
 [[query]]
 id = "heritage_sources"
@@ -1340,7 +1352,7 @@ url = "text"
 license = "text"
 note = "text"
 [query.reads]
-django_heritage_source = [
+django_temporal_core_source = [
     "id", "code", "name", "publisher", "url", "license", "note", "is_published",
 ]
 django_heritage_site = ["kind_id", "source_id", "known_to"]
@@ -1371,8 +1383,9 @@ works = "integer"
 [query.reads]
 django_public_works_work = [
     "source_id", "place_id", "title_search", "valid_from_earliest", "valid_to_latest", "known_to",
+    "nature",
 ]
-django_public_works_source = ["id", "is_published", "nature"]
+django_temporal_core_source = ["id", "is_published"]
 django_public_works_place = [
     "id", "scheme", "code", "name", "level", "latitude", "longitude", "citation",
 ]
@@ -1417,8 +1430,9 @@ django_public_works_work = [
     "category_scheme", "category_code", "amounts", "contractors", "published_on",
     "valid_from_earliest", "valid_from_latest", "valid_from_precision",
     "valid_to_earliest", "valid_to_latest", "valid_to_precision", "known_to",
+    "nature",
 ]
-django_public_works_source = ["id", "code", "is_published", "nature"]
+django_temporal_core_source = ["id", "code", "is_published"]
 
 [[query]]
 id = "work_sources"
@@ -1439,9 +1453,9 @@ nature = "text"
 first_day = "date"
 last_day = "date"
 [query.reads]
-django_public_works_work = ["source_id", "valid_from_earliest", "valid_to_latest", "known_to"]
-django_public_works_source = [
-    "id", "code", "name", "publisher", "url", "license", "note", "nature", "is_published",
+django_public_works_work = ["source_id", "valid_from_earliest", "valid_to_latest", "known_to", "nature"]
+django_temporal_core_source = [
+    "id", "code", "name", "publisher", "url", "license", "note", "is_published",
 ]
 
 [[query]]
@@ -1505,7 +1519,7 @@ django_elections_election = [
     "id", "code", "source_id", "kind", "name", "round", "question", "held_on", "place_kind",
     "place_key", "note",
 ]
-django_elections_source = ["id", "code", "is_published"]
+django_temporal_core_source = ["id", "code", "is_published"]
 django_elections_result = [
     "election_id", "place_kind", "place_key", "registered", "voters", "expressed", "votes",
     "known_to",
@@ -1539,7 +1553,7 @@ expressed = "integer"
 leading = "json"
 [query.reads]
 django_elections_election = ["id", "code", "source_id", "kind", "name", "round", "held_on"]
-django_elections_source = ["id", "is_published"]
+django_temporal_core_source = ["id", "is_published"]
 django_elections_result = [
     "election_id", "place_kind", "place_key", "registered", "voters", "expressed", "votes",
     "known_to",
@@ -1570,7 +1584,7 @@ published_on = "date"
 votes = "json"
 [query.reads]
 django_elections_election = ["id", "code", "source_id"]
-django_elections_source = ["id", "is_published"]
+django_temporal_core_source = ["id", "is_published"]
 django_elections_result = [
     "election_id", "place_kind", "place_key", "label", "registered", "voters", "blank", "spoiled",
     "expressed", "votes", "published_on", "known_to",
@@ -1587,7 +1601,8 @@ max_rows = 1000
 timeout_ms = 5000
 output = { code = "text", name = "text", publisher = "text", url = "text", license = "text", note = "text" }
 [query.reads]
-django_elections_source = ["code", "name", "publisher", "url", "license", "note", "is_published"]
+django_temporal_core_source = ["code", "name", "publisher", "url", "license", "note", "is_published", "id"]
+django_elections_election = ["source_id"]
 
 [[query]]
 id = "companies_map"
@@ -1842,7 +1857,7 @@ django_mandates_term = [
 django_mandates_office = ["id", "role_id", "subject_kind", "subject_key", "code", "is_shared"]
 django_mandates_role = ["id", "key", "name", "position"]
 django_mandates_person = ["id", "name", "family_name", "same_as_id"]
-django_mandates_source = ["id", "code", "name", "publisher", "url", "license"]
+django_temporal_core_source = ["id", "code", "name", "publisher", "url", "license", "is_published"]
 
 [[query]]
 id = "events"
@@ -1889,7 +1904,7 @@ django_events_event = [
     "valid_to_earliest", "valid_to_latest", "valid_to_precision", "known_to",
 ]
 django_events_category = ["id", "code", "name"]
-django_events_source = ["id", "code", "is_published"]
+django_temporal_core_source = ["id", "code", "is_published"]
 django_events_place = [
     "id", "scheme", "code", "name", "latitude", "longitude", "area_km2", "citation",
 ]
@@ -1917,7 +1932,7 @@ django_events_event = [
     "valid_from_earliest", "valid_from_latest", "valid_to_earliest", "valid_to_latest", "known_to",
 ]
 django_events_category = ["id", "code"]
-django_events_source = ["id", "code", "is_published"]
+django_temporal_core_source = ["id", "code", "is_published"]
 django_events_place = ["scheme", "code", "latitude", "longitude", "area_km2"]
 
 [[query]]
@@ -1929,7 +1944,8 @@ max_rows = 1000
 timeout_ms = 2000
 output = { code = "text", name = "text", publisher = "text", url = "text", license = "text", note = "text" }
 [query.reads]
-django_events_source = ["code", "name", "publisher", "url", "license", "note", "is_published"]
+django_temporal_core_source = ["code", "name", "publisher", "url", "license", "note", "is_published", "id"]
+django_events_event = ["source_id", "known_to"]
 
 [[query]]
 id = "territory_emblems"
@@ -1987,6 +2003,7 @@ output = { person_id = "uuid", scheme = "text", code = "text" }
 django_content_type = ["id", "app_label", "model"]
 django_mandates_term = [
     "person_id", "office_id", "valid_from_earliest", "valid_to_latest", "known_to",
+    "source_id",
 ]
 django_mandates_office = ["id", "subject_kind", "subject_key"]
 django_mandates_person = ["id", "same_as_id"]
@@ -2001,6 +2018,7 @@ django_organizationatlas_organizationatlasdata = [
 django_organizationatlas_organizationatlaspartyrole = [
     "party_content_type_id", "party_object_id", "valid_from",
 ]
+django_temporal_core_source = ["id", "is_published"]
 
 [[query]]
 id = "links"
@@ -2043,7 +2061,7 @@ django_links_link = [
 ]
 django_links_party = ["id", "kind", "key", "label"]
 django_links_kind = ["id", "code", "unit", "keeps_each_last", "position"]
-django_links_source = ["id", "code", "is_published"]
+django_temporal_core_source = ["id", "code", "is_published"]
 
 [[query]]
 id = "link_names"
@@ -2095,7 +2113,8 @@ max_rows = 1000
 timeout_ms = 2000
 output = { code = "text", name = "text", publisher = "text", url = "text", license = "text", note = "text" }
 [query.reads]
-django_links_source = ["code", "name", "publisher", "url", "license", "note", "is_published"]
+django_temporal_core_source = ["code", "name", "publisher", "url", "license", "note", "is_published", "id"]
+django_links_link = ["source_id", "known_to"]
 
 [[query]]
 id = "infrastructures"
@@ -2141,7 +2160,7 @@ django_infrastructures_infrastructure = [
 ]
 django_infrastructures_category = ["id", "kind_id", "code"]
 django_infrastructures_kind = ["id", "code", "is_line"]
-django_infrastructures_source = ["id", "code", "is_published"]
+django_temporal_core_source = ["id", "code", "is_published"]
 django_data_coverage_coveragerecord = [
     "subject_kind", "subject_key", "valid_from", "valid_to", "stage", "audience",
 ]
@@ -2172,7 +2191,7 @@ django_infrastructures_infrastructure = [
 ]
 django_infrastructures_category = ["id", "kind_id", "code"]
 django_infrastructures_kind = ["id", "code", "is_line"]
-django_infrastructures_source = ["id", "code", "is_published"]
+django_temporal_core_source = ["id", "code", "is_published"]
 geography_perspective = ["id", "key"]
 geography_geometryversion = [
     "territory_id", "perspective_id", "geometry", "valid_from_earliest", "valid_to_latest",
@@ -2191,7 +2210,7 @@ output = { code = "text", name = "text", description = "text", is_line = "boolea
 django_infrastructures_infrastructure = ["source_id", "category_id", "known_to"]
 django_infrastructures_category = ["id", "kind_id", "code", "name", "position"]
 django_infrastructures_kind = ["id", "code", "name", "description", "is_line", "unit", "position"]
-django_infrastructures_source = ["id", "is_published"]
+django_temporal_core_source = ["id", "is_published"]
 
 [[query]]
 id = "infrastructure_sources"
@@ -2209,7 +2228,7 @@ django_infrastructures_infrastructure = [
 ]
 django_infrastructures_category = ["id", "kind_id"]
 django_infrastructures_kind = ["id", "code"]
-django_infrastructures_source = [
+django_temporal_core_source = [
     "id", "code", "name", "publisher", "url", "license", "note", "is_published",
 ]
 

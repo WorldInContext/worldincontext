@@ -10,7 +10,7 @@ use unicode_normalization::UnicodeNormalization;
 use unicode_normalization::char::is_combining_mark;
 use utoipa::{IntoParams, ToSchema};
 
-use crate::facts::{Period, point};
+use crate::facts::{CitedSource, Period, point};
 use crate::map::parsed;
 
 #[derive(Deserialize, IntoParams)]
@@ -69,15 +69,8 @@ pub struct WorkPlaces {
 
 #[derive(Deserialize, Serialize, ToSchema)]
 struct WorkSource {
-    code: String,
-    name: String,
-    publisher: String,
-    /// Empty if there is none.
-    url: String,
-    /// Empty if it is not known.
-    license: String,
-    /// What a reader must know, such as which works the source leaves out.
-    note: String,
+    #[serde(flatten)]
+    source: CitedSource,
     /// First day with works. Null if there is no limit.
     first_day: Option<Date>,
     /// Last day with works, included. Null if there is no limit.

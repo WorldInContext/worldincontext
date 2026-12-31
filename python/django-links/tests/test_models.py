@@ -5,7 +5,7 @@ from django.core.management import call_command
 from django.urls import reverse
 from embassy.data import load_links
 
-from django_links.models import Kind, Link, Party, Source
+from django_links.models import Kind, Link, Party
 
 pytestmark = pytest.mark.django_db
 
@@ -30,7 +30,7 @@ def test_the_demo_is_loaded_once(capsys):
 def test_the_admin_pages_open(client):
     load_links()
     client.force_login(get_user_model().objects.create_superuser("chief", password="x"))
-    for model in (Kind, Link, Party, Source):
+    for model in (Kind, Link, Party):
         name = f"admin:django_links_{model._meta.model_name}"
         assert client.get(reverse(f"{name}_changelist"), {"q": "a"}).status_code == 200
         assert client.get(reverse(f"{name}_add")).status_code == 200

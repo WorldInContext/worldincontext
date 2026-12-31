@@ -41,7 +41,7 @@ def test_a_result_typed_by_hand_is_checked():
 @pytest.mark.django_db
 def test_the_admin_shows_everything(admin_client):
     load_elections()
-    for model in ("source", "affiliation", "election", "choice", "result"):
+    for model in ("affiliation", "election", "choice", "result"):
         assert admin_client.get(f"/admin/django_elections/{model}/").status_code == 200
     election = Election.objects.first()
     page = admin_client.get(f"/admin/django_elections/election/{election.pk}/change/")

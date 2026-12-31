@@ -11,9 +11,11 @@ from data_bridge import Fact, Rejection
 from django_data_bridge import Pipeline
 from django_data_coverage.models import Authority, CoveragePolicy, Role, SourceRule
 from django_indicators.loading import ObservationFact, ObservationLoader
-from django_indicators.models import IndicatorDisplay, Source
+from django_indicators.models import IndicatorDisplay
+from django_temporal_core.models import Source
 
 from worldincontext.publication import publish
+from worldincontext.sources import declare_source
 from worldincontext.territories import (
     CITY,
     DIVISION,
@@ -102,15 +104,7 @@ class FigurePipeline(Pipeline):
         self.record_source()
 
     def record_source(self):
-        Source.objects.update_or_create(
-            code=self.code,
-            defaults={
-                "name": self.provider.citation,
-                "publisher": self.provider.publisher,
-                "url": self.page,
-                "license": self.provider.license,
-            },
-        )
+        declare_source(self)
 
     def finish(self, dataset):
         published = publish(Source.objects.get(code=self.code), granularity=self.get_granularity())

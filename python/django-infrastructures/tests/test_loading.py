@@ -4,9 +4,10 @@ from types import SimpleNamespace
 
 import pytest
 from django_temporal_core import PartialDate, TemporalRange
+from django_temporal_core.models import Source
 
 from django_infrastructures.loading import InfrastructureFact, InfrastructureLoader
-from django_infrastructures.models import Category, Infrastructure, Kind, Source
+from django_infrastructures.models import Category, Infrastructure, Kind
 
 pytestmark = pytest.mark.django_db
 POINT = {"type": "Point", "coordinates": [2.5, 48.5]}

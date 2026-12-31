@@ -7,7 +7,7 @@ from django_temporal_core.admin import (
     related_list_link,
 )
 
-from .models import IdentifierScheme, Office, Person, PersonCode, Role, Source, Term
+from .models import IdentifierScheme, Office, Person, PersonCode, Role, Term
 
 
 class KeyAdmin(ReferenceAdmin):
@@ -25,14 +25,6 @@ class RoleAdmin(KeyAdmin):
 @admin.register(IdentifierScheme)
 class IdentifierSchemeAdmin(KeyAdmin):
     pass
-
-
-@admin.register(Source)
-class SourceAdmin(ReferenceAdmin):
-    identity = ["code"]
-    list_display = ["code", "name", "publisher"]
-    search_fields = ["code", "name"]
-    terms = related_list_link("Terms", "django_mandates.term", "source")
 
 
 @admin.register(Person)

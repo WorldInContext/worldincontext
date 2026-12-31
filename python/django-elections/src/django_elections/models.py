@@ -4,24 +4,12 @@ from django.db import models
 from django.db.models import F, Q
 from django_temporal_core import OnePerPeriod
 from django_temporal_core.audit import AuditedModel
-from django_temporal_core.models import VersionedRecord
-from django_temporal_core.sources import SourceModel
+from django_temporal_core.models import Source, VersionedRecord
 
 from .votes import problem
 
 _UNIQUE = "%(app_label)s_%(class)s_unique"
 _is_color = RegexValidator(r"^#[0-9a-fA-F]{6}\Z", "Write a colour like #2E9E5B.")
-
-
-class Source(SourceModel):
-    """A published dataset, precise enough for a reader to find the results again."""
-
-    note = models.TextField(
-        blank=True, db_comment="What a reader must know about this source, such as what it lacks."
-    )
-    is_published = models.BooleanField(
-        default=True, db_comment="Readers must never see the elections of a source without it."
-    )
 
 
 class Affiliation(AuditedModel):

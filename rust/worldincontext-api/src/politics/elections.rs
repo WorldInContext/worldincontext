@@ -10,6 +10,7 @@ use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
 use crate::coverage::TERRITORY;
+use crate::facts::CitedSource;
 use crate::map::known_perspective;
 
 /// Every election that has results, the latest first.
@@ -17,7 +18,7 @@ use crate::map::known_perspective;
 pub struct Elections {
     elections: Vec<Election>,
     /// Always show the source of an election with its results: some licences require it.
-    sources: Vec<ElectionSource>,
+    sources: Vec<CitedSource>,
 }
 
 /// One round of an election, or a referendum.
@@ -71,19 +72,6 @@ struct Votes {
     /// Such as `#1F6FB2`. Empty if there is none: choose one, the same for the whole election.
     color: String,
     votes: i64,
-}
-
-#[derive(Deserialize, Serialize, ToSchema)]
-struct ElectionSource {
-    code: String,
-    name: String,
-    publisher: String,
-    /// Empty if there is none.
-    url: String,
-    /// Empty if it is not known.
-    license: String,
-    /// What a reader must know, such as what the source leaves out.
-    note: String,
 }
 
 #[derive(Deserialize)]

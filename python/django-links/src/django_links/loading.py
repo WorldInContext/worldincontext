@@ -10,7 +10,7 @@ from datetime import date
 from django_temporal_core import TemporalRange
 from django_temporal_core.loading import VersionLoader
 
-from .models import Kind, Link, Party, Source, value_problem
+from .models import Kind, Link, Party, value_problem
 
 
 @dataclass(frozen=True)
@@ -46,7 +46,6 @@ class LinkLoader(VersionLoader):
     model = Link
 
     def prepare(self, facts):
-        self.source_id = Source.objects.values_list("pk", flat=True).get(code=self.source)
         self.kinds = {kind.code: kind for kind in Kind.objects.all()}
         ends = {end: end for fact in facts.values() for end in (fact.origin, fact.destination)}
         known = {

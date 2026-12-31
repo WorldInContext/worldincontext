@@ -6,15 +6,7 @@ from django_temporal_core.admin import (
     related_list_link,
 )
 
-from .models import AmountKind, Place, Source, Work
-
-
-@admin.register(Source)
-class SourceAdmin(ReferenceAdmin):
-    list_display = ["code", "name", "nature", "publisher", "is_published"]
-    list_filter = ["nature", "is_published"]
-    search_fields = ["code", "name"]
-    works = related_list_link("Works", "django_public_works.work", "source")
+from .models import AmountKind, Place, Work
 
 
 @admin.register(AmountKind)
@@ -43,7 +35,7 @@ class PlaceAdmin(ReferenceAdmin):
 @admin.register(Work)
 class WorkAdmin(VersionedAdmin):
     list_display = ["short_title", "place", "period", "costs", "program", "source", "state"]
-    list_filter = [StateFilter, "source", "program"]
+    list_filter = [StateFilter, "nature", "source", "program"]
     list_select_related = ["place", "source"]
     search_fields = ["title", "title_search", "owner_name", "reference"]
     autocomplete_fields = ["source", "place"]

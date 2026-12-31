@@ -6,15 +6,7 @@ from django_temporal_core.admin import (
     related_list_link,
 )
 
-from .models import Affiliation, Choice, Election, Result, Source
-
-
-@admin.register(Source)
-class SourceAdmin(ReferenceAdmin):
-    list_display = ["code", "name", "publisher", "is_published"]
-    list_filter = ["is_published"]
-    search_fields = ["code", "name"]
-    elections = related_list_link("Elections", "django_elections.election", "source")
+from .models import Affiliation, Choice, Election, Result
 
 
 @admin.register(Affiliation)

@@ -27,7 +27,7 @@ SELECT
     ) AS votes
 FROM django_elections_result AS result
 JOIN django_elections_election AS election ON election.id = result.election_id
-JOIN django_elections_source AS source ON source.id = election.source_id
+JOIN django_temporal_core_source AS source ON source.id = election.source_id
 WHERE source.is_published
   AND result.known_to IS NULL
   AND election.code = $1

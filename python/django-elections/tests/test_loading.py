@@ -2,6 +2,7 @@ from datetime import date
 from types import SimpleNamespace
 
 import pytest
+from django_temporal_core.models import Source
 
 from django_elections.loading import (
     AffiliationRef,
@@ -10,7 +11,7 @@ from django_elections.loading import (
     ElectionLoader,
     ResultFact,
 )
-from django_elections.models import Affiliation, Election, Result, Source
+from django_elections.models import Affiliation, Election, Result
 
 pytestmark = pytest.mark.django_db
 DAY = date(2020, 4, 5)

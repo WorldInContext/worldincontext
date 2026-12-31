@@ -40,7 +40,8 @@ Lancez ensuite `python manage.py migrate`.
 
 ```python
 from django.contrib.gis.geos import Point
-from django_infrastructures.models import Category, Infrastructure, Kind, Source
+from django_infrastructures.models import Category, Infrastructure, Kind
+from django_temporal_core.models import Source
 from django_temporal_core import PartialDate, TemporalRange
 
 plants = Kind.objects.create(

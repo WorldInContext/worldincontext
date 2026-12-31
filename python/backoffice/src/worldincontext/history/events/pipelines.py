@@ -13,7 +13,7 @@ from data_bridge import Fact
 from django_data_bridge import Pipeline
 from django_data_bridge.models import Snapshot
 from django_events.loading import EventLoader, PlaceFact, PlaceLoader
-from django_events.models import Category, Event, Place, Source
+from django_events.models import Category, Event, Place
 
 from worldincontext.providers.earthquakes import (
     EARTHQUAKE,
@@ -39,6 +39,7 @@ from worldincontext.providers.wikidata_events import (
 from worldincontext.providers.wikidata_inventions import INVENTION, WikidataInventionsProvider
 from worldincontext.providers.wikidata_places import WikidataPlacesProvider
 from worldincontext.providers.wikipedia_news import NEWS, WikipediaNewsProvider
+from worldincontext.sources import declare_source
 
 
 class EventPipeline(Pipeline):
@@ -59,16 +60,7 @@ class EventPipeline(Pipeline):
             Category.objects.get_or_create(
                 code=code, defaults={"name": name, "description": description}
             )
-        Source.objects.update_or_create(
-            code=self.code,
-            defaults={
-                "name": self.provider.citation,
-                "publisher": self.provider.publisher,
-                "url": self.provider.site_url,
-                "license": self.provider.license,
-                "note": self.note,
-            },
-        )
+        declare_source(self)
 
 
 class Epidemics(EventPipeline):

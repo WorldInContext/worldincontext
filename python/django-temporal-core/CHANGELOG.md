@@ -11,4 +11,4 @@ Ce projet suit le [versionnage sémantique](https://semver.org/lang/fr/). Le con
 - Administration enrichie avec django-boosted : corriger, retirer et consulter les versions d'un fait.
 - `VersionLoader`, base commune des imports de faits versionnés.
 - `bulk_create` rend les objets réutilisables quand il échoue, comme `save`.
-- `SourceModel` et `ReferenceAdmin`, communs aux bibliothèques qui décrivent leurs sources.
+- `Source`, la table commune à toutes les bibliothèques qui enregistrent ce que disent des sources, et `ReferenceAdmin`.

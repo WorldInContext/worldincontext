@@ -5,6 +5,7 @@ from datetime import timedelta
 from django.db.models import Count, Max, Min, Q
 from django_data_coverage.models import CoverageRecord, Dataset, Stage
 from django_indicators.models import IndicatorDisplay
+from django_temporal_core.models import Source
 
 from worldincontext.gaps.pipelines import optional_indicators
 from worldincontext.progress.collect import YEAR, SourceInfo, TopicInfo
@@ -18,6 +19,7 @@ def covered(domains, topic_of):
     records = (
         CoverageRecord.objects.visible_to()
         .filter(subject_kind=KIND, stage=Stage.PUBLISHED, domain__in=domains)
+        .exclude(dataset__code__in=Source.objects.filter(is_published=False).values("code"))
         .order_by()
         .values_list("domain", "dataset__code", "subject_key")
         .annotate(

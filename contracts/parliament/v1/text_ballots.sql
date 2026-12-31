@@ -14,4 +14,6 @@ FROM django_parliament_ballot AS ballot
 JOIN django_parliament_text AS text ON text.id = ballot.text_id
 JOIN django_parliament_legislature AS legislature ON legislature.id = ballot.legislature_id
 JOIN django_parliament_chamber AS chamber ON chamber.id = legislature.chamber_id
+JOIN django_temporal_core_source AS source ON source.id = ballot.source_id
 WHERE (text.id = $1 OR text.same_as_id = $1) AND ballot.known_to IS NULL
+  AND source.is_published

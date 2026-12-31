@@ -30,13 +30,13 @@ SELECT
     row_number() OVER by_amount AS rank,
     count(*) OVER () AS total
 FROM django_public_works_work AS work
-JOIN django_public_works_source AS source ON source.id = work.source_id
+JOIN django_temporal_core_source AS source ON source.id = work.source_id
 CROSS JOIN LATERAL (
     SELECT max((amount ->> 'value')::numeric) AS value
     FROM jsonb_array_elements(work.amounts) AS amount
 ) AS largest
 WHERE source.is_published
-  AND ($4 IS NULL OR source.nature = $4)
+  AND ($4 IS NULL OR work.nature = $4)
   AND work.known_to IS NULL
   AND work.place_id IS NOT DISTINCT FROM $1
   AND (work.valid_from_earliest IS NULL OR work.valid_from_earliest <= $2)

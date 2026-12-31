@@ -10,7 +10,9 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
     initial = True
 
-    dependencies = []
+    dependencies = [
+        ("django_temporal_core", "0001_initial"),
+    ]
 
     operations = [
         migrations.CreateModel(
@@ -45,52 +47,6 @@ class Migration(migrations.Migration):
             ],
             options={
                 "ordering": ["position", "code"],
-            },
-        ),
-        migrations.CreateModel(
-            name="Source",
-            fields=[
-                (
-                    "id",
-                    models.BigAutoField(
-                        auto_created=True,
-                        primary_key=True,
-                        serialize=False,
-                        verbose_name="ID",
-                    ),
-                ),
-                ("created_at", models.DateTimeField(auto_now_add=True, null=True)),
-                ("updated_at", models.DateTimeField(auto_now=True, null=True)),
-                (
-                    "created_by",
-                    models.CharField(blank=True, editable=False, max_length=255, null=True),
-                ),
-                (
-                    "updated_by",
-                    models.CharField(blank=True, editable=False, max_length=255, null=True),
-                ),
-                ("code", models.CharField(max_length=100, unique=True)),
-                ("name", models.CharField(max_length=300)),
-                ("publisher", models.CharField(max_length=200)),
-                ("url", models.URLField(blank=True, max_length=500)),
-                ("license", models.CharField(blank=True, max_length=200)),
-                (
-                    "note",
-                    models.TextField(
-                        blank=True,
-                        db_comment="What a reader must know about this source, such as its scope.",
-                    ),
-                ),
-                (
-                    "is_published",
-                    models.BooleanField(
-                        db_comment="Readers must never see the sites of a source without it.",
-                        default=True,
-                    ),
-                ),
-            ],
-            options={
-                "ordering": ["code"],
             },
         ),
         migrations.CreateModel(
@@ -308,7 +264,7 @@ class Migration(migrations.Migration):
                     models.ForeignKey(
                         on_delete=django.db.models.deletion.PROTECT,
                         related_name="sites",
-                        to="django_heritage.source",
+                        to="django_temporal_core.source",
                     ),
                 ),
             ],

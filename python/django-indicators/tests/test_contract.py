@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 from django.db import connection
 from django.utils import timezone
+from django_temporal_core.models import Source
 from samples.data import load_factory, load_population
 
 from django_indicators import SCHEMA_CONTRACT_VERSION
@@ -53,3 +54,11 @@ def test_absences_dimensions_and_past_knowledge():
 
     assert figures(None) == [(0, "reported"), (4, "estimated"), (None, "not_applicable")]
     assert figures(before) == [(0, "reported"), (None, "not_collected"), (None, "not_applicable")]
+
+
+def test_a_source_that_is_not_published_is_never_read():
+    load_population()
+    question = ("population", "territory", "FRA", date(1980, 1, 1), None)
+    assert query(*question)
+    Source.objects.update(is_published=False)
+    assert query(*question) == []

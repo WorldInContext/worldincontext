@@ -12,7 +12,9 @@ import django_indicators.fields
 class Migration(migrations.Migration):
     initial = True
 
-    dependencies = []
+    dependencies = [
+        ("django_temporal_core", "0001_initial"),
+    ]
 
     operations = [
         migrations.CreateModel(
@@ -29,28 +31,6 @@ class Migration(migrations.Migration):
                 ),
                 ("code", models.CharField(max_length=100, unique=True)),
                 ("name", models.CharField(max_length=200)),
-            ],
-            options={
-                "ordering": ["code"],
-            },
-        ),
-        migrations.CreateModel(
-            name="Source",
-            fields=[
-                (
-                    "id",
-                    models.BigAutoField(
-                        auto_created=True,
-                        primary_key=True,
-                        serialize=False,
-                        verbose_name="ID",
-                    ),
-                ),
-                ("code", models.CharField(max_length=100, unique=True)),
-                ("name", models.CharField(max_length=300)),
-                ("publisher", models.CharField(max_length=200)),
-                ("url", models.URLField(blank=True, max_length=500)),
-                ("license", models.CharField(blank=True, max_length=200)),
             ],
             options={
                 "ordering": ["code"],
@@ -222,7 +202,7 @@ class Migration(migrations.Migration):
                     models.ForeignKey(
                         on_delete=django.db.models.deletion.PROTECT,
                         related_name="series",
-                        to="django_indicators.source",
+                        to="django_temporal_core.source",
                     ),
                 ),
                 (

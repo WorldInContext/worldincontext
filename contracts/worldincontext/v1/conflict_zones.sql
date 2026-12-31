@@ -8,7 +8,7 @@ WITH covered AS MATERIALIZED (
     SELECT min(event.valid_from_earliest) AS since, max(event.valid_to_latest) AS until
     FROM django_events_event AS event
     JOIN django_events_category AS category ON category.id = event.category_id
-    JOIN django_events_source AS source ON source.id = event.source_id
+    JOIN django_temporal_core_source AS source ON source.id = event.source_id
     WHERE category.code = 'fighting' AND source.is_published AND event.known_to IS NULL
 ),
 fights AS MATERIALIZED (
@@ -28,7 +28,7 @@ fights AS MATERIALIZED (
         event.valid_from_latest <= $1 AND event.valid_to_earliest > $1 AS is_ongoing
     FROM django_events_event AS event
     JOIN django_events_category AS category ON category.id = event.category_id
-    JOIN django_events_source AS source ON source.id = event.source_id
+    JOIN django_temporal_core_source AS source ON source.id = event.source_id
     CROSS JOIN covered
     WHERE category.code IN ('fight', 'fighting')
       AND source.is_published
@@ -115,5 +115,5 @@ SELECT
     source.code AS source
 FROM named
 JOIN shapes ON shapes.zone = named.zone AND shapes.source_id = named.source_id
-JOIN django_events_source AS source ON source.id = named.source_id
+JOIN django_temporal_core_source AS source ON source.id = named.source_id
 GROUP BY named.zone, shapes.shape, shapes.ongoing_shape, source.code

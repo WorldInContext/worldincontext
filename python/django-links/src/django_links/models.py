@@ -3,19 +3,7 @@ from django.db import models
 from django.db.models import F, Q
 from django_temporal_core import OnePerPeriod
 from django_temporal_core.audit import AuditedModel
-from django_temporal_core.models import VersionedRecord
-from django_temporal_core.sources import SourceModel
-
-
-class Source(SourceModel):
-    """A published dataset, precise enough for a reader to find the links again."""
-
-    note = models.TextField(
-        blank=True, db_comment="What a reader must know about this source, such as its scope."
-    )
-    is_published = models.BooleanField(
-        default=True, db_comment="Readers must never see the links of a source without it."
-    )
+from django_temporal_core.models import Source, VersionedRecord
 
 
 class Kind(AuditedModel):

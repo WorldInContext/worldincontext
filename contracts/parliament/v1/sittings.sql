@@ -17,6 +17,8 @@ SELECT
     ) AS has_report
 FROM django_parliament_sitting AS sitting
 JOIN django_parliament_chamber AS chamber ON chamber.id = sitting.chamber_id
+JOIN django_temporal_core_source AS source ON source.id = sitting.source_id
 WHERE chamber.code = $1
+  AND source.is_published
   AND sitting.starts_at >= $2
   AND sitting.starts_at < $3

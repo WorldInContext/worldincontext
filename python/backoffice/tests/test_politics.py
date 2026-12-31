@@ -18,12 +18,12 @@ from django_parliament.models import (
     Group,
     Participant,
     Sitting,
-    Source,
     Speech,
     Text,
     Vote,
 )
 from django_temporal_core import PartialDate, TemporalRange
+from django_temporal_core.models import Source
 
 from worldincontext.providers.assemblee import AssembleeProvider
 from worldincontext.providers.wikidata_institutions import WikidataInstitutionsProvider

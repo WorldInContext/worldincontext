@@ -6,7 +6,8 @@ import pytest
 from data_bridge import Rejection
 from django.core.management import call_command
 from django_data_bridge.models import Run
-from django_infrastructures.models import Category, Infrastructure, Kind, Source
+from django_infrastructures.models import Category, Infrastructure, Kind
+from django_temporal_core.models import Source
 
 from worldincontext.providers.emodnet_cables import EmodnetCablesProvider
 from worldincontext.providers.ourairports import OurAirportsProvider

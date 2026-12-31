@@ -57,7 +57,7 @@ class Migration(migrations.Migration):
                     models.ForeignKey(
                         on_delete=django.db.models.deletion.PROTECT,
                         related_name="+",
-                        to="django_parliament.source",
+                        to="django_temporal_core.source",
                     ),
                 ),
             ],

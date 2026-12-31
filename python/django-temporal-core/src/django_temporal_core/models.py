@@ -32,6 +32,32 @@ class KnowledgeClock(models.Model):
         return self.model
 
 
+class Source(AuditedModel):
+    """A published dataset, precise enough for a reader to find its facts again.
+
+    One table for every package that records what datasets say: ``code`` tells them apart, and
+    the rows that refer to a source say what it is about.
+    """
+
+    code = models.CharField(max_length=100, unique=True)
+    name = models.CharField(max_length=300)
+    publisher = models.CharField(max_length=200)
+    url = models.URLField(max_length=500, blank=True)
+    license = models.CharField(max_length=200, blank=True)
+    note = models.TextField(
+        blank=True, db_comment="What a reader must know about this source, such as its scope."
+    )
+    is_published = models.BooleanField(
+        default=True, db_comment="Readers must never see what a source says without it."
+    )
+
+    class Meta:
+        ordering = ["code"]
+
+    def __str__(self):
+        return self.name
+
+
 class _Revision:
     """Remembers, until the transaction ends, the instant given to a model's revisions."""
 

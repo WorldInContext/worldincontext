@@ -6,15 +6,7 @@ from django_temporal_core.admin import (
     related_list_link,
 )
 
-from .models import Category, Infrastructure, Kind, Source
-
-
-@admin.register(Source)
-class SourceAdmin(ReferenceAdmin):
-    list_display = ["code", "name", "publisher", "is_published"]
-    list_filter = ["is_published"]
-    search_fields = ["code", "name"]
-    links = related_list_link("Infrastructures", "django_infrastructures.infrastructure", "source")
+from .models import Category, Infrastructure, Kind
 
 
 @admin.register(Kind)

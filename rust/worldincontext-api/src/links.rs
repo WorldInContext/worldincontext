@@ -11,7 +11,7 @@ use time::Date;
 use utoipa::{IntoParams, ToSchema};
 
 use crate::coverage::TERRITORY;
-use crate::facts::Period;
+use crate::facts::{CitedSource, Period};
 use crate::map::parsed;
 
 #[derive(Deserialize, IntoParams)]
@@ -34,7 +34,7 @@ pub struct Links {
     /// no link.
     groups: Vec<LinkGroup>,
     /// Those of the groups. Always show them: some licences require it.
-    sources: Vec<LinkSource>,
+    sources: Vec<CitedSource>,
 }
 
 /// Links of one kind, in one direction, from one source. Never add two groups: what a country
@@ -90,19 +90,6 @@ struct Partner {
     key: String,
     /// Name on this day, in the language asked if it is known.
     name: String,
-}
-
-#[derive(Clone, Deserialize, Serialize, ToSchema)]
-struct LinkSource {
-    code: String,
-    name: String,
-    publisher: String,
-    /// Empty if there is none.
-    url: String,
-    /// Empty if it is not known.
-    license: String,
-    /// What a reader must know, such as what the source leaves out.
-    note: String,
 }
 
 #[derive(Deserialize)]
@@ -172,7 +159,7 @@ pub async fn links(
     let rows: Vec<Row> = snapshot.fetch("links", &party).await?;
     let kinds: Vec<Kind> = snapshot.fetch("link_kinds", &[]).await?;
     let names: Vec<Name> = snapshot.fetch("link_names", &day).await?;
-    let sources: Vec<LinkSource> = snapshot.fetch("link_sources", &[]).await?;
+    let sources: Vec<CitedSource> = snapshot.fetch("link_sources", &[]).await?;
     let groups = grouped(rows, &kinds, &named(names));
     Ok(Json(Links {
         at: parsed(at)?,

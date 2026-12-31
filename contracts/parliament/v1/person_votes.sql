@@ -19,10 +19,12 @@ SELECT
 FROM django_parliament_vote AS vote
 JOIN django_parliament_participant AS participant ON participant.id = vote.participant_id
 JOIN django_parliament_ballot AS ballot ON ballot.id = vote.ballot_id
+JOIN django_temporal_core_source AS source ON source.id = ballot.source_id
 LEFT JOIN django_parliament_group AS parliament_group ON parliament_group.id = vote.group_id
 WHERE participant.scheme = $1
   AND participant.code = $2
   AND ballot.known_to IS NULL
+  AND source.is_published
   AND ballot.valid_from_earliest <= $3
 ORDER BY ballot.valid_from_earliest DESC, ballot.id DESC
 LIMIT $4

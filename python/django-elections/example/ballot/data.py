@@ -3,6 +3,8 @@
 from datetime import date
 from types import SimpleNamespace
 
+from django_temporal_core.models import Source
+
 from django_elections.loading import (
     AffiliationRef,
     ChoiceFact,
@@ -10,7 +12,6 @@ from django_elections.loading import (
     ElectionLoader,
     ResultFact,
 )
-from django_elections.models import Source
 
 COUNTRY, NORTH, SOUTH = "country", "north", "south"
 _BLUE = AffiliationRef(scheme="sample", code="BLU", name="Parti bleu", color="#1F6FB2")

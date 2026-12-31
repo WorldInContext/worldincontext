@@ -11,7 +11,6 @@ from data_bridge import Fact, Rejection
 from django.db.models import Q
 from django_data_bridge import Pipeline
 from django_elections.loading import ElectionFact, ElectionLoader, ResultFact
-from django_elections.models import Source
 from django_geography_core.models import TerritoryRelation
 
 from worldincontext.geography.borders.setup import LEVELS
@@ -21,6 +20,7 @@ from worldincontext.providers.french_referendums import FrenchReferendumsProvide
 from worldincontext.providers.german_elections import GermanElectionsProvider
 from worldincontext.providers.german_state_elections import GermanStateElectionsProvider
 from worldincontext.providers.us_elections import UsElectionsProvider
+from worldincontext.sources import declare_source
 from worldincontext.territories import ISO, WIKIDATA, CodesOfTheDay, find_country
 
 KIND = "territory"
@@ -39,16 +39,7 @@ class ElectionPipeline(Pipeline):
         return ElectionLoader(self.code)
 
     def prepare(self):
-        Source.objects.update_or_create(
-            code=self.code,
-            defaults={
-                "name": self.provider.citation,
-                "publisher": self.provider.publisher,
-                "url": self.page,
-                "license": self.provider.license,
-                "note": self.note,
-            },
-        )
+        declare_source(self)
 
     def facts(self, records, dataset):
         self.schemes, self.countries = {}, {}

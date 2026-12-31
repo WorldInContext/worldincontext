@@ -1,7 +1,7 @@
 from django.db.models import Count, Max, Min
-from django_elections.models import Election, Kind, Source
+from django_elections.models import Election, Kind
 
-from worldincontext.progress.collect import YEAR, TopicInfo, sources_of
+from worldincontext.progress.collect import YEAR, TopicInfo
 from worldincontext.themes import POLITICS
 
 
@@ -13,7 +13,6 @@ def collect(world):
     yield TopicInfo(
         code="referendums", name="Référendums", sector=POLITICS, position=121, is_expected=False
     )
-    yield from sources_of(Source.objects.filter(is_published=True))
     elections = Election.objects.filter(source__is_published=True, place_kind="territory")
     for topic, chosen in (
         ("elections", elections.exclude(kind=Kind.REFERENDUM)),

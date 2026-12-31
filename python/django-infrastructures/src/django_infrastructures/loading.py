@@ -14,7 +14,7 @@ from django.contrib.gis.geos import GEOSException, GEOSGeometry
 from django_temporal_core import TemporalRange
 from django_temporal_core.loading import VersionLoader
 
-from .models import Category, Infrastructure, Source, problem
+from .models import Category, Infrastructure, problem
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -47,7 +47,6 @@ class InfrastructureLoader(VersionLoader):
     errors = (*VersionLoader.errors, GDALException, GEOSException)
 
     def prepare(self, facts):
-        self.source_id = Source.objects.values_list("pk", flat=True).get(code=self.source)
         self.categories = {
             (category.kind.code, category.code): category
             for category in Category.objects.select_related("kind")

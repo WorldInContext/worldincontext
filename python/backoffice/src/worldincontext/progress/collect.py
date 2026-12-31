@@ -18,6 +18,7 @@ from django.db import connection, transaction
 from django.utils import timezone
 from django_data_bridge.pipelines import get_pipelines
 from django_geography_core.models import GeometryVersion, TerritoryRelation
+from django_temporal_core.models import Source
 
 import worldincontext
 from worldincontext.geography.borders.setup import AUTHORITIES, LEVELS, REFERENCE
@@ -66,9 +67,9 @@ class EntryInfo:
     items: int | None = None
 
 
-def sources_of(sources) -> Iterator[SourceInfo]:
-    """For the rows of a model ``Source``, which most libraries have."""
-    for source in sources:
+def _sources() -> Iterator[SourceInfo]:
+    """Those that readers can see, whatever they are about."""
+    for source in Source.objects.filter(is_published=True):
         yield SourceInfo(
             code=source.code,
             name=source.name,
@@ -245,8 +246,9 @@ def known_topics() -> Iterator[TopicInfo]:
 
 
 def collect(world: World) -> Iterator[TopicInfo | SourceInfo | EntryInfo]:
-    """Ask every ``worldincontext.**.topics`` module."""
+    """Ask every ``worldincontext.**.topics`` module, and add the sources that they share."""
     for package in pkgutil.walk_packages(worldincontext.__path__, "worldincontext."):
         path = f"{package.name}.topics"
         if package.ispkg and find_spec(path):
             yield from import_module(path).collect(world)
+    yield from _sources()

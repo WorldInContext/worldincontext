@@ -3,9 +3,10 @@ from types import SimpleNamespace
 
 import pytest
 from django_temporal_core import PartialDate, TemporalRange
+from django_temporal_core.models import Source
 
 from django_links.loading import End, LinkFact, LinkLoader
-from django_links.models import Kind, Link, Party, Source
+from django_links.models import Kind, Link, Party
 
 pytestmark = pytest.mark.django_db
 NORTH, SOUTH = End("country", "n", "Nord"), End("country", "s", "Sud")

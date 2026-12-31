@@ -12,7 +12,7 @@ from django.db import transaction
 from django_temporal_core import TemporalRange
 from django_temporal_core.loading import ERRORS, VersionLoader, explain
 
-from .models import Category, Event, Place, Source
+from .models import Category, Event, Place
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -73,7 +73,6 @@ class EventLoader(VersionLoader):
     model = Event
 
     def prepare(self, facts):
-        self.source_id = Source.objects.values_list("pk", flat=True).get(code=self.source)
         self.categories = dict(Category.objects.values_list("code", "pk"))
         known = set(Place.objects.values_list("scheme", "code"))
         wanted = {place for fact in facts.values() for place in fact.places}
