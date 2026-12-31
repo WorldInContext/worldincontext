@@ -28,7 +28,7 @@ MAPS = (
 #: The borders are dated to the year: a shorter gap is only the doubt on the day they changed.
 SHORTEST = timedelta(days=366)
 #: The last years of an indicator are often not published yet, for any territory.
-PUBLICATION_DELAY = timedelta(days=730)
+PUBLICATION_DELAY = timedelta(days=731)  # Two years, with a leap day
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -74,7 +74,7 @@ class MissingData(Pipeline):
             for key, start, end in missing_periods(domain, KIND, expected):
                 if end - start < SHORTEST:
                     continue
-                if end == tomorrow and published_until <= start > tomorrow - PUBLICATION_DELAY:
+                if end == tomorrow and published_until <= start >= tomorrow - PUBLICATION_DELAY:
                     continue
                 yield Fact(
                     f"{domain}/{key}/{start}",
