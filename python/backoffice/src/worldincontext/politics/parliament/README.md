@@ -103,7 +103,7 @@ La source est [le Bundestag](https://www.bundestag.de/services/opendata), qui ra
 
 `bundestag-texts` lit [DIP](https://dip.bundestag.de/), la base commune du Bundestag et du Bundesrat : chaque texte de loi, son résumé en allemand, ses étapes dans les deux chambres, sa publication et ses dates d'application.
 
-- **Une clé est nécessaire.** Elle est gratuite. [La page d'aide de DIP](https://dip.bundestag.de/%C3%BCber-dip/hilfe/api) publie une clé commune, qui change de temps en temps, et dit comment en demander une. Donnez-la dans la variable d'environnement `DATA_BRIDGE_DIP_API_KEY`, ou dans le fichier `.env` à la racine avec Docker. Elle ne doit jamais être dans le code. Sans elle, seul cet import échoue.
+- **Une clé est nécessaire.** Elle est gratuite. [La page d'aide de DIP](https://dip.bundestag.de/%C3%BCber-dip/hilfe/api) publie une clé commune, qui change de temps en temps, et dit comment en demander une. Donnez-la dans la variable d'environnement `DATA_BRIDGE_DIP_API_KEY`, ou dans le fichier `.env` à la racine avec Docker. Elle ne doit jamais être dans le code. Sans elle, cet import est passé, avec l'état « not configured ».
 - **Pas de numéro de loi.** L'Allemagne ne numérote pas ses lois : on les cite par leur place au journal officiel, comme « BGBl I 2026, 423 ».
 - **Votes reliés par leur document.** Le titre d'un vote nominatif cite des numéros de documents. Le projet de loi et chaque amendement ont le leur : le vote est relié au seul texte cité. Les motions votées à côté d'une loi ne sont pas reliées. Ni les votes du budget qui ne citent que l'avis de la commission.
 - **Bundesrat.** Ses décisions sont dans le parcours du texte. « Pas d'opposition à la loi » veut dire qu'il n'a pas demandé de conciliation, sans vote d'approbation.
@@ -141,7 +141,7 @@ La source est [le Parlement](https://developer.parliament.uk/), sous Open Parlia
 
 `pl-sejm` lit [l'API de la Diète](https://api.sejm.gov.pl/sejm.html), la chambre basse : le vote de chaque député, les clubs et les séances, depuis novembre 2023. Le Sénat polonais n'y est pas.
 
-- **Un nom et un contact sont obligatoires.** La Diète veut savoir qui lit ses données. Donnez-les dans la variable `DATA_BRIDGE_SEJM_USER_AGENT`, par exemple `MonSite/1.0 (https://example.org; admin@example.org)`. Avec Docker, écrivez-la dans le fichier `.env` à la racine. Sans elle, seul cet import échoue.
+- **Un nom et un contact sont obligatoires.** La Diète veut savoir qui lit ses données. Donnez-les dans la variable `DATA_BRIDGE_SEJM_USER_AGENT`, par exemple `MonSite/1.0 (https://example.org; admin@example.org)`. Avec Docker, écrivez-la dans le fichier `.env` à la racine. Sans elle, cet import est passé, avec l'état « not configured ».
 - **Premier import long.** La Diète permet 60 demandes par minute, avec un fichier par vote, et répond lentement : comptez environ cinq heures pour 5 800 votes. Ensuite, seuls les nouveaux et les 20 derniers sont redemandés.
 - **Résultat.** La source donne le nombre de voix nécessaires : le résultat en vient. L'étiquette signale les votes à la majorité absolue.
 - **Ce qui est laissé de côté.** Les votes entre plusieurs noms, comme l'élection du président de la Diète, et le compte des présents.

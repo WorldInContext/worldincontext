@@ -27,3 +27,11 @@ def test_a_mirror_drops_the_built_in_checksum(monkeypatch):
 def test_reading_is_up_to_each_provider(tmp_path):
     with pytest.raises(NotImplementedError):
         TinyProvider().read(tmp_path)
+
+
+def test_a_provider_names_the_settings_that_it_misses(monkeypatch):
+    monkeypatch.setattr(TinyProvider, "required_settings", ("TINY_KEY",))
+    monkeypatch.setenv("TINY_KEY", " ")
+    assert TinyProvider().get_missing_settings() == ["TINY_KEY"]
+    monkeypatch.setenv("TINY_KEY", "x")
+    assert TinyProvider().get_missing_settings() == []

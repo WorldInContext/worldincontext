@@ -55,6 +55,8 @@ class Pipeline:
     needs: tuple[str, ...] = ()
     #: Codes of the pipelines to run first when they run together, even if they then fail.
     after: tuple[str, ...] = ()
+    #: Whether a success without any fact is normal, such as before the first vote of a term.
+    may_be_empty: bool = False
     #: How often to ask the source again. None for a fixed edition or a computation: it then
     #: runs again when its declaration changes, or when it follows another pipeline.
     refresh_every: timedelta | None = None

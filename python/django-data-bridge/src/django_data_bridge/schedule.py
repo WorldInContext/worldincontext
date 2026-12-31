@@ -11,8 +11,8 @@ from django.db import models
 from django.db.models import Max
 from django.utils import timezone
 
-from .engine import hand_over, start
-from .models import Batch, PipelineState, Run
+from .engine import hand_over, missing_settings, start
+from .models import Batch, PipelineState, Run, RunProgress
 from .pipelines import Pipeline, get_pipelines
 
 _FIRST_RETRY = timedelta(hours=1)
@@ -29,8 +29,11 @@ class Level(models.TextChoices):
     RUNNING = "running", "running"
     FRESH = "fresh", "up to date"
     COPY = "copy", "from a copy"
+    EMPTY = "empty", "loaded, but empty"
     LATE = "late", "late"
     FAILING = "failing", "failing"
+    UNCONFIGURED = "unconfigured", "not configured"
+    DISABLED = "disabled", "disabled"
     REMOVED = "removed", "no longer declared"
 
 
@@ -46,6 +49,10 @@ def freshness(state, pipeline: Pipeline | None, now=None) -> Freshness:
     now = now or timezone.now()
     if pipeline is None:
         return Freshness(Level.REMOVED, None)
+    if not state.is_enabled:
+        return Freshness(Level.RUNNING if state.running else Level.DISABLED, None)
+    if not state.running and missing_settings(pipeline):
+        return Freshness(Level.UNCONFIGURED, None)
     due = _next_refresh(state, pipeline, now)
     if state.running:
         level = Level.RUNNING
@@ -57,6 +64,8 @@ def freshness(state, pipeline: Pipeline | None, now=None) -> Freshness:
         level = Level.NEVER
     elif due and due < now - _LATE:
         level = Level.LATE
+    elif state.found == 0 and not pipeline.may_be_empty:
+        level = Level.EMPTY
     elif state.copied_on:
         level = Level.COPY
     else:
@@ -127,6 +136,7 @@ def _give_up_lost_runs(now):
                 error=f"No news after {limit}: the worker probably stopped.",
                 finished_at=now,
             )
+            RunProgress.objects.filter(pk=run.pk).delete()
             if run.batch:
                 hand_over(run.batch)
 

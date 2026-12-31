@@ -1,6 +1,6 @@
 from django.core.management.base import BaseCommand, CommandError
 
-from django_data_bridge.engine import create_batch, execute, next_run, start
+from django_data_bridge.engine import create_batch, enabled_codes, execute, next_run, start
 from django_data_bridge.models import Batch, Run
 from django_data_bridge.pipelines import get_pipelines, in_order
 
@@ -26,7 +26,7 @@ class Command(BaseCommand):
     def handle(self, codes, everything, enqueue, allow_withdrawals, **options):
         pipelines = get_pipelines()
         if everything:
-            codes = list(pipelines)
+            codes = enabled_codes()
         if not codes:
             for pipeline in pipelines.values():
                 self.stdout.write(f"{pipeline.code}: {pipeline.name}")

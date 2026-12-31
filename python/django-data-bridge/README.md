@@ -10,6 +10,7 @@ La bibliothèque ne sait rien des données transportées. Vous déclarez d'où e
 - si un import échoue, les dernières données valides restent en place ;
 - si la source ne répond pas, une copie déposée à la main peut la remplacer ;
 - un seul bouton charge toutes les sources dans le bon ordre, puis chacune est actualisée à son rythme ;
+- une page montre l'avancement et le temps restant, et dit si un échec vient de la source ;
 - une source qui perd soudain plus de 10 % de son contenu est refusée, sauf accord explicite.
 
 ## Installation
@@ -84,6 +85,7 @@ Tous ces attributs sont facultatifs :
 | `followed_by` | Imports à relancer après chaque succès. L'actualisation automatique s'en passe si rien n'a changé |
 | `follows_everything` | L'import passe à la fin de chaque lot, après tous les autres : pour un bilan de tout ce qui est enregistré |
 | `keep_files` | Nombre de fichiers d'origine gardés sur le disque, les derniers d'abord. `None` pour tous |
+| `may_be_empty` | Un succès sans aucun fait est normal. Sinon, la liste le signale |
 | `refresh_every` | Rythme de l'actualisation. `None` pour une édition fixe ou un calcul |
 | `revision` | À augmenter quand le code tire d'autres faits de la même source : les bases existantes se mettent alors à jour |
 | `max_duration` | Durée après laquelle une exécution est considérée comme perdue, 30 minutes par défaut |
@@ -91,6 +93,8 @@ Tous ces attributs sont facultatifs :
 ## Lancer un import
 
 - **Dans l'administration :** le bouton **Load everything** de la liste charge tout, dans le bon ordre. Le bouton **Run** d'un import, ou l'action sur plusieurs, ne lance que ceux-là et ce qui les suit. Il faut la permission `run_pipeline`. La liste des exécutions montre celles qui attendent, l'étape en cours, les nombres de faits et les problèmes.
+- **Pour suivre un chargement :** la page **Progress** du lot se recharge seule. Elle donne le nombre d'imports finis, ceux en cours, les échecs et le temps restant. C'est une estimation : chaque import compte pour sa durée de la dernière fois ou, à défaut, pour la moyenne du lot.
+- **Pour désactiver un import :** décochez *enabled* dans sa fiche, ou utilisez l'action **Disable the selected pipelines**. Rien ne le lance plus, pas même **Load everything**. Ses données restent.
 - **En ligne de commande :** `python manage.py run_pipeline --all` charge tout, et `run_pipeline parts` un seul import. `--enqueue` les confie au worker. Sans nom, la commande liste les imports.
 - **Depuis du code :** `start_everything()` et `start("parts")`, dans `django_data_bridge.engine`.
 
@@ -125,7 +129,18 @@ La commande ne fait que confier au worker ce qui est dû :
 
 Rien ne démarre tout seul dans une base vide. Une source essayée seule est ensuite actualisée, sans entraîner les autres.
 
-La liste des imports montre la dernière mise à jour, la prochaine et l'état de chacun. Un message en haut signale les échecs, et les sources en retard de plus d'un jour.
+La liste des imports montre la dernière mise à jour, la prochaine et l'état de chacun. Des messages en haut signalent :
+
+- **les sources indisponibles**, par exemple en maintenance : elles sont redemandées toutes seules ;
+- **les accès refusés** : attendre suffit rarement ;
+- **les autres échecs** ;
+- **les imports non configurés**, avec la variable à définir. Ils sont passés, pas tentés ;
+- **les imports réussis mais vides** ;
+- **les sources en retard** de plus d'un jour.
+
+### Montrer l'avancement d'une étape longue
+
+`report(done, total)`, dans `data_bridge`, dit où en est un téléchargement ou un enregistrement. `track(items, total)` le fait pour une boucle. L'appel est gratuit si personne n'écoute. Avec SQLite, qui n'accepte qu'une écriture à la fois, seule l'étape est montrée.
 
 ## Quand la source ne répond pas
 

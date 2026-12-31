@@ -1,17 +1,22 @@
+import time
 from datetime import timedelta
 from io import StringIO
 
 import pytest
+import requests
 from catalogue.pipelines import Parts, PriceList
+from data_bridge import DownloadError, SourceRefused, report
 from django.core.management import CommandError, call_command
+from django.db import connection
 from django.urls import reverse
 from django.utils import timezone
 
 from django_data_bridge import in_order
 from django_data_bridge.checks import check_pipelines
 from django_data_bridge.engine import create_batch, create_run, execute, next_run, start_everything
-from django_data_bridge.models import Batch, PipelineState, RecordedFact, Run
+from django_data_bridge.models import Batch, PipelineState, RecordedFact, Run, RunProgress
 from django_data_bridge.pipelines import Pipeline
+from django_data_bridge.progress import get_progress
 from django_data_bridge.schedule import due_pipelines, freshness, refresh
 
 pytestmark = pytest.mark.django_db(transaction=True)
@@ -52,6 +57,10 @@ def declare(monkeypatch):
             PipelineState.objects.create(code=code, name=code)
 
     return declare
+
+
+def progress_url(batch):
+    return reverse("admin:django_data_bridge_batch_progress_view", args=[batch.pk])
 
 
 def runs():
@@ -260,9 +269,12 @@ def test_the_admin_loads_everything_and_shows_how_fresh_it_is(admin_client, decl
     assert not Run.objects.exists()
     response = admin_client.post(page, {"action": "confirm"})
     batch = Batch.objects.get()
-    assert response.url.endswith(f"?batch__id__exact={batch.pk}")
+    assert response.url == progress_url(batch)
+    shown = admin_client.get(response.url).text
+    assert "3 of 3 imports done" in shown and "Finished." in shown and "closed is closed" in shown
+    assert 'http-equiv="refresh"' not in shown
     assert batch.created_by
-    assert "succeeded" in admin_client.get(response.url).text.lower()
+    assert "succeeded" in shown.lower()
     assert "3 of 3" in admin_client.get(reverse("admin:django_data_bridge_batch_changelist")).text
 
     shown = admin_client.get(listing).text
@@ -272,7 +284,8 @@ def test_the_admin_loads_everything_and_shows_how_fresh_it_is(admin_client, decl
     assert "every 7 days" in shown
     state = PipelineState.objects.get(code="map")
     change = reverse("admin:django_data_bridge_pipelinestate_change", args=[state.pk])
-    assert admin_client.post(change, {"refresh_days": "3", "name": "x"}).status_code == 302
+    values = {"refresh_days": "3", "is_enabled": "on", "name": "x"}
+    assert admin_client.post(change, values).status_code == 302
     state.refresh_from_db()
     assert (state.refresh_days, state.name) == (3, "map")
     PipelineState.objects.filter(code="map").update(published_at=timezone.now() - 9 * DAY)
@@ -298,3 +311,132 @@ def test_the_signature_follows_the_edition(monkeypatch):
     assert Parts().signature() != before[0]
     monkeypatch.setattr(PriceList, "revision", 2)
     assert PriceList().signature() != before[1]
+
+
+def listing(admin_client):
+    return admin_client.get(reverse("admin:django_data_bridge_pipelinestate_changelist")).text
+
+
+def failing(name, error):
+    def facts(self, records, dataset):
+        raise error
+
+    return fake(name, facts=facts)
+
+
+def test_a_failure_says_whether_it_comes_from_the_source(declare, admin_client):
+    late = DownloadError("late")
+    late.__cause__ = requests.ConnectTimeout()
+    declare(
+        failing("guarded", SourceRefused("403")),
+        failing("asleep", late),
+        failing("broken", KeyError("price")),
+    )
+    start_everything()
+    causes = dict(Run.objects.values_list("pipeline__code", "cause"))
+    assert causes == {"guarded": "refused", "asleep": "unavailable", "broken": ""}
+    shown = listing(admin_client)
+    assert "The source refuses to answer us: guarded." in shown
+    assert "The source is unavailable: asleep." in shown
+    assert "The last import failed: broken." in shown
+    assert "access refused" in shown
+
+
+def test_a_source_without_its_key_is_not_asked(declare, admin_client, monkeypatch):
+    monkeypatch.setattr(type(Parts.provider), "required_settings", ("PARTS_KEY",))
+    monkeypatch.delenv("PARTS_KEY", raising=False)
+    declare(Parts, PriceList)
+    start_everything()
+    run = Run.objects.get(pipeline__code="parts")
+    assert (run.status, run.step) == ("skipped", "Not configured: set PARTS_KEY")
+    assert "parts" not in due_pipelines()
+    shown = listing(admin_client)
+    assert "Not configured: parts. Set PARTS_KEY." in shown and "There is no data yet" not in shown
+    monkeypatch.setenv("PARTS_KEY", "x")
+    assert "parts" in due_pipelines()
+
+
+def test_a_disabled_pipeline_never_runs(declare, admin_client):
+    declare(fake("map", followed_by=("best",)), fake("best"), fake("slow", refresh_every=DAY))
+    page = reverse("admin:django_data_bridge_pipelinestate_changelist")
+    slow = PipelineState.objects.get(code="slow")
+    action = {"action": "disable_selected", "_selected_action": [slow.pk]}
+    admin_client.post(page, action)
+    start_everything()
+    assert [code for code, _ in runs()] == ["map", "best"]
+    assert refresh(timezone.now() + 9 * DAY) is None
+    assert level("slow", fake("slow")) == "disabled"
+    refused = admin_client.post(page, action | {"action": "run_selected"}, follow=True)
+    assert "Slow is disabled." in refused.text
+    with pytest.raises(CommandError, match="Disabled"):
+        call_command("run_pipeline", "slow", stdout=StringIO(), stderr=StringIO())
+    # One that follows another is left out as well.
+    PipelineState.objects.filter(code="best").update(is_enabled=False)
+    call_command("run_pipeline", "map", stdout=StringIO())
+    assert runs()[-2:] == [("map", "succeeded"), ("best", "skipped")]
+    admin_client.post(page, action | {"action": "enable_selected"})
+    assert "slow" in due_pipelines()
+
+
+def test_a_success_without_any_fact_is_reported(declare, admin_client):
+    def facts(self, records, dataset):
+        return []
+
+    declare(fake("hollow", facts=facts), fake("early", facts=facts, may_be_empty=True))
+    start_everything()
+    shown = listing(admin_client)
+    assert "Loaded, but without any data: hollow." in shown
+    assert level("early", fake("early", may_be_empty=True)) == "fresh"
+
+
+def test_the_time_left_comes_from_the_last_times(declare, admin_client):
+    declare(fake("map"), fake("best"), fake("slow"))
+    batch = create_batch(["map", "best", "slow"])
+    assert get_progress(batch).left is None
+    now = timezone.now()
+    before = Run.objects.create(
+        pipeline=PipelineState.objects.get(code="slow"),
+        status="succeeded",
+        started_at=now - 5 * HOUR,
+        finished_at=now - 3 * HOUR,
+    )
+    assert before.batch is None
+    batch.runs.filter(pipeline__code="map").update(
+        status="succeeded", started_at=now - HOUR, finished_at=now
+    )
+    running = batch.runs.get(pipeline__code="best")
+    Run.objects.filter(pk=running.pk).update(status="running", started_at=now - HOUR / 2)
+    # An hour like the others for "best", of which half is done, then two for "slow".
+    progress = get_progress(batch)
+    assert (progress.done, progress.total) == (1, 3)
+    assert round(progress.left / HOUR, 1) == 2.5
+    assert progress.text_left == "2 h 30"
+    # What the run says of itself counts more, if it is longer.
+    RunProgress.objects.create(run_id=running.pk, done=1, total=5, step_started_at=now - HOUR / 2)
+    assert round(get_progress(batch).left / HOUR, 1) == 4
+    shown = admin_client.get(progress_url(batch)).text
+    assert "1 of 3 imports done" in shown and "1 of 5" in shown and "About 4 h left" in shown
+    assert 'http-equiv="refresh"' in shown
+
+
+@pytest.mark.skipif("connection.vendor == 'sqlite'", reason="One writer at a time")
+def test_a_run_shows_its_progress_while_it_records(declare, monkeypatch):
+    monkeypatch.setattr("django_data_bridge.progress._PERIOD", 0.05)
+    seen = []
+
+    class Slow:
+        def apply(self, changes, targets):
+            assert connection.in_atomic_block
+            report(3, 10)
+            for _ in range(100):
+                time.sleep(0.05)
+                if found := RunProgress.objects.values_list("done", "total").first():
+                    seen.append(found)
+                    break
+            return {}, {}
+
+    declare(fake("slow", get_sink=lambda self: Slow()))
+    start_everything()
+    assert runs() == [("slow", "succeeded")]
+    assert seen == [(3, 10)]
+    assert not RunProgress.objects.exists()

@@ -6,8 +6,19 @@ import zipfile
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
+import requests
 
-from data_bridge import DownloadError, download, read_geojson
+from data_bridge import (
+    DownloadError,
+    SourceRefused,
+    SourceUnavailable,
+    download,
+    find_cause,
+    listen,
+    read_geojson,
+    report,
+    track,
+)
 
 CONTENT = b"some data"
 DIGEST = hashlib.sha256(CONTENT).hexdigest()
@@ -157,3 +168,45 @@ def test_geojson_can_be_zipped(tmp_path):
         archive.write(plain, "b.geojson")
     with pytest.raises(ValueError, match="found 2"):
         list(read_geojson(zipped))
+
+
+@pytest.mark.parametrize(
+    ("statuses", "expected"),
+    [([403], SourceRefused), ([500] * 9, SourceUnavailable), ([404], DownloadError)],
+)
+def test_a_failure_says_why(server, tmp_path, statuses, expected):
+    url, answers, _ = server
+    answers += statuses
+    with pytest.raises(DownloadError) as caught:
+        download(url, tmp_path / "file")
+    assert type(caught.value) is expected
+
+
+def test_the_cause_is_found_behind_another_error():
+    answer = requests.Response()
+    answer.status_code = 403
+    error = DownloadError("my own words")
+    assert find_cause(error) is None
+    error.__cause__ = requests.HTTPError(response=answer)
+    assert find_cause(error) is SourceRefused
+    error.__cause__ = requests.ConnectionError()
+    assert find_cause(error) is SourceUnavailable
+
+
+def test_a_web_page_is_not_a_file_of_data(server, tmp_path, monkeypatch):
+    url, *_ = server
+    page = b"\n<!DOCTYPE html>\n<html><head><title>En\n maintenance &amp; co</title></head></html>"
+    monkeypatch.setattr(sys.modules[__name__], "CONTENT", page)
+    with pytest.raises(SourceUnavailable, match="titled “En maintenance & co”"):
+        download(f"{url}data.json.zip?day=1", tmp_path / "file")
+    download(f"{url}page", tmp_path / "file")
+    assert (tmp_path / "file").read_bytes() == page
+
+
+def test_whoever_listens_hears_how_far_it_is():
+    heard = []
+    report(1, 2)  # Nobody listens.
+    with listen(lambda *said: heard.append(said)):
+        assert list(track("ab", 2)) == ["a", "b"]
+    report(1, 2)
+    assert heard == [(0, 2), (1, 2), (2, 2)]

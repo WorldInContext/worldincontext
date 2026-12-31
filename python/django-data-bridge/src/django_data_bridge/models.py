@@ -2,7 +2,7 @@ import hashlib
 from typing import Any
 
 from django.db import models
-from django.db.models import Count, Exists, F, Max, Q
+from django.db.models import Count, Exists, F, Max, OuterRef, Q, Subquery
 from django.utils import timezone
 from django_temporal_core.audit import AuditedModel
 
@@ -13,11 +13,18 @@ class PipelineQuerySet(models.QuerySet):
         failed = Q(runs__status=Run.Status.FAILED) & (
             Q(published_at=None) | Q(runs__finished_at__gt=F("published_at"))
         )
+        own = Run.objects.filter(pipeline=OuterRef("pk")).order_by("-pk")
+        succeeded = own.filter(status=Run.Status.SUCCEEDED)
         return self.annotate(
             running=Count("runs", filter=Q(runs__status=Run.Status.RUNNING)),
             queued=Count("runs", filter=Q(runs__status=Run.Status.QUEUED)),
             failures=Count("runs", filter=failed),
             failed_at=Max("runs__finished_at", filter=failed),
+            cause=Subquery(own.filter(status=Run.Status.FAILED).values("cause")[:1]),
+            #: How many facts the last success found. None if there was none.
+            found=Subquery(
+                succeeded.values(found=F("created") + F("updated") + F("unchanged"))[:1]
+            ),
             is_automatic=Exists(Batch.objects.filter(reason=Batch.Reason.EVERYTHING)),
         )
 
@@ -30,6 +37,13 @@ class PipelineState(AuditedModel):
     #: Written first when publishing: it makes the runs of a pipeline take turns.
     published_at = models.DateTimeField(
         null=True, editable=False, db_comment="When a run last recorded its result."
+    )
+    is_enabled = models.BooleanField(
+        "enabled",
+        default=True,
+        db_default=True,
+        help_text="Off, it is never imported, not even by “Load everything”. Its data stays.",
+        db_comment="Chosen by an administrator.",
     )
     signature = models.CharField(
         max_length=64,
@@ -142,6 +156,12 @@ class Run(AuditedModel):
         FAILED = "failed"
         SKIPPED = "skipped"
 
+    class Cause(models.TextChoices):
+        """Who can do something about a failure."""
+
+        UNAVAILABLE = "unavailable", "source unavailable"
+        REFUSED = "refused", "access refused"
+
     batch = models.ForeignKey(Batch, on_delete=models.CASCADE, null=True, related_name="runs")
     is_requested = models.BooleanField(
         default=True, db_comment="False if it only follows another run of the batch."
@@ -168,6 +188,12 @@ class Run(AuditedModel):
         blank=True, db_comment="Why the source could not be reached, if a copy was used instead."
     )
     error = models.TextField(blank=True)
+    cause = models.CharField(
+        max_length=16,
+        blank=True,
+        choices=Cause,
+        db_comment="Whether the failure comes from the source. Empty for any other reason.",
+    )
 
     # Any: the type checker does not see the methods that the manager takes from the queryset.
     objects: Any = RunQuerySet.as_manager()
@@ -177,6 +203,22 @@ class Run(AuditedModel):
 
     def __str__(self):
         return f"{self.pipeline} #{self.pk}"
+
+
+class RunProgress(AuditedModel):
+    """How far a run is in its current step.
+
+    It is apart, and without a foreign key, because it is written while the run holds a
+    transaction: nothing here may wait for it.
+    """
+
+    run_id = models.BigIntegerField(primary_key=True)
+    done = models.PositiveIntegerField()
+    total = models.PositiveIntegerField()
+    step_started_at = models.DateTimeField()
+
+    def __str__(self):
+        return f"{self.done} of {self.total}"
 
 
 class RecordedFact(AuditedModel):
