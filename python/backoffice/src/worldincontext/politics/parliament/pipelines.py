@@ -32,6 +32,13 @@ from worldincontext.providers.legi import LegiProvider
 from worldincontext.providers.senat import CHAMBER as SENATE
 from worldincontext.providers.senat import SenatProvider
 from worldincontext.providers.senat_reports import SenatReportsProvider
+from worldincontext.providers.uk_parliament import (
+    COMMONS,
+    LORDS,
+    CommonsVotesProvider,
+    LordsVotesProvider,
+    SittingsProvider,
+)
 from worldincontext.providers.wikidata_institutions import WikidataInstitutionsProvider
 from worldincontext.sources import declare_source
 from worldincontext.territories import find_country
@@ -219,6 +226,22 @@ US_SENATE_HOUSE = House(
     timezone="America/New_York",
     url="https://www.senate.gov/",
     layout=Chamber.Layout.SEMICIRCLE,
+)
+UK_COMMONS = House(
+    code=COMMONS,
+    name="Chambre des communes",
+    country="GBR",
+    timezone="Europe/London",
+    url="https://www.parliament.uk/business/commons/",
+    layout=Chamber.Layout.BENCHES,
+)
+UK_LORDS = House(
+    code=LORDS,
+    name="Chambre des lords",
+    country="GBR",
+    timezone="Europe/London",
+    url="https://www.parliament.uk/business/lords/",
+    layout=Chamber.Layout.BENCHES,
 )
 ASSEMBLEE = House(
     code=CHAMBER,
@@ -691,3 +714,111 @@ class UsBills120(UsBillsPipeline):
     name = "Congrès des États-Unis, 2027-2028 : lois et textes"
     provider = CongressBillsProvider(120)
     refresh_every = timedelta(days=1)
+
+
+class UkCommonsPipeline(ManyFilesPipeline):
+    house = UK_COMMONS
+    page = CommonsVotesProvider.site_url
+    needs = ("natural-earth",)  # The United Kingdom
+    max_duration = timedelta(hours=1)
+
+
+class UkLordsPipeline(ManyFilesPipeline):
+    house = UK_LORDS
+    page = LordsVotesProvider.site_url
+    needs = ("natural-earth",)  # The United Kingdom
+
+
+class UkCommonsSittings(UkCommonsPipeline):
+    code = "uk-commons-sittings"
+    name = "Chambre des communes : séances et ordre du jour"
+    provider = SittingsProvider(COMMONS, 59)
+    page = SittingsProvider.site_url
+    refresh_every = timedelta(hours=6)
+
+
+class UkLordsSittings(UkLordsPipeline):
+    code = "uk-lords-sittings"
+    name = "Chambre des lords : séances et ordre du jour"
+    provider = SittingsProvider(LORDS, 59)
+    page = SittingsProvider.site_url
+    refresh_every = timedelta(hours=6)
+
+
+# The votes, by Parliament: the period between two general elections of the House of Commons.
+
+
+class UkCommons(UkCommonsPipeline):
+    code = "uk-commons"
+    name = "Chambre des communes : votes de chaque membre"
+    provider = CommonsVotesProvider(59)
+    after = ("uk-commons-sittings",)
+    refresh_every = timedelta(hours=6)
+
+
+class UkCommons58(UkCommonsPipeline):
+    code = "uk-commons-58"
+    name = "Chambre des communes, 2019-2024 : votes de chaque membre"
+    provider = CommonsVotesProvider(58)
+
+
+class UkCommons57(UkCommonsPipeline):
+    code = "uk-commons-57"
+    name = "Chambre des communes, 2017-2019 : votes de chaque membre"
+    provider = CommonsVotesProvider(57)
+
+
+class UkCommons56(UkCommonsPipeline):
+    code = "uk-commons-56"
+    name = "Chambre des communes, 2016-2017 : votes de chaque membre"
+    provider = CommonsVotesProvider(56)
+
+
+class UkLords(UkLordsPipeline):
+    code = "uk-lords"
+    name = "Chambre des lords : votes de chaque membre"
+    provider = LordsVotesProvider(59)
+    after = ("uk-lords-sittings",)
+    refresh_every = timedelta(hours=6)
+
+
+class UkLords58(UkLordsPipeline):
+    code = "uk-lords-58"
+    name = "Chambre des lords, 2019-2024 : votes de chaque membre"
+    provider = LordsVotesProvider(58)
+
+
+class UkLords57(UkLordsPipeline):
+    code = "uk-lords-57"
+    name = "Chambre des lords, 2017-2019 : votes de chaque membre"
+    provider = LordsVotesProvider(57)
+
+
+class UkLords56(UkLordsPipeline):
+    code = "uk-lords-56"
+    name = "Chambre des lords, 2015-2017 : votes de chaque membre"
+    provider = LordsVotesProvider(56)
+
+
+class UkLords55(UkLordsPipeline):
+    code = "uk-lords-55"
+    name = "Chambre des lords, 2010-2015 : votes de chaque membre"
+    provider = LordsVotesProvider(55)
+
+
+class UkLords54(UkLordsPipeline):
+    code = "uk-lords-54"
+    name = "Chambre des lords, 2005-2010 : votes de chaque membre"
+    provider = LordsVotesProvider(54)
+
+
+class UkLords53(UkLordsPipeline):
+    code = "uk-lords-53"
+    name = "Chambre des lords, 2001-2005 : votes de chaque membre"
+    provider = LordsVotesProvider(53)
+
+
+class UkLords52(UkLordsPipeline):
+    code = "uk-lords-52"
+    name = "Chambre des lords, 1999-2001 : votes de chaque membre"
+    provider = LordsVotesProvider(52)
