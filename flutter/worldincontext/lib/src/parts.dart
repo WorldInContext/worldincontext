@@ -152,6 +152,8 @@ class Failure extends StatelessWidget {
       message: switch (error) {
         ApiUnreachable() => 'Le serveur ne répond pas.',
         ApiInvalidAnswer() => 'La réponse du serveur n’est pas comprise. L’application est peut-être à mettre à jour.',
+        ApiErrorResponse(code: 'too_many_requests') =>
+          'Trop de demandes en même temps. Réessayez dans un instant.',
         ApiErrorResponse(:final code) => 'Le serveur a refusé ($code).',
         ApiCancelled() => 'La demande a été annulée.',
       },

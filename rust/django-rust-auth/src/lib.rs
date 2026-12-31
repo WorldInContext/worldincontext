@@ -14,6 +14,7 @@ mod password;
 mod preferences;
 mod second_factor;
 mod session;
+mod shares;
 mod sign_up;
 mod social;
 

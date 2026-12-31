@@ -4,6 +4,7 @@ Ce projet suit le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ## 0.1.0 (non publiée)
 
+- 4 requêtes à la fois par compte, et 20 sessions.
 - Préférences de chaque compte : lire et enregistrer l'apparence de l'application.
 - Double authentification au choix de chaque compte : codes d'une application et codes de secours, comme django-allauth. `login` peut maintenant répondre 202.
 - Liens envoyés par e-mail : connexion, mot de passe oublié et ajout d'une adresse.

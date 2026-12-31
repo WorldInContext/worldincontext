@@ -41,7 +41,13 @@ impl Bridge {
 
         let options = PgConnectOptions::from_str(database_url)?
             .application_name("django-rust-bridge")
-            .options([("default_transaction_read_only", "on"), ("TimeZone", "UTC")]);
+            .options([
+                ("default_transaction_read_only", "on"),
+                ("TimeZone", "UTC"),
+                // PostgreSQL would compile what it expects to be long, often for a second or two,
+                // to answer in a few milliseconds.
+                ("jit", "off"),
+            ]);
         let pool = PgPoolOptions::new()
             .max_connections(10)
             .acquire_timeout(Duration::from_secs(5))

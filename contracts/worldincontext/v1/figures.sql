@@ -21,7 +21,9 @@
 -- before that day. publication.py declares the same days as covered.
 --
 -- A map only asks for the territories that it draws: "NOT MATERIALIZED" and "published.subject_key"
--- let PostgreSQL read those alone, among the millions of figures of the cities.
+-- let PostgreSQL read those alone, among the millions of figures of the cities. "OFFSET 0" has each
+-- series found with its whole key: with its subject alone, all those of the subject would be read
+-- for each figure.
 WITH opening AS NOT MATERIALIZED (
     SELECT record.dataset_id, record.domain, record.subject_key, record.valid_from, record.valid_to
     FROM django_data_coverage_coveragerecord AS record
@@ -109,10 +111,14 @@ JOIN django_indicators_indicatordisplay AS display
   ON display.indicator_id = indicator.id AND display.is_published
 JOIN django_indicators_subject AS subject
   ON subject.kind = $2 AND subject.key = published.subject_key
-JOIN django_indicators_series AS series
-  ON series.indicator_id = indicator.id
- AND series.subject_id = subject.id
- AND series.source_id = source.id
+CROSS JOIN LATERAL (
+    SELECT one.id, one.unit_id, one.population, one.dimensions
+    FROM django_indicators_series AS one
+    WHERE one.indicator_id = indicator.id
+      AND one.subject_id = subject.id
+      AND one.source_id = source.id
+    OFFSET 0
+) AS series
 JOIN django_indicators_unit AS unit ON unit.id = series.unit_id
 JOIN django_indicators_observation AS observation ON observation.series_id = series.id
 LEFT JOIN django_indicators_methodversion AS method ON method.id = observation.method_id
