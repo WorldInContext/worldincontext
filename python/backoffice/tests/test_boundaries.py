@@ -25,6 +25,7 @@ FOUNDATIONS = {"configured", "figures", "publication", "territories", "themes"}
 ALLOWED = {
     ("nature.floods", "nature.climate"): "The same grids and outlines.",
     ("culture.press", "links"): "The owners of the media are links.",
+    ("economy.fortunes", "links"): "The fortunes and their companies are links.",
     ("politics.leaders", "politics.people"): "A leader is recorded as any other person.",
     # OrganizationAtlas holds every organization: public, private or not for profit.
     ("politics.parliament", "economy.companies"): "Both are organizations, recorded alike.",
