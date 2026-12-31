@@ -177,6 +177,7 @@ def load(place_kind="city", place_key="42"):
     Chamber.objects.create(
         code="demo-council", name="Demonstration council", place_kind=place_kind,
         place_key=place_key, timezone="Europe/Paris",
+        layout=Chamber.Layout.SEMICIRCLE,
     )  # fmt: skip
     Source.objects.create(code="demo-minutes", name="Invented minutes", publisher="Demonstration")
     return ParliamentLoader("demo-minutes").apply(changes(facts()), {})

@@ -3132,7 +3132,7 @@ void main() {
     Future<void> tapFirstSeat(WidgetTester tester) async {
       final circle = find.bySemanticsLabel(RegExp('Hémicycle de'));
       final box = tester.getRect(circle);
-      await tester.tapAt(box.bottomLeft + Offset(box.width * 0.13, -30));
+      await tester.tapAt(box.bottomLeft + Offset(box.width * 0.04, -12));
       await tester.pumpAndSettle();
     }
 
@@ -3158,6 +3158,26 @@ void main() {
       expect(find.text('Par groupe'), findsNothing);
       await tap(tester, find.text('Carte'));
       expect(find.byType(GeoMap), findsOneWidget);
+    });
+
+    testWidgets('the room has the layout of its chamber', (tester) async {
+      client.overrides['ballots'] = fixture('ballots')
+        ..['chamber_layout'] = 'benches';
+      await start(tester);
+      await showTopic(tester, 'Votes au parlement');
+      expect(
+        find.bySemanticsLabel(RegExp('Salle de 3 sièges')),
+        findsOneWidget,
+      );
+      expect(find.textContaining('forme de la salle'), findsNothing);
+      expect(find.textContaining('de gauche à droite'), findsNothing);
+    });
+
+    testWidgets('a room without a known layout says so', (tester) async {
+      client.overrides['ballots'] = fixture('ballots')..['chamber_layout'] = '';
+      await start(tester);
+      await showTopic(tester, 'Votes au parlement');
+      expect(find.textContaining('n’est pas connue'), findsOneWidget);
     });
 
     testWidgets('someone is followed from their seat', (tester) async {

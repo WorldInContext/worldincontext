@@ -75,21 +75,41 @@ void main() {
     expect(seated(ballot), isEmpty);
   });
 
-  test('the seats of a half circle do not touch', () {
-    for (final count in [0, 1, 2, 3, 13, 60, 348, 577, 925]) {
-      final SeatPlan(:places, :radius) = SeatPlan(count);
-      expect(places, hasLength(count));
-      for (final (index, place) in places.indexed) {
-        expect(place.dy, lessThan(0.001));
-        expect(place.distance, lessThan(1.001));
-        for (final other in places.skip(index + 1)) {
-          expect(
-            (place - other).distance,
-            greaterThan(radius * 2),
-            reason: '$count seats',
-          );
+  for (final layout in RoomLayout.values) {
+    test('the seats of a ${layout.name} room do not touch', () {
+      for (final count in [0, 1, 2, 3, 13, 60, 348, 577, 925]) {
+        final SeatPlan(:places, :radius, :bounds, :middle) = SeatPlan(
+          count,
+          layout,
+        );
+        expect(places, hasLength(count));
+        for (final (index, place) in places.indexed) {
+          expect(bounds.inflate(0.001).contains(place), isTrue);
+          expect(middle.contains(place), isFalse);
+          for (final other in places.skip(index + 1)) {
+            expect(
+              (place - other).distance,
+              greaterThan(radius * 2),
+              reason: '$count seats',
+            );
+          }
         }
       }
+    });
+  }
+
+  test('neighbours in the list sit on the same side of the room', () {
+    final benches = SeatPlan(650, RoomLayout.benches).places;
+    expect(benches.take(300).every((seat) => seat.dy < 0), isTrue);
+    expect(benches.skip(350).every((seat) => seat.dy > 0), isTrue);
+    for (final layout in RoomLayout.values) {
+      expect(SeatPlan(650, layout).places.first.dx, lessThan(0.01));
     }
+  });
+
+  test('an unknown layout has no name', () {
+    expect(RoomLayout.read('benches'), RoomLayout.benches);
+    expect(RoomLayout.read(''), isNull);
+    expect(RoomLayout.read('star'), isNull);
   });
 }

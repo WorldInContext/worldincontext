@@ -434,6 +434,10 @@ struct BallotRow {
     recorded_at: String,
     chamber: String,
     chamber_name: String,
+    /// How its room is set out: `semicircle`, `benches` that face each other, `horseshoe`,
+    /// `circle` or `rows`. Empty if it is not known.
+    #[schema(example = "semicircle")]
+    chamber_layout: String,
     legislature: String,
     sitting: Option<String>,
     /// With `text_code`, the text of `/v1/chambers/{chamber}/texts/{code}`. Null if it is not known.

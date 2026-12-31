@@ -309,6 +309,7 @@ class Ballot {
   Ballot.fromJson(Json json)
     : summary = BallotSummary.fromJson(json),
       heldOn = readDay(json['held_on'])!,
+      layout = json['chamber_layout']! as String,
       kind = json['kind']! as String,
       detail = json['detail']! as String,
       required = json['required'] as int?,
@@ -322,6 +323,9 @@ class Ballot {
 
   final BallotSummary summary;
   final DateTime heldOn;
+
+  /// How the room of the chamber is set out. Empty if it is not known.
+  final String layout;
 
   /// `full`, `dissenters` or `none`: which votes the source lists.
   final String detail;

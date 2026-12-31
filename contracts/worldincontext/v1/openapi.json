@@ -4491,6 +4491,7 @@
           "recorded_at",
           "chamber",
           "chamber_name",
+          "chamber_layout",
           "legislature",
           "source",
           "source_name",
@@ -4508,6 +4509,11 @@
           },
           "chamber": {
             "type": "string"
+          },
+          "chamber_layout": {
+            "type": "string",
+            "description": "How its room is set out: `semicircle`, `benches` that face each other, `horseshoe`,\n`circle` or `rows`. Empty if it is not known.",
+            "example": "semicircle"
           },
           "chamber_name": {
             "type": "string"

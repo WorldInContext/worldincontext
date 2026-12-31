@@ -148,6 +148,8 @@ Ce sont des faits déclarés : l'application rappelle toujours qu'un intérêt n
 
 Un scrutin, siège par siège : les couleurs sont celles des votes ou des groupes. Toucher un siège donne le nom et le vote de la personne, et la suit d'un scrutin à l'autre. La liste donne les autres scrutins du jour, et mène aux jours d'avant et d'après.
 
+La salle a la forme que l'API donne pour la chambre : demi-cercle, bancs face à face, fer à cheval, cercle ou rangées. Une forme inconnue est dessinée en demi-cercle, et la page le dit.
+
 Les groupes sont rangés de gauche à droite quand la source publie les places, comme l'Assemblée nationale, sinon du plus grand au plus petit. Ce n'est pas la place exacte de chacun. Un siège vide est un membre sans vote enregistré : ce n'est ni une abstention, ni un vote contre.
 
 ## Course

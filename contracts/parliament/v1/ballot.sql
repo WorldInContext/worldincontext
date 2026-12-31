@@ -16,6 +16,7 @@ SELECT
     ballot.known_from AS recorded_at,
     chamber.code AS chamber,
     chamber.name AS chamber_name,
+    chamber.layout AS chamber_layout,
     legislature.name AS legislature,
     sitting.code AS sitting,
     text_chamber.code AS text_chamber,

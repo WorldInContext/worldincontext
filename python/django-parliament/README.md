@@ -57,7 +57,7 @@ L'[exemple](example/council/data.py) charge une petite assemblée inventée : `p
 
 | Modèle | Contenu |
 |---|---|
-| `Chamber` | Une assemblée, et le lieu qu'elle représente (`place_kind`, `place_key`) |
+| `Chamber` | Une assemblée, le lieu qu'elle représente (`place_kind`, `place_key`) et la forme de sa salle (`layout`) |
 | `Legislature`, `Group` | La période entre deux renouvellements, et les groupes de cette période |
 | `Participant` | Une personne, par son code dans un référentiel (`scheme`, `code`). Ses mandats sont tenus ailleurs |
 | `Text`, `TextStep` | Un projet, une proposition, un budget, et chaque étape de son parcours |

@@ -200,7 +200,12 @@ class _BallotSeats extends StatefulWidget {
 
 class _BallotSeatsState extends State<_BallotSeats> {
   late List<Seat> _seats = seatsOf(widget.ballot);
-  late SeatPlan _plan = SeatPlan(_seats.length);
+  late SeatPlan _plan = _planOf(widget.ballot);
+
+  SeatPlan _planOf(Ballot ballot) => SeatPlan(
+    _seats.length,
+    RoomLayout.read(ballot.layout) ?? RoomLayout.semicircle,
+  );
 
   /// The seat under the mouse, or the last one touched.
   int? _pointed;
@@ -210,7 +215,7 @@ class _BallotSeatsState extends State<_BallotSeats> {
     super.didUpdateWidget(old);
     if (old.ballot == widget.ballot) return;
     _seats = seatsOf(widget.ballot);
-    _plan = SeatPlan(_seats.length);
+    _plan = _planOf(widget.ballot);
     _pointed = null;
   }
 
@@ -230,6 +235,7 @@ class _BallotSeatsState extends State<_BallotSeats> {
     final _BallotSeats(:hemicycle, :api, :ballot) = widget;
     final Ballot(:summary) = ballot;
     final empty = _seats.any((seat) => seat.position.isEmpty);
+    final layout = RoomLayout.read(ballot.layout);
     final ordered = ballot.groups.any((group) => group.place != null);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -267,9 +273,10 @@ class _BallotSeatsState extends State<_BallotSeats> {
         if (_seats.isEmpty)
           const Empty('La source ne publie pas les votes de ce scrutin.')
         else ...[
-          _HalfCircle(
+          _Room(
             seats: _seats,
             plan: _plan,
+            name: layout == RoomLayout.semicircle ? 'Hémicycle' : 'Salle',
             byGroup: hemicycle.byGroup,
             tally: summary.tally,
             required: ballot.required,
@@ -308,10 +315,16 @@ class _BallotSeatsState extends State<_BallotSeats> {
             const Text(
               'En gris, les groupes dont la source ne donne pas la couleur.',
             ),
+          if (layout == null)
+            const Text(
+              'La forme de la salle n’est pas connue : les sièges sont '
+              'dessinés en demi-cercle.',
+            ),
           Text(
             ordered
-                ? 'Les groupes sont rangés comme dans la salle, de gauche à '
-                      'droite. Ce n’est pas la place exacte de chaque personne.'
+                ? 'Les groupes sont rangés comme dans la salle'
+                      '${layout == RoomLayout.semicircle ? ', de gauche à droite' : ''}. '
+                      'Ce n’est pas la place exacte de chaque personne.'
                 : 'La source ne dit pas où siègent les groupes : ils sont '
                       'rangés du plus grand au plus petit.',
           ),
@@ -322,10 +335,11 @@ class _BallotSeatsState extends State<_BallotSeats> {
   }
 }
 
-class _HalfCircle extends StatelessWidget {
-  const _HalfCircle({
+class _Room extends StatelessWidget {
+  const _Room({
     required this.seats,
     required this.plan,
+    required this.name,
     required this.byGroup,
     required this.tally,
     required this.required,
@@ -336,6 +350,9 @@ class _HalfCircle extends StatelessWidget {
 
   final List<Seat> seats;
   final SeatPlan plan;
+
+  /// What the room is called.
+  final String name;
   final bool byGroup;
   final Tally tally;
 
@@ -351,11 +368,17 @@ class _HalfCircle extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       final screen = MediaQuery.sizeOf(context).height;
-      // The legend must stay close, whatever the width.
-      final width = min(constraints.maxWidth, max(280, screen * 0.85));
-      final radius = width / 2 / (1 + plan.radius);
-      final centre = Offset(width / 2, radius * (1 + plan.radius));
-      final size = Size(width.toDouble(), centre.dy + radius * plan.radius + 2);
+      final room = plan.bounds.inflate(plan.radius);
+      // The legend must stay close, whatever the width and the shape.
+      final most = screen * min(0.85, 0.6 * room.width / room.height);
+      final width = min(constraints.maxWidth, max(280, most));
+      final radius = width / room.width;
+      final centre = -room.topLeft * radius;
+      final size = Size(width.toDouble(), room.height * radius + 2);
+      final middle = Rect.fromPoints(
+        centre + plan.middle.topLeft * radius,
+        centre + plan.middle.bottomRight * radius,
+      );
 
       int? seatAt(Offset position) {
         int? nearest;
@@ -387,7 +410,7 @@ class _HalfCircle extends StatelessWidget {
         child: Semantics(
           image: true,
           label:
-              'Hémicycle de ${seats.length} sièges. ${tallyLabel(tally)}. '
+              '$name de ${seats.length} sièges. ${tallyLabel(tally)}. '
               'Tout le détail donne les mêmes votes.',
           excludeSemantics: true,
           child: MouseRegion(
@@ -417,28 +440,30 @@ class _HalfCircle extends StatelessWidget {
                   size: size,
                   child: counts == null
                       ? null
-                      : Align(
-                          alignment: Alignment.bottomCenter,
-                          child: SizedBox(
-                            width: radius * 0.72,
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Column(
-                                children: [
-                                  Text(
-                                    counts.$1,
-                                    style: TextStyle(
-                                      fontSize: width < 500 ? 24 : 40,
-                                      fontWeight: FontWeight.w700,
-                                      color: palette.text,
-                                    ),
+                      : Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            middle.left,
+                            middle.top,
+                            size.width - middle.right,
+                            size.height - middle.bottom,
+                          ),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Column(
+                              children: [
+                                Text(
+                                  counts.$1,
+                                  style: TextStyle(
+                                    fontSize: width < 500 ? 24 : 40,
+                                    fontWeight: FontWeight.w700,
+                                    color: palette.text,
                                   ),
-                                  Text(
-                                    counts.$2,
-                                    style: TextStyle(color: palette.mutedText),
-                                  ),
-                                ],
-                              ),
+                                ),
+                                Text(
+                                  counts.$2,
+                                  style: TextStyle(color: palette.mutedText),
+                                ),
+                              ],
                             ),
                           ),
                         ),
