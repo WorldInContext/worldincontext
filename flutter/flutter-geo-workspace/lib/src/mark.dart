@@ -106,11 +106,16 @@ class MarkLayer extends StatefulWidget {
     super.key,
     required this.marks,
     required this.onSelected,
+    this.onPlaceSelected,
     this.selectedId,
   });
 
   final List<MapMark> marks;
   final ValueChanged<String> onSelected;
+
+  /// Called with the marks of a single point, in their order: no zoom can part them. Without it,
+  /// they are drawn one on the other at the last zoom.
+  final ValueChanged<List<MapMark>>? onPlaceSelected;
   final String? selectedId;
 
   @override
@@ -133,9 +138,7 @@ class _MarkLayerState extends State<MarkLayer> {
     // The marks only spread out until the next whole zoom, so they never touch.
     final zoom = camera.zoom.floor();
     return _groups[zoom] ??= zoom >= (camera.maxZoom ?? double.infinity)
-        ? [
-            for (final mark in widget.marks) MarkGroup([mark], mark.count),
-          ]
+        ? _places()
         : groupMarks(
             widget.marks,
             zoom: zoom.toDouble(),
@@ -144,9 +147,33 @@ class _MarkLayerState extends State<MarkLayer> {
           );
   }
 
+  List<MarkGroup> _places() {
+    if (widget.onPlaceSelected == null) {
+      return [
+        for (final mark in widget.marks) MarkGroup([mark], mark.count),
+      ];
+    }
+    final places = <LatLng, List<MapMark>>{};
+    for (final mark in widget.marks) {
+      places.putIfAbsent(mark.point, () => []).add(mark);
+    }
+    return [
+      for (final marks in places.values)
+        MarkGroup(marks, marks.fold(0, (sum, mark) => sum + mark.count)),
+    ];
+  }
+
   void _choose(MapCamera camera, MarkGroup group) {
     if (group.marks.length == 1) {
       widget.onSelected(group.marks.single.id);
+      return;
+    }
+    final onPlaceSelected = widget.onPlaceSelected;
+    final point = group.marks.first.point;
+    if (onPlaceSelected != null &&
+        group.marks.every((mark) => mark.point == point)) {
+      final here = group.marks.toSet();
+      onPlaceSelected(widget.marks.where(here.contains).toList());
       return;
     }
     final controller = MapController.of(context);
@@ -159,10 +186,7 @@ class _MarkLayerState extends State<MarkLayer> {
     );
     // On a small screen, what fits can be what was already shown.
     if (controller.camera.zoom < camera.zoom + 1) {
-      controller.move(
-        group.marks.first.point,
-        camera.clampZoom(camera.zoom + 1),
-      );
+      controller.move(point, camera.clampZoom(camera.zoom + 1));
     }
   }
 

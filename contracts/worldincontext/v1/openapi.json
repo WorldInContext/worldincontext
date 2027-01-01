@@ -6092,6 +6092,7 @@
           "place_kind",
           "location",
           "url",
+          "source",
           "certainly_valid"
         ],
         "properties": {
@@ -6146,6 +6147,10 @@
               "format": "double"
             },
             "description": "Longitude and latitude of the mark to draw. Null if there is nothing to draw."
+          },
+          "source": {
+            "type": "string",
+            "description": "`code` of the one of the `sources` that describes it."
           },
           "url": {
             "type": "string",

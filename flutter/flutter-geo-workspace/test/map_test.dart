@@ -284,6 +284,38 @@ void main() {
       expect(chosen, ['a']);
     });
 
+    testWidgets('the marks of a single point are given together', (
+      tester,
+    ) async {
+      final chosen = <String>[], places = <List<String>>[];
+      await show(
+        tester,
+        GeoMap(
+          features: features,
+          onSelected: chosen.add,
+          marks: [mark('c', 9), mark('b', -5), mark('a', -5, count: 2)],
+          onMarkSelected: chosen.add,
+          onPlaceSelected: (marks) =>
+              places.add([for (final mark in marks) mark.id]),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('a + 1, 3'));
+      await tester.pumpAndSettle();
+      // In the order of the map, and not by their numbers.
+      expect(places, [
+        ['b', 'a'],
+      ]);
+      expect(chosen, isEmpty);
+
+      // They stay together at the last zoom.
+      final map = tester.element(find.byType(MarkLayer));
+      MapController.of(map).move(const LatLng(5, -5), 12);
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('b + 1, 3'));
+      expect(places, hasLength(2));
+    });
+
     testWidgets('an icon takes the place of the number 1 only', (tester) async {
       MapMark drawn(String id, double longitude, {int count = 1}) => MapMark(
         id: id,

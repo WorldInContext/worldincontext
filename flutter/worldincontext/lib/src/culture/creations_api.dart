@@ -68,6 +68,8 @@ class ToldCreation {
         ...json['creation']! as Json,
         // It depends on a day, and there is none here.
         'certainly_valid': true,
+        // The only one of [sources].
+        'source': '',
       }),
       sources = readList(json['sources'], Source.fromJson);
 
@@ -102,6 +104,7 @@ class Creation {
       location = json['location']! as String,
       point = readPoint(json['point']),
       url = json['url']! as String,
+      source = json['source']! as String,
       certain = json['certainly_valid']! as bool;
 
   final String code, name;
@@ -128,6 +131,9 @@ class Creation {
 
   /// Its page in the source, or empty.
   final String url;
+
+  /// Code of the source that describes it.
+  final String source;
 
   /// False if it was only possibly made that day.
   final bool certain;

@@ -21,7 +21,7 @@ from .files import download_all
 from .ign_divisions import department_of, region_of
 
 _FILES = "https://ministere-culture.s3.sbg.io.cloud.ovh.net"
-_MUSEUMS = f"{_FILES}/POP/museofile.csv"
+MUSEUMS_FILE = f"{_FILES}/POP/museofile.csv"
 _VISITS = f"{_FILES}/FREQ_MUSEES/ENTREES_ET_CATEGORIES_DE_PUBLIC.csv"
 _DEPARTMENT, _REGION = "insee-departement", "insee-region"
 #: The number of a museum in the lists of the ministry, such as M5031.
@@ -30,7 +30,7 @@ MUSEOFILE = "museofile"
 _SINCE = date(2025, 1, 1)
 
 
-class _MinistryProvider(DataProvider):
+class MinistryProvider(DataProvider):
     abstract = True
     publisher = "Ministère de la Culture"
     license = "Licence Ouverte 2.0"
@@ -38,14 +38,16 @@ class _MinistryProvider(DataProvider):
     documentation_url = "https://www.data.gouv.fr/organizations/ministere-de-la-culture/"
 
     def fetch(self, dataset, path, **query):
-        return download_all({"museums.csv": _MUSEUMS, "visits.csv": _VISITS}, path, compress=True)
+        return download_all(
+            {"museums.csv": MUSEUMS_FILE, "visits.csv": _VISITS}, path, compress=True
+        )
 
 
-class FrenchMuseumsProvider(_MinistryProvider):
+class FrenchMuseumsProvider(MinistryProvider):
     name = "french_museums"
     display_name = "Ministère de la Culture, Muséofile"
     site_url = "https://pop.culture.gouv.fr/search/list?base=%5B%22Mus%C3%A9ofile%22%5D"
-    dataset_url = _MUSEUMS
+    dataset_url = MUSEUMS_FILE
     citation = "Ministère de la Culture, Muséofile : répertoire des musées de France"
 
     def read(self, path):
@@ -78,7 +80,7 @@ class FrenchMuseumsProvider(_MinistryProvider):
                 )
 
 
-class FrenchMuseumVisitsProvider(_MinistryProvider):
+class FrenchMuseumVisitsProvider(MinistryProvider):
     """The visits of each year, by museum, or added up by department and region."""
 
     name = "french_museum_visits"

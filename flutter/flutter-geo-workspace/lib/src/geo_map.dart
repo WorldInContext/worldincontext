@@ -39,6 +39,7 @@ class GeoMap extends StatefulWidget {
     this.lines = const [],
     this.marks = const [],
     this.onMarkSelected,
+    this.onPlaceSelected,
     this.selectedMarkId,
     this.labels = const GeoMapLabels(),
   });
@@ -60,6 +61,9 @@ class GeoMap extends StatefulWidget {
   final List<MapMark> marks;
 
   final ValueChanged<String>? onMarkSelected;
+
+  /// See [MarkLayer.onPlaceSelected].
+  final ValueChanged<List<MapMark>>? onPlaceSelected;
   final String? selectedMarkId;
   final GeoMapLabels labels;
 
@@ -260,6 +264,7 @@ class _GeoMapState extends State<GeoMap> {
                       marks: widget.marks,
                       selectedId: widget.selectedMarkId,
                       onSelected: widget.onMarkSelected ?? (_) {},
+                      onPlaceSelected: widget.onPlaceSelected,
                     ),
                 ],
               ),

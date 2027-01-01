@@ -1511,6 +1511,7 @@ async fn known_creations_are_there_once_they_are_made() {
     let (found, body) = list(&inside).await;
     assert_eq!(found, ["C3"]);
     assert_eq!(body["creations"][0]["place_kind"], "site");
+    assert_eq!(body["creations"][0]["source"], "sample-biographies");
 
     // By its code, whatever the day.
     let (status, body) = get(&app, "/v1/creations/C4").await;

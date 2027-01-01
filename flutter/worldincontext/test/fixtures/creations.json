@@ -31,6 +31,7 @@
       "location": "",
       "point": null,
       "url": "",
+      "source": "sample-biographies",
       "certainly_valid": false
     },
     {
@@ -47,6 +48,7 @@
         46.5
       ],
       "url": "",
+      "source": "sample-biographies",
       "certainly_valid": true
     },
     {
@@ -72,6 +74,7 @@
         51.5
       ],
       "url": "",
+      "source": "sample-biographies",
       "certainly_valid": true
     }
   ],

@@ -1114,6 +1114,23 @@ void main() {
       expect(world.focus!.topic.code, 'heritage:world-heritage');
       expect(find.text(site.label), findsWidgets);
 
+      // What is at the same point is in a list.
+      tester.widget<GeoMap>(find.byType(GeoMap)).onPlaceSelected!([
+        marks(tester).firstWhere((mark) => mark.id.startsWith('infra')),
+        site,
+      ]);
+      await tester.pumpAndSettle();
+      expect(find.text('2 repères à cet endroit'), findsOneWidget);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(Dialog),
+          matching: find.text(site.label),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(Dialog), findsNothing);
+      expect(world.focus!.topic.code, 'heritage:world-heritage');
+
       // All of them follow the day.
       client.requests.clear();
       world.goTo(DateTime.utc(1980));

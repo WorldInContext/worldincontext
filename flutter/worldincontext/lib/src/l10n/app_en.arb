@@ -2640,6 +2640,30 @@
     }
   },
   "circlesMixed": "A circle with several colours brings several topics together. A drawing stands for 1.",
+  "samePlaceCount": "{count, plural, one{{number} mark at this place} other{{number} marks at this place}}",
+  "@samePlaceCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "samePlaceFind": "Find a name",
+  "samePlaceNotFound": "No mark with this name at this place.",
+  "samePlaceCut": "{shown} marks shown out of {count}. Search for a name to find the others.",
+  "@samePlaceCut": {
+    "placeholders": {
+      "shown": {
+        "type": "int"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "aboutMap": "About the map",
   "figureNone": "No figure",
   "electionNoneThen": "No election on this date",

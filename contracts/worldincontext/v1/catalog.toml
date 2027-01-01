@@ -1690,6 +1690,7 @@ location = "text"
 latitude = "decimal"
 longitude = "decimal"
 url = "text"
+source = "text"
 certainly_valid = "boolean"
 total = "integer"
 [query.reads]

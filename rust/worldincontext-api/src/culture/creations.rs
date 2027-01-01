@@ -96,6 +96,8 @@ struct Creation {
     point: Option<[f64; 2]>,
     /// Its page in the source. Empty if there is none.
     url: String,
+    /// `code` of the one of the `sources` that describes it.
+    source: String,
     /// False when it was only possibly made before that day.
     certainly_valid: bool,
 }
@@ -122,6 +124,7 @@ struct Row {
     latitude: Option<String>,
     longitude: Option<String>,
     url: String,
+    source: String,
     certainly_valid: bool,
     total: i64,
 }
@@ -284,6 +287,7 @@ pub async fn creations(
                 place_kind: row.place_kind,
                 location: row.location,
                 url: row.url,
+                source: row.source,
                 certainly_valid: row.certainly_valid,
             })
             .collect(),
