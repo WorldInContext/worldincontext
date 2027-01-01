@@ -20,7 +20,7 @@ WITH shown AS MATERIALIZED (
       AND shape.known_to IS NULL
     GROUP BY shape.territory_id
 )
-SELECT DISTINCT opening.valid_from, opening.valid_to
+SELECT DISTINCT lower(period.days) AS valid_from, upper(period.days) AS valid_to
 FROM shown
 CROSS JOIN LATERAL (
     SELECT record.valid_from, record.valid_to
@@ -38,4 +38,7 @@ CROSS JOIN LATERAL (
       AND (record.expires_at IS NULL OR record.expires_at > $4 OR policy.accepts_stale)
     OFFSET 0
 ) AS opening
-WHERE shown.days && daterange(opening.valid_from, opening.valid_to)
+-- A period can begin long before the territory is on the map: only the days of both count.
+CROSS JOIN LATERAL unnest(
+    shown.days * datemultirange(daterange(opening.valid_from, opening.valid_to))
+) AS period (days)
