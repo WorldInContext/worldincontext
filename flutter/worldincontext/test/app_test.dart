@@ -3908,6 +3908,21 @@ void main() {
     expect(world.openId, opened);
   });
 
+  testWidgets('the lists of what is on the map follow the language', (
+    tester,
+  ) async {
+    await start(tester, languages: [Language.english]);
+    for (final (topic, title) in [
+      ('Travaux publics', 'Public works on 1 January 2020'),
+      ('Grandes sociétés', 'Companies on 1 January 2020'),
+      ('Lieux de pouvoir', 'Seats of power on 1 January 2020'),
+    ]) {
+      await showTopic(tester, topic);
+      expect(find.text(title), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }
+  });
+
   testWidgets('the name of the territory entered is translated too', (
     tester,
   ) async {

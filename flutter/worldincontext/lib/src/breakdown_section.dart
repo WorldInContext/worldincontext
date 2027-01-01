@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'api.dart';
 import 'format.dart';
 import 'parts.dart';
+import 'languages.dart';
 
 /// What the total of an indicator is made of, such as the functions of the public spending: one
 /// card for each [Dimension]. Nothing when no source gives it that day.
@@ -85,14 +86,10 @@ class _BreakdownCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 10,
         children: [
-          Text('Répartition, ${formatPeriod(first.period)}', style: bold),
+          Text(texts.breakdown(formatPeriod(first.period)), style: bold),
           ...shareBars(parts, dimension, indicator.decimals),
-          Muted(
-            _isPartial
-                ? 'La source ne détaille pas tout : la somme est inférieure au total.'
-                : 'Chaque chiffre est arrondi : la somme peut différer un peu du total.',
-          ),
-          Muted('Source : ${first.source.publisher}'),
+          Muted(_isPartial ? texts.breakdownPartial : texts.breakdownRounded),
+          Muted(texts.sourceIs(first.source.publisher)),
         ],
       ),
     );

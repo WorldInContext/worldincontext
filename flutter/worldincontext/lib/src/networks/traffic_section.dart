@@ -6,6 +6,7 @@ import '../breakdown_section.dart';
 import '../format.dart';
 import 'infrastructures_api.dart';
 import '../parts.dart';
+import '../languages.dart';
 
 /// What is counted in an airport or a station: the figure of the day, its parts, and how it
 /// changed year after year.
@@ -28,21 +29,24 @@ class TrafficSection extends StatelessWidget {
       children: [
         const Divider(),
         Semantics(header: true, child: Text(indicator.name, style: bold)),
-        if (total != null)
-          SelectableText(
-            '${formatFigure(total.value!, total.unit, indicator.decimals)}, ${formatPeriod(total.period)}'
-            '${total.status == 'estimated' ? ' (estimation)' : ''}',
-          ),
+        if (total != null) SelectableText(_told(total)),
         for (final dimension in indicator.dimensions)
           ..._parts(dimension, known),
-        if (traffic.lastDay != null)
-          const Muted('Dernier chiffre connu : rien de plus récent.'),
+        if (traffic.lastDay != null) Muted(texts.lastFigure),
         if (years.length > 1) _Years(years, indicator: indicator, day: day),
         if (indicator.definition.isNotEmpty) Muted(indicator.definition),
         if (known.firstOrNull case final figure?)
           SourceCard(figure.source, showsAuthority: true),
       ],
     );
+  }
+
+  String _told(Figure total) {
+    final text = texts.figureOf(
+      formatFigure(total.value!, total.unit, traffic.indicator.decimals),
+      formatPeriod(total.period),
+    );
+    return total.status == 'estimated' ? texts.estimate(text) : text;
   }
 
   List<Widget> _parts(Dimension dimension, Iterable<Figure> figures) {
@@ -82,15 +86,16 @@ class _Years extends StatelessWidget {
       for (final (index, one) in years.indexed)
         if (index > 0 && one.source != years[index - 1].source) one.year,
     ];
-    String text(TrafficYear one) =>
-        '${one.year} : '
-        '${formatFigure(one.value, indicator.unit, indicator.decimals)}';
+    String text(TrafficYear one) => texts.labelled(
+      '${one.year}',
+      formatFigure(one.value, indicator.unit, indicator.decimals),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 4,
       children: [
         if (changes.isEmpty)
-          Text('Année la plus forte, ${text(highest)}', style: small),
+          Text(texts.highestYear(text(highest)), style: small),
         SizedBox(
           height: _height,
           child: Row(
@@ -147,10 +152,7 @@ class _Years extends StatelessWidget {
           ],
         ),
         for (final year in changes)
-          Text(
-            'La façon de compter change en $year : ne comparez pas avec les années d’avant.',
-            style: small,
-          ),
+          Text(texts.countingChanges(year), style: small),
       ],
     );
   }

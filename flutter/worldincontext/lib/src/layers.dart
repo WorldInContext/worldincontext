@@ -15,6 +15,7 @@ import 'lines.dart';
 import 'loaded.dart';
 import 'networks/infrastructures_controller.dart';
 import 'networks/infrastructures_panel.dart';
+import 'languages.dart';
 
 /// A text that credits a source, and the code of the source if the answer gives it.
 typedef Credit = ({String text, String? source});
@@ -195,7 +196,7 @@ class WorksLayer extends Layer {
   set filter(String? filter) => controller.searchFor(filter ?? '');
 
   @override
-  String get counted => WorkTexts.of(controller.nature).many;
+  String get counted => controller.nature.many;
 
   @override
   Iterable<Credit> get credits => _cited(_answer?.pointSources);
@@ -243,7 +244,7 @@ class CompaniesLayer extends Layer {
   void close() => controller.close();
 
   @override
-  String get counted => OrganizationTexts.of(controller.kind).many;
+  String get counted => controller.kind.many;
 
   @override
   Iterable<Credit> get credits => [
@@ -300,7 +301,7 @@ class HeritageLayer extends Layer {
   void close() => controller.close();
 
   @override
-  String get counted => 'sites';
+  String get counted => texts.heritageMany;
 
   @override
   Iterable<Credit> get credits => [
@@ -450,7 +451,7 @@ class EventsLayer extends Layer {
   void close() => controller.lookIn(null);
 
   @override
-  String get counted => 'lieux touchés';
+  String get counted => texts.placesAffected;
 
   @override
   Iterable<Credit> get credits => _cited(controller.events.value?.pointSources);

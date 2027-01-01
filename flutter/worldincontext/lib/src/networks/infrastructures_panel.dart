@@ -8,6 +8,7 @@ import 'infrastructures_api.dart';
 import 'infrastructures_controller.dart';
 import '../parts.dart';
 import 'traffic_section.dart';
+import '../languages.dart';
 
 /// The infrastructure that is open, or what was built on the day.
 class InfrastructuresPanel extends StatelessWidget {
@@ -42,8 +43,10 @@ class _ListPanel extends StatelessWidget {
     final InfrastructuresController(:kinds, :kind, :found, :territory) =
         infrastructures;
     return Panel(
-      title:
-          '${kind?.name ?? 'Infrastructures'} au ${formatDay(infrastructures.day)}',
+      title: texts.titleOn(
+        kind?.name ?? texts.infrastructures,
+        formatDay(infrastructures.day),
+      ),
       scrollable: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -52,15 +55,15 @@ class _ListPanel extends StatelessWidget {
           if (kinds.error ?? found.error case final error?)
             Failure(error: error, onRetry: infrastructures.retry)
           else if (kinds.value != null && kind == null)
-            const Empty('Aucune infrastructure n’est publiée.')
+            Empty(texts.infrastructuresUnpublished)
           else if (kind == null)
             const Waiting()
           else ...[
             if (kind.categories.length > 1)
               SelectField<String>(
-                label: 'Seulement',
+                label: texts.only,
                 value: infrastructures.category,
-                hint: 'Tout',
+                hint: texts.everything,
                 options: [
                   for (final MapEntry(key: code, value: name)
                       in kind.categories.entries)
@@ -77,9 +80,8 @@ class _ListPanel extends StatelessWidget {
             else
               Text(
                 kind.isLine
-                    ? 'Le monde entier ne montre que les principaux tracés. Choisissez un territoire '
-                          'sur la carte pour voir tous ceux qui le touchent.'
-                    : 'Choisissez un territoire sur la carte pour ne voir que les siens.',
+                    ? texts.infrastructuresLines
+                    : texts.infrastructuresChoose,
               ),
             if (found.value case final value?)
               ..._found(kind, value)
@@ -97,20 +99,24 @@ class _ListPanel extends StatelessWidget {
     return [
       if (all.isNotEmpty)
         Text(
-          '${kind.name} : ${formatNumber('${infrastructures.category == null ? found.total : all.length}')}',
+          texts.labelled(
+            kind.name,
+            formatNumber(
+              '${infrastructures.category == null ? found.total : all.length}',
+            ),
+          ),
           style: bold,
         )
       else if (infrastructures.lines.isEmpty) ...[
-        const Empty('Rien de connu ici à cette date.'),
+        Empty(texts.infrastructuresNone),
         // A source says rarely since when things are there.
         for (final source in found.sources)
           if (source.firstDay case final first? when day.isBefore(first))
             Notice(
               icon: Icons.event_busy,
-              message:
-                  '${source.publisher} : rien avant le ${formatDay(first)}.',
+              message: texts.nothingBefore(source.publisher, formatDay(first)),
               action: ActionButton(
-                label: 'Aller au ${formatDay(first)}',
+                label: texts.goToDay(formatDay(first)),
                 size: ControlSize.small,
                 variant: Variant.outlined,
                 onPressed: () => onDay(first),
@@ -119,17 +125,13 @@ class _ListPanel extends StatelessWidget {
       ],
       if (found.total > found.points.length)
         Text(
-          'Seuls les ${formatNumber('${found.points.length}')} éléments les plus importants '
-          'sont affichés, sur ${formatNumber('${found.total}')}. Choisissez un territoire '
-          'pour voir les autres.',
+          texts.infrastructuresMost(
+            formatNumber('${found.points.length}'),
+            formatNumber('${found.total}'),
+          ),
         ),
       if (infrastructures.lines.any((line) => !line.certain))
-        const Notice(
-          icon: Icons.info_outline,
-          message:
-              'En pointillés : la source ne dit pas si ces lignes existaient encore à cette '
-              'date.',
-        ),
+        Notice(icon: Icons.info_outline, message: texts.dashedLines),
       if (all.isNotEmpty)
         SearchList(
           controller: infrastructures,
@@ -147,11 +149,10 @@ class _ListPanel extends StatelessWidget {
                 : Tag(formatSize(point.size!, kind.unit)),
             onTap: () => infrastructures.openPoint(point),
           ),
-          label: 'Trouver un nom ou une ville',
-          empty: 'Rien de ce nom ou dans cette ville.',
+          label: texts.findNameOrCity,
+          empty: texts.infrastructuresNobody,
           cut: (count) =>
-              'Affichage de ${SearchList.most} sur ${formatNumber('$count')}, '
-              'les plus importants d’abord.',
+              texts.infrastructuresCut(SearchList.most, formatNumber('$count')),
         ),
       for (final source in found.sources) SourceCard(source),
     ];
@@ -178,7 +179,7 @@ class _PointPanel extends StatelessWidget {
       actions: [
         IconAction(
           Icons.close,
-          'Revenir à la liste',
+          texts.backToList,
           onPressed: infrastructures.close,
         ),
       ],
@@ -187,19 +188,21 @@ class _PointPanel extends StatelessWidget {
         spacing: 12,
         children: [
           for (final (label, value) in [
-            ('Nature', kind.categories[point.category] ?? point.category),
+            (
+              texts.institutionKind,
+              kind.categories[point.category] ?? point.category,
+            ),
             if (point.size case final size?)
-              ('Taille', formatSize(size, kind.unit)),
-            ('Lieu', point.place),
-            ('Code', point.code),
-            ('Propriétaire', point.owner),
-            ('Dates', formatSpan(period.from, period.to)),
+              (texts.size, formatSize(size, kind.unit)),
+            (texts.place, point.place),
+            (texts.code, point.code),
+            (texts.owner, point.owner),
+            (texts.dates, formatSpan(period.from, period.to)),
           ])
-            if (value.isNotEmpty) SelectableText('$label : $value'),
-          if (seenOn != null)
-            Text('La source le connaissait au ${formatDay(seenOn)}.'),
+            if (value.isNotEmpty) SelectableText(texts.labelled(label, value)),
+          if (seenOn != null) Text(texts.seenOn(formatDay(seenOn))),
           if (!period.certain)
-            const Tag('Existence incertaine à cette date', tone: Tone.warning),
+            Tag(texts.existenceUncertain, tone: Tone.warning),
           if (infrastructures.traffic.error case final error?)
             Failure(error: error, onRetry: infrastructures.retry)
           else if (infrastructures.traffic.loading)
@@ -209,7 +212,7 @@ class _PointPanel extends StatelessWidget {
                 in infrastructures.traffic.value ?? const <Traffic>[])
               TrafficSection(traffic, day: infrastructures.day),
           if (point.evidence.isNotEmpty)
-            SourceLink(point.evidence, label: 'En savoir plus'),
+            SourceLink(point.evidence, label: texts.learnMore),
           for (final source
               in infrastructures.found.value?.sources ?? const <Source>[])
             if (source.code == point.source) SourceCard(source),

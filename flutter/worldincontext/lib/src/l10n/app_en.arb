@@ -627,7 +627,6 @@
   "tooManyRequests": "Too many requests at once. Try again in a moment.",
   "requestCancelled": "The request was cancelled.",
   "loading": "Loading",
-  "search": "Search",
   "otherTheme": "Other",
   "noIndicatorNamed": "No indicator with this name.",
   "late": "Overdue",
@@ -1059,6 +1058,717 @@
     "placeholders": {
       "day": {
         "type": "String"
+      }
+    }
+  },
+  "titleOn": "{title} on {day}",
+  "@titleOn": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "goToDay": "Go to {day}",
+  "@goToDay": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "goToYear": "Go to {year}",
+  "@goToYear": {
+    "placeholders": {
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "backToList": "Back to the list",
+  "everything": "All",
+  "searchButton": "Search",
+  "uncertainDate": "date uncertain",
+  "noMark": "no mark on the map",
+  "codeIs": "{level}, code {code}",
+  "@codeIs": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "works": "Public works",
+  "purchases": "Public contracts",
+  "grants": "Grants",
+  "worksMany": "projects",
+  "purchasesMany": "contracts",
+  "grantsMany": "payments",
+  "worksNone": "No works",
+  "purchasesNone": "No contracts",
+  "grantsNone": "No grants",
+  "searchTitles": "Search the titles",
+  "searchTitlesHelp": "A comma separates two alternative words.",
+  "findPlace": "Find a place",
+  "noPlaceNamed": "No place with this name.",
+  "noMarkSentence": "No mark on the map.",
+  "placeIsRough": "The source does not give the exact spot, only this place.",
+  "worksOverlap": "Two lines can describe the same works, such as two phases: do not add them up.",
+  "purchasesOverlap": "Two lines can describe the same contract, such as two lots: do not add them up.",
+  "showMore": "Show more",
+  "costUnknown": "Cost not disclosed",
+  "periodUncertain": "Period uncertain on this date",
+  "worksCount": "{count, plural, one{{number} project} other{{number} projects}}",
+  "@worksCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "purchasesCount": "{count, plural, one{{number} contract} other{{number} contracts}}",
+  "@purchasesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "grantsCount": "{count, plural, one{{number} payment} other{{number} payments}}",
+  "@grantsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "worksWithoutPlace": "{count, plural, one{{number} project has no place in the source.} other{{number} projects have no place in the source.}}",
+  "@worksWithoutPlace": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "purchasesWithoutPlace": "{count, plural, one{{number} contract has no place in the source.} other{{number} contracts have no place in the source.}}",
+  "@purchasesWithoutPlace": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "grantsWithoutPlace": "{count, plural, one{{number} payment has no place in the source.} other{{number} payments have no place in the source.}}",
+  "@grantsWithoutPlace": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "noneInData": "{none} in the data.",
+  "@noneInData": {
+    "placeholders": {
+      "none": {
+        "type": "String"
+      }
+    }
+  },
+  "noneOnDay": "{none} on this date.",
+  "@noneOnDay": {
+    "placeholders": {
+      "none": {
+        "type": "String"
+      }
+    }
+  },
+  "placesCount": "{count, plural, one{{number} place} other{{number} places}}",
+  "@placesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "worksInPlaces": "{works} in {places}",
+  "@worksInPlaces": {
+    "placeholders": {
+      "works": {
+        "type": "String"
+      },
+      "places": {
+        "type": "String"
+      }
+    }
+  },
+  "dataFromTo": "{publisher}: data from {from} to {to}.",
+  "@dataFromTo": {
+    "placeholders": {
+      "publisher": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "dataFrom": "{publisher}: data from {from}, with no end date.",
+  "@dataFrom": {
+    "placeholders": {
+      "publisher": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      }
+    }
+  },
+  "dataTo": "{publisher}: data up to {to}.",
+  "@dataTo": {
+    "placeholders": {
+      "publisher": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "placesCut": "{shown} places shown out of {count}, those with the most {things}.",
+  "@placesCut": {
+    "placeholders": {
+      "shown": {
+        "type": "int"
+      },
+      "count": {
+        "type": "String"
+      },
+      "things": {
+        "type": "String"
+      }
+    }
+  },
+  "placeOnDay": "{place}, on {day}",
+  "@placeOnDay": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "onlyTitlesWith": "Only the titles with: {search}",
+  "@onlyTitlesWith": {
+    "placeholders": {
+      "search": {
+        "type": "String"
+      }
+    }
+  },
+  "worksCut": "{shown} {things} shown out of {total}. Search for a word in the list of places to see fewer.",
+  "@worksCut": {
+    "placeholders": {
+      "shown": {
+        "type": "int"
+      },
+      "things": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "worksHighest": "The {shown} highest amounts out of {total} {things}.",
+  "@worksHighest": {
+    "placeholders": {
+      "shown": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      },
+      "things": {
+        "type": "String"
+      }
+    }
+  },
+  "payer": "Payer: {name}",
+  "@payer": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ledBy": "Led by {name}",
+  "@ledBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "contractors": "{count, plural, one{Company: {names}} other{Companies: {names}}}",
+  "@contractors": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "associations": "{count, plural, one{Association: {names}} other{Associations: {names}}}",
+  "@associations": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "programme": "Programme: {name}",
+  "@programme": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "periodIs": "Period: {period}",
+  "@periodIs": {
+    "placeholders": {
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "findCanteens": "Canteens",
+  "findComputing": "Computing",
+  "findWaste": "Waste",
+  "findAdvice": "Consulting",
+  "findSport": "Sport",
+  "findCulture": "Culture",
+  "findHousing": "Housing",
+  "findWomen": "Women",
+  "findRoundabouts": "Roundabouts",
+  "findRoads": "Roads",
+  "findCycling": "Cycle paths",
+  "findSchools": "Schools",
+  "companies": "Companies",
+  "institutions": "Seats of power",
+  "companiesMany": "companies",
+  "institutionsMany": "places",
+  "companiesChoose": "Choose a territory on the map to see only its companies.",
+  "institutionsChoose": "Choose a territory on the map to see only its places.",
+  "companiesNone": "No company known on this date.",
+  "institutionsNone": "No place known on this date.",
+  "companiesLimits": "Only the large and best-known companies are recorded: an empty area does not mean that there were none.",
+  "institutionsLimits": "Parliaments, ministries, high courts and seats of public offices. The list is incomplete, and the date of a move is often missing.",
+  "companiesNobody": "No company with this name or in this city.",
+  "institutionsNobody": "No place with this name or in this city.",
+  "institutionKind": "Kind",
+  "dateUnconfirmed": "date not confirmed",
+  "findNameOrCity": "Find a name or a city",
+  "companyHistory": "All the known history, from the latest to the oldest.",
+  "roughMark": "approximate mark",
+  "companiesCount": "{count, plural, one{{number} known company} other{{number} known companies}}",
+  "@companiesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "institutionsCount": "{count, plural, one{{number} known place} other{{number} known places}}",
+  "@institutionsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "onlyLargest": "Only the {count} largest are shown.",
+  "@onlyLargest": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "companiesCut": "Showing {shown} companies out of {count}, the largest ones.",
+  "@companiesCut": {
+    "placeholders": {
+      "shown": {
+        "type": "int"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "institutionsCut": "Showing {shown} places out of {count}, in alphabetical order.",
+  "@institutionsCut": {
+    "placeholders": {
+      "shown": {
+        "type": "int"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "heritage": "Heritage",
+  "heritageUnpublished": "No site is published.",
+  "heritageNone": "No site known on this date.",
+  "heritageMany": "sites",
+  "heritageFind": "Find a name, a city or a country",
+  "heritageNobody": "No site with this name or in this place.",
+  "seeItsPage": "See its page",
+  "builtUnknown": "Date of construction or origin unknown",
+  "shownFromProtection": "The map shows it from its protection onwards. It already existed before.",
+  "uncertainThatDay": "Date uncertain on that day",
+  "protections": "Current protections",
+  "heritageCount": "{count, plural, one{{number} known site} other{{number} known sites}}",
+  "@heritageCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "heritageCut": "{shown} sites shown out of {count}, the best known.",
+  "@heritageCut": {
+    "placeholders": {
+      "shown": {
+        "type": "int"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "placeToday": "Place, by the names of today: {place}",
+  "@placeToday": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "builtOn": "Construction or origin: {date}",
+  "@builtOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "goneIn": "Gone: {year}",
+  "@goneIn": {
+    "placeholders": {
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "unlistedSince": "No longer on the list, or no longer in this form, since {year}",
+  "@unlistedSince": {
+    "placeholders": {
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "protectionUndated": "{name}, date unknown",
+  "@protectionUndated": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "protectionSince": "{name}, since {date}",
+  "@protectionSince": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "infrastructures": "Infrastructure",
+  "infrastructuresUnpublished": "No infrastructure is published.",
+  "only": "Only",
+  "infrastructuresLines": "The whole world only shows the main routes. Choose a territory on the map to see all those that touch it.",
+  "infrastructuresChoose": "Choose a territory on the map to see only its own.",
+  "infrastructuresNone": "Nothing known here on this date.",
+  "dashedLines": "Dashed: the source does not say whether these lines still existed on this date.",
+  "infrastructuresNobody": "Nothing with this name or in this city.",
+  "size": "Size",
+  "place": "Place",
+  "owner": "Owner",
+  "dates": "Dates",
+  "existenceUncertain": "Existence uncertain on this date",
+  "learnMore": "Learn more",
+  "nothingBefore": "{publisher}: nothing before {day}.",
+  "@nothingBefore": {
+    "placeholders": {
+      "publisher": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "infrastructuresMost": "Only the {shown} most important ones are shown, out of {total}. Choose a territory to see the others.",
+  "@infrastructuresMost": {
+    "placeholders": {
+      "shown": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "infrastructuresCut": "Showing {shown} out of {count}, the most important first.",
+  "@infrastructuresCut": {
+    "placeholders": {
+      "shown": {
+        "type": "int"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "seenOn": "The source knew of it on {day}.",
+  "@seenOn": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "estimate": "{figure} (estimate)",
+  "@estimate": {
+    "placeholders": {
+      "figure": {
+        "type": "String"
+      }
+    }
+  },
+  "figureOf": "{figure}, {period}",
+  "@figureOf": {
+    "placeholders": {
+      "figure": {
+        "type": "String"
+      },
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "lastFigure": "Latest known figure: nothing more recent.",
+  "highestYear": "Highest year, {year}",
+  "@highestYear": {
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "countingChanges": "The way of counting changes in {year}: do not compare with the years before.",
+  "@countingChanges": {
+    "placeholders": {
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "breakdown": "Breakdown, {period}",
+  "@breakdown": {
+    "placeholders": {
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "breakdownPartial": "The source does not detail everything: the sum is lower than the total.",
+  "breakdownRounded": "Each figure is rounded: the sum can differ slightly from the total.",
+  "eventsNone": "No event known on this date.",
+  "eventsEmptyArea": "An empty area does not mean that nothing was happening there.",
+  "volcanoes": "Active volcanoes",
+  "earthquakes": "Earthquakes in the past year",
+  "zonesFailedTitle": "Conflict zones not loaded",
+  "zonesFailed": "The conflict zones of this date could not be read.",
+  "zonesRetry": "Try the zones again",
+  "eventNowhere": "No precise place: no mark on the map.",
+  "eventDaysUnknown": "Exact days unknown",
+  "eventsFailedTitle": "Events not loaded",
+  "eventsFailed": "The events of this territory could not be read.",
+  "eventsHistory": "Events in its history",
+  "news": "News",
+  "eventsNatural": "Earthquakes and eruptions",
+  "showLess": "Show less",
+  "placesAffected": "places affected",
+  "eventsCount": "{count, plural, one{{number} known event} other{{number} known events}}",
+  "@eventsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "othersOnMap": "{count, plural, one{And {number} other on the map.} other{And {number} others on the map.}}",
+  "@othersOnMap": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "zonesCount": "{count, plural, one{{number} conflict zone} other{{number} conflict zones}}",
+  "@zonesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "zonesOthers": "{count, plural, one{And {number} other, less significant.} other{And {number} others, less significant.}}",
+  "@zonesOthers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "zonesNote": "A zone covers the surroundings of the fighting known in the six months before or after: 150 km around a battle, or 75 km since 1989, when each month is known. It is not a front line. Source: {sources}",
+  "@zonesNote": {
+    "placeholders": {
+      "sources": {
+        "type": "String"
+      }
+    }
+  },
+  "eventPlaces": "{count, plural, one{Place: {names}} other{Places: {names}}}",
+  "@eventPlaces": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "eventLocation": "Place in the words of the source: {text}",
+  "@eventLocation": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "eventNote": "Note from the source: {text}",
+  "@eventNote": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "eventCitation": "From: {text}",
+  "@eventCitation": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "eventsDeathsNote": "The deaths are those of the whole event, often wider than this territory. Source: {sources}",
+  "@eventsDeathsNote": {
+    "placeholders": {
+      "sources": {
+        "type": "String"
+      }
+    }
+  },
+  "showNearest": "Show the {count} closest",
+  "@showNearest": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "showAll": "Show all {count}",
+  "@showAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
       }
     }
   }
