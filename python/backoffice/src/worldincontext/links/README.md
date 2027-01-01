@@ -4,7 +4,7 @@ Qui est allié avec qui, qui aide, sanctionne, vend des armes ou accueille des r
 
 ```sh
 python manage.py run_pipeline wikidata-memberships eu-sanctions world-bank-aid   # après les frontières
-python manage.py run_pipeline unhcr-refugees un-migrants cepii-trade
+python manage.py run_pipeline unhcr-refugees un-migrants cepii-trade eurostat-visitors
 ```
 
 | Import | Source | Licence | Contenu |
@@ -15,6 +15,7 @@ python manage.py run_pipeline unhcr-refugees un-migrants cepii-trade
 | `cepii-trade` | [CEPII, BACI](https://www.cepii.fr/CEPII/fr/bdd_modele/bdd_modele_item.asp?id=37) 202601, d'après UN Comtrade | Licence Ouverte 2.0 | Le commerce de marchandises et d'armes entre pays, par an de 1995 à 2024 |
 | `unhcr-refugees` | [HCR](https://www.unhcr.org/refugee-statistics/) | CC BY 4.0 | Réfugiés, demandeurs d'asile et autres personnes à protéger, au 31 décembre depuis 1951 |
 | `un-migrants` | [ONU, International Migrant Stock](https://www.un.org/development/desa/pd/content/international-migrant-stock) 2024 | CC BY 3.0 IGO | Les personnes nées dans un pays et vivant dans un autre, tous les cinq ans depuis 1990, puis en 2024 |
+| `eurostat-visitors` | [Eurostat, tour_occ_arnraw](https://ec.europa.eu/eurostat/databrowser/view/tour_occ_arnraw/default/table) | CC BY 4.0 | Les touristes venus d'une quarantaine de pays et accueillis dans une trentaine de pays d'Europe, par an depuis 1990 |
 
 Aucun compte, aucune clé, aucun coût.
 
@@ -27,6 +28,7 @@ Aucun compte, aucune clé, aucun coût.
 - **Armes.** Ce sont les produits des douanes 93 (armes et munitions, chasse comprise) et 8710 (blindés). Les avions de combat sont mêlés aux avions civils, et les navires de guerre à d'autres navires : ils ne sont pas comptés. Le [SIPRI](https://www.sipri.org/databases/armstransfers), plus complet, ne permet pas de republier ses données librement.
 - **Réfugiés.** Les Palestiniens aidés par l'UNRWA et les personnes déplacées dans leur propre pays n'y sont pas. Les personnes sans origine connue ou apatrides sont mises de côté.
 - **Migrants.** Un total de personnes présentes, pas des arrivées dans l'année. Il comprend une partie des réfugiés : n'additionnez pas les deux.
+- **Touristes.** Eurostat compte les clients à l'arrivée dans chaque hébergement : un voyageur qui change d'hôtel compte deux fois. Les voyages hors d'Europe n'y sont pas. La Suisse et le Liechtenstein ont un seul chiffre comme pays d'origine : il est donné à la Suisse. Un zéro est mis de côté, car il veut souvent dire que le pays ne distingue plus cette origine.
 - **La période est toujours donnée.** Une valeur est celle de la dernière année connue à la date choisie, si elle a commencé moins de cinq ans avant.
 - **Pays sans code sur la carte.** Leurs liens sont mis de côté, et l'import les liste dans ses problèmes.
 
