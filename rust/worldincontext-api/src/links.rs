@@ -1,5 +1,5 @@
 //! What ties a country to the others: alliances, sanctions, trade, aid, migration. And who owns
-//! the media.
+//! the media and the monuments.
 
 use std::collections::HashMap;
 
@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use time::Date;
 use utoipa::{IntoParams, ToSchema};
 
-use crate::coverage::TERRITORY;
+use crate::coverage::{TERRITORY, now};
 use crate::facts::{CitedSource, Period};
 use crate::map::parsed;
 
@@ -26,7 +26,7 @@ pub struct LinksRequest {
     language: String,
 }
 
-/// The links of a country, an organization, a media or a person on a day.
+/// The links of a country, an organization, a media, a person or a monument on a day.
 #[derive(Serialize, ToSchema)]
 pub struct Links {
     at: Date,
@@ -83,14 +83,37 @@ struct Link {
 
 #[derive(Serialize, ToSchema)]
 struct Partner {
-    /// `territory`, `organization`, `media` or `person`. With `key`, it leads to its own links.
+    /// `territory`, `organization`, `media`, `person` or `monument`. With `key`, it leads to its own links.
     #[schema(example = "territory")]
     kind: String,
     /// The `territory_id` of the map, or an identifier of the source, such as a Wikidata item.
     key: String,
     /// Name on this day, in the language asked if it is known.
     name: String,
+    /// What else is known of it. Only for a company, and for a monument that is on the map on this
+    /// day. Null otherwise.
+    page: Option<PartnerPage>,
 }
+
+#[derive(Clone, Deserialize, Serialize, ToSchema)]
+struct PartnerPage {
+    /// `companies`, or a topic of the map.
+    #[schema(example = "companies")]
+    topic: String,
+    /// `id` in `/v1/companies`, `/v1/heritage` or `/v1/infrastructures`.
+    id: String,
+}
+
+#[derive(Deserialize)]
+struct PageRow {
+    kind: String,
+    key: String,
+    #[serde(flatten)]
+    page: PartnerPage,
+}
+
+/// By kind and key of the partner.
+type Pages = HashMap<(String, String), PartnerPage>;
 
 #[derive(Deserialize)]
 struct Kind {
@@ -125,14 +148,15 @@ struct Row {
 }
 
 /// What ties a country, or an organization of countries, to the others on a day. For a media or
-/// for one of its owners: who owns it, and what it owns.
+/// for one of its owners: who owns it, and what it owns. For a monument: who owns, runs, built or
+/// sponsors it.
 ///
 /// The answer is the same, without any group, for something that does not exist.
 #[utoipa::path(
     get,
     path = "/v1/links/{kind}/{key}",
     params(
-        ("kind" = String, Path, description = "`territory`, `organization`, `media` or `person`", example = "territory"),
+        ("kind" = String, Path, description = "`territory`, `organization`, `media`, `person` or `monument`", example = "territory"),
         ("key" = String, Path, description = "`territory_id` on the map, or `key` of a partner"),
         LinksRequest
     ),
@@ -160,7 +184,14 @@ pub async fn links(
     let kinds: Vec<Kind> = snapshot.fetch("link_kinds", &[]).await?;
     let names: Vec<Name> = snapshot.fetch("link_names", &day).await?;
     let sources: Vec<CitedSource> = snapshot.fetch("link_sources", &[]).await?;
-    let groups = grouped(rows, &kinds, &named(names));
+    let pages = if rows.iter().any(|row| has_page(&row.partner_kind)) {
+        let now = now();
+        let parameters = [party[0], party[1], party[2], ("at", &now)];
+        snapshot.fetch("link_pages", &parameters).await?
+    } else {
+        Vec::new()
+    };
+    let groups = grouped(rows, &kinds, &named(names), &paged(pages));
     Ok(Json(Links {
         at: parsed(at)?,
         sources: sources
@@ -180,8 +211,27 @@ fn named(rows: Vec<Name>) -> HashMap<String, String> {
     names
 }
 
+/// Whether the partners of this kind can have a page.
+fn has_page(kind: &str) -> bool {
+    matches!(kind, "organization" | "monument")
+}
+
+/// The best page of each partner: they are sorted.
+fn paged(rows: Vec<PageRow>) -> Pages {
+    let mut pages = HashMap::new();
+    for row in rows {
+        pages.entry((row.kind, row.key)).or_insert(row.page);
+    }
+    pages
+}
+
 /// The rows of a group follow each other.
-fn grouped(rows: Vec<Row>, kinds: &[Kind], names: &HashMap<String, String>) -> Vec<LinkGroup> {
+fn grouped(
+    rows: Vec<Row>,
+    kinds: &[Kind],
+    names: &HashMap<String, String>,
+    pages: &Pages,
+) -> Vec<LinkGroup> {
     let mut groups: Vec<LinkGroup> = Vec::new();
     for row in rows {
         let Some(kind) = kinds.iter().find(|kind| kind.code == row.kind) else {
@@ -210,7 +260,7 @@ fn grouped(rows: Vec<Row>, kinds: &[Kind], names: &HashMap<String, String>) -> V
             });
         }
         let group = groups.last_mut().expect("one was just added");
-        add(group, row, names);
+        add(group, row, names, pages);
     }
     for group in &mut groups {
         if group.unit.is_empty() {
@@ -223,7 +273,7 @@ fn grouped(rows: Vec<Row>, kinds: &[Kind], names: &HashMap<String, String>) -> V
     groups
 }
 
-fn add(group: &mut LinkGroup, row: Row, names: &HashMap<String, String>) {
+fn add(group: &mut LinkGroup, row: Row, names: &HashMap<String, String>, pages: &Pages) {
     let period = group.period.is_none().then(|| row.period.clone());
     if let Some(period) = period.as_ref().filter(|_| row.value.is_none()) {
         // A source can give two periods that overlap, for one membership.
@@ -246,11 +296,14 @@ fn add(group: &mut LinkGroup, row: Row, names: &HashMap<String, String>) {
         .get(&row.partner_key)
         .filter(|_| row.partner_kind == TERRITORY)
         .cloned();
+    let partner = (row.partner_kind, row.partner_key);
+    let page = pages.get(&partner).cloned();
     group.links.push(Link {
         partner: Partner {
-            kind: row.partner_kind,
-            key: row.partner_key,
+            kind: partner.0,
+            key: partner.1,
             name: name.unwrap_or(row.partner_label),
+            page,
         },
         title: row.title,
         value: row.value,

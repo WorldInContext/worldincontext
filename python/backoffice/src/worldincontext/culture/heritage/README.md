@@ -22,6 +22,8 @@ Aucun compte, aucune clé, aucun coût. L'import repasse tous les 30 jours. Pres
 - **Mis de côté**, avec la raison dans les problèmes de l'import : 1 807 monuments sans aucune date, 38 détruits avant l'an 1, et 31 dont la fin précède le début.
 - **Lieux.** Les noms sont ceux de Wikidata, le plus souvent ceux d'aujourd'hui. Une vingtaine de sites mondiaux et 14 monuments n'ont pas de point : ils ne sont que dans la liste.
 
+Qui possède ou gère un site vient d'[un autre import](../../links/monuments/README.md).
+
 ## Ajouter un inventaire
 
 Les inventaires officiels, comme la base Mérimée en France, sont plus complets pour leur pays.

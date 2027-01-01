@@ -2828,6 +2828,85 @@ void main() {
       expect(find.text('Source : Musée d\'exemple'), findsOneWidget);
     });
 
+    testWidgets('a site leads to its company, and back to the map', (
+      tester,
+    ) async {
+      Json linked(String name, String kind, String key, Json? page) {
+        final group = (fixture('members')['groups']! as List).first as Json;
+        final link = (group['links']! as List).first as Json;
+        return {
+          ...fixture('members'),
+          'groups': [
+            {
+              ...group,
+              'name': name,
+              'links': [
+                {
+                  ...link,
+                  'partner': {
+                    'kind': kind,
+                    'key': key,
+                    'name': '$kind $key',
+                    'page': page,
+                  },
+                },
+              ],
+            },
+          ],
+        };
+      }
+
+      final site =
+          (fixture('heritage')['sites']! as List).last as Json; // Not open yet.
+      client.overrides['site'] = {...fixture('site'), 'links_key': 'Q7'};
+      client.overrides['links monument'] = linked(
+        'Géré par',
+        'organization',
+        'Q0',
+        {'topic': 'companies', 'id': 'c'},
+      );
+      final company = fixture('company');
+      client.overrides['company'] = {
+        ...company,
+        'facts': [
+          ...company['facts']! as List<Object?>,
+          {
+            ...(company['facts']! as List).first as Json,
+            'kind': 'code',
+            'scheme': 'wikidata',
+            'value': 'Q0',
+          },
+        ],
+      };
+      client.overrides['members'] = linked(
+        'Gère ces monuments',
+        'monument',
+        'Q7',
+        {'topic': 'heritage:world-heritage', 'id': '${site['id']}'},
+      );
+      await show(tester);
+      await tester.tap(find.bySemanticsLabel("Vieille ville d'Exemple, 1"));
+      await tester.pumpAndSettle();
+      expect(client.requests.last, 'links monument 2020-01-01');
+      expect(find.text('Géré par'), findsOneWidget);
+
+      Future<void> tap(Finder finder) async {
+        await tester.ensureVisible(finder);
+        await tester.pumpAndSettle();
+        await tester.tap(finder);
+        await tester.pumpAndSettle();
+      }
+
+      await tap(find.widgetWithText(ListRow, 'Organization Q0'));
+      expect(client.requests, contains('company'));
+      expect(client.requests.last, 'links organization 2020-01-01');
+      await tap(find.widgetWithText(ListRow, 'Monument Q7'));
+      await tap(find.text('Voir sur la carte'));
+      expect(find.byType(Dialog), findsNothing);
+      expect(world.focus!.openId, '${site['id']}');
+      expect(world.day, DateTime.utc(2020));
+    });
+
     testWidgets('a protection is never taken for a construction', (
       tester,
     ) async {

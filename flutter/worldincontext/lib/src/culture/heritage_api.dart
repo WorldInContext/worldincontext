@@ -102,7 +102,8 @@ class SiteDetail {
           (name: one['name']! as String, since: one['since']! as String),
       ],
       period = Period.fromJson(json['period']! as Json),
-      url = json['url']! as String;
+      url = json['url']! as String,
+      linksKey = json['links_key']! as String;
 
   /// Otherwise, [period] starts with its protection: it was already there before.
   final bool startsWhenBuilt;
@@ -117,4 +118,7 @@ class SiteDetail {
 
   /// Its page in the source, or empty.
   final String url;
+
+  /// Who owns or runs it is asked with this. Empty if nobody can say.
+  final String linksKey;
 }

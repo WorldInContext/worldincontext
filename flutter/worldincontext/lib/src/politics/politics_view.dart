@@ -24,6 +24,7 @@ class PoliticsLoader<T> extends StatefulWidget {
     required this.load,
     required this.builder,
     this.absent,
+    this.failed,
   });
 
   final Future<T> Function() load;
@@ -31,6 +32,9 @@ class PoliticsLoader<T> extends StatefulWidget {
 
   /// Code of the error that means that there is nothing to show.
   final String? absent;
+
+  /// What to say of a failure, when it is not about politics.
+  final String? failed;
 
   @override
   State<PoliticsLoader<T>> createState() => _PoliticsLoaderState<T>();
@@ -57,7 +61,7 @@ class _PoliticsLoaderState<T> extends State<PoliticsLoader<T>> {
       }
       if (answer.hasError) {
         return RetryNotice(
-          message: texts.politicsFailed,
+          message: widget.failed ?? texts.politicsFailed,
           onRetry: () => setState(() => _answer = widget.load()),
         );
       }

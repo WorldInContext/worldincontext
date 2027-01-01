@@ -1,6 +1,6 @@
 # Les liens entre pays
 
-Qui est allié avec qui, qui aide, sanctionne, vend des armes ou accueille des réfugiés. Un lien va d'un pays à un autre, ou d'un pays à une organisation, avec des dates. Le modèle est dans [`django-links`](../../../../django-links/README.md). Les [propriétaires des médias](media/README.md) sont aussi des liens, dans le dossier `media`.
+Qui est allié avec qui, qui aide, sanctionne, vend des armes ou accueille des réfugiés. Un lien va d'un pays à un autre, ou d'un pays à une organisation, avec des dates. Le modèle est dans [`django-links`](../../../../django-links/README.md). Les [propriétaires des médias](media/README.md) et [ceux des monuments](monuments/README.md) sont aussi des liens, dans les dossiers `media` et `monuments`.
 
 ```sh
 python manage.py run_pipeline wikidata-memberships eu-sanctions world-bank-aid   # après les frontières

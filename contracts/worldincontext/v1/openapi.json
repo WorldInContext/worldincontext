@@ -3013,14 +3013,14 @@
         "tags": [
           "links"
         ],
-        "summary": "What ties a country, or an organization of countries, to the others on a day. For a media or\nfor one of its owners: who owns it, and what it owns.",
+        "summary": "What ties a country, or an organization of countries, to the others on a day. For a media or\nfor one of its owners: who owns it, and what it owns. For a monument: who owns, runs, built or\nsponsors it.",
         "description": "The answer is the same, without any group, for something that does not exist.",
         "operationId": "links",
         "parameters": [
           {
             "name": "kind",
             "in": "path",
-            "description": "`territory`, `organization`, `media` or `person`",
+            "description": "`territory`, `organization`, `media`, `person` or `monument`",
             "required": true,
             "schema": {
               "type": "string"
@@ -7614,7 +7614,8 @@
           "latitude",
           "period",
           "evidence",
-          "source"
+          "source",
+          "links_key"
         ],
         "properties": {
           "category": {
@@ -7638,6 +7639,11 @@
           "latitude": {
             "type": "number",
             "format": "double"
+          },
+          "links_key": {
+            "type": "string",
+            "description": "`key` in `/v1/links/monument/{key}`: who owns, runs or built it. Empty if it has none.",
+            "example": "Q243"
           },
           "longitude": {
             "type": "number",
@@ -8341,7 +8347,7 @@
       },
       "Links": {
         "type": "object",
-        "description": "The links of a country, an organization, a media or a person on a day.",
+        "description": "The links of a country, an organization, a media, a person or a monument on a day.",
         "required": [
           "at",
           "groups",
@@ -8858,12 +8864,41 @@
           },
           "kind": {
             "type": "string",
-            "description": "`territory`, `organization`, `media` or `person`. With `key`, it leads to its own links.",
+            "description": "`territory`, `organization`, `media`, `person` or `monument`. With `key`, it leads to its own links.",
             "example": "territory"
           },
           "name": {
             "type": "string",
             "description": "Name on this day, in the language asked if it is known."
+          },
+          "page": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PartnerPage",
+                "description": "What else is known of it. Only for a company, and for a monument that is on the map on this\nday. Null otherwise."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "PartnerPage": {
+        "type": "object",
+        "required": [
+          "topic",
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "`id` in `/v1/companies`, `/v1/heritage` or `/v1/infrastructures`."
+          },
+          "topic": {
+            "type": "string",
+            "description": "`companies`, or a topic of the map.",
+            "example": "companies"
           }
         }
       },
@@ -10183,7 +10218,8 @@
           "protections",
           "period",
           "url",
-          "source"
+          "source",
+          "links_key"
         ],
         "properties": {
           "built": {
@@ -10197,6 +10233,11 @@
           },
           "kind": {
             "type": "string"
+          },
+          "links_key": {
+            "type": "string",
+            "description": "`key` in `/v1/links/monument/{key}`: who owns, runs or built it. Empty if it has none.",
+            "example": "Q243"
           },
           "location": {
             "type": "string"

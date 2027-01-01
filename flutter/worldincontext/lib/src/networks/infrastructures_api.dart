@@ -152,6 +152,7 @@ class InfrastructurePoint {
       seenOn = readDay(json['seen_on']),
       evidence = json['evidence']! as String,
       source = json['source']! as String,
+      linksKey = json['links_key']! as String,
       point = LatLng(
         (json['latitude']! as num).toDouble(),
         (json['longitude']! as num).toDouble(),
@@ -167,6 +168,9 @@ class InfrastructurePoint {
 
   /// Empty when it is not known.
   final String code, name, place, owner, evidence;
+
+  /// Who owns or runs it is asked with this. Empty if nobody can say.
+  final String linksKey;
 
   /// Exact, in the unit of its kind. Null if it is not known.
   final String? size;

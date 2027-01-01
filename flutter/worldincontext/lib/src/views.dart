@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'address.dart';
 import 'politics/politics_view.dart';
 import 'search_window.dart';
+import 'ties.dart';
 import 'world_controller.dart';
 
 class ViewParser extends RouteInformationParser<WorldAddress> {
@@ -172,7 +173,7 @@ class ViewDelegate extends RouterDelegate<WorldAddress>
       :final kind,
       :final id,
     )) {
-      openOrganization(context, world, kind, id);
+      openOrganization(context, world.ties, kind, id);
     } else {
       openWindow(context, world.politics, world.people, window, world.day);
     }

@@ -100,21 +100,42 @@ class Link {
   final String evidence;
 }
 
-/// A territory, an organization, a media, or a person who owns some.
+/// A territory, an organization, a media, a person who owns some, or a monument.
 @immutable
 class Party {
-  const Party({required this.kind, required this.key, this.name = ''});
+  const Party({
+    required this.kind,
+    required this.key,
+    this.name = '',
+    this.page,
+  });
 
-  const Party.territory(this.key) : kind = 'territory', name = '';
+  const Party.territory(this.key) : kind = 'territory', name = '', page = null;
+
+  /// By its Wikidata item.
+  const Party.organization(String key) : this(kind: 'organization', key: key);
+
+  /// By the key that the API gives with it.
+  const Party.monument(String key) : this(kind: 'monument', key: key);
 
   Party.fromJson(Json json)
     : this(
         kind: json['kind']! as String,
         key: json['key']! as String,
         name: json['name']! as String,
+        page: switch (json['page']) {
+          final Json page => PartyPage(
+            topic: page['topic']! as String,
+            id: page['id']! as String,
+          ),
+          _ => null,
+        },
       );
 
   final String kind, key, name;
+
+  /// What is known of it besides its links. Null if there is nothing else.
+  final PartyPage? page;
 
   bool get isTerritory => kind == 'territory';
 
@@ -124,6 +145,18 @@ class Party {
 
   @override
   int get hashCode => Object.hash(kind, key);
+}
+
+/// A company, or what has a mark on the map.
+@immutable
+class PartyPage {
+  const PartyPage({required this.topic, required this.id});
+
+  /// The code of a topic.
+  final String topic;
+  final String id;
+
+  bool get isCompany => topic == 'companies';
 }
 
 Period? _period(Object? json) =>

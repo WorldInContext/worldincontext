@@ -11,8 +11,10 @@ from worldincontext.territories import ISO
 ORGANIZATION = "organization"
 #: A newspaper, a channel, a radio or a news site, and a person who owns some of them.
 MEDIA, PERSON = "media", "person"
+#: A monument, by its Wikidata item, or a "musée de France", by its number at the ministry.
+MONUMENT = "monument"
 #: The parties that are not on the map: the code of the source is their key.
-OFF_THE_MAP = (ORGANIZATION, MEDIA, PERSON)
+OFF_THE_MAP = (ORGANIZATION, MEDIA, PERSON, MONUMENT)
 #: From an owner, a person or not, to what it owns. The media and the fortunes share it.
 OWNS = "owns-media"
 #: From a country to a media.
@@ -23,6 +25,9 @@ FORTUNE = "fortune"
 RANKED = "world-fortune-ranking"
 #: From a person to an organization.
 FOUNDED, LEADS = "founded", "leads"
+#: From a company or another organization to a monument.
+OWNS_MONUMENT, RUNS_MONUMENT = "owns-monument", "runs-monument"
+BUILT_MONUMENT, SPONSORS_MONUMENT = "built-monument", "sponsors-monument"
 
 
 @dataclass(frozen=True)

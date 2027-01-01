@@ -2,7 +2,6 @@ import 'package:flutter_workspace_kit/flutter_workspace_kit.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'address.dart';
-import 'economy/companies_panel.dart';
 import 'api.dart';
 import 'format.dart';
 import 'icons.dart';
@@ -13,6 +12,7 @@ import 'politics/politics_view.dart';
 import 'search_api.dart';
 import 'search_controller.dart';
 import 'sharing.dart';
+import 'ties.dart';
 import 'world_controller.dart';
 
 /// The kinds of results that can be opened. To add one, add it here, in [_openResult], and in
@@ -73,34 +73,12 @@ void _openResult(
         world.today,
       );
     case 'company' || 'institution':
-      openOrganization(context, world, switch (result.kind) {
+      openOrganization(context, world.ties, switch (result.kind) {
         'company' => OrganizationKind.companies,
         _ => OrganizationKind.institutions,
       }, result.key);
   }
 }
-
-/// Opens all that is known of a company, even if the map does not show it.
-void openOrganization(
-  BuildContext context,
-  WorldController world,
-  OrganizationKind kind,
-  String id,
-) => showModal<void>(
-  context,
-  name: WindowAddress.organization(kind, id),
-  title: texts.searchKind(switch (kind) {
-    OrganizationKind.companies => 'company',
-    OrganizationKind.institutions => 'institution',
-  }),
-  maxWidth: 720,
-  headerActions: const [ShareButton(iconOnly: true)],
-  builder: (_) => PoliticsLoader(
-    load: () => world.company(id, kind: kind),
-    builder: (_, facts) =>
-        CompanyHistory(facts: facts, kind: kind, showsName: true),
-  ),
-);
 
 /// A field, and what has the name that is typed.
 class SearchWindow extends StatelessWidget {

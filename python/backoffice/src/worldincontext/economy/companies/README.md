@@ -16,7 +16,7 @@ Une société est la même dans deux sources si elles partagent un identifiant :
 
 **Une correction à la main reste** tant que la source répète la même chose. Si la source dit ensuite autre chose, c'est cette nouveauté qui est enregistrée. L'ancienne valeur reste dans l'historique.
 
-**Toutes les sociétés ne sont pas chargées.** Le registre Sirene compte environ 30 millions d'entrées. Pour en ajouter une, créez l'organisation dans l'administration, ajoutez-lui une donnée `siren`, `lei` ou `wikidata` de la catégorie Identifier, puis relancez l'import. Une société demandée reste suivie à chaque actualisation.
+**Toutes les sociétés ne sont pas chargées.** Le registre Sirene compte environ 30 millions d'entrées. Pour en ajouter une, créez l'organisation dans l'administration, ajoutez-lui une donnée `siren`, `lei` ou `wikidata` de la catégorie Identifier, puis relancez l'import. Une société demandée reste suivie à chaque actualisation. Celles qui possèdent ou gèrent un [monument](../../links/monuments/README.md) sont ajoutées toutes seules.
 
 **Aucune personne n'est enregistrée.** Les entrepreneurs individuels sont écartés, même demandés. Il n'y a jamais de rue ni de nom de dirigeant, et la position d'une petite société est arrondie à un kilomètre environ, car c'est souvent un domicile.
 

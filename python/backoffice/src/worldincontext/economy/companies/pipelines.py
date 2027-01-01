@@ -16,6 +16,7 @@ from django_data_coverage.models import (
     SourceRule,
     Stage,
 )
+from django_links.models import Link
 from django_organizationatlas.managers.reference import IDENTIFIER_CATEGORY
 from django_organizationatlas.models import OrganizationAtlasOrganizationData
 from django_temporal_core import PartialDate, TemporalRange
@@ -33,10 +34,13 @@ from worldincontext.economy.companies.records import CODE_SCHEMES, HEADQUARTERS
 from worldincontext.providers.gleif import GleifProvider
 from worldincontext.providers.sirene import SireneProvider
 from worldincontext.providers.wikidata_companies import WikidataCompaniesProvider
+from worldincontext.providers.wikidata_monument_owners import WikidataMonumentOwnersProvider
 
 #: What the map shows together. Another one, such as the institutions, has its own pipelines.
 DOMAIN = "companies"
 KIND = "organization"
+#: The links between the monuments and the organizations. See ``links/monuments``.
+_MONUMENT_OWNERS = "wikidata-monument-owners"
 _ALWAYS = TemporalRange(PartialDate.open(), PartialDate.open())
 
 
@@ -126,11 +130,21 @@ class WikidataCompanies(CompanyPipeline):
     authority = Authority.COMMUNITY
     #: The search ranks companies by fame, which moves.
     max_withdrawn_share = 0.3
+    after = (_MONUMENT_OWNERS,)
 
     def fetch(self, dataset, path):
         # Those already here stay, even if others have become better known.
         items = known_codes("wikidata", source=self.code) | known_codes(
             "wikidata", country_code="XX"
+        )
+        # The companies that own or run a monument, so that it leads to them.
+        items |= WikidataMonumentOwnersProvider().companies_among(
+            set(
+                Link.objects.current()
+                .filter(source__code=_MONUMENT_OWNERS, origin__kind="organization")
+                .values_list("origin__key", flat=True)
+            )
+            - items
         )
         return self.provider.fetch(dataset, path, items=items)
 

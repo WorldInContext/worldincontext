@@ -9,16 +9,20 @@ import 'infrastructures_controller.dart';
 import '../parts.dart';
 import 'traffic_section.dart';
 import '../languages.dart';
+import '../links_api.dart';
+import '../ties.dart';
 
 /// The infrastructure that is open, or what was built on the day.
 class InfrastructuresPanel extends StatelessWidget {
   const InfrastructuresPanel({
     super.key,
     required this.infrastructures,
+    required this.ties,
     required this.onDay,
   });
 
   final InfrastructuresController infrastructures;
+  final Ties ties;
   final ValueChanged<DateTime> onDay;
 
   @override
@@ -26,6 +30,7 @@ class InfrastructuresPanel extends StatelessWidget {
     final point? => _PointPanel(
       key: ValueKey(point.id),
       infrastructures: infrastructures,
+      ties: ties,
       point: point,
     ),
     null => _ListPanel(infrastructures: infrastructures, onDay: onDay),
@@ -163,10 +168,12 @@ class _PointPanel extends StatelessWidget {
   const _PointPanel({
     super.key,
     required this.infrastructures,
+    required this.ties,
     required this.point,
   });
 
   final InfrastructuresController infrastructures;
+  final Ties ties;
   final InfrastructurePoint point;
 
   @override
@@ -211,6 +218,8 @@ class _PointPanel extends StatelessWidget {
             for (final traffic
                 in infrastructures.traffic.value ?? const <Traffic>[])
               TrafficSection(traffic, day: infrastructures.day),
+          if (point.linksKey.isNotEmpty)
+            TiesSection(ties: ties, party: Party.monument(point.linksKey)),
           if (point.evidence.isNotEmpty)
             SourceLink(point.evidence, label: texts.learnMore),
           for (final source
