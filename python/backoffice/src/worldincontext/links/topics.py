@@ -8,12 +8,12 @@ from django_links.models import Kind, Link
 
 from worldincontext.links.records import FORTUNE, FOUNDED, LEADS, OWNS, PUBLISHES, RANKED
 from worldincontext.progress.collect import YEAR, TopicInfo
-from worldincontext.themes import ECONOMY, POLITICS, POPULATION
+from worldincontext.themes import ECONOMY, POLITICS, POPULATION, TOURISM
 
 #: The media and the fortunes have a topic of their own, in their own package.
 ELSEWHERE = (OWNS, PUBLISHES, FORTUNE, RANKED, FOUNDED, LEADS)
 #: By theme of the links. The others are between states.
-SECTORS = {"Commerce": ECONOMY, "Aide": ECONOMY, "Migrations": POPULATION}
+SECTORS = {"Commerce": ECONOMY, "Aide": ECONOMY, "Migrations": POPULATION, "Voyages": TOURISM}
 
 
 def collect(world):
