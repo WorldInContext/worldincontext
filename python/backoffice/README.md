@@ -698,7 +698,13 @@ from worldincontext.publication import publish
 publish(source, granularity="country")
 ```
 
-`publish` recalcule la couverture d'une source à partir de ses chiffres actuels. Appelez-la après chaque import ou correction. Le domaine est le code de l'indicateur de chaque chiffre.
+`publish` recalcule la couverture d'une source à partir de ses chiffres actuels. Appelez-la après chaque import ou correction. Le domaine est le code de l'indicateur de chaque chiffre. Les chiffres qui se suivent ne font qu'une période.
+
+Une base remplie avant cette règle a une période par chiffre. Chaque import la corrige pour sa source. Pour tout corriger d'un coup, sans import en cours :
+
+```bash
+python manage.py merge_coverage
+```
 
 Les chiffres dont la source n'est pas publiée restent invisibles dans l'API.
 

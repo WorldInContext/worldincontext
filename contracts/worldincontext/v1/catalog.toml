@@ -232,6 +232,10 @@ max_rows = 1
 timeout_ms = 5000
 output = { day = "date" }
 [query.reads]
+django_indicators_indicatordefinition = ["id", "code"]
+django_indicators_subject = ["id", "kind", "key"]
+django_indicators_series = ["id", "indicator_id", "subject_id"]
+django_indicators_observation = ["series_id", "valid_from_latest", "known_to"]
 django_data_coverage_coveragerecord = [
     "domain", "subject_kind", "subject_key", "granularity", "valid_from", "valid_to",
     "stage", "is_complete", "expires_at", "audience",

@@ -1,9 +1,9 @@
 -- The day to show first: the most recent one with a capability on most territories.
 -- "Most" is more than half of the best day: a source that is ahead of the others, for one
--- country, does not hide the rest of the world. Only days when some data starts, for a territory of
--- the perspective, are compared.
+-- country, does not hide the rest of the world. Only days when a figure starts, for a territory of
+-- the perspective, are compared: the coverage has one period for all those that follow each other.
 -- No row if there is none. Same conditions as profile_periods.sql.
--- $1 text: domain.
+-- $1 text: domain, which is the code of an indicator.
 -- $2 text: kind of subject that a territory is.
 -- $3 text: capability.
 -- $4 timestamp: now, to judge staleness and leave out the future.
@@ -46,15 +46,28 @@ known AS (
     FROM opening
     GROUP BY subject_key, days
 ),
+started AS MATERIALIZED (
+    SELECT DISTINCT observation.valid_from_latest AS day
+    FROM (SELECT DISTINCT subject_key FROM opening) AS one
+    JOIN django_indicators_subject AS subject
+      ON subject.kind = $2 AND subject.key = one.subject_key
+    JOIN django_indicators_indicatordefinition AS indicator ON indicator.code = $1
+    JOIN django_indicators_series AS series
+      ON series.indicator_id = indicator.id AND series.subject_id = subject.id
+    CROSS JOIN LATERAL (
+        SELECT figure.valid_from_latest
+        FROM django_indicators_observation AS figure
+        WHERE figure.series_id = series.id
+          AND figure.known_to IS NULL
+          AND figure.valid_from_latest <= ($4 AT TIME ZONE 'UTC')::date
+        OFFSET 0
+    ) AS observation
+),
 counted AS (
-    SELECT start.day, count(*) AS territories
-    FROM (
-        SELECT DISTINCT valid_from AS day
-        FROM opening
-        WHERE valid_from <= ($4 AT TIME ZONE 'UTC')::date
-    ) AS start
-    JOIN known ON known.days @> start.day
-    GROUP BY start.day
+    SELECT started.day, count(*) AS territories
+    FROM started
+    JOIN known ON known.days @> started.day
+    GROUP BY started.day
 )
 SELECT max(day) AS day
 FROM counted
