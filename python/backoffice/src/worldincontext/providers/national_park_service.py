@@ -9,9 +9,9 @@ import zipfile
 from collections import defaultdict
 from datetime import date
 from decimal import Decimal
-from xml.etree.ElementTree import iterparse
 
 from data_bridge import DataProvider, Fact, Rejection
+from defusedxml.ElementTree import iterparse
 from django_infrastructures.loading import InfrastructureFact
 from django_temporal_core import PartialDate, TemporalRange
 
