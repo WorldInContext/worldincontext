@@ -88,6 +88,7 @@ Tous ces attributs sont facultatifs :
 | `may_be_empty` | Un succès sans aucun fait est normal. Sinon, la liste le signale |
 | `refresh_every` | Rythme de l'actualisation. `None` pour une édition fixe ou un calcul |
 | `revision` | À augmenter quand le code tire d'autres faits de la même source : les bases existantes se mettent alors à jour |
+| `alert_after` | Durée d'une panne avant d'être [prévenu](#être-prévenu-dune-panne), 3 jours par défaut. `None` pour ne jamais l'être |
 | `max_duration` | Durée après laquelle une exécution est considérée comme perdue, 30 minutes par défaut |
 | `record_by` | Nombre de faits à enregistrer à la fois, pour un import qui dure des heures. S'il s'arrête, ce qui est enregistré reste, et la prochaine exécution continue. `None`, par défaut, pour tout enregistrer ou rien |
 | `asks_while_recording` | L'enregistrement interroge lui-même la source : aucun autre fichier de ce site n'est téléchargé pendant ce temps |
@@ -207,6 +208,28 @@ Ce fichier est gardé comme une copie : les mêmes règles s'appliquent, et la p
 
 Une copie n'est pas utilisée si l'adresse de la source a changé depuis son dépôt, car c'est souvent une autre édition. Une copie jamais utilisée peut être supprimée.
 
+## Être prévenu d'une panne
+
+`DATA_BRIDGE_ALERTS = "monprojet.alerts.send"` donne la fonction qui envoie le message, par le moyen de votre choix. Sans ce réglage, les problèmes ne se voient que dans l'administration.
+
+```python
+def send(report):
+    lines = [
+        f"{one.state} : {one.level.label} depuis le {one.since:%d/%m}. {one.reason}"
+        for one in report.problems
+    ]
+    lines += [f"{state} : rétabli" for state in report.recovered]
+    mail_admins("Imports", "\n".join(lines))  # une exception fait réessayer plus tard
+```
+
+`refresh_pipelines` l'appelle quand un import, depuis `alert_after` :
+
+- **échoue** à chaque essai (`failing`) ;
+- **vient d'une copie**, car la source ne répond pas (`copy`) ;
+- **n'est plus relancé** alors qu'il est dû (`late`) : le worker est sans doute arrêté.
+
+Tous les problèmes sont dans le même message. Un autre part dès qu'il y a un nouveau problème ou qu'une source remarche, mais au plus un par jour. Sans changement, un rappel part tous les 7 jours. Un import désactivé, non configuré ou dont l'actualisation est arrêtée n'est jamais signalé.
+
 ## Erreurs
 
 | Erreur d'une exécution | Cause |
@@ -224,7 +247,7 @@ Les seuils se règlent par import : `max_withdrawn_share` et `max_set_aside_shar
 - Tous les faits d'un import tiennent en mémoire.
 - L'import et ses modèles doivent être dans la base par défaut.
 - Une exécution interrompue brutalement (worker arrêté ou rechargé, coupure de courant) reste affichée « running » jusqu'à `max_duration`. `refresh_pipelines` la déclare alors en échec et reprend la suite.
-- Les alertes sont dans l'administration : aucun e-mail n'est envoyé.
+- Si `refresh_pipelines` s'arrête, aucune alerte ne part : surveillez cette commande comme le serveur web.
 - Il n'y a pas d'étape de relecture avant publication.
 
 ## Contribuer
