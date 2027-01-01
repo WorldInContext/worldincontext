@@ -2,6 +2,7 @@ import 'package:flutter/painting.dart';
 import 'package:flutter_api_sdk/flutter_api_sdk.dart';
 
 import '../api.dart';
+import '../culture/people_api.dart';
 import '../json.dart';
 import '../languages.dart';
 
@@ -70,7 +71,7 @@ class PoliticsApi {
 
   /// The roles that had started on [day], the main ones first. Empty if none is known.
   /// The name of someone from a code. Null if nobody is known by it.
-  Future<Person?> person(String scheme, String code) async {
+  Future<KnownPerson?> person(String scheme, String code) async {
     try {
       return await _client.get([
         'v1',
@@ -82,6 +83,14 @@ class PoliticsApi {
       if (error.code == 'person_not_found') return null;
       rethrow;
     }
+  }
+
+  /// The life of someone who is known for more than politics. Null if it is not told.
+  Future<PersonDetail?> life(Person person) async {
+    final code = person.scheme == 'wikidata'
+        ? person.code
+        : (await this.person(person.scheme, person.code))?.biography;
+    return code == null ? null : PeopleApi(_client).find(code);
   }
 
   Future<List<CareerRole>> career(Person person, {required DateTime day}) =>
@@ -131,15 +140,20 @@ class KnownPerson implements Person {
     required this.scheme,
     required this.code,
     required this.name,
+    this.biography,
   });
 
   KnownPerson.fromJson(Json json)
     : scheme = json['scheme']! as String,
       code = json['code']! as String,
-      name = json['name']! as String;
+      name = json['name']! as String,
+      biography = json['biography'] as String?;
 
   @override
   final String scheme, code, name;
+
+  /// The code of their life, if a source ties both. See [PeopleApi].
+  final String? biography;
 }
 
 class Chamber {

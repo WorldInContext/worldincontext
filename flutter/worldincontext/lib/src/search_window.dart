@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'address.dart';
 import 'api.dart';
+import 'culture/creations_panel.dart';
 import 'format.dart';
 import 'icons.dart';
 import 'languages.dart';
@@ -25,6 +26,7 @@ const _icons = {
   'law': AppIcons.laws,
   'company': AppIcons.company,
   'institution': AppIcons.power,
+  'creation': AppIcons.invention,
 };
 
 /// Opens the general search, with [text] if an address has one.
@@ -72,6 +74,8 @@ void _openResult(
         'text:${result.key}',
         world.today,
       );
+    case 'creation':
+      openCreation(context, world.creations, world.people, result.key);
     case 'company' || 'institution':
       openOrganization(context, world.ties, switch (result.kind) {
         'company' => OrganizationKind.companies,

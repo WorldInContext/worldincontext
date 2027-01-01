@@ -17,11 +17,16 @@ pub struct Person {
     code: String,
     /// Usual full name, as beside the votes or the office.
     name: String,
+    /// Code of `/v1/biographies/{code}`, for someone whose life is told too. Null if no source ties
+    /// both.
+    #[schema(example = "Q2124")]
+    biography: Option<String>,
 }
 
 #[derive(Deserialize)]
 struct PersonRow {
     name: String,
+    biography: Option<String>,
 }
 
 /// The name of someone who votes, declared interests or held an office.
@@ -55,6 +60,7 @@ pub async fn person(
         scheme,
         code,
         name: row.name,
+        biography: row.biography,
     }))
 }
 

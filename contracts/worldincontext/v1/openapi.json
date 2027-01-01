@@ -2093,6 +2093,62 @@
         ]
       }
     },
+    "/v1/creations/{code}": {
+      "get": {
+        "tags": [
+          "creations"
+        ],
+        "summary": "A discovery or a work, by its code.",
+        "operationId": "creation",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "Q12418"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreationDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`unknown_creation`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/v1/elections": {
       "get": {
         "tags": [
@@ -6097,6 +6153,26 @@
           }
         }
       },
+      "CreationDetail": {
+        "type": "object",
+        "description": "A discovery or a work, whatever the day.",
+        "required": [
+          "creation",
+          "sources"
+        ],
+        "properties": {
+          "creation": {
+            "$ref": "#/components/schemas/Told"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CitedSource"
+            },
+            "description": "The one that describes it. Always show it: some licences require it."
+          }
+        }
+      },
       "Credentials": {
         "type": "object",
         "required": [
@@ -9046,6 +9122,14 @@
           "name"
         ],
         "properties": {
+          "biography": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Code of `/v1/biographies/{code}`, for someone whose life is told too. Null if no source ties\nboth.",
+            "example": "Q2124"
+          },
           "code": {
             "type": "string"
           },
@@ -10006,12 +10090,12 @@
           },
           "key": {
             "type": "string",
-            "description": "What the other routes ask for. The identifier of a territory, a company or an institution;\n`scheme/code` for a person, and `chamber/code` for a law: only the first `/` separates them.",
+            "description": "What the other routes ask for. The identifier of a territory, a company, an institution or a\ncreation;\n`scheme/code` for a person, and `chamber/code` for a law: only the first `/` separates them.",
             "example": "cfdc73dd-f771-4f6f-92fc-9075e036cf5d"
           },
           "kind": {
             "type": "string",
-            "description": "`country`, `division`, `city`, `person`, `law`, `company` or `institution`. Ignore one you\ndo not know.",
+            "description": "`country`, `division`, `city`, `person`, `law`, `company`, `institution` or `creation`. Ignore\none you do not know.",
             "example": "city"
           },
           "last_day": {
@@ -10893,6 +10977,71 @@
           "token_type": {
             "type": "string",
             "example": "Bearer"
+          }
+        }
+      },
+      "Told": {
+        "type": "object",
+        "description": "The same as in the list, without what depends on a day.",
+        "required": [
+          "code",
+          "name",
+          "description",
+          "authors",
+          "movement",
+          "made",
+          "place_kind",
+          "location",
+          "url"
+        ],
+        "properties": {
+          "authors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Author"
+            },
+            "description": "Empty if nobody is named."
+          },
+          "code": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "description": "In a few words. Empty if it is not known."
+          },
+          "location": {
+            "type": "string",
+            "description": "The place, by its name of today. Empty if it is not known."
+          },
+          "made": {
+            "type": "string",
+            "description": "When, in words. Empty if it is not known."
+          },
+          "movement": {
+            "type": "string",
+            "description": "Such as the impressionism. Empty if it is not known."
+          },
+          "name": {
+            "type": "string"
+          },
+          "place_kind": {
+            "type": "string",
+            "description": "See `/v1/creations`."
+          },
+          "point": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "number",
+              "format": "double"
+            },
+            "description": "Longitude and latitude of the mark to draw. Null if there is nothing to draw."
+          },
+          "url": {
+            "type": "string",
+            "description": "Its page in the source. Empty if there is none."
           }
         }
       },

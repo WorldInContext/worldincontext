@@ -250,6 +250,9 @@ abstract final class WindowAddress {
   static String person(String scheme, String code) => 'person:$scheme/$code';
   static String text(String chamber, String code) => 'text:$chamber/$code';
 
+  /// A discovery or a work.
+  static String creation(String code) => 'creation:$code';
+
   /// A company or an institution.
   static String organization(OrganizationKind kind, String id) =>
       '${_organizations[kind]}:$id';

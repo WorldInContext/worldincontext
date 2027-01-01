@@ -3,7 +3,7 @@
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
-use rust_django_bridge::{ApiError, ApiQuery, Bridge};
+use rust_django_bridge::{ApiError, ApiPath, ApiQuery, Bridge};
 use serde::{Deserialize, Serialize};
 use time::Date;
 use utoipa::{IntoParams, ToSchema};
@@ -124,6 +124,97 @@ struct Row {
     url: String,
     certainly_valid: bool,
     total: i64,
+}
+
+/// A discovery or a work, whatever the day.
+#[derive(Serialize, ToSchema)]
+pub struct CreationDetail {
+    creation: Told,
+    /// The one that describes it. Always show it: some licences require it.
+    sources: Vec<CitedSource>,
+}
+
+/// The same as in the list, without what depends on a day.
+#[derive(Serialize, ToSchema)]
+struct Told {
+    code: String,
+    name: String,
+    /// In a few words. Empty if it is not known.
+    description: String,
+    /// Empty if nobody is named.
+    authors: Vec<Author>,
+    /// Such as the impressionism. Empty if it is not known.
+    movement: String,
+    /// When, in words. Empty if it is not known.
+    made: String,
+    /// See `/v1/creations`.
+    place_kind: String,
+    /// The place, by its name of today. Empty if it is not known.
+    location: String,
+    /// Longitude and latitude of the mark to draw. Null if there is nothing to draw.
+    point: Option<[f64; 2]>,
+    /// Its page in the source. Empty if there is none.
+    url: String,
+}
+
+#[derive(Deserialize)]
+struct ToldRow {
+    code: String,
+    name: String,
+    description: String,
+    authors: Vec<Author>,
+    movement: String,
+    made: String,
+    place_kind: String,
+    location: String,
+    latitude: Option<String>,
+    longitude: Option<String>,
+    url: String,
+    source: String,
+}
+
+/// A discovery or a work, by its code.
+#[utoipa::path(
+    get,
+    path = "/v1/creations/{code}",
+    params(("code" = String, Path, example = "Q12418")),
+    responses(
+        (status = 200, body = CreationDetail),
+        (status = 401, body = crate::ErrorBody, description = "`unauthenticated`"),
+        (status = 404, body = crate::ErrorBody, description = "`unknown_creation`"),
+    ),
+    security(("bearer" = []))
+)]
+pub async fn creation(
+    State(bridge): State<Bridge>,
+    ApiPath(code): ApiPath<String>,
+) -> Result<Json<CreationDetail>, ApiError> {
+    let mut snapshot = bridge.engine().snapshot().await?;
+    let rows: Vec<ToldRow> = snapshot.fetch("creation", &[("code", &*code)]).await?;
+    let Some(row) = rows.into_iter().next() else {
+        return Err(ApiError::new(
+            StatusCode::NOT_FOUND,
+            "unknown_creation",
+            "No published source describes this creation.",
+        ));
+    };
+    let mut sources: Vec<CitedSource> = snapshot.fetch("creation_sources", &[]).await?;
+    sources.retain(|source| source.code == row.source);
+    Ok(Json(CreationDetail {
+        creation: Told {
+            point: point(row.longitude.as_deref(), row.latitude.as_deref()),
+            code: row.code,
+            name: row.name,
+            description: row.description,
+            authors: row.authors,
+            movement: row.movement,
+            made: row.made,
+            place_kind: row.place_kind,
+            location: row.location,
+            url: row.url,
+        },
+        sources,
+    }))
 }
 
 /// The best known discoveries and works made before a day, in the world or in a territory.

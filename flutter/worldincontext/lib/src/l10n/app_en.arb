@@ -47,7 +47,7 @@
     }
   },
   "searchNotDrawn": "not on any map",
-  "searchKind": "{kind, select, country{Country} division{Region or subdivision} city{City or town} person{Person} law{Law} company{Company} institution{Seat of power} other{}}",
+  "searchKind": "{kind, select, country{Country} division{Region or subdivision} city{City or town} person{Person} law{Law} company{Company} institution{Seat of power} creation{Discovery or work} other{}}",
   "@searchKind": {
     "placeholders": {
       "kind": {
@@ -55,7 +55,7 @@
       }
     }
   },
-  "searchKinds": "{kind, select, country{Countries} division{Regions} city{Cities} person{People} law{Laws} company{Companies} institution{Seats of power} other{}}",
+  "searchKinds": "{kind, select, country{Countries} division{Regions} city{Cities} person{People} law{Laws} company{Companies} institution{Seats of power} creation{Discoveries and works} other{}}",
   "@searchKinds": {
     "placeholders": {
       "kind": {
@@ -1979,6 +1979,7 @@
   },
   "person": "Person",
   "personUnknown": "No source names this person.",
+  "creationUnknown": "No source describes this work or this discovery.",
   "votedText": "The text voted on",
   "votedTextDetail": "Its summary, its progress and its other votes",
   "votesNeeded": "Votes needed to adopt: {count}",

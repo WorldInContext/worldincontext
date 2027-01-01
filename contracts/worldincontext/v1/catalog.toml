@@ -1194,7 +1194,7 @@ parameters = [
 order_by = ["place"]
 max_rows = 1
 timeout_ms = 2000
-output = { name = "text", place = "integer" }
+output = { name = "text", place = "integer", biography = "text" }
 [query.reads]
 django_parliament_participant = ["id", "scheme", "code", "name"]
 django_parliament_vote = ["ballot_id", "participant_id"]
@@ -1205,6 +1205,13 @@ django_mandates_personcode = ["person_id", "scheme_id", "code"]
 django_mandates_person = ["id", "name", "same_as_id"]
 django_mandates_term = ["person_id", "source_id", "known_to"]
 django_temporal_core_source = ["id", "is_published"]
+django_biographies_person = ["source_id", "code", "known_to"]
+django_content_type = ["id", "app_label", "model"]
+django_organizationatlas_organizationatlasperson = ["id", "source", "code", "same_as_id"]
+django_organizationatlas_organizationatlasdata = ["content_type_id", "object_id", "data_type_id", "value"]
+django_organizationatlas_organizationatlasdatatype = ["id", "data_type", "category_id"]
+django_organizationatlas_organizationatlasreferencecategory = ["id", "name"]
+django_organizationatlas_organizationatlaspartyrole = ["party_content_type_id", "party_object_id"]
 
 [[query]]
 id = "person_career"
@@ -1623,6 +1630,38 @@ django_biographies_creation = [
     "location", "url", "renown", "valid_from_earliest", "known_to",
 ]
 django_temporal_core_source = ["id", "code", "is_published"]
+
+[[query]]
+id = "creation"
+version = 1
+sql = "creation.sql"
+parameters = [{ name = "code", type = "text" }]
+order_by = ["place_in_list"]
+max_rows = 1
+timeout_ms = 2000
+[query.output]
+code = "text"
+name = "text"
+description = "text"
+authors = "json"
+movement = "text"
+made = "text"
+place_kind = "text"
+location = "text"
+latitude = "decimal"
+longitude = "decimal"
+url = "text"
+source = "text"
+[query.reads]
+django_biographies_creation = [
+    "id", "source_id", "code", "name", "description", "authors", "movement", "made",
+    "place_kind", "location", "latitude", "longitude", "url", "known_to",
+]
+django_temporal_core_source = ["id", "code", "is_published"]
+django_data_coverage_dataset = ["id", "code"]
+django_data_coverage_sourcerule = [
+    "dataset_id", "domain", "subject_kind", "subject_key", "authority", "position",
+]
 
 [[query]]
 id = "creations"

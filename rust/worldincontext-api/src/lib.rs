@@ -57,7 +57,7 @@ use politics::{career, elections, government, laws, network, parliament};
         parliament::parliament, laws::laws, laws::text, parliament::ballot, parliament::votes, parliament::chambers, parliament::declaration, career::person, career::career, parliament::report,
         network::network, front::front,
         heritage::sites, heritage::site,
-        people::people, people::person, creations::creations,
+        people::people, people::person, creations::creations, creations::creation,
         works::places, works::of_place, elections::elections, elections::map, elections::result, elections::of_territory, companies::companies, companies::company, companies::institutions, companies::institution,
         events::of_day, events::of_territory, events::conflict_zones,
         infrastructures::kinds, infrastructures::infrastructures, infrastructures::traffic,
@@ -730,6 +730,7 @@ pub fn app(bridge: Bridge, access: Access, allowed_origins: Vec<HeaderValue>) ->
         .route("/v1/biographies", get(people::people))
         .route("/v1/biographies/{code}", get(people::person))
         .route("/v1/creations", get(creations::creations))
+        .route("/v1/creations/{code}", get(creations::creation))
         .route("/v1/infrastructure-kinds", get(infrastructures::kinds))
         .route("/v1/infrastructures", get(infrastructures::infrastructures))
         .route(

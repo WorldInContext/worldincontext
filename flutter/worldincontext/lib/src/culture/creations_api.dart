@@ -45,6 +45,34 @@ class CreationsApi {
     decode: KnownCreations.fromJson,
     cancellation: cancellation,
   );
+
+  /// Null if nobody describes it.
+  Future<ToldCreation?> find(String code) async {
+    try {
+      return await _client.get([
+        'v1',
+        'creations',
+        code,
+      ], decode: ToldCreation.fromJson);
+    } on ApiErrorResponse catch (error) {
+      if (error.code == 'unknown_creation') return null;
+      rethrow;
+    }
+  }
+}
+
+/// A single creation, and who describes it.
+class ToldCreation {
+  ToldCreation.fromJson(Json json)
+    : creation = Creation.fromJson({
+        ...json['creation']! as Json,
+        // It depends on a day, and there is none here.
+        'certainly_valid': true,
+      }),
+      sources = readList(json['sources'], Source.fromJson);
+
+  final Creation creation;
+  final List<Source> sources;
 }
 
 class KnownCreations {
