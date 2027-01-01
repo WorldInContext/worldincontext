@@ -1,5 +1,6 @@
 from datetime import date
 
+from academy.data import load_biographies
 from atlas.management.commands.demo import Command as Outlines
 from ballot.data import load_elections
 from chronicle.data import load_events
@@ -36,7 +37,7 @@ from worldincontext.search.pipelines import record_search
 class Command(BaseCommand):
     help = (
         "Load hand-drawn outlines, the population and leaders of France in 1980 and 2020, "
-        "its flag, made-up works, elections, events, infrastructures, sites "
+        "its flag, made-up works, elections, events, infrastructures, sites, people "
         "and links, and an invented council."
     )
 
@@ -94,6 +95,7 @@ class Command(BaseCommand):
         load_elections(kind="territory", country=str(france.pk))
         load_events()
         load_sites()
+        load_biographies()
         load_infrastructures()
         load_links(
             [("territory", str(country.pk), country.label) for country in (france, west, east)]

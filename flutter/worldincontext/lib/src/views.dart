@@ -174,7 +174,7 @@ class ViewDelegate extends RouterDelegate<WorldAddress>
     )) {
       openOrganization(context, world, kind, id);
     } else {
-      openWindow(context, world.politics, window, world.day);
+      openWindow(context, world.politics, world.people, window, world.day);
     }
   }
 

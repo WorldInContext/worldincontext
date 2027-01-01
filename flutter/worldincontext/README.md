@@ -124,6 +124,17 @@ La ligne **Culture et médias** montre les sites du patrimoine mondial inscrits 
 
 Un nouveau genre de sites n'a rien à changer ici : l'API donne son nom et son explication.
 
+## Personnalités
+
+La ligne **Culture et médias** a un sujet par domaine : scientifiques, artistes, musiciens, écrivains, cinéma et scène, et les autres. Le panneau liste les plus connus d'abord. Deux choix changent la carte :
+
+- **Qui** : les personnes en vie à la date choisie, ou celles de toutes les époques ;
+- **Où les placer** : là où elles vivaient à cette date, ou là où elles sont nées.
+
+Un clic sur un territoire ne garde que les siennes, dans ses frontières de ce jour-là. La fiche donne le parcours, puis ce qui n'a pas de date, puis les prix, et la carte montre alors les lieux de cette vie. Le lieu ne dit jamais la nationalité.
+
+Un nouveau domaine n'a rien à changer ici, sauf son icône dans `icons.dart`.
+
 ## Infrastructures
 
 La ligne **Réseaux** a un sujet par sorte, à croiser entre elles : routes, voies ferrées, gares, ports, aéroports, centrales ou câbles sous-marins. La fiche d'un aéroport ou d'une gare montre aussi ses passagers, année après année, et la ponctualité des TGV qui en partent. Le monde entier n'a que les plus grands axes et les 10 000 éléments les plus importants ; un clic sur un territoire donne tous les siens.

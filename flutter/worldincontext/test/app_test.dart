@@ -149,6 +149,8 @@ class FakeClient implements ApiClient {
       _ when path[1] == 'links' => 'links ${path[2]}',
       'government' => 'government',
       _ when path[1] == 'heritage' => path.length == 3 ? 'site' : 'heritage',
+      _ when path[1] == 'biographies' =>
+        path.length == 3 ? 'biography' : 'biographies',
       'events' when path.contains('territories') => 'history',
       'progress' when path.contains('territories') => 'territory-progress',
       'elections' when path.contains('territories') => 'territory-elections',
@@ -174,6 +176,9 @@ class FakeClient implements ApiClient {
         ?query['search'],
         ?query['kind'],
         ?query['indicator'],
+        ?query['domain'],
+        ?query['place'],
+        ?query['period'],
         ?query['territory_id'],
         ?query['within'],
       ].join(' ').trim(),
@@ -1585,6 +1590,12 @@ void main() {
           ..reveal('public-works');
         world.focus!.filter = 'école & route';
       });
+      await keep(() {
+        world
+          ..add(world.topicOf('people:arts')!)
+          ..reveal('people:arts');
+        world.focus!.filter = 'all-birth';
+      });
       await keep(() => world.reveal('companies'));
       await keep(() {
         final layer = world.focus! as CompaniesLayer;
@@ -1666,6 +1677,12 @@ void main() {
         find.text('Aucune source ne nomme cette personne.'),
         findsOneWidget,
       );
+      await open(tester, map2020);
+      // Nobody in politics, but someone with a life to tell.
+      await open(tester, '$map2020&window=person:wikidata/P1');
+      expect(client.requests.last, 'biography');
+      expect(find.text('Ada Exemple'), findsOneWidget);
+      expect(find.text('Son parcours'), findsOneWidget);
       await open(tester, map2020);
 
       for (final wrong in [
@@ -2825,6 +2842,69 @@ void main() {
       await show(tester);
       expect(find.text('Aucun site connu à cette date.'), findsOneWidget);
       expect(find.text('Aller en 2021'), findsOneWidget);
+    });
+  });
+
+  group('the known people', () {
+    Future<void> show(WidgetTester tester) async {
+      await start(tester);
+      await showTopic(tester, 'Arts');
+    }
+
+    testWidgets('are asked by domain, place and time', (tester) async {
+      await start(tester);
+      expect(client.requests, isNot(contains(startsWith('biographies'))));
+      await showTopic(tester, 'Arts');
+      expect(client.requests.last, 'biographies 2020-01-01 arts life day');
+      expect(find.text('2 personnes connues'), findsOneWidget);
+      expect(find.textContaining('1900 – 1985'), findsOneWidget);
+      expect(find.textContaining('Le lieu ne dit pas'), findsOneWidget);
+      expect(find.text("Source : Académie d'exemple"), findsOneWidget);
+
+      await tester.tap(find.text('En vie à cette date'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('De toutes les époques').last);
+      await tester.pumpAndSettle();
+      expect(client.requests.last, 'biographies 2020-01-01 arts life all');
+    });
+
+    testWidgets('a territory keeps only its own', (tester) async {
+      await show(tester);
+      final france = world.map.value!.territories.first;
+      world.touch(france);
+      await tester.pumpAndSettle();
+      expect(
+        client.requests.last,
+        'biographies 2020-01-01 arts life day ${france.id}',
+      );
+    });
+
+    testWidgets('a person opens with the steps of their life', (tester) async {
+      await show(tester);
+      final layer = world.layerFor('people:arts')!;
+      expect(layer.marks, hasLength(2));
+      await tester.tap(find.widgetWithText(ListRow, 'Ada Exemple'));
+      await tester.pumpAndSettle();
+      expect(client.requests.last, 'biography');
+      expect(find.text('Son parcours'), findsOneWidget);
+      expect(find.text('Naissance : Ville-Exemple'), findsOneWidget);
+      expect(find.textContaining('début : 1930'), findsOneWidget);
+      // Nobody knows when: it is apart.
+      expect(find.text('Sans date connue'), findsOneWidget);
+      expect(find.text('École sans date'), findsOneWidget);
+      expect(find.text('10 décembre 1950'), findsOneWidget);
+      // The map has the places of this life.
+      expect(layer.marks.map((mark) => mark.label), [
+        'Naissance : Ville-Exemple',
+        'Travail : Ville-Exemple',
+      ]);
+      layer.open(layer.marks.first.id.split('/').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Son parcours'), findsOneWidget);
+
+      await tester.tap(find.bySemanticsLabel('Revenir à la liste'));
+      await tester.pumpAndSettle();
+      expect(layer.marks, hasLength(2));
     });
   });
 
