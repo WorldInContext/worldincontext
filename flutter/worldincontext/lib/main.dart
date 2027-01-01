@@ -45,6 +45,12 @@ Future<void> main() async {
       world: world,
       providers: providers,
       link: link,
+      view: providers?.view,
+      site: kIsWeb
+          ? Uri.base.withoutQuery()
+          : appUrl.isEmpty
+          ? null
+          : Uri.parse(appUrl),
     ),
   );
 }

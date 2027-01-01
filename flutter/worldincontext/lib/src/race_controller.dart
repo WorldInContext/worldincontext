@@ -40,6 +40,8 @@ class RaceController extends LoadingController {
 
   String? _followedId;
 
+  String? get followedId => _followedId;
+
   /// The country whose rank is told. Null too if it has no figure of this indicator.
   Runner? get followed => race.value?.runner(_followedId);
 
@@ -60,6 +62,27 @@ class RaceController extends LoadingController {
     _stop();
     cancelAll();
     notify();
+  }
+
+  /// What an address says of the race. What is null stays, except the country.
+  void restore({Indicator? indicator, int? year, String? followedId}) {
+    _stop();
+    _followedId = followedId;
+    _year = year ?? _year;
+    if (indicator != null && indicator.code != _indicator?.code) {
+      _indicator = indicator;
+      race.clear();
+      if (_shown) _load();
+    } else {
+      _keepYear();
+    }
+    notify();
+  }
+
+  void _keepYear() {
+    if (race.value case final race? when !race.isEmpty) {
+      _year = (_year ?? race.last).clamp(race.first, race.last);
+    }
   }
 
   /// The countries are those of this map.
@@ -133,11 +156,7 @@ class RaceController extends LoadingController {
         language: language,
         cancellation: request,
       ),
-      then: () {
-        if (race.value case final race? when !race.isEmpty) {
-          _year = (_year ?? race.last).clamp(race.first, race.last);
-        }
-      },
+      then: _keepYear,
     );
   }
 

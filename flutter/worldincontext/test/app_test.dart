@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_api_sdk/flutter_api_sdk.dart';
 import 'package:flutter_geo_workspace/flutter_geo_workspace.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -239,6 +240,7 @@ void main() {
     WidgetTester tester, {
     Size size = const Size(1280, 900),
     ThemeSettings settings = const ThemeSettings(),
+    String? view,
   }) async {
     tester.view
       ..physicalSize = size
@@ -252,7 +254,15 @@ void main() {
     final session = ApiSession(client);
     addTearDown(session.close);
     await tester.pumpWidget(
-      WorldApp(themes: appearance, session: session, world: world),
+      WorldApp(
+        // The application is opened again, not changed.
+        key: UniqueKey(),
+        themes: appearance,
+        session: session,
+        world: world,
+        view: view == null ? null : Uri.parse(view),
+        site: Uri.parse('https://world.example/'),
+      ),
     );
     await tester.pumpAndSettle();
   }
@@ -1326,6 +1336,235 @@ void main() {
       'timeline  population',
       'map 2020-01-01 population',
     ]);
+  });
+
+  group('the address', () {
+    const france = '851a7847-a947-4788-828a-e200b9cc543e';
+    const start2020 = '/map?day=2020-01-01&borders=demo';
+    const map2020 = '$start2020&color=indicator:population';
+
+    /// The history of the browser.
+    late List<String> history;
+    String address() => Uri.decodeFull(history.last);
+
+    setUp(() {
+      client.politics = true;
+      history = ['/'];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.navigation, (call) async {
+            if (call.method == 'routeInformationUpdated') {
+              final update = call.arguments as Map<Object?, Object?>;
+              if (update['replace']! as bool) history.removeLast();
+              history.add(update['uri']! as String);
+            }
+            return null;
+          });
+    });
+
+    Future<void> open(WidgetTester tester, String address) async {
+      await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .handlePlatformMessage(
+            'flutter/navigation',
+            const JSONMethodCodec().encodeMethodCall(
+              MethodCall('pushRouteInformation', {
+                'location': address,
+                'state': null,
+              }),
+            ),
+            (_) {},
+          );
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> goBack(WidgetTester tester) {
+      history.removeLast();
+      return open(tester, history.last);
+    }
+
+    testWidgets('follows each step, and goes back', (tester) async {
+      await start(tester);
+      // The start is not a step to come back to.
+      expect(history, [map2020]);
+      await openFrance(tester);
+      expect(history, [map2020, '$map2020&place=$france']);
+      world.goTo(DateTime.utc(1980));
+      await tester.pumpAndSettle();
+      final in1980 = '$map2020&place=$france'.replaceAll('2020-', '1980-');
+      expect(history, [map2020, in1980]);
+      world.showRace();
+      await tester.pumpAndSettle();
+      expect(history.length, 3);
+      expect(address(), startsWith('/race?'));
+
+      await goBack(tester);
+      expect(history, [map2020, in1980]);
+      expect(world.race.shown, isFalse);
+      expect(find.text('Au 1er janvier 1980'), findsOneWidget);
+      await goBack(tester);
+      expect(history, [map2020]);
+      expect(world.openId, isNull);
+      expect(world.day, DateTime.utc(2020));
+    });
+
+    testWidgets('opens the same view again, page after page', (tester) async {
+      await start(tester);
+      final views = <String>[];
+      Future<void> keep(void Function() change) async {
+        change();
+        await tester.pumpAndSettle();
+        views.add(history.last);
+      }
+
+      await openFrance(tester);
+      await keep(() {});
+      await keep(() => world.enterLine(Line.politics));
+      await keep(() => world.reveal('elections'));
+      await keep(() {
+        world
+          ..close()
+          ..removeAll()
+          ..goTo(DateTime.utc(1980))
+          ..add(world.topicOf('companies')!)
+          ..add(world.topicOf('public-works')!)
+          ..reveal('public-works');
+        world.focus!.filter = 'école & route';
+      });
+      await keep(() => world.reveal('companies'));
+      await keep(() {
+        final layer = world.focus! as CompaniesLayer;
+        layer.open(layer.controller.companies.value!.companies.first.id);
+      });
+      expect(views.last, contains('&mark='));
+      await keep(() => world.focus!.lookIn(world.map.value!.territories.first));
+      expect(views.last, contains('&around='));
+      await keep(world.showRace);
+      await keep(() => world.race.goTo(world.race.race.value!.first));
+      await keep(() => world.showProgress());
+      await keep(() => world.progress.choose(france));
+      await keep(world.showHemicycle);
+      expect(views.last, contains('&ballot='));
+      await keep(() => world.hemicycle.colour(byGroup: true));
+      await keep(world.showNetwork);
+      await keep(() {
+        world.network
+          ..chooseKind(null)
+          ..lookAt(world.network.part!.organizations.first);
+      });
+      expect(views.last, contains('&node=organization:'));
+      await keep(world.showFront);
+
+      for (final view in views) {
+        history = ['/'];
+        await start(tester, view: view);
+        expect(history, [view]);
+        expect(world.address.toString(), view);
+      }
+      // The same, without starting again.
+      for (final view in views.reversed) {
+        history.add(view);
+        await open(tester, view);
+        expect(history.last, view);
+        expect(world.address.toString(), view);
+      }
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('opens what is inside a territory, with its name', (
+      tester,
+    ) async {
+      final view = '$start2020&within=$france:regions&color=none';
+      await start(tester, view: view);
+      expect(client.requests, contains('map 2020-01-01 population $france'));
+      expect(find.text('France au 1er janvier 2020'), findsOneWidget);
+      expect(history, [view]);
+      world.leave();
+      await tester.pumpAndSettle();
+      expect(history, [view, '$start2020&color=none']);
+    });
+
+    testWidgets('opens a ballot and a law above any page', (tester) async {
+      await start(tester, view: '$map2020&window=ballot:an/1');
+      expect(client.requests, contains('ballots'));
+      expect(find.text('Scrutin'), findsOneWidget);
+      expect(history, ['$map2020&window=ballot:an/1']);
+
+      await tester.tap(find.bySemanticsLabel('Fermer'));
+      await tester.pumpAndSettle();
+      expect(history.last, map2020);
+
+      await open(tester, '$map2020&window=text:an/PJL-1');
+      expect(find.text('Texte de loi'), findsOneWidget);
+      await open(tester, map2020);
+      expect(find.text('Texte de loi'), findsNothing);
+
+      for (final wrong in ['ballot:', 'text:an', 'other:1', 'ballot']) {
+        await open(tester, '$map2020&window=$wrong');
+        expect(history.last, map2020);
+      }
+    });
+
+    testWidgets('goes back from a window without leaving the page', (
+      tester,
+    ) async {
+      await start(tester);
+      await openFrance(tester);
+      await tester.tap(find.text('Apparence'));
+      await tester.pumpAndSettle();
+      await goBack(tester);
+      expect(find.byType(ThemeSettingsView), findsNothing);
+      expect(world.openId, france);
+      expect(history, [map2020, '$map2020&place=$france']);
+    });
+
+    testWidgets('says nothing of what nobody knows', (tester) async {
+      await start(
+        tester,
+        view:
+            '/map?day=2020-01-01&borders=gone&color=indicator:gone'
+            '&layers=gone,companies&subject=gone&line=gone&new=1',
+      );
+      expect(history, ['$map2020&layers=companies']);
+      await open(tester, 'sign_in=token');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('waits for the choice of a perspective', (tester) async {
+      final perspectives = fixture('perspectives');
+      (perspectives['rows']! as List<Object?>).add({
+        'key': 'other',
+        'name': 'Autre',
+        'description': '',
+        'by_parent': false,
+      });
+      client.overrides['perspectives'] = perspectives;
+      await start(tester, view: '/map?day=2020-01-01&place=$france');
+      await tester.tap(find.text('Autre'));
+      await tester.pumpAndSettle();
+      expect(world.openId, france);
+      expect(history, ['$map2020&place=$france'.replaceFirst('demo', 'other')]);
+    });
+
+    testWidgets('is copied by a button', (tester) async {
+      String? copied;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            copied =
+                (call.arguments as Map<Object?, Object?>)['text'] as String?;
+          }
+          return null;
+        },
+      );
+      await start(tester);
+      await openFrance(tester);
+      await tester.tap(find.text('Copier le lien'));
+      await tester.pump();
+      expect(find.text('Lien copié'), findsOneWidget);
+      expect(copied, 'https://world.example/#$map2020&place=$france');
+      await tester.pump(const Duration(seconds: 4));
+      expect(find.text('Copier le lien'), findsOneWidget);
+    });
   });
 
   testWidgets('a territory opens on what it is divided into', (tester) async {

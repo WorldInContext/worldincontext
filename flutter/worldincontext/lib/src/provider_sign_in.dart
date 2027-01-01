@@ -27,13 +27,19 @@ class ProviderSignIn {
   /// Whether the user gave up on the page of the provider.
   bool wasRefused = false;
 
-  /// [application] is the address of the application, which the provider must know.
+  /// The view that the user left to sign in: what was after `#`. Null if nobody comes back.
+  Uri? view;
+
+  /// [application] is the address of the application, which the provider must know. Its view is
+  /// kept apart, for the way back.
   Future<void> leaveFor(SignInProvider provider, Uri application) async {
     final (page, pending) = await session.leaveFor(
       provider.id,
       application.withoutQuery(),
     );
-    await write(jsonEncode(pending));
+    await write(
+      jsonEncode({...pending.toJson(), 'view': application.fragment}),
+    );
     await open(page);
   }
 
@@ -42,18 +48,20 @@ class ProviderSignIn {
     final answer = address.queryParameters;
     if (!answer.containsKey('state')) return;
     final PendingSignIn pending;
+    final Uri? left;
     try {
       final kept = await read();
       if (kept == null) return; // the page was only loaded again
       await write(null);
-      pending = PendingSignIn.fromJson(
-        jsonDecode(kept) as Map<String, Object?>,
-      );
+      final json = jsonDecode(kept) as Map<String, Object?>;
+      pending = PendingSignIn.fromJson(json);
+      left = Uri.tryParse(json['view'] as String? ?? '');
     } on Object {
       return;
     }
     // Otherwise a link could sign the user in to the account of someone else.
     if (answer['state'] != pending.state) return;
+    view = left;
     final code = answer['code'];
     if (code == null) {
       wasRefused = true;
@@ -67,7 +75,7 @@ class ProviderSignIn {
   }
 }
 
-extension on Uri {
+extension ApplicationAddress on Uri {
   /// Without `?` nor `#`, which a provider compares too.
   Uri withoutQuery() => Uri(
     scheme: scheme,

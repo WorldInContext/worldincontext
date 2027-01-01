@@ -36,7 +36,7 @@ Si l'API envoie des e-mails, l'application propose aussi un lien de connexion, u
 Le bouton en forme de bouclier active la double authentification du compte : un QR code à scanner, puis des codes de secours à garder. Un code est ensuite demandé à chaque connexion.
 
 - **Windows, macOS, Linux, Android et iOS :** la session est gardée dans le trousseau du système. Sans trousseau, elle dure jusqu'à la fermeture de l'application.
-- **Web :** la session reste en mémoire, donc recharger la page demande de se reconnecter. Un navigateur n'a pas d'endroit à l'abri des scripts, et deux onglets qui partagent un jeton fermeraient la session.
+- **Web :** la session reste en mémoire, donc recharger la page demande de se reconnecter. La vue revient après la connexion. Un navigateur n'a pas d'endroit à l'abri des scripts, et deux onglets qui partagent un jeton fermeraient la session.
 
 En ligne, `API_URL` doit être une adresse HTTPS : le mot de passe y transite.
 
@@ -74,6 +74,8 @@ Chaque vue a son adresse, après le `#` : la page, puis ce qu'elle montre. L'ouv
 
 - Une adresse n'a que des codes de l'API et des mots jamais traduits : elle doit garder son sens dans une autre langue et dans les versions suivantes.
 - Ce qu'une adresse ne dit pas reste comme c'est, ou comme au départ. Ce que personne ne connaît est ignoré.
+- **Copier le lien** copie l'adresse de la vue. Une application de bureau ou mobile ne connaît pas celle du site : donnez-la avec `--dart-define=APP_URL=https://…`, sinon le bouton n'apparaît pas. Un lien s'ouvre toujours dans le navigateur.
+- N'ont pas d'adresse : la fiche d'une personne, une séance, le lien choisi dans une fiche, et la place et le zoom de la carte.
 - Les liens reçus par e-mail (`#sign_in=…`) n'ont pas de `/` : ils ne se confondent jamais avec une vue.
 
 ## Dates
