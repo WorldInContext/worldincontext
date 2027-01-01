@@ -55,6 +55,27 @@ L'application s'ouvre par huit lignes, à gauche ou en haut d'un petit écran : 
 
 L'API donne les sujets, leurs thèmes et leur ligne avec `/v1/topics`, d'après [`themes.py`](../../python/backoffice/src/worldincontext/themes.py). Le nom, l'icône, la couleur et le premier sujet de chaque ligne sont dans [`lines.dart`](lib/src/lines.dart). Pour mettre un nouveau genre de sujet sur la carte, écrivez sa couche dans [`layers.dart`](lib/src/layers.dart).
 
+## Adresses
+
+Chaque vue a son adresse, après le `#` : la page, puis ce qu'elle montre. L'ouvrir, recharger la page ou revenir en arrière rend la même vue. Le format est dans [`address.dart`](lib/src/address.dart).
+
+| Adresse | Vue |
+|---|---|
+| `#/map?day=1914-08-01&place=<territoire>` | La fiche d'un territoire à une date |
+| `#/map?color=indicator:<code>&layers=event:war,companies` | Une carte, avec ses couleurs et ses sujets |
+| `#/map?layers=companies&subject=companies&mark=<société>` | Un repère ouvert dans la liste de son sujet |
+| `#/map?within=<territoire>:<point de vue>` | Les parties d'un territoire |
+| `#/race?indicator=<code>&year=1990&country=<territoire>` | Une course |
+| `#/progress?country=<territoire>` | L'avancement d'un pays |
+| `#/hemicycle?day=2023-03-20&chamber=<code>&ballot=<scrutin>` | Un scrutin, siège par siège |
+| `#/network?chamber=<code>&kind=<sorte>` | Le réseau des intérêts déclarés |
+| `#/front?day=2023-03-20` | La une d'un jour |
+| `…&window=ballot:<scrutin>` ou `…&window=text:<chambre>/<texte>` | Le détail d'un scrutin ou d'une loi, au-dessus de n'importe quelle page |
+
+- Une adresse n'a que des codes de l'API et des mots jamais traduits : elle doit garder son sens dans une autre langue et dans les versions suivantes.
+- Ce qu'une adresse ne dit pas reste comme c'est, ou comme au départ. Ce que personne ne connaît est ignoré.
+- Les liens reçus par e-mail (`#sign_in=…`) n'ont pas de `/` : ils ne se confondent jamais avec une vue.
+
 ## Dates
 
 Le curseur va du premier au dernier jour que couvrent les frontières du point de vue choisi, d'après l'API. L'année se tape aussi au clavier. Les raccourcis mènent aux années avec des fiches et à quelques repères, à changer dans la liste `landmarks` de [`config.dart`](lib/src/config.dart). La carte s'ouvre à la date la plus récente où la plupart des pays ont une fiche, calculée par l'API, sinon sur le dernier jour connu.
