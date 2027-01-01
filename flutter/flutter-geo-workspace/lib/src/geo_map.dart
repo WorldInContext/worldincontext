@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_workspace_kit/flutter_workspace_kit.dart';
 import 'package:latlong2/latlong.dart';
@@ -66,25 +64,6 @@ class GeoMap extends StatefulWidget {
   State<GeoMap> createState() => _GeoMapState();
 }
 
-/// Shows all the [positions], but never more than the world from top to bottom: the map would
-/// refuse to move, and stay where it is.
-class _Fit extends CameraFit {
-  const _Fit(this.positions);
-
-  final List<LatLng> positions;
-
-  @override
-  MapCamera fit(MapCamera camera) {
-    const world = 256; // its height at zoom 0
-    return CameraFit.coordinates(
-      coordinates: positions,
-      padding: const EdgeInsets.fromLTRB(48, 48, 48, 72),
-      minZoom: max(0, log(camera.nonRotatedSize.height / world) / ln2 + 0.001),
-      maxZoom: 10,
-    ).fit(camera);
-  }
-}
-
 class _GeoMapState extends State<GeoMap> {
   static const _world = [LatLng(-58, -170), LatLng(75, 170)];
   static final _grid = [
@@ -137,7 +116,11 @@ class _GeoMapState extends State<GeoMap> {
     final positions = [
       for (final feature in widget.features) ...feature.shape.positions,
     ];
-    return _Fit(positions.isEmpty ? _world : positions);
+    return CameraFit.coordinates(
+      coordinates: positions.isEmpty ? _world : positions,
+      padding: const EdgeInsets.fromLTRB(48, 48, 48, 72),
+      maxZoom: 10,
+    );
   }
 
   void _showAll() => _controller.fitCamera(_everything);
