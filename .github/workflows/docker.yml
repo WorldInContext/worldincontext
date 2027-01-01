@@ -140,7 +140,7 @@ jobs:
         run: |
           accounts='from django.contrib.auth import get_user_model; print("accounts:", get_user_model().objects.count())'
           docker compose exec -T admin python manage.py shell -c "$accounts" | grep "accounts: 0"
-          for role in wic_api wic_auth postgres; do
+          for role in wic_api wic_auth wic_django postgres; do
             ! output=$(docker compose exec -T -e PGPASSWORD=$role db psql -h db -U $role worldincontext -c "SELECT 1" 2>&1)
             grep "password authentication failed" <<< "$output"
           done
@@ -176,18 +176,50 @@ jobs:
           test "$status" = 429
       - name: The imports can keep their files
         run: docker compose exec -T worker sh -c 'touch media/test && rm media/test'
-      - name: A backup can be restored, as in the README
+      - name: Django is not an administrator of the database
+        run: |
+          docker compose exec -T db psql -U postgres -tAc \
+            "SELECT rolname FROM pg_roles WHERE rolsuper AND rolname NOT LIKE 'pg_%'" | diff - <(echo postgres)
+          docker compose exec -T db psql -U postgres -tAc "SHOW shared_buffers" | grep -v "^128MB$"
+      - name: The backup and the restoration of the README
         run: |
           docker compose exec -T admin python manage.py demo
-          docker compose exec -T db pg_dump -U postgres --format=custom worldincontext > "$RUNNER_TEMP/backup.dump"
+          docker compose exec -T worker sh -c 'echo kept > media/kept'
+          docker compose exec -T backup database.sh now
+          docker compose exec -T backup database.sh try
+          test -z "$(docker compose exec -T backup grep -rl first@example.test /backups)"
+          docker compose exec -T backup database.sh env | diff - .env
+          # A backup stopped between the database and the files: neither of them may be restored.
+          docker compose exec -T worker sh -c 'echo interrupted > media/kept'
+          docker compose exec -T db psql -U postgres worldincontext -c "CREATE TABLE interrupted ()"
+          docker compose exec -T backup sh -c 'mkdir /tmp/stop && cat > /tmp/stop/restic && chmod +x /tmp/stop/restic' <<'EOF'
+          #!/bin/sh
+          case "$*" in backup*" /files") touch /tmp/stopped; kill -9 $PPID; exit 1 ;; esac
+          exec /usr/local/bin/restic "$@"
+          EOF
+          if docker compose exec -T backup sh -c 'PATH=/tmp/stop:$PATH database.sh now'; then exit 1; fi
+          docker compose exec -T backup test -e /tmp/stopped
+          docker compose exec -T db psql -U postgres worldincontext -c "DROP TABLE django_migrations"
           docker compose down
           docker compose up --detach --wait db
-          docker compose exec -T db dropdb -U postgres --if-exists worldincontext
-          docker compose exec -T db createdb -U postgres worldincontext
-          docker compose exec -T db pg_restore -U postgres --dbname=worldincontext --no-privileges \
-            --exit-on-error < "$RUNNER_TEMP/backup.dump"
+          docker compose run --rm --no-deps -T backup restore
           docker compose up --detach --wait
+          docker compose exec -T db psql -U postgres worldincontext -tAc \
+            "SELECT to_regclass('interrupted') IS NULL" | grep "^t$"
+          docker compose exec -T worker sh -c 'grep kept media/kept && rm media/kept'
           curl --fail --silent --show-error --retry 5 --retry-all-errors --header "$AUTHORIZATION" \
             https://localhost/v1/queries/perspectives | grep demo
+      - name: The database of another computer replaces this one, without its accounts
+        run: |
+          docker compose exec -T db pg_dump -U postgres --format=custom --exclude-extension=postgis \
+            worldincontext > "$RUNNER_TEMP/mac.dump"
+          docker compose down
+          docker compose up --detach --wait db
+          docker compose run --rm --no-deps -T backup import < "$RUNNER_TEMP/mac.dump"
+          docker compose up --detach --wait
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' --header "$AUTHORIZATION" \
+            https://localhost/v1/queries/perspectives)" = 401
+          docker compose exec -T db psql -U postgres worldincontext -tAc \
+            "SELECT count(*) FROM auth_user WHERE is_active" | grep "^0$"
       - if: failure()
         run: docker compose ps --all && docker compose logs

@@ -23,6 +23,9 @@ secret() {
     od -An -N32 -tx1 /dev/urandom | tr -d ' \n'
 }
 
+# A quarter of the memory for PostgreSQL, which counts on the files kept by Linux for the rest.
+memory=$(awk '/^MemTotal/ { print int($2 / 1024) }' /proc/meminfo)
+
 umask 077
 cat > .env <<EOF
 # Written by setup.sh. Keep a copy in a safe place, and never publish it.
@@ -35,7 +38,14 @@ COMPOSE_PROFILES=smtp
 SECRET_KEY=$(secret)
 EMAIL_API_SECRET=$(secret)
 POSTGRES_PASSWORD=$(secret)
+WIC_DJANGO_PASSWORD=$(secret)
 WIC_API_PASSWORD=$(secret)
 WIC_AUTH_PASSWORD=$(secret)
+
+# Opens the backups. Without it, they are lost: keep it elsewhere too.
+BACKUP_PASSWORD=$(secret)
+
+DB_SHARED_BUFFERS=$((memory / 4))MB
+DB_CACHE_SIZE=$((memory / 2))MB
 EOF
 echo "Written: $(pwd)/.env"
