@@ -13,7 +13,7 @@
 -e ../django-rust-bridge
 -e ../python-data-bridge
 -e ../django-data-bridge
-django-organizationatlas>=0.5.0
+django-organizationatlas>=0.6.0
 providerkit>=1.1.9,<2
 django-providerkit>=1.1.9,<2
 defusedxml>=0.7.1

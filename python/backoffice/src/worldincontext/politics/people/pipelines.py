@@ -102,7 +102,8 @@ class PeopleStudies(Pipeline):
     after = (FrancePeople.code, FrancePeoplePast.code, FranceSenators.code)
     refresh_every = timedelta(days=7)
     keep_files = 1
-    # Wikidata wants a pause between two questions, and there are four for each person.
+    # Wikidata wants a pause between two questions: a few for 25 persons, or four for each one
+    # when it cannot answer for all of them together.
     max_duration = timedelta(hours=6)
     asks_while_recording = True
     record_by = 25
@@ -141,7 +142,7 @@ class LeadersPipeline(Pipeline):
         FrancePeople.code,
     )
     keep_files = 1
-    # Four questions for each person, with a pause between two.
+    # As for the studies: a pause between two questions, and sometimes four for each person.
     max_duration = timedelta(hours=6)
     asks_while_recording = True
     record_by = 25
