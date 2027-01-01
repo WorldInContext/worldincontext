@@ -8,6 +8,7 @@ import 'package:qr/qr.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'entrance_page.dart';
+import 'languages.dart';
 import 'login_screen.dart';
 
 /// Asks for the code of the second factor, after the password.
@@ -22,7 +23,7 @@ class CodeScreen extends StatefulWidget {
 }
 
 class _CodeScreenState extends State<CodeScreen> {
-  final _form = FormController(requiredMessage: 'Ce champ est obligatoire.');
+  final _form = FormController(requiredMessage: texts.requiredField);
   bool _sending = false;
   String? _error;
 
@@ -53,28 +54,25 @@ class _CodeScreenState extends State<CodeScreen> {
   @override
   Widget build(BuildContext context) => EntrancePage(
     themes: widget.themes,
-    title: 'Double authentification',
+    title: texts.secondFactor,
     form: _form,
     children: [
       if (_error case final error?) ErrorNotice(error),
-      const Text(
-        "Saisissez le code affiché par votre application d'authentification. "
-        "Si vous ne l'avez plus, utilisez un code de secours.",
-      ),
+      Text(texts.secondFactorAsk),
       AccessField(
         'code',
-        'Code',
+        texts.code,
         autofill: AutofillHints.oneTimeCode,
         autofocus: true,
         onSubmitted: _send,
       ),
       ActionButton(
-        label: _sending ? 'Connexion…' : 'Se connecter',
+        label: _sending ? texts.signingIn : texts.signIn,
         size: ControlSize.large,
         onPressed: _sending ? null : _send,
       ),
       ActionButton(
-        label: 'Annuler',
+        label: texts.cancel,
         variant: Variant.plain,
         onPressed: _sending ? null : widget.session.cancelSignIn,
       ),
@@ -86,7 +84,7 @@ class _CodeScreenState extends State<CodeScreen> {
 Future<void> showSecondFactorForm(BuildContext context, ApiSession session) =>
     showModal<void>(
       context,
-      title: 'Double authentification',
+      title: texts.secondFactor,
       maxWidth: 420,
       builder: (_) => SecondFactorForm(session: session),
     );
@@ -104,7 +102,7 @@ class SecondFactorForm extends StatefulWidget {
 enum _Action { renew, deactivate }
 
 class _SecondFactorFormState extends State<SecondFactorForm> {
-  final _form = FormController(requiredMessage: 'Ce champ est obligatoire.');
+  final _form = FormController(requiredMessage: texts.requiredField);
   bool _sending = false;
   String? _error;
 
@@ -139,8 +137,7 @@ class _SecondFactorFormState extends State<SecondFactorForm> {
       await work();
     } on ApiException catch (error) {
       _error = switch (error) {
-        ApiErrorResponse(code: 'invalid_credentials') =>
-          'Mot de passe incorrect.',
+        ApiErrorResponse(code: 'invalid_credentials') => texts.errorPassword,
         _ => loginError(error),
       };
     } finally {
@@ -200,9 +197,9 @@ class _SecondFactorFormState extends State<SecondFactorForm> {
           (_, _, final state?) => _manage(state),
           _ => [
             if (_sending)
-              const Text('Un instant…')
+              Text(texts.oneMoment)
             else
-              _button('Réessayer', () => _run(_read)),
+              _button(texts.tryAgain, () => _run(_read)),
           ],
         },
       ],
@@ -222,25 +219,21 @@ class _SecondFactorFormState extends State<SecondFactorForm> {
 
   Widget _code({bool autofocus = false}) => AccessField(
     'code',
-    'Code',
+    texts.code,
     autofill: AutofillHints.oneTimeCode,
     autofocus: autofocus,
     onSubmitted: _send,
   );
 
   List<Widget> _offer() => [
-    const Text(
-      'Un code vous sera demandé à chaque connexion, en plus du mot de passe '
-      "ou du lien. Il s'affiche dans une application comme Google "
-      'Authenticator, Aegis ou 2FAS, sur votre téléphone.',
-    ),
-    _button('Activer', _start),
+    Text(texts.secondFactorUse),
+    _button(texts.activate, _start),
   ];
 
   List<Widget> _showSetup(SecondFactorSetup setup, SecondFactor state) => [
-    const Text("1. Scannez ce code avec votre application d'authentification."),
+    Text(texts.secondFactorScan),
     Center(child: QrPicture(setup.url)),
-    const Text('Ou recopiez cette clé :'),
+    Text(texts.secondFactorCopyKey),
     _Copied(
       // In groups, to be read more easily.
       setup.secret.replaceAllMapped(
@@ -250,7 +243,7 @@ class _SecondFactorFormState extends State<SecondFactorForm> {
       copied: setup.secret,
     ),
     _button(
-      "Ouvrir l'application de cet appareil",
+      texts.secondFactorOpenApp,
       () => _run(() async {
         try {
           if (await launchUrl(Uri.parse(setup.url))) return;
@@ -258,71 +251,60 @@ class _SecondFactorFormState extends State<SecondFactorForm> {
           // The same message.
         }
         if (mounted) {
-          showToast(context, 'Aucune application trouvée sur cet appareil.');
+          showToast(context, texts.secondFactorNoApp);
         }
       }),
       Variant.outlined,
     ),
-    const Text("2. Saisissez le code qu'elle affiche."),
+    Text(texts.secondFactorEnter),
     _code(),
     if (state.hasPassword)
       AccessField(
         'password',
-        'Mot de passe actuel',
+        texts.currentPassword,
         autofill: AutofillHints.password,
         onSubmitted: _send,
       ),
-    const Text('Vos autres appareils seront déconnectés.'),
-    _button(_sending ? 'Un instant…' : 'Activer', _send),
+    Text(texts.otherDevicesSignedOut),
+    _button(_sending ? texts.oneMoment : texts.activate, _send),
   ];
 
   List<Widget> _showCodes(List<String> codes) => [
-    const Notice(
-      message:
-          'Gardez ces codes de secours en lieu sûr : ils ne seront plus '
-          'affichés. Chacun remplace une fois votre application, si vous la '
-          'perdez.',
+    Notice(
+      message: texts.recoveryCodesKeep,
       icon: Icons.warning_amber,
       tone: Tone.warning,
     ),
     _Copied(codes.join('\n')),
-    _button("J'ai gardé mes codes", () => setState(() => _codes = null)),
+    _button(texts.recoveryCodesKept, () => setState(() => _codes = null)),
   ];
 
   List<Widget> _manage(SecondFactor state) => [
     Notice(
-      message: switch (state.recoveryCodesLeft) {
-        0 => 'Activée. Il ne vous reste aucun code de secours.',
-        1 => 'Activée. Il vous reste un code de secours.',
-        final left => 'Activée. Il vous reste $left codes de secours.',
-      },
+      message: texts.recoveryCodesLeft(state.recoveryCodesLeft),
       icon: Icons.check,
       tone: state.recoveryCodesLeft < 3 ? Tone.warning : Tone.success,
     ),
     if (_action case final action?) ...[
       Text(switch (action) {
-        _Action.renew =>
-          'Les anciens codes de secours ne marcheront plus. Saisissez un code '
-              'pour confirmer.',
-        _Action.deactivate =>
-          'Votre mot de passe ou un lien suffira pour vous connecter. '
-              'Saisissez un code pour confirmer.',
+        _Action.renew => texts.recoveryCodesRenewAsk,
+        _Action.deactivate => texts.secondFactorDeactivateAsk,
       }),
       _code(autofocus: true),
       _button(switch (action) {
-        _ when _sending => 'Un instant…',
-        _Action.renew => 'Remplacer les codes',
-        _Action.deactivate => 'Désactiver',
+        _ when _sending => texts.oneMoment,
+        _Action.renew => texts.recoveryCodesReplace,
+        _Action.deactivate => texts.deactivate,
       }, _send),
-      _button('Annuler', () => _ask(null), Variant.plain),
+      _button(texts.cancel, () => _ask(null), Variant.plain),
     ] else ...[
       _button(
-        'Obtenir de nouveaux codes de secours',
+        texts.recoveryCodesRenew,
         () => _ask(_Action.renew),
         Variant.outlined,
       ),
       _button(
-        'Désactiver la double authentification',
+        texts.secondFactorDeactivate,
         () => _ask(_Action.deactivate),
         Variant.plain,
       ),
@@ -349,13 +331,13 @@ class _Copied extends StatelessWidget {
         ),
       ),
       ActionButton(
-        label: 'Copier',
+        label: texts.copy,
         icon: Icons.copy,
         iconOnly: true,
         variant: Variant.plain,
         onPressed: () async {
           await Clipboard.setData(ClipboardData(text: copied ?? text));
-          if (context.mounted) showToast(context, 'Copié.');
+          if (context.mounted) showToast(context, texts.copied);
         },
       ),
     ],
@@ -370,7 +352,7 @@ class QrPicture extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-    label: "QR code pour votre application d'authentification",
+    label: texts.secondFactorQrCode,
     image: true,
     child: CustomPaint(
       size: const Size.square(200),

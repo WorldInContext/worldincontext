@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'api.dart';
-import 'config.dart';
+import 'languages.dart';
 import 'loaded.dart';
 import 'race.dart';
 
@@ -110,6 +110,9 @@ class RaceController extends LoadingController {
   }
 
   @override
+  void translate() => askAgain(race);
+
+  @override
   void clear() {
     _stop();
     _shown = false;
@@ -130,7 +133,7 @@ class RaceController extends LoadingController {
         indicator: indicator.code,
         perspective: perspective,
         day: at,
-        language: language,
+        language: language.code,
         cancellation: request,
       ),
       then: () {

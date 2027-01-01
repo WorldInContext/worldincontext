@@ -77,6 +77,12 @@ class LinksController extends LoadingController {
   }
 
   @override
+  void translate() {
+    askAgain(links);
+    askAgain(members);
+  }
+
+  @override
   void clear() {
     _territory = null;
     _path.clear();

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'email_form.dart';
 import 'freshness.dart';
+import 'languages.dart';
 import 'link_screen.dart';
 import 'login_screen.dart';
 import 'provider_sign_in.dart';
@@ -17,6 +18,7 @@ class WorldApp extends StatelessWidget {
   const WorldApp({
     super.key,
     required this.themes,
+    required this.languages,
     required this.session,
     required this.world,
     this.providers,
@@ -24,6 +26,7 @@ class WorldApp extends StatelessWidget {
   });
 
   final ThemeController themes;
+  final LanguageController languages;
   final ApiSession session;
   final WorldController world;
 
@@ -35,22 +38,28 @@ class WorldApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: themes,
+    listenable: Listenable.merge([themes, languages]),
     builder: (context, screen) => MaterialApp(
       title: 'WorldInContext',
       debugShowCheckedModeBanner: false,
-      locale: const Locale('fr'),
-      supportedLocales: const [Locale('fr')],
+      locale: language.locale,
+      supportedLocales: [for (final one in languages.offered) one.locale],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: themes.theme.data(Brightness.light),
       darkTheme: themes.theme.data(Brightness.dark),
       themeMode: themes.mode,
       // Above the windows, that are not inside the screen that opens them.
-      builder: (context, child) => ValueListenableBuilder(
-        valueListenable: world.freshness,
-        builder: (context, sources, child) =>
-            FreshnessScope(sources: sources, today: world.today, child: child!),
-        child: child,
+      builder: (context, child) => LanguageScope(
+        languages: languages,
+        child: ValueListenableBuilder(
+          valueListenable: world.freshness,
+          builder: (context, sources, child) => FreshnessScope(
+            sources: sources,
+            today: world.today,
+            child: child!,
+          ),
+          child: child,
+        ),
       ),
       home: screen,
     ),
@@ -92,6 +101,9 @@ class _EntranceState extends State<_Entrance> {
   bool _hasEmails = false;
   bool _hasSecondFactor = false;
 
+  /// The language of the names on the screen.
+  Language _named = language;
+
   @override
   void initState() {
     super.initState();
@@ -130,13 +142,25 @@ class _EntranceState extends State<_Entrance> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    LanguageScope.of(context);
+    if (_named != language) widget.world.translate();
+    _named = language;
+  }
+
+  @override
   void dispose() {
     unawaited(_changes.cancel());
     super.dispose();
   }
 
+  /// Another language makes every screen again: nothing keeps a text of the one before.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      KeyedSubtree(key: ValueKey(language), child: _screen());
+
+  Widget _screen() {
     final session = widget.session;
     final isSignedIn = session.status == SessionStatus.signedIn;
     final link = _link;

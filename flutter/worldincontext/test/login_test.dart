@@ -11,6 +11,7 @@ import 'package:worldincontext/src/api.dart';
 import 'package:worldincontext/src/app.dart';
 import 'package:worldincontext/src/config.dart';
 import 'package:worldincontext/src/email_form.dart';
+import 'package:worldincontext/src/languages.dart';
 import 'package:worldincontext/src/login_screen.dart';
 import 'package:worldincontext/src/provider_sign_in.dart';
 import 'package:worldincontext/src/second_factor.dart';
@@ -181,6 +182,7 @@ void main() {
     WidgetTester tester, {
     Size size = const Size(1280, 900),
     ThemeSettings settings = const ThemeSettings(),
+    List<Language> languages = const [Language.french],
     ProviderSignIn Function(ApiSession session)? browser,
     Uri? address,
     EmailLink? link,
@@ -205,6 +207,7 @@ void main() {
     await tester.pumpWidget(
       WorldApp(
         themes: ThemeController(themes: themes, settings: settings),
+        languages: LanguageController(offered: languages),
         session: session,
         world: world,
         providers: providers,
@@ -239,6 +242,19 @@ void main() {
     expect(api.routes, contains('/v1/auth/logout'));
     expect(store.token, isNull);
     expect(world.map.value, isNull);
+  });
+
+  testWidgets('the language can be chosen before signing in, on a phone too', (
+    tester,
+  ) async {
+    await start(tester, size: const Size(390, 800), languages: Language.values);
+    expect(find.text('Username'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.translate));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListRow, 'Français'));
+    await tester.pumpAndSettle();
+    expect(find.text('Identifiant'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('a wrong password is explained and can be corrected', (

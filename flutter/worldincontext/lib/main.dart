@@ -11,11 +11,13 @@ import 'src/account_appearance.dart';
 import 'src/api.dart';
 import 'src/app.dart';
 import 'src/config.dart';
+import 'src/languages.dart';
 import 'src/provider_sign_in.dart';
 import 'src/token_store.dart';
 import 'src/world_controller.dart';
 
 const _themeKey = 'theme';
+const _languageKey = 'language';
 const _signInKey = 'pending_sign_in';
 
 Future<void> main() async {
@@ -31,6 +33,12 @@ Future<void> main() async {
     onChanged: (settings) =>
         preferences.setString(_themeKey, jsonEncode(settings.toJson())),
   );
+  final languages = LanguageController(
+    offered: hasEnglish ? Language.values : const [Language.french],
+    saved: await _savedLanguage(preferences),
+    system: PlatformDispatcher.instance.locales,
+    onChanged: (language) => preferences.setString(_languageKey, language.code),
+  );
   final url = Uri.parse(apiUrl);
   final session = ApiSession(ApiClient(url), store: deviceTokenStore());
   await session.restore();
@@ -41,6 +49,7 @@ Future<void> main() async {
   runApp(
     WorldApp(
       themes: themeController,
+      languages: languages,
       session: session,
       world: world,
       providers: providers,
@@ -61,6 +70,15 @@ ProviderSignIn _providers(
       : preferences.setString(_signInKey, value),
   open: (page) => launchUrl(page, webOnlyWindowName: '_self'),
 );
+
+Future<String?> _savedLanguage(SharedPreferencesAsync preferences) async {
+  try {
+    return await preferences.getString(_languageKey);
+  } on Object catch (error) {
+    debugPrint('The saved language cannot be read: $error');
+    return null;
+  }
+}
 
 Future<ThemeSettings> _savedTheme(SharedPreferencesAsync preferences) async {
   try {
