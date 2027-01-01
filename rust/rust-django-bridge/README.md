@@ -29,6 +29,17 @@ axum::serve(listener, app).await?;
 
 Dans vos routes, `State<Bridge>` donne accès au moteur de requêtes, et `ApiQuery`, `ApiPath` et `ApiError` donnent les mêmes erreurs.
 
+## Garder les réponses longues à calculer
+
+```rust
+let kept = from_fn_with_state(Memory::new(&bridge, 64 * 1024 * 1024), remembered);
+let routes = Router::new().route("/v1/map", get(map).layer(kept));
+```
+
+Une réponse gardée n'est jamais périmée : à chaque requête, PostgreSQL dit si une transaction qui a écrit s'est terminée depuis le calcul, quels que soient son auteur et la table. Il n'y a rien à vider après un import ou une correction. En contrepartie, toute écriture fait oublier toutes les réponses, même dans une autre base du même serveur.
+
+À réserver aux routes dont la réponse ne dépend que de l'adresse et de la base, jamais de l'utilisateur. Une requête qui compare avec l'heure actuelle peut avoir jusqu'à 10 minutes de retard sur l'horloge.
+
 ## Compte PostgreSQL
 
 Les requêtes tournent dans des transactions en lecture seule. Utilisez en plus un compte limité : `Manifest::grants("role")` donne le SQL qui l'autorise à lire les colonnes du manifeste, et rien d'autre. Même une requête mal écrite ne pourra pas lire les mots de passe. `connect` vérifie ces droits au démarrage.
