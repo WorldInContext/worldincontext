@@ -680,6 +680,48 @@
       "is_known": true
     },
     {
+      "code": "people:sciences",
+      "name": "Sciences",
+      "sector": "Personnalités",
+      "line": "culture",
+      "is_known": true
+    },
+    {
+      "code": "people:arts",
+      "name": "Arts",
+      "sector": "Personnalités",
+      "line": "culture",
+      "is_known": true
+    },
+    {
+      "code": "people:music",
+      "name": "Musiciens",
+      "sector": "Personnalités",
+      "line": "culture",
+      "is_known": false
+    },
+    {
+      "code": "people:letters",
+      "name": "Écrivains et philosophes",
+      "sector": "Personnalités",
+      "line": "culture",
+      "is_known": false
+    },
+    {
+      "code": "people:stage",
+      "name": "Cinéma et scène",
+      "sector": "Personnalités",
+      "line": "culture",
+      "is_known": false
+    },
+    {
+      "code": "people:other",
+      "name": "Autres personnalités",
+      "sector": "Personnalités",
+      "line": "culture",
+      "is_known": false
+    },
+    {
       "code": "media-owners",
       "name": "Médias et leurs propriétaires",
       "sector": "Médias",

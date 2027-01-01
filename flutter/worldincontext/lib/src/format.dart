@@ -362,6 +362,9 @@ String? _end(Bound to) => to.precision == 'day'
     ? formatDay(to.earliest!.subtract(const Duration(days: 1)))
     : _date(to);
 
+/// Of something that lasts a moment. Null if there is no date.
+String? formatMoment(Bound bound) => _date(bound);
+
 /// A day, a month, a year or a decade. Null if there is no date.
 String? _date(Bound bound) {
   final Bound(:earliest, :latest, :precision) = bound;

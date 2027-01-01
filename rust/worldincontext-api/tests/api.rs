@@ -1328,6 +1328,87 @@ async fn works_are_counted_by_place_then_listed_with_their_amounts() {
 }
 
 #[tokio::test]
+async fn known_people_are_where_they_were_that_day() {
+    let (app, mut database) = start("biographies").await;
+    let list = async |query: &str| {
+        let uri = format!("/v1/biographies?perspective=demo&{query}");
+        let (status, body) = get(&app, &uri).await;
+        assert_eq!(status, 200, "{body}");
+        let people = body["people"].as_array().unwrap().iter();
+        let found: Vec<_> = people
+            .map(|one| json!([one["name"], one["place_kind"], one["point"]]))
+            .collect();
+        (found, body)
+    };
+    // Born in the east in 1900, at work in France from 1930 to her death in 1985.
+    let (ada, leon) = ("Ada Exemple", "Léon Modèle");
+    let (born, work) = ([12.5, 51.5], [2.5, 46.5]);
+    let (found, body) = list("at=1920-06-01").await;
+    assert_eq!(found, [json!([ada, "birth", born])]);
+    assert_eq!(
+        (&body["domain"], &body["total"]),
+        (&json!("sciences"), &json!(1))
+    );
+    assert_eq!(body["domains"][1]["name"], "Arts");
+    assert_eq!(body["sources"][0]["code"], "sample-biographies");
+    let (found, _) = list("at=1980-06-01").await;
+    assert_eq!(found, [json!([ada, "work", work])]);
+    let (found, _) = list("at=1980-06-01&place=birth").await;
+    assert_eq!(found, [json!([ada, "birth", born])]);
+    let (found, body) = list("at=1150-06-01&domain=arts").await;
+    assert_eq!(found, [json!([leon, "birth", work])]);
+    assert_eq!(body["people"][0]["certainly_valid"], false);
+    assert!(list("at=1990-06-01").await.0.is_empty());
+
+    // In a country, as it was on that day.
+    let france = territory(&app, "1980-06-01", "France").await;
+    let inside = format!("at=1980-06-01&territory_id={france}");
+    assert_eq!(list(&inside).await.0, [json!([ada, "work", work])]);
+    assert!(list(&format!("{inside}&place=birth")).await.0.is_empty());
+    let (found, _) = list(&format!("{inside}&domain=arts&period=all")).await;
+    assert_eq!(
+        found,
+        [json!([ada, "work", work]), json!([leon, "birth", work])]
+    );
+    let (found, _) = list(&format!("{inside}&domain=arts&period=all&place=birth")).await;
+    assert_eq!(found, [json!([leon, "birth", work])]);
+
+    let (status, body) = get(&app, "/v1/biographies/P1").await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["description"], "physicienne et peintre");
+    let steps = body["steps"].as_array().unwrap();
+    let kinds: Vec<_> = steps.iter().map(|step| &step["kind"]).collect();
+    // Nobody knows when she studied.
+    assert_eq!(kinds, ["birth", "work", "award", "death", "study"]);
+    assert_eq!(steps[4]["period"]["from"]["precision"], "unknown");
+
+    let (status, body) = get(&app, "/v1/biographies/P9").await;
+    assert_eq!(
+        (status, &body["error"]["code"]),
+        (404, &json!("unknown_person"))
+    );
+    for (wrong, expected) in [
+        ("perspective=demo", 400),
+        ("perspective=demo&at=soon", 400),
+        ("perspective=demo&at=1980-06-01&place=grave", 400),
+        ("perspective=demo&at=1980-06-01&limit=0", 400),
+        ("perspective=other&at=1980-06-01", 404),
+        ("perspective=demo&at=1980-06-01&domain=sorcery", 404),
+    ] {
+        let (status, _) = get(&app, &format!("/v1/biographies?{wrong}")).await;
+        assert_eq!(status, expected, "{wrong}");
+    }
+
+    database
+        .execute("UPDATE django_temporal_core_source SET is_published = false")
+        .await
+        .unwrap();
+    let (found, body) = list("at=1980-06-01").await;
+    assert!(found.is_empty() && body["domains"] == json!([]));
+    assert_eq!(get(&app, "/v1/biographies/P1").await.0, 404);
+}
+
+#[tokio::test]
 async fn heritage_is_listed_by_kind_then_described() {
     let (app, mut database) = start("heritage").await;
     let (status, body) = get(&app, "/v1/heritage?at=1990-06-01").await;

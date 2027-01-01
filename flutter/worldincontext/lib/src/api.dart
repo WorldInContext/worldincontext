@@ -6,6 +6,7 @@ import 'package:flutter_api_sdk/flutter_api_sdk.dart';
 import 'package:flutter_geo_workspace/flutter_geo_workspace.dart';
 
 import 'culture/heritage_api.dart';
+import 'culture/people_api.dart';
 import 'freshness.dart';
 import 'politics/elections_api.dart';
 import 'networks/infrastructures_api.dart';
@@ -25,6 +26,7 @@ class WorldApi {
   late final politics = PoliticsApi(_client);
   late final links = LinksApi(_client);
   late final heritage = HeritageApi(_client);
+  late final people = PeopleApi(_client);
   late final infrastructures = InfrastructuresApi(_client);
   late final progress = ProgressApi(_client);
 

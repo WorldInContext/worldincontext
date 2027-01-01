@@ -1,5 +1,6 @@
 -e ../django-temporal-core
 -e ../django-geography-core
+-e ../django-biographies
 -e ../django-heritage
 -e ../django-indicators
 -e ../django-events

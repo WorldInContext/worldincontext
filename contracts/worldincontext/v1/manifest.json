@@ -2,6 +2,177 @@
   "manifest_version": 6,
   "database": "postgresql",
   "tables": {
+    "django_biographies_domain": {
+      "model": "django_biographies.Domain",
+      "columns": {
+        "code": {
+          "type": "varchar(100)",
+          "null": false
+        },
+        "description": {
+          "type": "text",
+          "null": false
+        },
+        "id": {
+          "type": "bigint",
+          "null": false
+        },
+        "name": {
+          "type": "varchar(200)",
+          "null": false
+        },
+        "position": {
+          "type": "smallint",
+          "null": false
+        }
+      }
+    },
+    "django_biographies_person": {
+      "model": "django_biographies.Person",
+      "columns": {
+        "born": {
+          "type": "varchar(200)",
+          "null": false
+        },
+        "code": {
+          "type": "varchar(100)",
+          "null": false
+        },
+        "description": {
+          "type": "varchar(300)",
+          "null": false
+        },
+        "died": {
+          "type": "varchar(200)",
+          "null": false
+        },
+        "domains": {
+          "type": "jsonb",
+          "null": false
+        },
+        "id": {
+          "type": "bigint",
+          "null": false
+        },
+        "known_to": {
+          "type": "timestamp with time zone",
+          "null": true
+        },
+        "name": {
+          "type": "varchar(300)",
+          "null": false
+        },
+        "renown": {
+          "type": "integer",
+          "null": false
+        },
+        "source_id": {
+          "type": "bigint",
+          "null": false
+        },
+        "url": {
+          "type": "varchar(500)",
+          "null": false
+        },
+        "valid_from_earliest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_from_latest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_from_precision": {
+          "type": "varchar(16)",
+          "null": false
+        },
+        "valid_to_earliest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_to_latest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_to_precision": {
+          "type": "varchar(16)",
+          "null": false
+        }
+      }
+    },
+    "django_biographies_step": {
+      "model": "django_biographies.Step",
+      "columns": {
+        "detail": {
+          "type": "text",
+          "null": false
+        },
+        "id": {
+          "type": "bigint",
+          "null": false
+        },
+        "kind": {
+          "type": "varchar(20)",
+          "null": false
+        },
+        "known_to": {
+          "type": "timestamp with time zone",
+          "null": true
+        },
+        "latitude": {
+          "type": "numeric(8, 6)",
+          "null": true
+        },
+        "location": {
+          "type": "varchar(300)",
+          "null": false
+        },
+        "longitude": {
+          "type": "numeric(9, 6)",
+          "null": true
+        },
+        "person": {
+          "type": "varchar(100)",
+          "null": false
+        },
+        "source_id": {
+          "type": "bigint",
+          "null": false
+        },
+        "title": {
+          "type": "varchar(300)",
+          "null": false
+        },
+        "url": {
+          "type": "varchar(500)",
+          "null": false
+        },
+        "valid_from_earliest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_from_latest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_from_precision": {
+          "type": "varchar(16)",
+          "null": false
+        },
+        "valid_to_earliest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_to_latest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_to_precision": {
+          "type": "varchar(16)",
+          "null": false
+        }
+      }
+    },
     "django_content_type": {
       "model": "contenttypes.ContentType",
       "columns": {

@@ -651,7 +651,7 @@ Les domaines sont rangés dans les huit grandes lignes de l'application :
 | Société | `society` | `population`, `health`, `safety` |
 | Nature | `nature` | `climate`, `floods` |
 | Réseaux | `networks` | `infrastructures`, `transport` |
-| Culture et médias | `culture` | `heritage` |
+| Culture et médias | `culture` | `heritage`, `people` |
 
 Ce qui sert à plusieurs lignes reste à côté : `figures`, `territories`, `links`, `configured`, `progress`, `gaps`, `validation` et `providers`.
 

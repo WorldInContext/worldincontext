@@ -29,6 +29,7 @@ CLIMATE = "Climat"
 HAZARDS = "Risques naturels"
 MEDIA = "Médias"
 CULTURE = "Culture et patrimoine"
+PEOPLE = "Personnalités"
 HISTORY = "Histoire et événements"
 
 
@@ -49,7 +50,7 @@ LINES = (
     Line("society", "Société", (POPULATION, HEALTH, EDUCATION, SECURITY)),
     Line("nature", "Nature", (CLIMATE, HAZARDS, ENVIRONMENT, FARMING)),
     Line("networks", "Réseaux", (TRANSPORT, ENERGY)),
-    Line("culture", "Culture et médias", (CULTURE, MEDIA)),
+    Line("culture", "Culture et médias", (CULTURE, PEOPLE, MEDIA)),
 )
 
 #: In the order of the progress.

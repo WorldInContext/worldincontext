@@ -1367,6 +1367,167 @@ django_heritage_site = ["kind_id", "source_id", "known_to"]
 django_heritage_kind = ["id", "code"]
 
 [[query]]
+id = "biography_domains"
+version = 1
+sql = "../../biographies/v1/domains.sql"
+order_by = ["position", "code"]
+max_rows = 1000
+timeout_ms = 5000
+output = { code = "text", name = "text", description = "text" }
+[query.reads]
+django_biographies_domain = ["id", "code", "name", "description", "position"]
+django_biographies_person = ["source_id", "domains", "known_to"]
+django_temporal_core_source = ["id", "is_published"]
+
+[[query]]
+id = "biography_person"
+version = 1
+sql = "../../biographies/v1/person.sql"
+parameters = [{ name = "person", type = "text" }]
+order_by = ["id"]
+max_rows = 100
+timeout_ms = 2000
+[query.output]
+code = "text"
+name = "text"
+description = "text"
+domains = "json"
+born = "text"
+died = "text"
+url = "text"
+valid_from_earliest = "date"
+valid_from_latest = "date"
+valid_from_precision = "text"
+valid_to_earliest = "date"
+valid_to_latest = "date"
+valid_to_precision = "text"
+source = "text"
+[query.reads]
+django_biographies_person = [
+    "id", "source_id", "code", "name", "description", "domains", "born", "died", "url",
+    "valid_from_earliest", "valid_from_latest", "valid_from_precision",
+    "valid_to_earliest", "valid_to_latest", "valid_to_precision", "known_to",
+]
+django_temporal_core_source = ["id", "code", "is_published"]
+
+[[query]]
+id = "biography_steps"
+version = 1
+sql = "../../biographies/v1/steps.sql"
+parameters = [{ name = "person", type = "text" }]
+order_by = ["position"]
+max_rows = 5000
+timeout_ms = 2000
+[query.output]
+kind = "text"
+title = "text"
+detail = "text"
+location = "text"
+latitude = "decimal"
+longitude = "decimal"
+url = "text"
+valid_from_earliest = "date"
+valid_from_latest = "date"
+valid_from_precision = "text"
+valid_to_earliest = "date"
+valid_to_latest = "date"
+valid_to_precision = "text"
+source = "text"
+position = "integer"
+[query.reads]
+django_biographies_step = [
+    "id", "source_id", "person", "kind", "title", "detail", "location", "latitude", "longitude",
+    "url", "valid_from_earliest", "valid_from_latest", "valid_from_precision",
+    "valid_to_earliest", "valid_to_latest", "valid_to_precision", "known_to",
+]
+django_temporal_core_source = ["id", "code", "is_published"]
+
+[[query]]
+id = "biography_sources"
+version = 1
+sql = "../../biographies/v1/sources.sql"
+order_by = ["code"]
+max_rows = 1000
+timeout_ms = 5000
+[query.output]
+code = "text"
+name = "text"
+publisher = "text"
+url = "text"
+license = "text"
+note = "text"
+[query.reads]
+django_temporal_core_source = [
+    "id", "code", "name", "publisher", "url", "license", "note", "is_published",
+]
+django_biographies_person = ["source_id", "known_to"]
+django_biographies_step = ["source_id", "known_to"]
+
+[[query]]
+id = "biography_ranks"
+version = 1
+sql = "person_ranks.sql"
+order_by = ["place"]
+max_rows = 1000
+timeout_ms = 2000
+output = { code = "text" }
+[query.reads]
+django_temporal_core_source = ["id", "code", "is_published"]
+django_data_coverage_dataset = ["id", "code"]
+django_data_coverage_sourcerule = [
+    "dataset_id", "domain", "subject_kind", "subject_key", "authority", "position",
+]
+
+[[query]]
+id = "people"
+version = 1
+sql = "people.sql"
+parameters = [
+    { name = "valid_at", type = "date" },
+    { name = "domain", type = "text" },
+    { name = "territory_id", type = "uuid", required = false },
+    { name = "perspective", type = "text" },
+    { name = "place", type = "text" },
+    { name = "period", type = "text" },
+    { name = "limit", type = "integer" },
+]
+order_by = ["place_in_list"]
+max_rows = 10000
+timeout_ms = 10000
+[query.output]
+code = "text"
+name = "text"
+description = "text"
+born = "text"
+died = "text"
+place_kind = "text"
+location = "text"
+latitude = "decimal"
+longitude = "decimal"
+certainly_valid = "boolean"
+total = "integer"
+[query.reads]
+django_biographies_person = [
+    "id", "source_id", "code", "name", "description", "domains", "born", "died", "renown",
+    "valid_from_earliest", "valid_from_latest", "valid_from_precision",
+    "valid_to_earliest", "valid_to_latest", "valid_to_precision", "known_to",
+]
+django_biographies_step = [
+    "id", "source_id", "person", "kind", "location", "latitude", "longitude",
+    "valid_from_earliest", "valid_to_latest", "known_to",
+]
+django_temporal_core_source = ["id", "code", "is_published"]
+django_data_coverage_dataset = ["id", "code"]
+django_data_coverage_sourcerule = [
+    "dataset_id", "domain", "subject_kind", "subject_key", "authority", "position",
+]
+geography_perspective = ["id", "key"]
+geography_geometryversion = [
+    "territory_id", "perspective_id", "geometry",
+    "valid_from_earliest", "valid_to_latest", "known_to",
+]
+
+[[query]]
 id = "work_places"
 version = 1
 sql = "../../public-works/v1/places.sql"

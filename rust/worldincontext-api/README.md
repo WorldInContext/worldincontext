@@ -97,6 +97,8 @@ Les comptes sont ceux du back-office. Tous les comptes actifs lisent les mêmes 
 | `GET /v1/territories/{id}/events?at&perspective` | Les événements de toute l'histoire d'un territoire, dans ses frontières de ce jour |
 | `GET /v1/heritage?at&kind` | Le patrimoine de ce jour, d'un genre : `world-heritage` ou `monument`, les plus connus d'abord |
 | `GET /v1/heritage/{id}?at` | La fiche d'un site : dates, protections et source |
+| `GET /v1/biographies?at&perspective&domain&place&period&territory_id` | Les personnalités d'un domaine, en vie ce jour-là ou de tout temps (`period=all`), là où elles vivaient ou sont nées (`place=birth`) |
+| `GET /v1/biographies/{code}` | La fiche d'une personne : études, travail, prix, avec leurs lieux et leurs dates |
 | `GET /v1/infrastructure-kinds` | Les types d'infrastructures : routes, voies ferrées, gares, ports, aéroports, centrales |
 | `GET /v1/infrastructures?at&kind&perspective&territory_id&limit` | Celles d'un type, un jour donné, dans le monde ou dans un territoire : des points, les plus grands d'abord, ou des tracés simplifiés, avec leurs sources |
 | `GET /v1/infrastructures/{record}/figures?at` | Ce qui est compté dans un aéroport ou une gare ce jour-là, avec sa source, et un total par an |

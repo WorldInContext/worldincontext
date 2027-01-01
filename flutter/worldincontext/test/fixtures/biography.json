@@ -1,0 +1,151 @@
+{
+  "code": "P1",
+  "name": "Ada Exemple",
+  "description": "physicienne et peintre",
+  "domains": [
+    "sciences",
+    "arts"
+  ],
+  "born": "1900",
+  "died": "1985",
+  "period": {
+    "from": {
+      "earliest": "1900-01-01",
+      "latest": "1900-12-31",
+      "precision": "year"
+    },
+    "to": {
+      "earliest": "1985-05-02",
+      "latest": "1985-05-02",
+      "precision": "day"
+    }
+  },
+  "url": "https://example.org/P1",
+  "source": "sample-biographies",
+  "steps": [
+    {
+      "kind": "birth",
+      "title": "",
+      "detail": "",
+      "location": "Ville-Exemple",
+      "point": [
+        12.5,
+        51.5
+      ],
+      "period": {
+        "from": {
+          "earliest": "1900-01-01",
+          "latest": "1900-12-31",
+          "precision": "year"
+        },
+        "to": {
+          "earliest": "1901-01-01",
+          "latest": "1901-12-31",
+          "precision": "year"
+        }
+      },
+      "url": "",
+      "source": "sample-biographies"
+    },
+    {
+      "kind": "work",
+      "title": "Laboratoire d'Exemple",
+      "detail": "",
+      "location": "Ville-Exemple",
+      "point": [
+        2.5,
+        46.5
+      ],
+      "period": {
+        "from": {
+          "earliest": "1930-01-01",
+          "latest": "1930-12-31",
+          "precision": "year"
+        },
+        "to": {
+          "earliest": null,
+          "latest": null,
+          "precision": "unknown"
+        }
+      },
+      "url": "",
+      "source": "sample-biographies"
+    },
+    {
+      "kind": "award",
+      "title": "Prix d'Exemple",
+      "detail": "",
+      "location": "",
+      "point": null,
+      "period": {
+        "from": {
+          "earliest": "1950-12-10",
+          "latest": "1950-12-10",
+          "precision": "day"
+        },
+        "to": {
+          "earliest": "1950-12-11",
+          "latest": "1950-12-11",
+          "precision": "day"
+        }
+      },
+      "url": "",
+      "source": "sample-biographies"
+    },
+    {
+      "kind": "death",
+      "title": "",
+      "detail": "",
+      "location": "Ville-Exemple",
+      "point": [
+        2.5,
+        46.5
+      ],
+      "period": {
+        "from": {
+          "earliest": "1985-05-01",
+          "latest": "1985-05-01",
+          "precision": "day"
+        },
+        "to": {
+          "earliest": "1985-05-02",
+          "latest": "1985-05-02",
+          "precision": "day"
+        }
+      },
+      "url": "",
+      "source": "sample-biographies"
+    },
+    {
+      "kind": "study",
+      "title": "École sans date",
+      "detail": "",
+      "location": "",
+      "point": null,
+      "period": {
+        "from": {
+          "earliest": null,
+          "latest": null,
+          "precision": "unknown"
+        },
+        "to": {
+          "earliest": null,
+          "latest": null,
+          "precision": "unknown"
+        }
+      },
+      "url": "",
+      "source": "sample-biographies"
+    }
+  ],
+  "sources": [
+    {
+      "code": "sample-biographies",
+      "name": "Dictionnaire d'exemple",
+      "publisher": "Académie d'exemple",
+      "url": "",
+      "license": "CC0 1.0",
+      "note": "Personnes inventées."
+    }
+  ]
+}
