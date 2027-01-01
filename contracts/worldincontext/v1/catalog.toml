@@ -1181,7 +1181,7 @@ parameters = [
 order_by = ["place"]
 max_rows = 1
 timeout_ms = 2000
-output = { name = "text", place = "integer" }
+output = { name = "text", place = "integer", biography = "text" }
 [query.reads]
 django_parliament_participant = ["id", "scheme", "code", "name"]
 django_parliament_vote = ["ballot_id", "participant_id"]
@@ -1192,6 +1192,12 @@ django_mandates_personcode = ["person_id", "scheme_id", "code"]
 django_mandates_person = ["id", "name", "same_as_id"]
 django_mandates_term = ["person_id", "source_id", "known_to"]
 django_temporal_core_source = ["id", "is_published"]
+django_biographies_person = ["source_id", "code", "known_to"]
+django_content_type = ["id", "app_label", "model"]
+django_organizationatlas_organizationatlasperson = ["id", "source", "code", "same_as_id"]
+django_organizationatlas_organizationatlasdata = ["content_type_id", "object_id", "data_type_id", "value"]
+django_organizationatlas_organizationatlasdatatype = ["id", "data_type", "category_id"]
+django_organizationatlas_organizationatlasreferencecategory = ["id", "name"]
 
 [[query]]
 id = "person_career"

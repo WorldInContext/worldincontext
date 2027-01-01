@@ -7,7 +7,7 @@ Rien n'est tenu à la main. Le pipeline `search` relève tous les noms à la fin
 - **Ce qui est tapé** est comparé au début de chaque mot, sans les accents ni la ponctuation, dans n'importe quel ordre : « saint eti » trouve Saint-Étienne.
 - **L'ordre :** un nom entier, puis un début de nom, puis un mot à l'intérieur. À égalité, le poids décide : un pays passe avant une ville, et une grande ville avant un village.
 - **Les anciens noms** ont leur propre résultat, avec leurs dates : « Zaïre » mène à la carte de son époque. Une société se trouve aussi par ses anciens noms, mais n'a qu'un résultat.
-- **Une personne** qui a plusieurs codes n'apparaît qu'une fois, quand une fiche les relie. Seules celles que l'application sait ouvrir y sont : celles qui votent, qui dirigent ou dont la carrière est connue.
+- **Une personne** qui a plusieurs codes n'apparaît qu'une fois, quand une fiche les relie. Seules celles que l'application sait ouvrir y sont : celles qui votent, qui dirigent, dont la carrière est connue, ou qui ont une biographie. Un dirigeant qui en a une est relié à elle par son code Wikidata, jamais par son nom.
 
 ## Ajouter un type de résultat
 

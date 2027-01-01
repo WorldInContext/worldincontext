@@ -886,8 +886,10 @@ async fn a_territory_leads_to_ballots_votes_and_debates() {
     assert_eq!(status, 200, "{person}");
     assert_eq!(person["code"], "0");
     assert_eq!(person["name"], "Ada");
+    assert_eq!(person["biography"], Value::Null);
     let (_, leader) = get(&app, "/v1/people/wikidata/Q2124").await;
     assert_eq!(leader["name"], "Valéry Giscard d'Estaing");
+    assert_eq!(leader["biography"], Value::Null);
     let (status, nobody) = get(&app, "/v1/people/demo/nobody").await;
     assert_eq!(status, 404);
     assert_eq!(nobody["error"]["code"], "person_not_found");
@@ -996,6 +998,35 @@ async fn a_territory_leads_to_its_laws_and_their_ballots() {
     ] {
         let (status, body) = get(&app, &uri).await;
         assert_eq!((status, &body["error"]["code"]), (404, &json!(code)));
+    }
+}
+
+#[tokio::test]
+async fn a_leader_leads_to_the_life_that_has_their_code() {
+    let (app, mut database) = start("lives").await;
+    database
+        .execute(
+            // One of the records of the career of Ada is a page that a biography describes too.
+            "UPDATE django_organizationatlas_organizationatlasperson
+             SET source = 'wikidata', code = 'P1' WHERE source = 'demo-encyclopedia';
+             -- A leader has two codes, and only one of them has a biography.
+             UPDATE django_biographies_person SET code = 'Q2124' WHERE code = 'P2';
+             INSERT INTO django_mandates_personcode (person_id, scheme_id, code)
+             SELECT known.person_id, scheme.id, 'leader'
+             FROM django_mandates_personcode AS known, django_mandates_identifierscheme AS scheme
+             WHERE known.code = 'Q2124' AND scheme.key = 'govtrack'",
+        )
+        .await
+        .unwrap();
+    for (code, life) in [
+        ("demo/0", json!("P1")),
+        ("govtrack/leader", json!("Q2124")),
+        ("wikidata/Q2124", json!("Q2124")),
+        ("demo/1", Value::Null),
+    ] {
+        let (status, body) = get(&app, &format!("/v1/people/{code}")).await;
+        assert_eq!(status, 200, "{code}: {body}");
+        assert_eq!(body["biography"], life, "{code}");
     }
 }
 
@@ -2746,6 +2777,9 @@ async fn one_field_finds_every_kind_of_things() {
     assert_eq!(leader["kind"], "person");
     assert_eq!(leader["key"], "wikidata/Q2124");
     assert_eq!(leader["map"], Value::Null);
+    let painter = find(&app, "exemple", "&kind=person").await["results"][0].clone();
+    assert_eq!(painter["key"], "wikidata/P1");
+    assert_eq!(painter["detail"], "physicienne et peintre · 1900 – 1985");
     // A former name, and the number of a law.
     assert_eq!(
         names(&find(&app, "moulins", "").await),

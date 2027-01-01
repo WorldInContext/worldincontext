@@ -5,6 +5,7 @@ from importlib.util import find_spec
 
 import pytest
 from django.core.management import call_command
+from django_biographies.models import Person as Biography
 from django_data_bridge.engine import create_batch, execute, next_run
 from django_geography_core.models import (
     GeometryVersion,
@@ -155,6 +156,30 @@ def test_someone_with_several_codes_is_found_once(world):
     run()
     found = Entry.objects.filter(kind="person", spellings__contains="|ada|")
     assert [one.key for one in found] == ["demo/0"]  # the code of the votes
+
+
+def test_the_widely_known_are_found_once_even_if_they_led(world):
+    run()
+    ada = Entry.objects.get(key="wikidata/P1")
+    assert (ada.kind, ada.name) == ("person", "Ada Exemple")
+    assert ada.detail == "physicienne et peintre · 1900 – 1985"
+
+    # Only a shared code says that it is the same person, never the name.
+    source = Source.objects.get(code="sample-biographies")
+    for code, name in (("P3", "Ben"), ("Q2124", "Valéry Exemple")):
+        Biography.objects.create(
+            source=source, code=code, name=name, domains=["arts"], valid=since(1926)
+        )
+    run()
+    assert Entry.objects.filter(spellings__contains="|ben|").count() == 2
+    leader = Entry.objects.get(spellings__contains="|valery exemple|")
+    assert leader.key == "wikidata/Q2124"
+    assert "|valery giscard d estaing|" in leader.spellings
+    assert leader.detail == "Chef de l'État, France"
+
+    Source.objects.filter(code="sample-biographies").update(is_published=False)
+    run()
+    assert not Entry.objects.filter(spellings__contains="|ada exemple|").exists()
 
 
 def test_a_name_without_letters_cannot_be_typed():

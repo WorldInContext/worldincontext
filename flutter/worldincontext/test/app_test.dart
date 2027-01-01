@@ -371,7 +371,7 @@ void main() {
     );
     await tap(find.widgetWithText(ListRow, 'Ada'));
     expect(find.textContaining('Derniers votes jusqu’au'), findsOneWidget);
-    expect(client.requests.last, 'votes');
+    expect(client.requests, contains('votes'));
     // Only the main roles of that day, then all of them.
     expect(find.text('Councillor'), findsOneWidget);
     expect(
@@ -1380,6 +1380,7 @@ void main() {
       ),
       result('company', 'company-1', 'Durand Alimentation'),
       result('person', 'demo/0', 'Ada'),
+      result('person', 'wikidata/P1', 'Ada Exemple'),
       result('law', 'demo-council/t1', 'Budget 2020'),
       result('city', 'city-1', 'Atlantide'),
       result('planet', 'mars', 'Mars'),
@@ -1452,6 +1453,7 @@ void main() {
       await look(tester, 'xx');
       for (final (name, opened) in [
         ('Ada', 'votes'),
+        ('Ada Exemple', 'biography'),
         ('Budget 2020', 'text'),
       ]) {
         final row = find.widgetWithText(ListRow, name);
@@ -1670,6 +1672,13 @@ void main() {
       expect(find.text('Ada'), findsOneWidget);
       expect(find.text('Toute la carrière'), findsOneWidget);
       expect(history.last, '$map2020&window=person:demo/0');
+      expect(find.text('Son parcours'), findsNothing);
+      // A leader who is known for more than politics.
+      client.overrides['person'] = {...fixture('person'), 'biography': 'P1'};
+      await open(tester, map2020);
+      await open(tester, '$map2020&window=person:demo/0');
+      expect(find.text('Toute la carrière'), findsOneWidget);
+      expect(find.text('Son parcours'), findsOneWidget);
       client.missing.add('person');
       await open(tester, map2020);
       await open(tester, '$map2020&window=person:demo/nobody');

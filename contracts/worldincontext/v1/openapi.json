@@ -8747,6 +8747,14 @@
           "name"
         ],
         "properties": {
+          "biography": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Code of `/v1/biographies/{code}`, for someone whose life is told too. Null if no source ties\nboth.",
+            "example": "Q2124"
+          },
           "code": {
             "type": "string"
           },

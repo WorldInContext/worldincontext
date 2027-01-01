@@ -264,7 +264,7 @@ void openPerson(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     spacing: 8,
     children: [
-      PersonPolitics(api: api, person: person, day: day),
+      _PersonFile(api: api, person: person, day: day),
       ...more,
     ],
   ),
@@ -296,13 +296,40 @@ void _openPersonOf(
     builder: (_, found) => switch (found) {
       (final person?, _) => _Named(
         person.name,
-        child: PersonPolitics(api: api, person: person, day: day),
+        child: _PersonFile(api: api, person: person, day: day),
       ),
       (_, final life?) => _Named(life.name, child: LifeView(life)),
       _ => Empty(texts.personUnknown),
     },
   ),
 );
+
+/// What someone did in politics, then their life if they are known for more than that.
+class _PersonFile extends StatelessWidget {
+  const _PersonFile({
+    required this.api,
+    required this.person,
+    required this.day,
+  });
+
+  final PoliticsApi api;
+  final Person person;
+  final DateTime day;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: 8,
+    children: [
+      PersonPolitics(api: api, person: person, day: day),
+      PoliticsLoader(
+        load: () => api.life(person),
+        builder: (_, life) =>
+            life == null ? const SizedBox.shrink() : LifeView(life),
+      ),
+    ],
+  );
+}
 
 class _Named extends StatelessWidget {
   const _Named(this.name, {required this.child});

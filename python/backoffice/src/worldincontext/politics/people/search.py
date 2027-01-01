@@ -1,9 +1,14 @@
-"""Those who vote, speak or lead: each person once, by the code that says the most."""
+"""Those who vote, speak or lead, and the widely known: each once, by the code that says the most.
+
+The biographies are here too, so that a leader who has one is a single result.
+"""
 
 from collections import defaultdict
 from datetime import date
 
 from django.db import connection
+from django_biographies.models import Person as Biography
+from django_data_coverage.models import Authority, SourceRule
 from django_geography_core.models import TerritoryName
 from django_mandates.models import Term
 
@@ -11,6 +16,10 @@ from worldincontext.search.collect import LANGUAGE, Found
 
 PERSON = "person"
 _LEADER, _FORMER_LEADER, _VOTER, _OTHER = 750, 650, 450, 350
+#: The best known come before a former leader of another country, never before one of today.
+_KNOWN, _BEST_KNOWN = 450, 740
+#: The code that the sources of the biographies share.
+_WIKIDATA = "wikidata"
 #: Every code of a person, with what ties it to the others: see person_career.sql.
 _IDENTITIES = """
     WITH identity AS (
@@ -22,6 +31,12 @@ _IDENTITIES = """
         JOIN django_mandates_identifierscheme AS scheme ON scheme.id = known.scheme_id
         JOIN django_mandates_person AS person ON person.id = known.person_id
         JOIN django_mandates_person AS root ON root.id = coalesce(person.same_as_id, person.id)
+        UNION ALL
+        SELECT %(wikidata)s, known.code, known.name, NULL, NULL
+        FROM django_biographies_person AS known
+        JOIN django_temporal_core_source AS source
+          ON source.id = known.source_id AND source.is_published
+        WHERE known.known_to IS NULL
     ),
     record AS (
         SELECT person.source AS scheme, person.code, coalesce(person.same_as_id, person.id) AS root
@@ -86,42 +101,89 @@ def _offices():
     return offices
 
 
+def _lives():
+    """By code, who is widely known: what for, and how much."""
+    trusted = {
+        Authority.OFFICIAL: 0,
+        Authority.INTERNATIONAL: 1,
+        Authority.COMMUNITY: 2,
+    }
+    rules = {
+        rule.dataset.code: (
+            rule.position is None,
+            rule.position or 0,
+            trusted.get(rule.authority, 3),
+        )
+        for rule in SourceRule.objects.filter(
+            domain="biographies", subject_kind="person", subject_key=""
+        ).select_related("dataset")
+    }
+    lives = {}
+    known = Biography.objects.current().filter(source__is_published=True)
+    for life in known.select_related("source"):
+        order = (*rules.get(life.source.code, (True, 0, 4)), life.source.code)
+        if life.code not in lives or order < lives[life.code][0]:
+            lives[life.code] = (order, life)
+    return {code: life for code, (_, life) in lives.items()}
+
+
+def _ties(row):
+    scheme, code, _, mandate, career, _ = row
+    ties = [("career", career)] * bool(career) + [("mandate", mandate)] * bool(mandate)
+    return [*ties, ("code", (scheme, code))]
+
+
+def _told(life):
+    """What tells someone apart from a namesake: `physicienne · 1867 – 1934`."""
+    dates = " – ".join(filter(None, (life.born, life.died)))
+    return " · ".join(filter(None, (life.description, dates)))
+
+
 def collect(reference):
-    offices = _offices()
+    offices, lives = _offices(), _lives()
     with connection.cursor() as cursor:
-        cursor.execute(_IDENTITIES)
+        cursor.execute(_IDENTITIES, {"wikidata": _WIKIDATA})
         rows = cursor.fetchall()
-    # Two codes are of the same person when a record of a career, or of a mandate, has both.
+    # Two codes are of the same person when a record of a career, or of a mandate, has both. A name
+    # is never enough.
     groups, members = {}, defaultdict(list)
     for row in rows:
-        ties = [("career", row[4])] * bool(row[4]) + [("mandate", row[3])] * bool(row[3])
-        ties = ties or [("code", row[:2])]
+        ties = _ties(row)
         group = next((groups[tie] for tie in ties if tie in groups), ties[0])
         for other in {groups.get(tie, group) for tie in ties} - {group}:
-            members[group] += members.pop(other)
-            groups.update({tie: group for tie, known in groups.items() if known == other})
+            moved = members.pop(other)
+            members[group] += moved
+            groups.update(dict.fromkeys((tie for one in moved for tie in _ties(one)), group))
         groups.update(dict.fromkeys(ties, group))
         members[group].append(row)
     for known in members.values():
-        # The code of the votes opens them and the career. Wikidata only knows the career.
-        known.sort(key=lambda row: (row[5] is None, row[0] == "wikidata", row[0], row[1]))
+        # The code of the votes opens them and the career. Wikidata only knows the career and the
+        # life.
+        known.sort(key=lambda row: (row[5] is None, row[0] == _WIKIDATA, row[0], row[1]))
         scheme, code, name, _, root, chamber = known[0]
         held = max((offices[row[3]] for row in known if row[3] in offices), default=None)
-        if chamber is None and held is None and root is None:
+        life = next(
+            (lives[row[1]] for row in known if row[0] == _WIKIDATA and row[1] in lives), None
+        )
+        if chamber is None and held is None and root is None and life is None:
             continue  # Nothing would open.
         names = [row[2] for row in known]
+        role = " · ".join(filter(None, (held[1] if held else "", chamber or "")))
+        weight = _OTHER
+        if held:
+            weight = _LEADER if held[0][0] == date.max else _FORMER_LEADER
+        elif chamber:
+            weight = _VOTER
+        if life:
+            weight = max(weight, min(_BEST_KNOWN, _KNOWN + life.renown))
         yield Found(
             kind=PERSON,
             key=f"{scheme}/{code}",
             name=name,
             # So that a family name is the start of a name too.
             other_names=(*names, *(_reversed(one) for one in names)),
-            detail=" · ".join(filter(None, (held[1] if held else "", chamber or ""))),
-            weight=(_LEADER if held[0][0] == date.max else _FORMER_LEADER)
-            if held
-            else _VOTER
-            if chamber
-            else _OTHER,
+            detail=role or (_told(life) if life else ""),
+            weight=weight,
         )
 
 
