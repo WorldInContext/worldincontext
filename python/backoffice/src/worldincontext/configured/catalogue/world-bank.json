@@ -2243,6 +2243,40 @@
           }
         }
       }
+    },
+    {
+      "words": {
+        "indicator": "tourist-arrivals",
+        "series": "ST.INT.ARVL",
+        "title": "International tourism, number of arrivals",
+        "name": "Touristes venus de l'étranger",
+        "counted": "Arrivées de l'année, d'après l'ONU Tourisme"
+      },
+      "figures": {
+        "indicator": {
+          "code": "tourist-arrivals",
+          "name": "Touristes venus de l'étranger",
+          "definition": "Voyageurs d'un autre pays qui restent au moins une nuit. Une personne qui vient deux fois compte deux fois. Certains pays ne connaissent que l'ensemble des visiteurs, même d'un jour : ils ont alors un chiffre plus élevé."
+        },
+        "unit": {
+          "code": "arrival",
+          "name": "arrivées"
+        },
+        "display": {
+          "is_published": true,
+          "theme": "Tourisme",
+          "position": 170,
+          "decimals": 0,
+          "limits": "500000 2000000 5000000 10000000 30000000 80000000"
+        }
+      },
+      "config": {
+        "fields": {
+          "value": {
+            "decimals": 0
+          }
+        }
+      }
     }
   ]
 }

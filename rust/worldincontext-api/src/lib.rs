@@ -17,6 +17,7 @@ mod profile;
 mod progress;
 mod race;
 mod ranks;
+mod search;
 mod sources;
 mod timeline;
 mod topics;
@@ -52,13 +53,13 @@ use politics::{career, elections, government, laws, network, parliament};
     ),
     paths(
         login, refresh, logout, options, sign_up, change_password, authorize, login_with, ask_link, use_link, reset_password, add_email, verify_email, second_factor, second_factor_login, set_up_second_factor, activate_second_factor, deactivate_second_factor, renew_recovery_codes, preferences, save_preferences, indicators::indicators, map::map, race::race, profile::profile, ranks::ranks, government::government, emblems::emblems, links::links, timeline::timeline,
-        parliament::parliament, laws::laws, laws::text, parliament::ballot, parliament::votes, parliament::chambers, parliament::declaration, career::career, parliament::report,
+        parliament::parliament, laws::laws, laws::text, parliament::ballot, parliament::votes, parliament::chambers, parliament::declaration, career::person, career::career, parliament::report,
         network::network, front::front,
         heritage::sites, heritage::site,
         works::places, works::of_place, elections::elections, elections::map, elections::result, elections::of_territory, companies::companies, companies::company, companies::institutions, companies::institution,
         events::of_day, events::of_territory, events::conflict_zones,
         infrastructures::kinds, infrastructures::infrastructures, infrastructures::traffic,
-        progress::progress, progress::of_territory, freshness::freshness, topics::topics, run_query
+        progress::progress, progress::of_territory, freshness::freshness, topics::topics, search::search, run_query
     ),
     components(schemas(ErrorBody)),
     modifiers(&Bearer)
@@ -695,6 +696,7 @@ pub fn app(bridge: Bridge, access: Access, allowed_origins: Vec<HeaderValue>) ->
             "/v1/people/{scheme}/{code}/declaration",
             get(parliament::declaration),
         )
+        .route("/v1/people/{scheme}/{code}", get(career::person))
         .route("/v1/people/{scheme}/{code}/career", get(career::career))
         .route(
             "/v1/chambers/{chamber}/sittings/{sitting}/report",
@@ -704,6 +706,7 @@ pub fn app(bridge: Bridge, access: Access, allowed_origins: Vec<HeaderValue>) ->
         .route("/v1/network", get(network::network))
         .route("/v1/race", get(race::race))
         .route("/v1/topics", get(topics::topics))
+        .route("/v1/search", get(search::search))
         .route("/v1/progress", get(progress::progress))
         .route("/v1/freshness", get(freshness::freshness))
         .route("/v1/territories/{id}/progress", get(progress::of_territory))

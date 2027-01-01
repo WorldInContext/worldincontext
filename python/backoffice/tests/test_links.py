@@ -15,6 +15,7 @@ from django_temporal_core import PartialDate, TemporalRange
 
 from worldincontext.providers import cepii, unhcr, world_bank_aid
 from worldincontext.providers.eu_sanctions import EuSanctionsProvider
+from worldincontext.providers.eurostat_visitors import EurostatVisitorsProvider
 from worldincontext.providers.files import write_archive
 from worldincontext.providers.un_migrants import UnitedNationsMigrantsProvider
 from worldincontext.providers.wikidata_memberships import WikidataMembershipsProvider
@@ -349,3 +350,36 @@ def test_migrants_are_counted_on_the_first_of_july(tmp_path):
     assert (link.origin.code, link.destination.code, link.value) == ("MLI", "FRA", 80)
     assert str(link.valid) == "[2024-07-01, 2024-07-02)"
     assert "830" in issue.reason
+
+
+# --- Visitors ------------------------------------------------------------------------------
+
+
+def test_visitors_go_from_their_country_to_the_one_they_visit(tmp_path):
+    path = tmp_path / "visitors.csv"
+    day = "12/10/26 23:00:00"
+    path.write_text(
+        "LAST UPDATE,c_resid,geo,TIME_PERIOD,OBS_VALUE,OBS_FLAG\n"
+        f"{day},DE,FR,2024,7672061,\n"
+        f"{day},CH_LI,EL,2024,500000,e\n"
+        # Residents in their own country, then groups.
+        f"{day},FR,FR,2024,126508114,\n"
+        f"{day},CH_LI,CH,2024,9000000,\n"
+        f"{day},ASI_OTH,FR,2024,1500000,\n"
+        f"{day},US,EU27_2020,2024,30000000,\n"
+        f"{day},UA,FR,2024,0,\n"
+        f"{day},US,FR,2023,,u\n"
+        f"{day},US,ZZ,2024,5,\n"
+    )
+    german, swiss, unknown = EurostatVisitorsProvider().read(path)
+    assert (german.origin.code, german.destination.code, german.value) == ("DEU", "FRA", 7672061)
+    assert str(german.valid) == "[2024-01-01, 2025-01-01)"
+    assert (swiss.origin.code, swiss.destination.code) == ("CHE", "GRC")
+    assert unknown.key == "ZZ"
+
+
+def test_an_answer_of_eurostat_that_is_not_a_table_is_an_error(tmp_path):
+    path = tmp_path / "visitors.csv"
+    path.write_text("<syncResponse><status>SUBMITTED</status></syncResponse>")
+    with pytest.raises(ValueError, match="ask again later"):
+        list(EurostatVisitorsProvider().read(path))

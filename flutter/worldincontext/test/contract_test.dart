@@ -99,6 +99,7 @@ void main() {
     ('votes', 'PersonVotes'),
     ('declaration', 'Declaration'),
     ('career', 'Career'),
+    ('person', 'Person'),
     ('network', 'Network'),
     ('chambers', 'Chambers'),
     ('race', 'Race'),
@@ -106,6 +107,7 @@ void main() {
     ('topics', 'Topics'),
     ('freshness', 'Freshness'),
     ('progress', 'Progress'),
+    ('search', 'SearchResults'),
     ('territory-progress', 'TerritoryProgress'),
     ('front', 'Front'),
     ('report', 'Report'),
@@ -158,6 +160,7 @@ void main() {
     expect(required('/v1/topics'), isEmpty);
     expect(required('/v1/heritage'), {'at'});
     expect(required('/v1/heritage/{id}'), {'id', 'at'});
+    expect(required('/v1/search'), {'text', 'at', 'language'});
     expect(required('/v1/map'), {'at', 'perspective', 'language'});
     expect(required('/v1/timeline'), {'perspective'});
     expect(required('/v1/territories/{id}'), {'id', 'at', 'language'});
@@ -180,6 +183,7 @@ void main() {
       'chamber',
       'code',
     });
+    expect(required('/v1/people/{scheme}/{code}'), {'scheme', 'code'});
     expect(required('/v1/people/{scheme}/{code}/career'), {
       'scheme',
       'code',

@@ -21,6 +21,7 @@ NEUTRAL = {
     "progress",
     "providers",
     "publication",
+    "search",
     "sources",
     "territories",
     "themes",
