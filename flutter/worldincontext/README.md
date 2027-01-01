@@ -231,17 +231,19 @@ Pour ajouter un thème, complétez la liste `themes` de [`config.dart`](lib/src/
 
 ## Langues
 
-L'anglais n'est pas encore proposé, car il manque des écrans. Pour l'essayer, ajoutez `--dart-define=ENGLISH=true` : un bouton choisit alors la langue. L'anglais est la langue par défaut : l'application s'ouvre dans la langue du système si elle est proposée, sinon en anglais. Le choix est gardé sur l'appareil.
+L'application existe en anglais et en français. L'anglais est la langue par défaut : l'application s'ouvre dans la langue du système si elle est proposée, sinon en anglais. Un bouton change de langue, et le choix est gardé sur l'appareil.
 
 - **Un texte** a le même nom dans [`app_en.arb`](lib/src/l10n/app_en.arb), la référence, et dans [`app_fr.arb`](lib/src/l10n/app_fr.arb). Le code le lit avec `texts.signOut`. `flutter pub get` écrit les classes, qui ne sont pas dans le dépôt ; après un changement, `flutter gen-l10n` les récrit.
 - **Un texte avec un nombre** s'écrit avec `counted(3, texts.deaths)`, et choisit le singulier ou le pluriel de la langue. Les dates, les nombres et les rangs passent par [`format.dart`](lib/src/format.dart).
 - **Une constante** ne peut pas contenir un texte : il ne changerait pas de langue.
 - **Une autre langue** demande un fichier `.arb` et une ligne dans [`languages.dart`](lib/src/languages.dart).
 - **Les noms** des territoires sont demandés à l'API dans la langue choisie.
+- **Les noms de la base** (indicateurs, thèmes, unités, sujets, élections…) sont en français dans les réponses de l'API. L'application charge leurs traductions à l'ouverture, et les classes qui lisent ces réponses les remplacent avec `named`. Un nom sans traduction reste en français. Voir [Traduire un nom](../../python/backoffice/README.md#traduire-un-nom).
+- **Restent dans la langue de leur source** : les titres des votes, des lois, des travaux et des actualités, les parcours des personnes et leurs métiers.
 
 ## Icônes et logo
 
-Les icônes propres à l'application sont dans [`icons.dart`](lib/src/icons.dart), avec les noms des thèmes et des repères. Elles suivent les couleurs du thème, comme celles de Material. Un thème d'indicateurs ou de liens reçoit la sienne d'après son nom français, dans `AppIcons.ofTheme` ; renommé dans l'administration, il s'affiche sans icône. Voir [`design`](../../design/) pour en ajouter une ou changer le logo.
+Les icônes propres à l'application sont dans [`icons.dart`](lib/src/icons.dart), avec les noms des thèmes et des repères. Elles suivent les couleurs du thème, comme celles de Material. Un thème d'indicateurs ou de liens reçoit la sienne d'après son nom français, quelle que soit la langue, dans `AppIcons.ofTheme` ; renommé dans l'administration, il s'affiche sans icône. Voir [`design`](../../design/) pour en ajouter une ou changer le logo.
 
 ## Tests
 
@@ -256,7 +258,7 @@ flutter test
 - Pas de date avant notre ère : l'API ne les enregistre pas encore.
 - Les contours de démonstration sont dessinés à la main.
 - Le curseur connaît le début et la fin des frontières, pas les trous éventuels entre les deux.
-- L'interface n'est traduite qu'en partie, voir [Langues](#langues). Le nom d'un indicateur est celui saisi dans l'administration, dans une seule langue.
+- Ce qui vient des sources n'est pas traduit, voir [Langues](#langues).
 - La liste des indicateurs est lue à l'ouverture : rechargez l'application après une publication.
 - Les paquets ne sont pas signés pour les magasins d'applications.
 

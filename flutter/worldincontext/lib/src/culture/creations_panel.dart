@@ -48,8 +48,8 @@ class _ListPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Panel(
     title: switch (creations.made) {
-      Made.all => '$title de toutes les époques',
-      _ => '$title au ${formatDay(creations.day)}',
+      Made.all => texts.titleOfAllTimes(title),
+      _ => texts.titleOn(title, formatDay(creations.day)),
     },
     scrollable: true,
     child: Column(
@@ -63,16 +63,13 @@ class _ListPanel extends StatelessWidget {
           ),
           if (creations.made == Made.all)
             Text(
-              'Dans ses frontières du ${formatDay(creations.day)}.',
+              texts.insideBordersOf(formatDay(creations.day)),
               style: mutedStyle(context, 13),
             ),
         ] else
-          const Text(
-            'Choisissez un territoire sur la carte pour ne voir que ce qui s’y '
-            'trouve.',
-          ),
+          Text(texts.creationsChoose),
         SelectField<Made>(
-          label: 'Époque',
+          label: texts.period,
           value: creations.made,
           options: [for (final made in Made.values) Option(made, made.label)],
           onChanged: creations.choose,
@@ -92,25 +89,16 @@ class _ListPanel extends StatelessWidget {
       return [
         Empty(
           creations.made == Made.all
-              ? 'Rien de connu ici.'
-              : 'Rien de connu à cette date.',
+              ? texts.creationsNone
+              : texts.creationsNoneThen,
         ),
       ];
     }
     return [
-      Text(formatCount(found.total, 'résultat', 'résultats'), style: bold),
+      Text(counted(found.total, texts.creationsCount), style: bold),
       if (found.total > found.creations.length)
-        Text(
-          'Seuls les ${formatNumber('${found.creations.length}')} plus connus '
-          'sont affichés.',
-        ),
-      const Notice(
-        icon: Icons.info_outline,
-        message:
-            'Le lieu peut être celui de la découverte, le musée qui garde '
-            'l’œuvre aujourd’hui, ou seulement son pays d’origine : la fiche '
-            'le dit.',
-      ),
+        Text(texts.creationsCut(formatNumber('${found.creations.length}'))),
+      Notice(icon: Icons.info_outline, message: texts.creationsPlaceNote),
       SearchList(
         controller: creations,
         items: found.creations,
@@ -125,19 +113,18 @@ class _ListPanel extends StatelessWidget {
           label: one.name,
           detail: [
             if (one.authors.isNotEmpty) _authors(one.authors),
-            if (one.made.isNotEmpty) one.made,
+            if (one.made.isNotEmpty) formatWrittenDate(one.made),
             if (one.location.isNotEmpty) one.location,
-            if (creations.made != Made.all && !one.certain) 'date incertaine',
-            if (one.point == null) 'pas de repère sur la carte',
+            if (creations.made != Made.all && !one.certain) texts.uncertainDate,
+            if (one.point == null) texts.noMark,
           ].join(' · '),
           leading: Icon(AppIcons.ofPeople(creations.domain)),
           onTap: () => creations.openCreation(one),
         ),
-        label: 'Trouver un titre, un auteur ou un lieu',
-        empty: 'Rien de ce titre, de cet auteur ou de ce lieu.',
+        label: texts.creationFind,
+        empty: texts.creationNotFound,
         cut: (count) =>
-            '${SearchList.most} résultats affichés sur '
-            '${formatNumber('$count')}, les plus connus.',
+            texts.creationsSearchCut(SearchList.most, formatNumber('$count')),
       ),
       for (final source in found.sources) SourceCard(source),
     ];
@@ -150,17 +137,9 @@ String _authors(List<Author> authors) {
   return [
     for (final author in authors.take(most)) author.name,
     if (authors.length > most)
-      formatCount(authors.length - most, 'autre', 'autres'),
+      counted(authors.length - most, texts.othersCount),
   ].join(', ');
 }
-
-String _placeLabel(String kind) => switch (kind) {
-  'made' => 'Lieu de création ou de découverte',
-  'site' => 'Se trouve à',
-  'kept' => 'Conservé aujourd’hui à',
-  'country' => 'Pays d’origine',
-  _ => 'Lieu',
-};
 
 class _CreationPanel extends StatelessWidget {
   const _CreationPanel({
@@ -177,7 +156,7 @@ class _CreationPanel extends StatelessWidget {
     title: creation.name,
     scrollable: true,
     actions: [
-      IconAction(Icons.close, 'Revenir à la liste', onPressed: creations.close),
+      IconAction(Icons.close, texts.backToList, onPressed: creations.close),
     ],
     child: CreationView(
       creation: creation,
@@ -238,17 +217,23 @@ class CreationView extends StatelessWidget {
     children: [
       if (showsName) Text(creation.name, style: bold),
       if (creation.description.isNotEmpty) Text(sentence(creation.description)),
-      if (creation.made.isNotEmpty) Text('Date : ${creation.made}'),
+      if (creation.made.isNotEmpty)
+        Text(texts.dateIs(formatWrittenDate(creation.made))),
       if (creation.movement.isNotEmpty)
-        Text('Mouvement : ${creation.movement}'),
+        Text(texts.movementIs(creation.movement)),
       if (creation.location.isNotEmpty)
-        Text('${_placeLabel(creation.placeKind)} : ${creation.location}'),
+        Text(
+          texts.labelled(
+            texts.creationPlace(creation.placeKind),
+            creation.location,
+          ),
+        ),
       if (creation.authors.isNotEmpty)
         Surface(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Semantics(header: true, child: const Text('Par', style: bold)),
+              Semantics(header: true, child: Text(texts.madeBy, style: bold)),
               for (final author in creation.authors)
                 ListRow(
                   label: author.name,
@@ -261,7 +246,7 @@ class CreationView extends StatelessWidget {
       if (creation.url.isNotEmpty)
         Align(
           alignment: Alignment.centerLeft,
-          child: SourceLink(creation.url, label: 'Voir sa page'),
+          child: SourceLink(creation.url, label: texts.seeCreationPage),
         ),
       for (final source in sources) SourceCard(source),
     ],
@@ -275,9 +260,8 @@ class CreationView extends StatelessWidget {
     headerActions: const [ShareButton(iconOnly: true)],
     builder: (_) => PoliticsLoader(
       load: () => lives.find(author.code),
-      builder: (_, life) => life == null
-          ? const Empty('Sa vie n’est pas encore racontée ici.')
-          : LifeView(life),
+      builder: (_, life) =>
+          life == null ? Empty(texts.lifeNotTold) : LifeView(life),
     ),
   );
 }

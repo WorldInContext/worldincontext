@@ -4,6 +4,7 @@ import 'package:flutter_api_sdk/flutter_api_sdk.dart';
 import '../api.dart';
 import '../culture/people_api.dart';
 import '../json.dart';
+import '../languages.dart';
 
 /// The routes of the Rust API about parliaments.
 class PoliticsApi {
@@ -158,7 +159,7 @@ class KnownPerson implements Person {
 class Chamber {
   Chamber.fromJson(Json json)
     : code = json['code']! as String,
-      name = json['name']! as String,
+      _name = json['name']! as String,
       legislature = switch (json['legislature']) {
         null => null,
         final legislature => (legislature as Json)['name']! as String,
@@ -169,7 +170,9 @@ class Chamber {
       ballots = readList(json['ballots'], BallotSummary.fromJson),
       sittings = readList(json['sittings'], Sitting.fromJson);
 
-  final String code, name;
+  final String code;
+  final String _name;
+  String get name => named(_name);
   final String? legislature;
 
   /// The day of [ballots]: it can be months before the day asked.
@@ -183,13 +186,15 @@ class Chamber {
 class ChamberBallots {
   ChamberBallots.fromJson(Json json)
     : code = json['code']! as String,
-      name = json['name']! as String,
+      _name = json['name']! as String,
       day = readDay(json['ballots_on'])!,
       previousDay = readDay(json['previous_ballots_on']),
       nextDay = readDay(json['next_ballots_on']),
       ballots = readList(json['ballots'], BallotSummary.fromJson);
 
-  final String code, name;
+  final String code;
+  final String _name;
+  String get name => named(_name);
 
   /// The day of [ballots]: it can be months before the day asked.
   final DateTime day;
@@ -253,7 +258,7 @@ class FrontBallot {
     : id = json['id']! as String,
       day = readDay(json['held_on'])!,
       chamber = json['chamber']! as String,
-      chamberName = json['chamber_name']! as String,
+      _chamberName = json['chamber_name']! as String,
       subject = json['subject']! as String,
       stage = json['stage']! as String,
       isCensure = json['is_censure']! as bool,
@@ -261,7 +266,9 @@ class FrontBallot {
       tally = Tally.fromJson(json),
       required = json['required'] as int?;
 
-  final String id, chamber, chamberName, subject, outcome;
+  final String id, chamber, subject, outcome;
+  final String _chamberName;
+  String get chamberName => named(_chamberName);
 
   /// Such as `nouvelle lecture`. Empty if it is not known.
   final String stage;
@@ -696,7 +703,7 @@ class NetworkPerson implements NetworkNode, Person {
     required this.code,
     required this.name,
     required this.chamber,
-    required this.chamberName,
+    required this._chamberName,
     this.group,
   });
 
@@ -718,7 +725,9 @@ class NetworkPerson implements NetworkNode, Person {
   @override
   final String scheme, code, name;
 
-  final String chamber, chamberName;
+  final String chamber;
+  final String _chamberName;
+  String get chamberName => named(_chamberName);
 
   /// The one of their last vote.
   final NetworkGroup? group;

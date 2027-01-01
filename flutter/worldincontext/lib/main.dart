@@ -34,7 +34,6 @@ Future<void> main() async {
         preferences.setString(_themeKey, jsonEncode(settings.toJson())),
   );
   final languages = LanguageController(
-    offered: hasEnglish ? Language.values : const [Language.french],
     saved: await _savedLanguage(preferences),
     system: PlatformDispatcher.instance.locales,
     onChanged: (language) => preferences.setString(_languageKey, language.code),

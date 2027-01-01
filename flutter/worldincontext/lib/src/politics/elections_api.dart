@@ -4,6 +4,7 @@ import 'package:flutter_api_sdk/flutter_api_sdk.dart';
 
 import '../api.dart';
 import '../json.dart';
+import '../languages.dart';
 
 /// The routes of the Rust API about elections and referendums.
 class ElectionsApi {
@@ -80,18 +81,20 @@ class Election {
   Election.fromJson(Json json)
     : code = json['code']! as String,
       kind = json['kind']! as String,
-      name = json['name']! as String,
+      _name = json['name']! as String,
       round = json['round'] as int?,
       question = json['question']! as String,
       heldOn = readDay(json['held_on'])!,
       territoryId = json['territory_id'] as String?,
-      note = json['note']! as String,
+      _note = json['note']! as String,
       source = json['source']! as String;
 
   /// Such as `parliament` or `regional`.
   final String kind;
 
-  final String code, name;
+  final String code;
+  final String _name;
+  String get name => named(_name);
 
   /// Null if there is only one.
   final int? round;
@@ -105,7 +108,8 @@ class Election {
   final String? territoryId;
 
   /// What a reader must know. Often empty.
-  final String note;
+  final String _note;
+  String get note => named(_note);
 
   /// The code of an [Source].
   final String source;
@@ -130,15 +134,21 @@ class Summary {
 class Votes {
   Votes.fromJson(Json json)
     : code = json['code']! as String,
-      name = json['name']! as String,
-      affiliation = json['affiliation'] as String?,
+      _name = json['name']! as String,
+      _affiliation = json['affiliation'] as String?,
       color = readColor(json['color']),
       votes = json['votes']! as int;
 
-  final String code, name;
+  final String code;
+  final String _name;
+  String get name => named(_name);
 
   /// Null if there is none.
-  final String? affiliation;
+  final String? _affiliation;
+  String? get affiliation => switch (_affiliation) {
+    final text? => named(text),
+    null => null,
+  };
 
   /// Null if there is none.
   final Color? color;

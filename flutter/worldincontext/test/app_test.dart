@@ -112,6 +112,19 @@ Json longRace() => {
   ],
 };
 
+/// The names of the database in English, from the file that fills it.
+final Json translations = {
+  'rows': [
+    for (final MapEntry(:key, :value) in (jsonDecode(
+      File(
+        '../../python/backoffice/src/worldincontext/wording/'
+        'translations/en.json',
+      ).readAsStringSync(),
+    ) as Json).entries)
+      {'text': key, 'translation': value},
+  ],
+};
+
 /// Answers with the fixtures. [hold] keeps the answers for a day until it completes.
 class FakeClient implements ApiClient {
   final requests = <String>[];
@@ -196,7 +209,7 @@ class FakeClient implements ApiClient {
     }
     final year = day.split('-').first;
     final name = switch (kind) {
-      'queries' => 'perspectives',
+      'queries' => path.last,
       'indicators' => 'indicators',
       'timeline' => 'timeline',
       'map' => year == '2020' ? 'map-2020' : 'map-1980',
@@ -232,6 +245,7 @@ class FakeClient implements ApiClient {
         message: '',
       );
     }
+    if (name == 'translations') return decode(translations);
     return decode(
       overrides['$name ${query['indicator']}'] ??
           overrides[name] ??
@@ -292,14 +306,16 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    final topic = world.offered.firstWhere((topic) => topic.name == name);
+    final topic = world.offered.firstWhere(
+      (topic) => original(topic.name) == name,
+    );
     await tap(
       find.descendant(
         of: find.byType(LinesBar),
         matching: find.text(topic.line.title),
       ),
     );
-    final row = find.widgetWithText(ListRow, name);
+    final row = find.widgetWithText(ListRow, topic.name);
     if (row.evaluate().isEmpty) {
       await tap(find.widgetWithText(ListRow, topic.sector));
     }
@@ -309,7 +325,7 @@ void main() {
       if (other.code != topic.code) world.remove(other.code);
     }
     await tester.pumpAndSettle();
-    await tap(find.bySemanticsLabel('Détailler $name'));
+    await tap(find.bySemanticsLabel(texts.topicDetail(topic.name)));
   }
 
   /// Takes a subject off the map, from its label above the map.
@@ -4034,6 +4050,49 @@ void main() {
     expect(client.languages['map'], 'fr');
     expect(client.languages['territories'], 'fr');
     expect(world.openId, opened);
+  });
+
+  /// What is on the screen and looks French.
+  Set<String> french(WidgetTester tester) => {
+    for (final text in tester.widgetList<RichText>(
+      find.byType(RichText, skipOffstage: false),
+    ))
+      if (RegExp(
+        r'[àâçèêëîïôûùœ]|\b(les?|la|des|du|une?|est|sur|aucune?|pour|dans|au|et|avec)\b',
+        caseSensitive: false,
+      ).hasMatch(text.text.toPlainText()))
+        text.text.toPlainText(),
+  };
+
+  testWidgets('nothing stays in French but the words of the sources', (
+    tester,
+  ) async {
+    client.politics = true;
+    await start(tester, languages: [Language.english]);
+    void look(String where) {
+      expect(tester.takeException(), isNull, reason: where);
+      expect(
+        french(tester).where(
+          (text) => !RegExp(
+            'exemple|Modèle|physicienne|Centrale du Fleuve|Barrage|'
+            'électricité est produite|^Œuvres|Un inconnu',
+          ).hasMatch(text),
+        ),
+        isEmpty,
+        reason: where,
+      );
+    }
+
+    look('the map');
+    for (final topic in [...world.offered]) {
+      if (topic.kind == TopicKind.profile || !topic.isKnown) continue;
+      await showTopic(tester, original(topic.name));
+      look(topic.name);
+    }
+    await start(tester, languages: [Language.english]);
+    await openFrance(tester);
+    look('France');
+    expect(find.text('Population'), findsWidgets);
   });
 
   testWidgets('the lists of what is on the map follow the language', (

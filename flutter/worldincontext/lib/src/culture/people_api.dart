@@ -3,25 +3,28 @@ import 'package:flutter_geo_workspace/flutter_geo_workspace.dart';
 
 import '../api.dart';
 import '../json.dart';
+import '../languages.dart';
 
 /// Which place of a life puts someone on the map.
 enum LifePlace {
-  life('Là où ils vivaient'),
-  birth('Là où ils sont nés');
+  life,
+  birth;
 
-  const LifePlace(this.label);
-
-  final String label;
+  String get label => switch (this) {
+    life => texts.placeLived,
+    birth => texts.placeBorn,
+  };
 }
 
 /// Which people are given.
 enum Lives {
-  day('En vie à cette date'),
-  all('De toutes les époques');
+  day,
+  all;
 
-  const Lives(this.label);
-
-  final String label;
+  String get label => switch (this) {
+    day => texts.livesDay,
+    all => texts.livesAll,
+  };
 }
 
 /// The known people: scientists, artists, writers…
@@ -74,7 +77,7 @@ class PeopleApi {
 
 class KnownPeople {
   KnownPeople.fromJson(Json json)
-    : description = (json['domains']! as List<Object?>)
+    : _description = (json['domains']! as List<Object?>)
           .cast<Json>()
           .where((domain) => domain['code'] == json['domain'])
           .map((domain) => domain['description']! as String)
@@ -84,7 +87,11 @@ class KnownPeople {
       sources = readList(json['sources'], Source.fromJson);
 
   /// Of the domain. Null if there is none.
-  final String? description;
+  final String? _description;
+  String? get description => switch (_description) {
+    final text? => named(text),
+    null => null,
+  };
 
   /// It can be more than [people].
   final int total;

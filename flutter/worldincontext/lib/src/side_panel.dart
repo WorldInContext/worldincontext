@@ -17,6 +17,7 @@ import 'parts.dart';
 import 'politics/laws_view.dart';
 import 'politics/politics_view.dart';
 import 'world_controller.dart';
+import 'languages.dart';
 
 /// The subjects of a line, the subject that was chosen, the profile that is open, or the list of territories.
 class SidePanel extends StatelessWidget {
@@ -52,25 +53,24 @@ class SidePanel extends StatelessWidget {
     final error = world.error;
     final inside = world.inside;
     return Panel(
-      title: inside == null
-          ? 'Territoires au ${formatDay(world.day)}'
-          : '${formatNames(inside.names)} au ${formatDay(world.day)}',
+      title: texts.titleOn(
+        inside == null ? texts.territories : formatNames(inside.names),
+        formatDay(world.day),
+      ),
       scrollable: true,
       padding: const EdgeInsets.all(8),
       actions: [
         if (inside != null)
           IconAction(
             Icons.arrow_back,
-            'Revenir à la carte précédente',
+            texts.previousMap,
             onPressed: world.leave,
           ),
       ],
       child: switch (world.map.value) {
         _ when error != null => Failure(error: error, onRetry: world.retry),
         null => const Waiting(),
-        final map when map.territories.isEmpty => const Empty(
-          'Aucun territoire connu à cette date.',
-        ),
+        final map when map.territories.isEmpty => Empty(texts.territoriesNone),
         final map => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 8,
@@ -125,13 +125,8 @@ class _Future extends StatelessWidget {
   const _Future();
 
   @override
-  Widget build(BuildContext context) => const Notice(
-    icon: Icons.update,
-    tone: Tone.warning,
-    message:
-        'Cette date est dans le futur. Les frontières sont celles d’aujourd’hui, '
-        'et les chiffres sont des projections ou les derniers connus.',
-  );
+  Widget build(BuildContext context) =>
+      Notice(icon: Icons.update, tone: Tone.warning, message: texts.futureNote);
 }
 
 class PerspectivePanel extends StatelessWidget {
@@ -143,14 +138,14 @@ class PerspectivePanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final perspectives = world.perspectives!;
     return Panel(
-      title: 'Choisir un point de vue',
+      title: texts.choosePerspective,
       scrollable: true,
       child: perspectives.isEmpty
-          ? const Empty('Aucune carte n’est publiée.')
+          ? Empty(texts.perspectiveNone)
           : Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Le tracé des frontières dépend du point de vue.'),
+                Text(texts.perspectiveNote),
                 for (final perspective in perspectives)
                   ListRow(
                     label: perspective.name,
@@ -226,7 +221,7 @@ class _TerritoriesState extends State<_Territories> {
             padding: const EdgeInsets.all(8),
             child: Text(
               '${indicator.name} (${indicator.unit.label}). '
-              '${gaps == 0 ? 'Chaque territoire a un chiffre.' : '${formatCount(gaps, 'territoire', 'territoires')} sans chiffre à cette date.'}',
+              '${gaps == 0 ? texts.everyTerritoryHasFigure : counted(gaps, texts.territoriesWithoutFigure)}',
             ),
           ),
         if (indicator != null && gaps < territories.length)
@@ -235,7 +230,7 @@ class _TerritoriesState extends State<_Territories> {
             child: Align(
               alignment: AlignmentDirectional.centerStart,
               child: ShownButton(
-                label: 'Classer du plus élevé au plus bas',
+                label: texts.rankTerritories,
                 icon: Icons.format_list_numbered,
                 shown: _ranked,
                 onPressed: () => setState(() => _ranked = !_ranked),
@@ -267,12 +262,12 @@ class _TerritoriesState extends State<_Territories> {
   String? _detail(Territory territory) {
     final details = [
       ?nameLanguageNote(territory.names),
-      if (territory.coverage.lastDay != null) 'Chiffre plus ancien',
+      if (territory.coverage.lastDay != null) texts.olderFigure,
       if (!territory.hasFigures && territory.openDomains.contains('government'))
-        'Dirigeants connus'
+        texts.leadersKnown
       else if (!territory.hasFigures &&
           territory.openDomains.contains('emblems'))
-        'Drapeau connu',
+        texts.flagKnown,
     ];
     return details.isEmpty ? null : details.join(' · ');
   }
@@ -321,20 +316,20 @@ class _ProfilePanel extends StatelessWidget {
       title: formatNames(world.openNames),
       scrollable: true,
       actions: [
-        IconAction(Icons.close, 'Revenir à la liste', onPressed: world.close),
+        IconAction(Icons.close, texts.backToList, onPressed: world.close),
       ],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 12,
         children: [
-          Text('Au ${formatDay(world.day)}'),
+          Text(texts.onDay(formatDay(world.day))),
           if (world.isFuture) const _Future(),
           if (nameLanguageNote(world.openNames) case final note?) Text(note),
           ...emblemsSection(world.emblems, onRetry: world.retry),
           for (final division in world.openDivisions)
             ListRow(
               label: division.name,
-              detail: 'Voir sur la carte',
+              detail: texts.seeOnMap,
               leading: const Icon(Icons.account_tree_outlined),
               trailing: Tag(formatNumber('${division.territories}')),
               onTap: () => world.enter(division),
@@ -347,7 +342,7 @@ class _ProfilePanel extends StatelessWidget {
           ),
           if (profile.error case ApiErrorResponse(code: 'profile_unavailable')
               when world.openDivisions.isNotEmpty)
-            const Empty('Aucun chiffre publié à cette date.')
+            Empty(texts.figuresNone)
           else if (profile.error case final error?)
             Failure(error: error, onRetry: world.retry)
           else if (profile.value case final profile?)
@@ -407,15 +402,12 @@ class _ProfilePanel extends StatelessWidget {
       for (final one in profile.indicators)
         if (one.indicator == chosen) ..._detailed(one),
       if (figures.isNotEmpty) ...[
-        const Text(
-          'Autres indicateurs',
+        Text(
+          texts.otherIndicators,
           style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
         ),
         if (known.any((one) => world.rankOf(one.code) != null))
-          const Text(
-            'Le 1er rang est celui du chiffre le plus élevé, qui n’est pas toujours le '
-            'meilleur. Les chiffres comparés peuvent être d’années différentes.',
-          ),
+          Text(texts.ranksNote),
       ],
       for (final MapEntry(key: theme, value: indicators) in byTheme(
         known,
@@ -429,11 +421,7 @@ class _ProfilePanel extends StatelessWidget {
             onTap: () => world.chooseIndicator(indicator),
           ),
       ],
-      if (gaps > 0)
-        Text(
-          '${formatCount(gaps, 'autre indicateur n’a', 'autres indicateurs n’ont')} '
-          'pas de chiffre à cette date.',
-        ),
+      if (gaps > 0) Text(counted(gaps, texts.indicatorsWithoutFigure)),
     ];
   }
 
@@ -449,33 +437,20 @@ class _ProfilePanel extends StatelessWidget {
       if (world.rankOf(indicator.code) case final rank?)
         Notice(
           icon: Icons.format_list_numbered,
-          message:
-              '${formatStanding(rank)}, du chiffre le plus élevé au plus bas.',
+          message: texts.standingNote(formatStanding(rank)),
         ),
-      if (figures.isEmpty) const Empty('Aucun chiffre publié à cette date.'),
+      if (figures.isEmpty) Empty(texts.figuresNone),
       if (found.lastDay != null && figures.isNotEmpty)
         Notice(
           icon: Icons.history,
           tone: Tone.warning,
-          message:
-              'Aucun chiffre à cette date. Le dernier connu est plus ancien : '
-              '${formatPeriod(figures.first.period)}.',
+          message: texts.figureIsOlder(formatPeriod(figures.first.period)),
         ),
       if (figures.isNotEmpty &&
           !figures.any((figure) => figure.source.isOfficial))
-        const Notice(
-          icon: Icons.info_outline,
-          message:
-              'Aucun chiffre d’une source officielle du pays à cette date. '
-              'La référence affichée vient d’une autre source.',
-        ),
+        Notice(icon: Icons.info_outline, message: texts.figuresNotOfficial),
       if (figures.length > 1)
-        const Notice(
-          icon: Icons.info_outline,
-          message:
-              'Ces chiffres viennent de séries différentes. Ils ne mesurent pas toujours '
-              'la même chose : ne les additionnez pas.',
-        ),
+        Notice(icon: Icons.info_outline, message: texts.figuresDiffer),
       if (figures.firstOrNull case final reference?)
         _FigureCard(indicator, reference),
       ...breakdownSection(indicator, found.figures),
@@ -555,22 +530,22 @@ class _FigureCard extends StatelessWidget {
             style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
           ),
           if (value != null && roundNumber(value, indicator.decimals) != value)
-            Muted('Valeur publiée : ${formatNumber(value)}'),
+            Muted(texts.publishedValue(formatNumber(value))),
           if (value != null && figure.status != 'reported')
             Tag(figureStatusLabel(figure.status), tone: Tone.warning),
           if (!period.certain && !figure.isEarlier)
-            const Tag('Période incertaine à cette date', tone: Tone.warning),
+            Tag(texts.periodUncertain, tone: Tone.warning),
           Text(
             figure.population.isEmpty
-                ? 'La source ne précise pas ce qui est compté.'
+                ? texts.populationUnknown
                 : figure.population,
           ),
           const Divider(),
-          Text('Source : ${source.publisher}', style: bold),
+          Text(texts.sourceIs(source.publisher), style: bold),
           Muted(source.name),
           if (figure.publishedOn case final day?)
-            Muted('Publié le ${formatDay(day)}'),
-          if (figure.method case final method?) Muted('Méthode : $method'),
+            Muted(texts.publishedOnDay(formatDay(day))),
+          if (figure.method case final method?) Muted(texts.methodIs(method)),
           Muted(licenseLabel(source.license)),
           FreshnessNote(source.code, topic: indicator.topic),
           SourceLink(source.url),
