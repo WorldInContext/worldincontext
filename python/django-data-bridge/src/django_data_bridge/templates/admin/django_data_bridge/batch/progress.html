@@ -1,4 +1,5 @@
 {% extends "admin/base_site.html" %}
+{% load i18n %}
 {% block extrahead %}{{ block.super }}
 {% if progress.left is not None or progress.running %}<meta http-equiv="refresh" content="10">{% endif %}
 <style>
@@ -8,35 +9,35 @@
 {% endblock %}
 {% block breadcrumbs %}
 <div class="breadcrumbs">
-  <a href="{% url "admin:index" %}">Home</a> &rsaquo;
+  <a href="{% url "admin:index" %}">{% translate "Home" %}</a> &rsaquo;
   <a href="{{ changelist_url }}">{{ opts.verbose_name_plural|capfirst }}</a> &rsaquo; {{ title }}
 </div>
 {% endblock %}
 {% block content %}
 <div id="content-main" class="import-progress">
-  <h2>{{ progress.done }} of {{ progress.total }} imports done</h2>
-  <progress max="{{ progress.total }}" value="{{ progress.done }}" aria-label="Imports done"></progress>
+  <h2>{% blocktranslate with done=progress.done total=progress.total %}{{ done }} of {{ total }} imports done{% endblocktranslate %}</h2>
+  <progress max="{{ progress.total }}" value="{{ progress.done }}" aria-label="{% translate "Imports done" %}"></progress>
   <p>
-    {% if progress.done == progress.total %}Finished.
-    {% elif progress.left is not None %}About {{ progress.text_left }} left, from how long they took before.
-    {% else %}The time left is not known yet.{% endif %}
+    {% if progress.done == progress.total %}{% translate "Finished." %}
+    {% elif progress.left is not None %}{% blocktranslate with time=progress.text_left %}About {{ time }} left, from how long they took before.{% endblocktranslate %}
+    {% else %}{% translate "The time left is not known yet." %}{% endif %}
   </p>
   <p>{% for status, label, count, url in statuses %}<a href="{{ url }}">{{ label }} {{ count }}</a> {% endfor %}</p>
   {% if progress.running %}
-  <h2>Now</h2>
+  <h2>{% translate "Now" %}</h2>
   <ul>
     {% for run in progress.running %}
     <li>
-      <strong>{{ run.pipeline }}</strong>, since {{ run.started_at|timesince }}. {{ run.step }}
+      {% blocktranslate with name=run.pipeline time=run.started_at|timesince %}<strong>{{ name }}</strong>, since {{ time }}.{% endblocktranslate %} {{ run.step }}
       {% if run.progress %}<br>
       <progress max="{{ run.progress.total }}" value="{{ run.progress.done }}" aria-label="{{ run.pipeline }}"></progress>
-      {{ run.progress.done }} of {{ run.progress.total }}{% endif %}
+      {% blocktranslate with done=run.progress.done total=run.progress.total %}{{ done }} of {{ total }}{% endblocktranslate %}{% endif %}
     </li>
     {% endfor %}
   </ul>
   {% endif %}
   {% if failures %}
-  <h2>Failed</h2>
+  <h2>{% translate "Failed" %}</h2>
   <ul>
     {% for run in failures %}
     <li><strong>{{ run.pipeline }}</strong>: {% if run.cause %}{{ run.get_cause_display }}. {% endif %}{{ run.error|truncatechars:300 }}</li>

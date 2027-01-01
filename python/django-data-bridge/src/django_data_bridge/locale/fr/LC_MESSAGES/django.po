@@ -1,0 +1,587 @@
+# French translation.
+msgid ""
+msgstr ""
+"Report-Msgid-Bugs-To: \n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;\n"
+
+#: admin.py models.py templates/admin/django_data_bridge/batch/progress.html
+msgid "Failed"
+msgstr "Échoué"
+
+#: admin.py models.py
+msgid "Skipped"
+msgstr "Ignoré"
+
+#: admin.py
+msgid "Empty"
+msgstr "Vide"
+
+#: admin.py
+msgid "state"
+msgstr "état"
+
+#: admin.py
+msgid "last update"
+msgstr "dernière mise à jour"
+
+#: admin.py
+msgid "next refresh"
+msgstr "prochaine actualisation"
+
+#: admin.py
+msgid "as soon as possible"
+msgstr "dès que possible"
+
+#: admin.py
+msgid "refresh"
+msgstr "actualisation"
+
+#: admin.py
+msgid "stopped"
+msgstr "arrêtée"
+
+#: admin.py
+msgid "every day"
+msgstr "tous les jours"
+
+#: admin.py
+#, python-format
+msgid "every %(days)s days"
+msgstr "tous les %(days)s jours"
+
+#: admin.py
+msgid "fixed edition"
+msgstr "édition fixe"
+
+#: admin.py
+msgid "after its sources"
+msgstr "après ses sources"
+
+#: admin.py models.py
+msgid "license"
+msgstr "licence"
+
+#: admin.py
+#, python-format
+msgid "The last import failed: %(pipelines)s. The last valid data is still in place. The reason is in the runs."
+msgstr "Le dernier import a échoué : %(pipelines)s. Les dernières données valides sont toujours en place. La raison est dans les exécutions."
+
+#: admin.py
+#, python-format
+msgid "The source refuses to answer us: %(pipelines)s. Waiting is rarely enough: check its conditions, or add a copy."
+msgstr "La source refuse de nous répondre : %(pipelines)s. Attendre suffit rarement : vérifiez ses conditions, ou ajoutez une copie."
+
+#: admin.py
+#, python-format
+msgid "The source is unavailable: %(pipelines)s. It is asked again by itself."
+msgstr "La source est indisponible : %(pipelines)s. Elle est redemandée automatiquement."
+
+#: admin.py
+#, python-format
+msgid "Not configured: %(pipelines)s. Set %(settings)s."
+msgstr "Non configuré : %(pipelines)s. Renseignez %(settings)s."
+
+#: admin.py
+#, python-format
+msgid "Loaded, but without any data: %(pipelines)s. Check the source, or what the import depends on."
+msgstr "Chargé, mais sans aucune donnée : %(pipelines)s. Vérifiez la source, ou ce dont l’import dépend."
+
+#: admin.py
+#, python-format
+msgid "The source could not be reached: %(pipelines)s. The data comes from a copy. The source is asked again every day."
+msgstr "La source n’a pas répondu : %(pipelines)s. Les données viennent d’une copie. La source est redemandée chaque jour."
+
+#: admin.py
+#, python-format
+msgid "Late: %(pipelines)s. Check that refresh_pipelines and the task worker are running."
+msgstr "En retard : %(pipelines)s. Vérifiez que refresh_pipelines et le processus qui exécute les tâches sont lancés."
+
+#: admin.py
+msgid "There is no data yet: start with “Load everything”."
+msgstr "Il n’y a pas encore de données : commencez par « Tout charger »."
+
+#: admin.py
+#, python-format
+msgid "Imports in progress: %(pending)s left."
+msgstr "Imports en cours : il en reste %(pending)s."
+
+#: admin.py
+msgid "Run the selected pipelines"
+msgstr "Lancer les imports sélectionnés"
+
+#: admin.py
+msgid "Enable the selected pipelines"
+msgstr "Activer les imports sélectionnés"
+
+#: admin.py
+msgid "Disable the selected pipelines"
+msgstr "Désactiver les imports sélectionnés"
+
+#: admin.py
+#, python-format
+msgid "%(count)d pipeline enabled."
+msgid_plural "%(count)d pipelines enabled."
+msgstr[0] "%(count)d import activé."
+msgstr[1] "%(count)d imports activés."
+msgstr[2] "%(count)d imports activés."
+
+#: admin.py
+#, python-format
+msgid "%(count)d pipeline disabled: its data stays."
+msgid_plural "%(count)d pipelines disabled: their data stays."
+msgstr[0] "%(count)d import désactivé : ses données restent."
+msgstr[1] "%(count)d imports désactivés : leurs données restent."
+msgstr[2] "%(count)d imports désactivés : leurs données restent."
+
+#: admin.py
+#, python-format
+msgid "%(state)s is disabled."
+msgstr "%(state)s est désactivé."
+
+#: admin.py
+#, python-format
+msgid "%(state)s is no longer in DATA_BRIDGE_PIPELINES."
+msgstr "%(state)s n’est plus dans DATA_BRIDGE_PIPELINES."
+
+#: admin.py
+msgid "Import requested. Follow it here."
+msgstr "Import demandé. Suivez-le ici."
+
+#: admin.py
+msgid "Load everything"
+msgstr "Tout charger"
+
+#: admin.py
+#, python-format
+msgid "Import the %(count)s enabled pipelines now, in the right order? It runs in the background and only records what changed. From then on, each source is refreshed at its own rhythm."
+msgstr "Lancer maintenant les %(count)s imports activés, dans le bon ordre ? Ils s’exécutent en arrière-plan et n’enregistrent que ce qui a changé. Ensuite, chaque source est actualisée à son propre rythme."
+
+#: admin.py
+msgid "Cancel"
+msgstr "Annuler"
+
+#: admin.py
+msgid "Imports are already in progress: wait for their end."
+msgstr "Des imports sont déjà en cours : attendez leur fin."
+
+#: admin.py
+msgid "Everything is being loaded, one source after the other."
+msgstr "Tout est en cours de chargement, une source après l’autre."
+
+#: admin.py
+msgid "Retry failed imports"
+msgstr "Relancer les imports en échec"
+
+#: admin.py
+msgid "There is nothing to retry."
+msgstr "Il n’y a rien à relancer."
+
+#: admin.py
+#, python-format
+msgid "Import again %(count)s pipelines that gave no data the last time? The others are left alone, unless they depend on data that changes. %(names)s"
+msgstr "Relancer %(count)s imports qui n’ont donné aucune donnée la dernière fois ? Les autres ne sont pas touchés, sauf s’ils dépendent de données qui changent. %(names)s"
+
+#: admin.py
+msgid "Retry"
+msgstr "Relancer"
+
+#: admin.py
+msgid "Run"
+msgstr "Exécuter"
+
+#: admin.py
+#, python-format
+msgid "Import “%(obj)s” now? It runs in the background and only records what changed."
+msgstr "Importer « %(obj)s » maintenant ? L’import s’exécute en arrière-plan et n’enregistre que ce qui a changé."
+
+#: admin.py
+msgid "Run and allow withdrawals"
+msgstr "Lancer en acceptant les retraits"
+
+#: admin.py
+#, python-format
+msgid "Import “%(obj)s”, even if the source lost much of its content? What it no longer contains will be withdrawn."
+msgstr "Importer « %(obj)s », même si la source a perdu une grande partie de son contenu ? Ce qu’elle ne contient plus sera retiré."
+
+#: admin.py
+msgid "Add a copy"
+msgstr "Ajouter une copie"
+
+#: admin.py
+#, python-format
+msgid "“%(obj)s” does not read any file."
+msgstr "« %(obj)s » ne lit aucun fichier."
+
+#: admin.py
+msgid "The copy is kept. It is only used if the source does not answer."
+msgstr "La copie est gardée. Elle ne sert que si la source ne répond pas."
+
+#: admin.py
+msgid "Runs"
+msgstr "Exécutions"
+
+#: admin.py
+msgid "done"
+msgstr "faits"
+
+#: admin.py templates/admin/django_data_bridge/batch/progress.html
+#, python-format
+msgid "%(done)s of %(total)s"
+msgstr "%(done)s sur %(total)s"
+
+#: admin.py
+msgid "failed"
+msgstr "échecs"
+
+#: admin.py
+msgid "Progress"
+msgstr "Avancement"
+
+#: admin.py models.py
+msgid "status"
+msgstr "statut"
+
+#: admin.py models.py
+msgid "copy of"
+msgstr "copie du"
+
+#: admin.py
+msgid "Issues"
+msgstr "Problèmes"
+
+#: admin.py
+msgid "Download"
+msgstr "Télécharger"
+
+#: admin.py
+msgid "This file is no longer kept."
+msgstr "Ce fichier n’est plus gardé."
+
+#: apps.py
+msgid "Data imports"
+msgstr "Imports de données"
+
+#: copies.py
+msgid "This day has not come yet."
+msgstr "Ce jour n’est pas encore arrivé."
+
+#: copies.py
+msgid "File"
+msgstr "Fichier"
+
+#: copies.py
+msgid "Copy of"
+msgstr "Copie du"
+
+#: copies.py
+msgid "The day when the file was taken from the source. Readers see it."
+msgstr "Le jour où le fichier a été pris à la source. Les lecteurs le voient."
+
+#: copies.py
+#, python-format
+msgid "This is another file: expected SHA-256 %(expected)s, found %(found)s."
+msgstr "Ce n’est pas le bon fichier : SHA-256 attendu %(expected)s, trouvé %(found)s."
+
+#: copies.py
+msgid "There is nothing in this file."
+msgstr "Ce fichier est vide."
+
+#: copies.py
+#, python-format
+msgid "This file cannot be read: %(error)s"
+msgstr "Ce fichier est illisible : %(error)s"
+
+#: copies.py
+msgid "The file exactly as {} gives it: {}. If the import puts several files together, take the one that another installation keeps, in its snapshots. License: {}."
+msgstr "Le fichier tel que {} le donne : {}. Si l’import réunit plusieurs fichiers, prenez celui que garde une autre installation, dans ses fichiers d’origine. Licence : {}."
+
+#: copies.py
+msgid "no address"
+msgstr "pas d’adresse"
+
+#: copies.py
+msgid "unknown, check that you may keep a copy"
+msgstr "inconnue, vérifiez que vous pouvez en garder une copie"
+
+#: models.py
+msgid "code"
+msgstr "code"
+
+#: models.py
+msgid "name"
+msgstr "nom"
+
+#: models.py
+msgid "published at"
+msgstr "publié le"
+
+#: models.py
+msgid "enabled"
+msgstr "activé"
+
+#: models.py
+msgid "Off, it is never imported, not even by “Load everything”. Its data stays."
+msgstr "Décoché, il n’est jamais importé, même par « Tout charger ». Ses données restent."
+
+#: models.py
+msgid "refresh every (days)"
+msgstr "actualiser tous les (jours)"
+
+#: models.py
+msgid "Leave empty for the rhythm of the pipeline. 0 stops the automatic refresh."
+msgstr "Laissez vide pour garder le rythme de l’import. 0 arrête l’actualisation automatique."
+
+#: models.py
+msgid "pipeline"
+msgstr "import"
+
+#: models.py
+msgid "pipelines"
+msgstr "imports"
+
+#: models.py
+msgid "provider"
+msgstr "fournisseur"
+
+#: models.py
+msgid "version"
+msgstr "version"
+
+#: models.py
+msgid "url"
+msgstr "adresse"
+
+#: models.py
+msgid "sha256"
+msgstr "SHA-256"
+
+#: models.py
+msgid "size"
+msgstr "taille"
+
+#: models.py
+msgid "file"
+msgstr "fichier"
+
+#: models.py
+msgid "publisher"
+msgstr "éditeur"
+
+#: models.py
+msgid "license url"
+msgstr "adresse de la licence"
+
+#: models.py
+msgid "citation"
+msgstr "citation"
+
+#: models.py
+msgid "snapshot"
+msgstr "fichier d’origine"
+
+#: models.py
+msgid "snapshots"
+msgstr "fichiers d’origine"
+
+#: models.py
+msgid "load everything"
+msgstr "tout charger"
+
+#: models.py
+msgid "requested pipelines"
+msgstr "imports demandés"
+
+#: models.py
+msgid "automatic refresh"
+msgstr "actualisation automatique"
+
+#: models.py
+msgid "retry of failed imports"
+msgstr "relance des imports en échec"
+
+#: models.py
+msgid "reason"
+msgstr "raison"
+
+#: models.py
+msgid "batch"
+msgstr "lot"
+
+#: models.py
+msgid "batches"
+msgstr "lots"
+
+#: models.py
+msgid "Queued"
+msgstr "En attente"
+
+#: models.py
+msgid "Running"
+msgstr "En cours"
+
+#: models.py
+msgid "Succeeded"
+msgstr "Réussi"
+
+#: models.py
+msgid "source unavailable"
+msgstr "source indisponible"
+
+#: models.py
+msgid "access refused"
+msgstr "accès refusé"
+
+#: models.py
+msgid "is requested"
+msgstr "demandée"
+
+#: models.py
+msgid "step"
+msgstr "étape"
+
+#: models.py
+msgid "allow withdrawals"
+msgstr "accepter les retraits"
+
+#: models.py
+msgid "started at"
+msgstr "début"
+
+#: models.py
+msgid "finished at"
+msgstr "fin"
+
+#: models.py
+msgid "created"
+msgstr "créés"
+
+#: models.py
+msgid "updated"
+msgstr "modifiés"
+
+#: models.py
+msgid "withdrawn"
+msgstr "retirés"
+
+#: models.py
+msgid "unchanged"
+msgstr "inchangés"
+
+#: models.py
+msgid "set aside"
+msgstr "mis de côté"
+
+#: models.py
+msgid "source error"
+msgstr "erreur de la source"
+
+#: models.py
+msgid "error"
+msgstr "erreur"
+
+#: models.py
+msgid "cause"
+msgstr "cause"
+
+#: models.py
+msgid "run"
+msgstr "exécution"
+
+#: models.py
+msgid "runs"
+msgstr "exécutions"
+
+#: models.py
+msgid "key"
+msgstr "clé"
+
+#: models.py
+msgid "issue"
+msgstr "problème"
+
+#: models.py
+msgid "issues"
+msgstr "problèmes"
+
+#: schedule.py
+msgid "never loaded"
+msgstr "jamais chargé"
+
+#: schedule.py
+msgid "waiting"
+msgstr "en attente"
+
+#: schedule.py
+msgid "running"
+msgstr "en cours"
+
+#: schedule.py
+msgid "up to date"
+msgstr "à jour"
+
+#: schedule.py
+msgid "from a copy"
+msgstr "depuis une copie"
+
+#: schedule.py
+msgid "loaded, but empty"
+msgstr "chargé, mais vide"
+
+#: schedule.py
+msgid "late"
+msgstr "en retard"
+
+#: schedule.py
+msgid "failing"
+msgstr "en échec"
+
+#: schedule.py
+msgid "not configured"
+msgstr "non configuré"
+
+#: schedule.py
+msgid "disabled"
+msgstr "désactivé"
+
+#: schedule.py
+msgid "no longer declared"
+msgstr "n’est plus déclaré"
+
+#: templates/admin/django_data_bridge/batch/progress.html
+msgid "Home"
+msgstr "Accueil"
+
+#: templates/admin/django_data_bridge/batch/progress.html
+#, python-format
+msgid "%(done)s of %(total)s imports done"
+msgstr "%(done)s imports terminés sur %(total)s"
+
+#: templates/admin/django_data_bridge/batch/progress.html
+msgid "Imports done"
+msgstr "Imports terminés"
+
+#: templates/admin/django_data_bridge/batch/progress.html
+msgid "Finished."
+msgstr "Terminé."
+
+#: templates/admin/django_data_bridge/batch/progress.html
+#, python-format
+msgid "About %(time)s left, from how long they took before."
+msgstr "Encore %(time)s environ, d’après les durées précédentes."
+
+#: templates/admin/django_data_bridge/batch/progress.html
+msgid "The time left is not known yet."
+msgstr "Le temps restant n’est pas encore connu."
+
+#: templates/admin/django_data_bridge/batch/progress.html
+msgid "Now"
+msgstr "En ce moment"
+
+#: templates/admin/django_data_bridge/batch/progress.html
+#, python-format
+msgid "<strong>%(name)s</strong>, since %(time)s."
+msgstr "<strong>%(name)s</strong>, depuis %(time)s."

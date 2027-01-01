@@ -18,6 +18,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.locale.LocaleMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
@@ -28,6 +29,7 @@ MIDDLEWARE = [
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [Path(__file__).parent / "templates"],  # the choice of the language
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [
@@ -43,6 +45,11 @@ STATIC_URL = "static/"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 USE_TZ = True
 
+# The texts of the code are in English, which is also what a visitor sees if their browser asks for
+# a language that is not here. Each package has its translations in its "locale" folder.
+LANGUAGE_CODE = "en"
+LANGUAGES = [("en", "English"), ("fr", "French")]
+LANGUAGE_COOKIE_AGE = 365 * 24 * 3600  # the choice made in the admin
 
 # SQLite, unlike the others, warns that it does not store the comments on columns.
 SILENCED_SYSTEM_CHECKS = ["fields.W163"]
