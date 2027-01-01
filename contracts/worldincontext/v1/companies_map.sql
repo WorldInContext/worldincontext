@@ -70,9 +70,16 @@ said AS (
 life AS (
     SELECT DISTINCT ON (root_id)
         root_id AS organization_id, from_earliest, from_latest, from_precision,
-        to_earliest, to_latest, to_precision,
+        to_earliest, to_latest, to_precision, workforce,
         (from_precision = 'unknown' AND read_on <= $1) AS read_before
-    FROM said
+    FROM (
+        -- The largest number ever known: it only decides which companies come first. Found here and
+        -- not by a join: PostgreSQL expects one company, and would read them all for each other.
+        SELECT
+            said.*,
+            max(number) FILTER (WHERE kind = 'workforce') OVER (PARTITION BY root_id) AS workforce
+        FROM said
+    ) AS said
     WHERE kind = 'life'
     ORDER BY root_id, from_precision = 'unknown', place
 ),
@@ -122,13 +129,6 @@ outline AS (
       AND (shape.valid_from_earliest IS NULL OR shape.valid_from_earliest <= $1)
       AND (shape.valid_to_latest IS NULL OR shape.valid_to_latest > $1)
 ),
-size AS (
-    -- The largest number ever known: it only decides which companies come first.
-    SELECT root_id AS organization_id, max(number) AS number
-    FROM said
-    WHERE kind = 'workforce'
-    GROUP BY root_id
-),
 company AS (
     SELECT
         life.organization_id,
@@ -141,10 +141,9 @@ company AS (
             AND (life.to_earliest IS NULL OR life.to_earliest > $1)
         ) AS certainly_valid,
         count(*) OVER () AS total,
-        row_number() OVER (ORDER BY size.number DESC NULLS LAST, life.organization_id) AS place_in_list
+        row_number() OVER (ORDER BY life.workforce DESC NULLS LAST, life.organization_id) AS place_in_list
     FROM life
     JOIN seat USING (organization_id)
-    LEFT JOIN size USING (organization_id)
     WHERE (life.from_precision <> 'unknown' OR seat.certain)
       AND (life.from_earliest IS NULL OR life.from_earliest <= $1)
       AND (life.to_latest IS NULL OR life.to_latest > $1)
