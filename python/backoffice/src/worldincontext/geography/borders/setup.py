@@ -87,11 +87,14 @@ PERSPECTIVES = {
         "d'Alsace depuis 2021. Les départements qu'elles recouvrent existent toujours.",
     ),
 }
-#: The Wikidata items of towns and regions: see ``items.py``.
-PLACE_ITEM = "wikidata-place"
+#: The Wikidata items of the places inside a country: see ``items.py``. In a scheme, a code only has
+#: one holder at a time, and an item can be of several levels: Paris is a town and a department.
+TOWN_ITEM, DIVISION_ITEM, REGION_ITEM = "wikidata-place", "wikidata-division", "wikidata-region"
 CODE_SCHEMES = {
     "wikidata": "Wikidata",
-    PLACE_ITEM: "Wikidata (communes et régions)",
+    TOWN_ITEM: "Wikidata (communes)",
+    DIVISION_ITEM: "Wikidata (départements)",
+    REGION_ITEM: "Wikidata (régions)",
     "iso-3166-1-alpha-3": "ISO 3166-1 alpha-3",
     "insee-region": "Insee, Code officiel géographique, régions",
     "insee-departement": "Insee, Code officiel géographique, départements",
