@@ -17,10 +17,13 @@ from worldincontext.configured.catalogue import get_descriptions
 from worldincontext.figures.places import PlaceFigures
 from worldincontext.figures.statistics import CountryStatistic, DivisionStatistic, Statistic
 from worldincontext.providers.eurostat_regions import EurostatNightsProvider
+from worldincontext.providers.french_monuments import NationalMonumentVisitsProvider
 from worldincontext.providers.french_museums import FrenchMuseumVisitsProvider
 from worldincontext.providers.ine_tourism import IneArrivalsProvider
 from worldincontext.providers.insee_tourism import CAMPSITES, HOTELS, InseeNightsProvider
 from worldincontext.providers.national_park_service import ParkVisitsProvider
+from worldincontext.providers.statcan_tourism import StatCanArrivalsProvider
+from worldincontext.providers.wikidata_monuments import WikidataMonumentVisitsProvider
 from worldincontext.providers.world_bank import WorldBankTravelProvider
 from worldincontext.territories import ISO
 from worldincontext.themes import TOURISM
@@ -89,6 +92,15 @@ PARK_VISITS = _Tourism(
     _VISITS,
     "50000 200000 500000 1000000 3000000 10000000",
     176,
+)
+MONUMENT_VISITS = _Tourism(
+    "monument-visits",
+    "Visites des monuments et châteaux",
+    "Entrées de l'année, payantes ou gratuites. Une personne qui vient deux fois compte deux fois. "
+    "Dans un lieu ouvert à tous, comme une église, le nombre est une estimation.",
+    _VISITS,
+    "20000 50000 200000 500000 1000000 5000000",
+    177,
 )
 
 # The world: the balance of payments
@@ -206,6 +218,19 @@ class SpainArrivals(CountryStatistic):
     page = IneArrivalsProvider.site_url
 
 
+# Canada: Statistics Canada
+
+
+class CanadaArrivals(CountryStatistic):
+    code = "statcan-tourist-arrivals"
+    name = "Touristes venus de l'étranger au Canada (Statistique Canada)"
+    statistic = ARRIVALS
+    provider = StatCanArrivalsProvider()
+    authority = Authority.OFFICIAL
+    official_for = (("CAN", ISO),)
+    page = StatCanArrivalsProvider.site_url
+
+
 # The places that people visit
 
 
@@ -240,3 +265,20 @@ class EachParkVisits(PlaceVisits):
     statistic = PARK_VISITS
     places = "nps-parks"
     provider = ParkVisitsProvider()
+
+
+class NationalMonumentVisits(PlaceVisits):
+    code = "french-national-monument-visits"
+    name = "Visites de chaque monument national de France (ministère de la Culture)"
+    statistic = MONUMENT_VISITS
+    places = "french-national-monuments"
+    provider = NationalMonumentVisitsProvider()
+
+
+class OtherMonumentVisits(PlaceVisits):
+    code = "wikidata-monument-visits"
+    name = "Visites des autres monuments de France (Wikidata)"
+    statistic = MONUMENT_VISITS
+    places = "wikidata-monuments"
+    provider = WikidataMonumentVisitsProvider()
+    authority = Authority.COMMUNITY
