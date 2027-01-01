@@ -71,6 +71,7 @@ INSTALLED_APPS = [
     "worldincontext.mail",
     "worldincontext.progress",
     "worldincontext.search",
+    "worldincontext.wording",
     "django_tasks_db",
     "worldincontext",
 ]

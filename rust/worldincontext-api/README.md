@@ -99,7 +99,8 @@ Les comptes sont ceux du back-office. Tous les comptes actifs lisent les mêmes 
 | `GET /v1/heritage?at&kind` | Le patrimoine de ce jour, d'un genre : `world-heritage` ou `monument`, les plus connus d'abord |
 | `GET /v1/heritage/{id}?at` | La fiche d'un site : dates, protections et source |
 | `GET /v1/biographies?at&perspective&domain&place&period&territory_id` | Les personnalités d'un domaine, en vie ce jour-là ou de tout temps (`period=all`), là où elles vivaient ou sont nées (`place=birth`) |
-| `GET /v1/biographies/{code}` | La fiche d'une personne : études, travail, prix, avec leurs lieux et leurs dates |
+| `GET /v1/biographies/{code}` | La fiche d'une personne : études, travail, prix, avec leurs lieux et leurs dates, puis ses découvertes et ses œuvres |
+| `GET /v1/creations?at&perspective&domain&period&territory_id` | Les découvertes ou les œuvres d'un domaine, avec leurs auteurs : toutes celles faites avant ce jour, celles des dix dernières années (`period=decade`) ou de tout temps (`period=all`) |
 | `GET /v1/infrastructure-kinds` | Les types d'infrastructures : routes, voies ferrées, gares, ports, aéroports, centrales |
 | `GET /v1/infrastructures?at&kind&perspective&territory_id&limit` | Celles d'un type, un jour donné, dans le monde ou dans un territoire : des points, les plus grands d'abord, ou des tracés simplifiés, avec leurs sources |
 | `GET /v1/infrastructures/{record}/figures?at` | Ce qui est compté dans un aéroport ou une gare ce jour-là, avec sa source, et un total par an |
@@ -114,6 +115,7 @@ Les comptes sont ceux du back-office. Tous les comptes actifs lisent les mêmes 
 | `GET /v1/territories/{id}/progress` | Les sujets connus d'un pays, avec leurs dates, leurs niveaux et leurs sources. Un sujet absent n'a pas de donnée |
 | `GET /v1/links/{kind}/{key}?at&language` | Ce qui lie un pays (`territory` et son identifiant) ou une organisation (`organization`) aux autres : alliances, sanctions, aide, commerce, réfugiés… avec leurs sources |
 | `GET /v1/queries/perspectives` | Les perspectives proposées pour la carte |
+| `GET /v1/queries/translations?language=en` | Ce qu'il faut afficher dans une autre langue à la place des textes français des autres réponses |
 | `GET /v1/openapi.json` | Le [contrat complet](../../contracts/worldincontext/v1/openapi.json) |
 | `GET /healthz` | L'état du service |
 
@@ -122,6 +124,7 @@ Toutes les autres routes demandent un jeton, sauf `openapi.json`, `healthz` et c
 Pour le client :
 
 - N'écrivez aucun code d'indicateur dans le client : un administrateur en ajoute, en retire et change leur affichage. Un indicateur retiré répond 404 `unknown_indicator`.
+- Les noms, les définitions et les notes des réponses sont en français. Pour une autre langue, chargez `queries/translations` une fois, puis cherchez-y chaque texte au moment de l'afficher. Un texte absent se montre tel quel.
 - `divisions` dit en quoi un territoire est découpé ce jour-là : ses régions, ses communes… Redemandez la carte avec la perspective donnée et `within` égal à son `territory_id`. Une perspective `by_parent` a trop de contours pour une seule carte : sans `within`, elle répond 400 `within_required`, donc ne la proposez pas au départ.
 - Un territoire est cliquable si `opens_profile` est vrai : au moins un indicateur a un chiffre, même plus ancien. Il l'est aussi si `open_domains` contient `government` : ses dirigeants sont connus, avec ou sans chiffre, ou `emblems` : son drapeau de ce jour est connu. `coverage` ne concerne que l'indicateur de la carte et sert à l'affichage.
 - `figure` est le premier chiffre de la fiche, s'il est un total dans l'unité de l'indicateur. S'il est nul, dites qu'il n'y a pas de chiffre.

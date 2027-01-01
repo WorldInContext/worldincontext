@@ -11,7 +11,14 @@ from data_bridge import Fact, Rejection
 from django_biographies.loading import PersonFact, StepFact
 from django_temporal_core import PartialDate, Precision, TemporalRange
 
-from .wikidata_dates import JULIAN, in_julian, in_words, moment
+from .wikidata_dates import (
+    JULIAN,
+    instant,
+    is_ancient,
+    oldest_in_words,
+    oldest_moment,
+    usual_day,
+)
 from .wikidata_places import degrees
 from .wikidata_query import LANGUAGES, WikidataQueryProvider, values_of
 
@@ -305,8 +312,8 @@ class WikidataPeopleProvider(WikidataQueryProvider):
                     description=known.get("fr", "")[:300],
                     domains=_domains(known, content["trees"], content["words"]),
                     valid=valid,
-                    born=_words(born),
-                    died=_words(died),
+                    born=oldest_in_words(born),
+                    died=oldest_in_words(died),
                     url=f"https://www.wikidata.org/wiki/{item}",
                     renown=known["pages"],
                 ),
@@ -361,39 +368,13 @@ def _domains(known, trees, words):
     return tuple(sorted(kept)) or (OTHER,)
 
 
-def _oldest(dates):
-    return min(dates, key=lambda given: (given[0], -int(given[1])))
-
-
-def _words(dates):
-    try:
-        return in_words(*_oldest(dates)[:2]) if dates else ""
-    except ValueError:
-        return ""
-
-
-def _moment(dates):
-    """The first of these dates. None if there is none, or if it is not known."""
-    if not dates:
-        return None
-    given = _oldest(dates)
-    try:
-        return moment(*given[:2])
-    except ValueError:
-        return None
-
-
-def _is_ancient(dates):
-    return bool(dates) and _oldest(dates)[0].startswith("-")
-
-
 def _life(known):
     """From the birth to the death, as well as they are known."""
     born, died = known["dates"].get(_BORN), known["dates"].get(_DIED)
-    start, end = _moment(born), _moment(died)
-    if _is_ancient(died):
+    start, end = oldest_moment(born), oldest_moment(died)
+    if is_ancient(died):
         raise ValueError("dead before the year 1, which is not supported yet.")
-    if start is None and end is None and not _is_ancient(born):
+    if start is None and end is None and not is_ancient(born):
         raise ValueError("neither the birth nor the death is dated.")
     longest = timedelta(days=366 * _LONGEST_LIFE)
     if end is None:
@@ -408,7 +389,7 @@ def _life(known):
     if start is None:
         start = (
             PartialDate.open()
-            if _is_ancient(born)
+            if is_ancient(born)
             else PartialDate.between(
                 max(date(1, 1, 1), _before(end.earliest, longest)), end.earliest
             )
@@ -423,7 +404,7 @@ def _before(day, length):
 def _ends(item, known, labels, places):
     """The birth and the death, as steps, when something is known of them."""
     for kind, dates, place in (("birth", _BORN, _BIRTHPLACE), ("death", _DIED, _DEATHPLACE)):
-        when = _moment(known["dates"].get(dates))
+        when = oldest_moment(known["dates"].get(dates))
         where = known["claims"].get(place, [None])[0]
         if when is None and where not in labels:
             continue
@@ -433,33 +414,14 @@ def _ends(item, known, labels, places):
             StepFact(
                 person=item,
                 kind=kind,
-                detail=_usual(known["dates"].get(dates)),
-                valid=_instant(when),
+                detail=usual_day(known["dates"].get(dates)),
+                valid=instant(when),
                 location=labels.get(where, "")[:300],
                 latitude=latitude,
                 longitude=longitude,
                 url=f"https://www.wikidata.org/wiki/{item}#{dates}",
             ),
         )
-
-
-def _usual(dates):
-    """The day that the history books give, when it is one of the Julian calendar."""
-    if not dates:
-        return ""
-    time, precision, is_julian = _oldest(dates)
-    if not is_julian or precision != "11" or time.startswith("-"):
-        return ""
-    day = in_julian(date.fromisoformat(time[:10]))
-    return day and f"{day} dans le calendrier julien"
-
-
-def _instant(when):
-    if when is None:
-        return TemporalRange(_UNKNOWN, _UNKNOWN)
-    if when.precision == Precision.DAY:
-        return TemporalRange(when, PartialDate.day(when.latest + _DAY))
-    return TemporalRange(when, PartialDate.between(when.earliest + _DAY, when.latest + _DAY))
 
 
 def _step(person, step, label, labels, places):
@@ -487,9 +449,9 @@ def _when(step):
 
 def _period(step):
     """Nothing is guessed: an end that is not written is not known, even for what goes on."""
-    start, end = _moment(step.get(_START)), _moment(step.get(_END))
+    start, end = oldest_moment(step.get(_START)), oldest_moment(step.get(_END))
     if start is None and end is None:
-        return _instant(_moment(step.get(_MOMENT)))
+        return instant(oldest_moment(step.get(_MOMENT)))
     if end and end.precision == Precision.DAY:
         end = PartialDate.day(end.latest + _DAY)
     if start and end and end.latest <= start.earliest:

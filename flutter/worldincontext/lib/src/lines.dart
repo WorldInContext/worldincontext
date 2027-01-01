@@ -132,6 +132,7 @@ class Topic {
     'infrastructure' ||
     'heritage' ||
     'people' ||
+    'creations' ||
     'companies' ||
     'institutions' ||
     'public-works' ||
@@ -144,7 +145,7 @@ class Topic {
       switch (family) {
         'event' => AppIcons.ofEvent(key),
         'infrastructure' => AppIcons.ofInfrastructure(key),
-        'people' => AppIcons.ofPeople(key),
+        'people' || 'creations' => AppIcons.ofPeople(key),
         'elections' || 'referendums' => AppIcons.elections,
         'laws' => AppIcons.laws,
         'links' => AppIcons.ofTheme(name),

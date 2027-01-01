@@ -17,6 +17,7 @@ pip install -r requirements.txt -c constraints.txt
 (cd .. && docker compose up -d --wait postgres)
 python manage.py migrate      # crée la base worldincontext et le compte admin / admin
 python manage.py add_catalogue   # ajoute les sources livrées sans code
+python manage.py add_translations   # ajoute les noms en anglais
 python manage.py run_pipeline --all   # charge toutes les sources, dans le bon ordre
 python manage.py runserver    # http://localhost:8000
 python manage.py db_worker    # dans un autre terminal : exécute les imports demandés dans l'administration
@@ -663,6 +664,16 @@ Tout indicateur importé peut s'afficher sur la carte et dans la fiche des pays,
 
 La population est publiée dès le départ, et se règle au même endroit. Un territoire sans chiffre reste gris : il n'est jamais montré comme un zéro. `missing-data` liste les trous de chaque indicateur.
 
+## Traduire un nom
+
+Les noms de la base sont en français : indicateurs, définitions, thèmes, unités, sujets, imports, notes des sources… **Translations of the names › Translations** donne, pour chaque texte français, ce que l'application montre en anglais.
+
+- `python manage.py add_translations` met la base à jour avec [`translations/en.json`](src/worldincontext/wording/translations/en.json). Docker le fait à chaque démarrage. Une traduction écrite dans l'administration n'est jamais remplacée.
+- **Nouveau texte dans le code.** Ajoutez sa traduction à `en.json`, même s'il s'écrit pareil : un test échoue sinon.
+- **Texte écrit dans l'administration.** Ajoutez sa traduction au même endroit, avec le texte français exact. Sans elle, l'application le montre en français.
+- **Une autre langue** demande un fichier de plus, comme `de.json`, et la langue dans `LANGUAGES`.
+- **Ce qui reste dans la langue de la source** : les titres des votes, des lois, des événements et des élections, et les références des sources.
+
 ## Ajouter un import
 
 Tout import défini dans le module `pipelines` d'un sous-package de `worldincontext`, comme `geography/borders/pipelines.py`, est déclaré automatiquement, et fait partie du chargement complet. Pour un nouveau domaine, créez `src/worldincontext/<ligne>/<domaine>/pipelines.py` : les réglages ne changent pas.
@@ -678,12 +689,13 @@ Les domaines sont rangés dans les huit grandes lignes de l'application :
 | Société | `society` | `population`, `health`, `safety` |
 | Nature | `nature` | `climate`, `floods` |
 | Réseaux | `networks` | `infrastructures`, `transport` |
-| Culture et médias | `culture` | `heritage`, `people` |
+| Culture et médias | `culture` | `heritage`, `people`, `creations` |
 
-Ce qui sert à plusieurs lignes reste à côté : `figures`, `territories`, `links`, `configured`, `progress`, `search`, `gaps`, `validation` et `providers`.
+Ce qui sert à plusieurs lignes reste à côté : `figures`, `biographies`, `territories`, `links`, `configured`, `progress`, `search`, `gaps`, `validation` et `providers`.
 
 **Un domaine n'importe pas un autre domaine**, sauf les frontières, qui portent toute la carte. Ce que plusieurs partagent va dans un module neutre :
 
+- `biographies` : ce qu'ont en commun les imports de personnes et de leurs œuvres ;
 - `figures` : un chiffre, son import (`FigurePipeline`, `DivisionFigures`, `CityFigures`) et un indicateur décrit dans le code (`Statistic`) ;
 - `sources` : déclarer la source d'un import (`declare_source`), dans la table commune à tous les sujets ;
 - `territories` : retrouver un territoire par son code ;

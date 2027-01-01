@@ -1967,6 +1967,132 @@
         ]
       }
     },
+    "/v1/creations": {
+      "get": {
+        "tags": [
+          "creations"
+        ],
+        "summary": "The best known discoveries and works made before a day, in the world or in a territory.",
+        "description": "One without a known place is only in the list of the world. A work that is kept in a country was\noften made in another one: say what the place is.",
+        "operationId": "creations",
+        "parameters": [
+          {
+            "name": "at",
+            "in": "query",
+            "description": "Day to show. It also chooses the borders of `territory_id`.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "1905-06-01"
+          },
+          {
+            "name": "domain",
+            "in": "query",
+            "description": "`code` of one of the `domains`. The first one if it is left out.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "sciences"
+          },
+          {
+            "name": "perspective",
+            "in": "query",
+            "description": "Key of the viewpoint on borders: it draws the territory of `territory_id`.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "reference"
+          },
+          {
+            "name": "territory_id",
+            "in": "query",
+            "description": "Only those of this territory, as it was on that day. The whole world without it.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "description": "Which ones to give.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "`decade`: those of the ten years before that day. `past`: all those made before it. `all`: those\nof every time, and those that nobody dates.",
+              "enum": [
+                "decade",
+                "past",
+                "all"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Number of creations, from 1 to 10,000.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1000,
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KnownCreations"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_parameter`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`unknown_domain` or `unknown_perspective`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/v1/elections": {
       "get": {
         "tags": [
@@ -3525,7 +3651,7 @@
     "/v1/queries/{id}": {
       "get": {
         "tags": [],
-        "summary": "Run a named query. Available: `perspectives`, the viewpoints a map can be drawn from\n(`key`, `name`, `description`).",
+        "summary": "Run a named query. Available: `perspectives`, the viewpoints a map can be drawn from\n(`key`, `name`, `description`), and `translations`, what to show in a `language` (`en`) instead\nof the French texts of the other answers (`text`, `translation`).",
         "operationId": "run_query",
         "parameters": [
           {
@@ -4849,6 +4975,24 @@
           }
         }
       },
+      "Author": {
+        "type": "object",
+        "required": [
+          "code",
+          "name"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "See `/v1/biographies/{code}`: some authors are not known there.",
+            "example": "Q762"
+          },
+          "name": {
+            "type": "string",
+            "example": "Léonard de Vinci"
+          }
+        }
+      },
       "Ballot": {
         "allOf": [
           {
@@ -5877,6 +6021,79 @@
             "type": "string",
             "description": "`unavailable`, `identified`, `collecting`, `stale`, `partial` or `available`.\n\nIt only describes the data: use `opens_profile` to know if the profile opens.",
             "example": "available"
+          }
+        }
+      },
+      "Creation": {
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "description",
+          "authors",
+          "movement",
+          "made",
+          "place_kind",
+          "location",
+          "url",
+          "certainly_valid"
+        ],
+        "properties": {
+          "authors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Author"
+            },
+            "description": "Empty if nobody is named."
+          },
+          "certainly_valid": {
+            "type": "boolean",
+            "description": "False when it was only possibly made before that day."
+          },
+          "code": {
+            "type": "string",
+            "example": "Q12418"
+          },
+          "description": {
+            "type": "string",
+            "description": "In a few words. Empty if it is not known."
+          },
+          "location": {
+            "type": "string",
+            "description": "The place, by its name of today. Empty if it is not known."
+          },
+          "made": {
+            "type": "string",
+            "description": "When, in words. Empty if it is not known.",
+            "example": "1503"
+          },
+          "movement": {
+            "type": "string",
+            "description": "Such as the impressionism. Empty if it is not known."
+          },
+          "name": {
+            "type": "string",
+            "example": "La Joconde"
+          },
+          "place_kind": {
+            "type": "string",
+            "description": "What is at `point`: where it was `made`, the `site` where it stands, the museum where it is\n`kept` today, or only the `country` it comes from. Empty if no place is known.",
+            "example": "kept"
+          },
+          "point": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "number",
+              "format": "double"
+            },
+            "description": "Longitude and latitude of the mark to draw. Null if there is nothing to draw."
+          },
+          "url": {
+            "type": "string",
+            "description": "Its page in the source. Empty if there is none."
           }
         }
       },
@@ -7660,6 +7877,53 @@
           }
         }
       },
+      "KnownCreations": {
+        "type": "object",
+        "description": "The known discoveries or works of a domain, the best known first.",
+        "required": [
+          "at",
+          "domain",
+          "domains",
+          "total",
+          "creations",
+          "sources"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date"
+          },
+          "creations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Creation"
+            }
+          },
+          "domain": {
+            "type": "string",
+            "description": "`code` of the domain that is given. Empty if there is none."
+          },
+          "domains": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PeopleDomain"
+            },
+            "description": "Every domain that has creations, whatever the day, in the order to show them."
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CitedSource"
+            },
+            "description": "Always show them: some licences require it."
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Creations found. If it is more than the list, tell the user."
+          }
+        }
+      },
       "KnownLevel": {
         "type": "object",
         "required": [
@@ -8767,6 +9031,54 @@
           }
         }
       },
+      "PersonCreation": {
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "description",
+          "domain",
+          "made",
+          "location",
+          "url",
+          "source"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "Q12418"
+          },
+          "description": {
+            "type": "string",
+            "description": "In a few words. Empty if it is not known."
+          },
+          "domain": {
+            "type": "string",
+            "description": "`code` of a domain, which can be another one than those of the person.",
+            "example": "arts"
+          },
+          "location": {
+            "type": "string",
+            "description": "Where it was made or is kept. Empty if it is not known."
+          },
+          "made": {
+            "type": "string",
+            "description": "When, in words. Empty if it is not known.",
+            "example": "1503"
+          },
+          "name": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "description": "`code` of the source."
+          },
+          "url": {
+            "type": "string",
+            "description": "Its page in the source. Empty if there is none."
+          }
+        }
+      },
       "PersonDetail": {
         "type": "object",
         "description": "A person, and the steps of their life.",
@@ -8781,6 +9093,7 @@
           "url",
           "source",
           "steps",
+          "creations",
           "sources"
         ],
         "properties": {
@@ -8789,6 +9102,13 @@
           },
           "code": {
             "type": "string"
+          },
+          "creations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PersonCreation"
+            },
+            "description": "Their known discoveries and works, in the order of their dates. Those that nobody dates come\nlast."
           },
           "description": {
             "type": "string"
@@ -8819,7 +9139,7 @@
             "items": {
               "$ref": "#/components/schemas/CitedSource"
             },
-            "description": "Those of the person and of the steps. Always show them: some licences require it."
+            "description": "Those of the person, of the steps and of the creations. Always show them: some licences require it."
           },
           "steps": {
             "type": "array",
