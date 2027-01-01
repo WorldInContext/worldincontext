@@ -15,6 +15,9 @@ typedef ActionsBuilder = List<Widget> Function(BuildContext context);
 ///
 /// The keyboard stays inside while it is open, then goes back where it was. The result is null
 /// when the user closes the window without an answer.
+///
+/// [name] is that of its route, for the observers of the [Navigator]. [headerActions] come before
+/// the button that closes it.
 Future<T?> showModal<T>(
   BuildContext context, {
   required String title,
@@ -25,8 +28,11 @@ Future<T?> showModal<T>(
   bool dismissible = true,
   Variant variant = Variant.outlined,
   Tone tone = Tone.neutral,
+  String? name,
+  List<Widget> headerActions = const [],
 }) => showDialog<T>(
   context: context,
+  routeSettings: name == null ? null : RouteSettings(name: name),
   barrierDismissible: dismissible,
   builder: (context) => PopScope(
     canPop: dismissible,
@@ -39,6 +45,7 @@ Future<T?> showModal<T>(
         title: title,
         icon: icon,
         actions: actions,
+        headerActions: headerActions,
         closable: dismissible,
         variant: variant,
         tone: tone,
@@ -56,6 +63,7 @@ class _Window extends StatelessWidget {
     required this.tone,
     this.icon,
     this.actions,
+    required this.headerActions,
     required this.closable,
   });
 
@@ -65,6 +73,7 @@ class _Window extends StatelessWidget {
   final Tone tone;
   final IconData? icon;
   final ActionsBuilder? actions;
+  final List<Widget> headerActions;
   final bool closable;
 
   @override
@@ -75,6 +84,7 @@ class _Window extends StatelessWidget {
     variant: variant,
     tone: tone,
     actions: [
+      ...headerActions,
       if (closable)
         ActionButton(
           label: MaterialLocalizations.of(context).closeButtonTooltip,

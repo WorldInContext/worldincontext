@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_api_sdk/flutter_api_sdk.dart';
 
+import 'address.dart';
 import 'api.dart';
 import 'lines.dart';
 import 'layers.dart';
@@ -20,6 +21,9 @@ import 'politics/network_controller.dart';
 import 'politics/politics_api.dart';
 import 'progress_controller.dart';
 import 'race_controller.dart';
+
+/// A territory whose divisions are on the map, drawn by this perspective.
+typedef EnteredTerritory = ({String id, Names names, String perspective});
 
 /// What the screen shows: a day, the map of that day, and the territory that is open.
 class WorldController extends LoadingController {
@@ -82,6 +86,8 @@ class WorldController extends LoadingController {
   ];
 
   void showMap() {
+    // Another page was chosen before the perspective that an address waits for.
+    if (_choices.value != null) _wanted = null;
     network.hide();
     hemicycle.hide();
     race.hide();
@@ -272,11 +278,10 @@ class WorldController extends LoadingController {
   Perspective? get perspective => _perspective;
 
   /// The territories entered one after the other, to see what they are divided into.
-  final _entered = <({String id, Names names, Division division})>[];
+  final _entered = <EnteredTerritory>[];
 
   /// The one whose divisions are on the map. Null for the whole map.
-  ({String id, Names names, Division division})? get inside =>
-      _entered.lastOrNull;
+  EnteredTerritory? get inside => _entered.lastOrNull;
 
   final map = Loaded<WorldMap>();
 
@@ -297,7 +302,7 @@ class WorldController extends LoadingController {
   Names get openNames => profile.value?.names ?? _openNames;
 
   /// The key of the perspective of the map.
-  String get _drawn => inside?.division.perspective ?? _perspective!.key;
+  String get _drawn => inside?.perspective ?? _perspective!.key;
 
   /// What the territory that is open is divided into, on this day.
   List<Division> get openDivisions =>
@@ -572,7 +577,11 @@ class WorldController extends LoadingController {
     (_) => _api.topics(),
     keep: true,
     // It was entered before its subjects were known.
-    then: _addMenuFavourite,
+    then: () {
+      final isFromAddress = _late?.line != null;
+      _restoreTopics();
+      if (!isFromAddress) _addMenuFavourite();
+    },
   );
 
   void _addMenuFavourite() {
@@ -614,6 +623,7 @@ class WorldController extends LoadingController {
   void _choose() {
     final found = perspectives;
     if (found == null) return;
+    if (_wanted != null) return _restore();
     // The one chosen before may be gone.
     final before = _indicator?.code;
     _indicator = indicatorOf(before) ?? indicators.firstOrNull;
@@ -629,6 +639,7 @@ class WorldController extends LoadingController {
 
   void choosePerspective(Perspective perspective) {
     _perspective = perspective;
+    if (_wanted != null) return _restore();
     _entered.clear();
     _timeline = null;
     map.clear();
@@ -675,6 +686,7 @@ class WorldController extends LoadingController {
   void open(Territory territory) {
     _openId = territory.id;
     _openNames = territory.names;
+    _loadedFor = null;
     elections.openPlace(_openId);
     _loadOpened();
     notify();
@@ -682,7 +694,11 @@ class WorldController extends LoadingController {
 
   /// Shows a [division] of the territory that is open, instead of the map it is on.
   void enter(Division division) {
-    _entered.add((id: _openId!, names: openNames, division: division));
+    _entered.add((
+      id: _openId!,
+      names: openNames,
+      perspective: division.perspective,
+    ));
     _changeMap();
   }
 
@@ -712,14 +728,19 @@ class WorldController extends LoadingController {
       answer.clear();
     }
     _openId = null;
+    _loadedFor = null;
     elections.openPlace(null);
     links.clear();
     notify();
   }
 
-  /// Forgets everything but the day, when the user leaves.
+  /// Forgets everything but the day, when the user leaves. An address that still waits for the API
+  /// is kept: it opens once the user has signed in.
   @override
   void clear() {
+    _late = null;
+    _mark = null;
+    _loadedFor = null;
     _perspective = null;
     _entered.clear();
     _clearLayers();
@@ -774,7 +795,7 @@ class WorldController extends LoadingController {
             _entered[index] = (
               id: one.id,
               names: profile.names,
-              division: one.division,
+              perspective: one.perspective,
             );
           }
         },
@@ -801,7 +822,11 @@ class WorldController extends LoadingController {
 
   void _followTimeline() {
     final timeline = _dates.value;
-    if (timeline == null) return map.clear();
+    if (timeline == null) {
+      // The profile says why it cannot be shown.
+      if (_openId != null && _loadedFor == null) _loadOpened();
+      return map.clear();
+    }
     _timeline = timeline;
     if (period case (:final first, :final last)) {
       var day = _day ?? timeline.startDay ?? last;
@@ -818,6 +843,7 @@ class WorldController extends LoadingController {
       progress.setPerspective(_perspective!.key);
       race.setMap(_perspective!.key, last.isAfter(today) ? today : last);
     }
+    if (_openId != null && _loadedFor == null) _loadOpened();
     _loadMap();
   }
 
@@ -839,6 +865,9 @@ class WorldController extends LoadingController {
   void _followMap() {
     final map = this.map.value;
     if (map == null) return;
+    if (identical(_openNames, _loadingNames)) {
+      _openNames = _namesIn(map, _openId);
+    }
     elections.see((
       day: isFuture ? today : day,
       perspective: _drawn,
@@ -850,6 +879,7 @@ class WorldController extends LoadingController {
 
   void _loadOpened() {
     final id = _openId!;
+    _loadedFor = (day, _drawn);
     load(
       profile,
       (request) => _api.profile(
@@ -898,6 +928,379 @@ class WorldController extends LoadingController {
       (request) => _api.emblems(id, day: day, cancellation: request),
     );
     links.open(id, day);
+  }
+
+  /// Those of a territory that an address only names by its code, until they are known.
+  static const _loadingNames = Names(['…']);
+
+  /// What an address asks, until the API said what can be chosen.
+  WorldAddress? _wanted;
+
+  /// The same for its topics, that come apart.
+  WorldAddress? _late;
+
+  /// What to open in the topic of the panel, once it is in the answer.
+  ({String topic, String? around, String? id})? _mark;
+
+  /// The day and the perspective of what is known of [openId]. Null if nothing was asked.
+  (DateTime, String)? _loadedFor;
+
+  bool _isBusy = false;
+
+  /// Whether what is shown still follows from an address, not from the user.
+  bool get isRestoring => _wanted != null || _late != null;
+
+  /// What is shown, without the windows.
+  WorldAddress get address {
+    if (_wanted case final wanted?) return wanted;
+    if (_choices.value == null) return const WorldAddress();
+    final borders = _perspective?.key;
+    if (network.shown) {
+      return WorldAddress(
+        page: WorldPage.network,
+        day: _day,
+        borders: borders,
+        chamber: network.chosenChamber,
+        kind: network.chosenKind ?? WorldAddress.allKinds,
+        node: network.openKey,
+      );
+    }
+    if (hemicycle.shown) {
+      final ballot = hemicycle.openId;
+      return WorldAddress(
+        page: WorldPage.hemicycle,
+        day: _day,
+        borders: borders,
+        chamber: ballot == null ? null : hemicycle.chamber?.code,
+        ballot: ballot,
+        byGroup: hemicycle.byGroup,
+      );
+    }
+    if (race.shown) {
+      return WorldAddress(
+        page: WorldPage.race,
+        day: _day,
+        borders: borders,
+        indicator: race.indicator?.code,
+        // It would change at every step of the race.
+        year: race.playing ? null : race.year,
+        country: race.followedId,
+      );
+    }
+    if (progress.shown) {
+      return WorldAddress(
+        page: WorldPage.progress,
+        day: _day,
+        borders: borders,
+        country: progress.countryId,
+      );
+    }
+    if (front.shown) {
+      return WorldAddress(page: WorldPage.front, day: _day, borders: borders);
+    }
+    final late = _late;
+    final layer = focus;
+    return WorldAddress(
+      day: _day,
+      borders: borders,
+      entered: [
+        for (final one in _entered) (id: one.id, perspective: one.perspective),
+      ],
+      color: _colour ?? WorldAddress.noColor,
+      election: elections.shown ? elections.chosen : null,
+      layers: late?.layers ?? [for (final layer in _layers) layer.topic.code],
+      line: _menu?.name,
+      subject: late != null ? late.subject : subject?.code,
+      filter: late != null ? late.filter : layer?.filter,
+      around: late != null
+          ? late.around
+          : layer?.territory?.id ?? (layer == null ? null : _mark?.around),
+      mark: late != null
+          ? late.mark
+          : layer?.openId ?? (layer == null ? null : _mark?.id),
+      place: _openId,
+    );
+  }
+
+  /// Shows what [address] says, as soon as the API answers.
+  void show(WorldAddress address) {
+    _wanted = address;
+    if (_choices.value != null) _restore();
+    notify();
+  }
+
+  void _restore() {
+    final address = _wanted!;
+    final found = perspectives!;
+    final perspective = found.length == 1
+        ? found.single
+        : found.where((one) => one.key == address.borders).firstOrNull ??
+              _perspective;
+    // None is neutral: the user chooses first.
+    if (perspective == null && address.page == WorldPage.map) {
+      if (address.place != null ||
+          address.entered.isNotEmpty ||
+          address.layers.isNotEmpty) {
+        return;
+      }
+    }
+    _wanted = null;
+    _isBusy = true;
+    if (address.page != WorldPage.map) {
+      _restoreMap(perspective, address, _colour, _entered.toList());
+      _restorePage(address);
+    } else {
+      _restoreMap(perspective, address, address.color, [
+        for (final one in address.entered)
+          (
+            id: one.id,
+            perspective: one.perspective,
+            names:
+                _entered
+                    .where((known) => known.id == one.id)
+                    .firstOrNull
+                    ?.names ??
+                _loadingNames,
+          ),
+      ]);
+      showMap();
+      _openPlace(address.place);
+      _menu = Line.values.asNameMap()[address.line];
+      _focus = address.subject;
+      _late = address;
+      _restoreTopics();
+    }
+    _isBusy = false;
+    notify();
+  }
+
+  /// The borders, the day, the territories entered and the colour. Only what changes is asked
+  /// again.
+  void _restoreMap(
+    Perspective? perspective,
+    WorldAddress address,
+    String? colour,
+    List<EnteredTerritory> entered,
+  ) {
+    const prefix = 'indicator:';
+    final before = (_perspective?.key, _indicator?.code);
+    final (dayBefore, insideBefore) = (day, inside?.id);
+    final isFirst = _indicator == null;
+    _indicator =
+        indicatorOf(
+          colour != null && colour.startsWith(prefix)
+              ? colour.substring(prefix.length)
+              : null,
+        ) ??
+        indicatorOf(_indicator?.code) ??
+        indicators.firstOrNull;
+    _day = address.day ?? _day;
+    if (perspective?.key != _perspective?.key) {
+      _timeline = null;
+      map.clear();
+    }
+    _perspective = perspective;
+    _entered
+      ..clear()
+      ..addAll(perspective == null ? const [] : entered);
+    if (inside?.id != insideBefore) map.clear();
+
+    if (address.page == WorldPage.map) elections.choose(address.election);
+    if (colour == null ? isFirst : colour.startsWith(prefix)) {
+      elections.hide();
+      _colour = _indicator == null ? null : '$prefix${_indicator!.code}';
+    } else if (colour == WorldAddress.noColor) {
+      _hideColour();
+    } else if (colour != null && colour != _colour) {
+      final isKnown = const {
+        'borders',
+        'elections',
+        'referendums',
+      }.contains(colour.split(':').first);
+      _colourBy(isKnown ? colour : null);
+    }
+
+    _followDay();
+    if (perspective == null) return;
+    if (_timeline == null && !_dates.loading ||
+        before != (perspective.key, _indicator?.code)) {
+      _loadTimeline();
+    } else if (!_dates.loading &&
+        (day != dayBefore || inside?.id != insideBefore)) {
+      _loadMap();
+    }
+    _nameEntered();
+  }
+
+  /// An address has no names: those of the territories entered are on the map before each one.
+  void _nameEntered() {
+    for (final (index, one) in _entered.indexed) {
+      if (!identical(one.names, _loadingNames)) continue;
+      final parent = index == 0 ? null : _entered[index - 1];
+      final answer = Loaded<WorldMap>();
+      load(
+        answer,
+        (request) => _api.map(
+          day: day,
+          perspective: parent?.perspective ?? _perspective!.key,
+          within: parent?.id,
+          indicator: null,
+          language: language.code,
+          cancellation: request,
+        ),
+        then: () {
+          final place = _entered.indexOf(one);
+          final map = answer.value;
+          if (place < 0) return;
+          _entered[place] = (
+            id: one.id,
+            perspective: one.perspective,
+            names: map == null ? const Names([]) : _namesIn(map, one.id),
+          );
+        },
+      );
+    }
+  }
+
+  static Names _namesIn(WorldMap map, String? id) =>
+      map.territories
+          .where((territory) => territory.id == id)
+          .firstOrNull
+          ?.names ??
+      const Names([]);
+
+  void _openPlace(String? id) {
+    if (id == null || _perspective == null) {
+      if (_openId != null) close();
+      return;
+    }
+    if (id != _openId) {
+      _openId = id;
+      _loadedFor = null;
+      _openNames = switch (map.value) {
+        final map? => _namesIn(map, id),
+        null => _loadingNames,
+      };
+      elections.openPlace(id);
+    }
+    if (_loadedFor == (day, _drawn)) return;
+    // Otherwise the timeline loads it, once it has said which day it is.
+    _loadedFor = null;
+    if (_timeline != null && !_dates.loading) _loadOpened();
+  }
+
+  void _restorePage(WorldAddress address) {
+    final WorldAddress(:page, :country) = address;
+    final isShown = switch (page) {
+      WorldPage.map => true,
+      WorldPage.race => race.shown,
+      WorldPage.progress => progress.shown,
+      WorldPage.hemicycle => hemicycle.shown,
+      WorldPage.network => network.shown,
+      WorldPage.front => front.shown,
+    };
+    if (!isShown) showMap();
+    switch (page) {
+      case WorldPage.map:
+        break;
+      case WorldPage.race:
+        race
+          ..restore(
+            indicator: racing
+                .where((one) => one.code == address.indicator)
+                .firstOrNull,
+            year: address.year,
+            followedId: country,
+          )
+          ..show(_yearly);
+      case WorldPage.progress:
+        progress.show(countryId: country);
+        if (progress.countryId != country) progress.choose(country);
+      case WorldPage.hemicycle:
+        hemicycle.restore(
+          chamber: address.chamber,
+          ballot: address.ballot,
+          byGroup: address.byGroup,
+        );
+      case WorldPage.network:
+        network.restore(
+          chamber: address.chamber,
+          kind: address.kind,
+          node: address.node,
+        );
+      case WorldPage.front:
+        front.show();
+    }
+  }
+
+  /// The topics of an address, once the API has named them.
+  void _restoreTopics() {
+    final address = _late;
+    if (address == null || topics.value == null) return;
+    _late = null;
+    final WorldAddress(:layers, :subject) = address;
+    for (final layer in _layers.toList()) {
+      if (!layers.contains(layer.topic.code)) _remove(layer.topic.code);
+    }
+    if (canDraw) {
+      for (final code in layers) {
+        if (topicOf(code) case final topic?
+            when topic.kind == TopicKind.layer) {
+          _addLayer(topic);
+        }
+      }
+    }
+    int place(Layer layer) => layers.indexOf(layer.topic.code);
+    _layers.sort((a, b) => place(a).compareTo(place(b)));
+    // Removing its layer forgot it, if it was not there.
+    _focus = subject;
+    final layer = layerFor(subject);
+    if (layer == null) return;
+    _mark = null;
+    if (layer.openId != null && layer.openId != address.mark) layer.close();
+    if (layer.territory != null && layer.territory!.id != address.around) {
+      layer.lookIn(null);
+    }
+    if (layer.filter != address.filter) layer.filter = address.filter;
+    _mark = (topic: layer.topic.code, around: address.around, id: address.mark);
+    _openMark();
+  }
+
+  /// Opens [_mark] as soon as it can be. One that is not there on this day waits for another day,
+  /// until something else is chosen.
+  void _openMark() {
+    final mark = _mark;
+    if (mark == null) return;
+    final layer = focus;
+    if (layer == null || layer.topic.code != mark.topic) {
+      _mark = null;
+      return;
+    }
+    if (mark.around != null && layer.territory == null) {
+      final territory = map.value?.territories
+          .where((territory) => territory.id == mark.around)
+          .firstOrNull;
+      if (territory == null || !layer.byTerritory) return;
+      _mark = (topic: mark.topic, around: null, id: mark.id);
+      return layer.lookIn(territory);
+    }
+    if (layer.loading) return;
+    if (mark.id case final id? when layer.openId == null) {
+      // It tells this controller, that must not open it twice.
+      _mark = null;
+      layer.open(id);
+      if (layer.openId == null) _mark = mark;
+      return;
+    }
+    _mark = null;
+  }
+
+  @override
+  void notify() {
+    // What is half restored is not a view.
+    if (_isBusy) return;
+    _openMark();
+    super.notify();
   }
 
   @override

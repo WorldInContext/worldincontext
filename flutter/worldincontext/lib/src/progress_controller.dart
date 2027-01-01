@@ -19,6 +19,7 @@ class ProgressController extends LoadingController {
   final progress = Loaded<Progress>();
 
   String? _countryId;
+  String? get countryId => _countryId;
 
   /// The country that is detailed. Null for the whole world.
   ProgressCountry? get country => progress.value?.country(_countryId);
