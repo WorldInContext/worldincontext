@@ -6,7 +6,7 @@ from django.db import migrations, models
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("django_data_coverage", "0003_coverage_gap"),
+        ("django_data_coverage", "0004_subject_index"),
     ]
 
     operations = [

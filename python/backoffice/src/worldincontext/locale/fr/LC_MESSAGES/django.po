@@ -165,7 +165,7 @@ msgstr "Avancement par pays"
 msgid "code"
 msgstr "code"
 
-#: progress/models.py
+#: progress/models.py search/models.py
 msgid "name"
 msgstr "nom"
 
@@ -220,3 +220,52 @@ msgstr "sujet"
 #: progress/models.py
 msgid "topics"
 msgstr "sujets"
+
+#: search/apps.py
+msgctxt "section"
+msgid "Search"
+msgstr "Recherche"
+
+#: search/models.py
+msgid "kind"
+msgstr "type"
+
+#: search/models.py
+msgid "key"
+msgstr "clé"
+
+#: search/models.py
+msgid "nature"
+msgstr "nature"
+
+#: search/models.py
+msgid "detail"
+msgstr "détail"
+
+#: search/models.py
+msgid "translations"
+msgstr "traductions"
+
+#: search/models.py
+msgid "spellings"
+msgstr "graphies"
+
+#: search/models.py
+msgid "weight"
+msgstr "poids"
+
+#: search/models.py
+msgid "first day"
+msgstr "premier jour"
+
+#: search/models.py
+msgid "last day"
+msgstr "dernier jour"
+
+#: search/models.py
+msgid "entry"
+msgstr "entrée"
+
+#: search/models.py
+msgid "entries"
+msgstr "entrées"
