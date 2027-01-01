@@ -618,7 +618,7 @@ class WorldController extends LoadingController {
     final started = load(_choices, (_) async {
       final perspectives = _api.perspectives();
       final indicators = _api.indicators();
-      await Future.wait([perspectives, indicators]);
+      await Future.wait([perspectives, indicators, _translateNames()]);
       return (
         perspectives: [
           for (final perspective in await perspectives)
@@ -629,6 +629,21 @@ class WorldController extends LoadingController {
     }, then: _choose);
     notify();
     return started;
+  }
+
+  /// Loads the names of the database in the language of the application. They stay in French if the
+  /// API does not give them.
+  Future<void> _translateNames() async {
+    final asked = language;
+    if (asked == Language.french) return;
+    try {
+      final found = await _api.translations(asked.code);
+      if (language != asked) return;
+      names = found;
+      notify();
+    } on ApiException {
+      // The next start tries again.
+    }
   }
 
   void _choose() {
@@ -787,6 +802,7 @@ class WorldController extends LoadingController {
 
   @override
   void translate() {
+    unawaited(_translateNames());
     askAgain(map);
     askAgain(profile);
     for (final (index, one) in _entered.indexed) {

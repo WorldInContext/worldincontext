@@ -1,6 +1,8 @@
 import 'package:flutter_workspace_kit/flutter_workspace_kit.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'languages.dart';
+
 /// The icons drawn for this application. Like any icon, they take the colour of their theme.
 ///
 /// They are made in `design/icons`, whose README says how to add one.
@@ -51,7 +53,7 @@ abstract final class AppIcons {
 
   /// For the name of a theme of the indicators or of the links between countries. Null for one
   /// that has no icon: an administrator can write any name.
-  static IconData? ofTheme(String name) => switch (foldText(name)) {
+  static IconData? ofTheme(String name) => switch (foldText(original(name))) {
     'population' => society,
     'economie et niveau de vie' => economy,
     'argent public' => publicMoney,
@@ -80,7 +82,7 @@ abstract final class AppIcons {
   /// For the name of a sector of the progress: a theme, or a part of the application.
   static IconData? ofSector(String name) =>
       ofTheme(name) ??
-      switch (foldText(name)) {
+      switch (foldText(original(name))) {
         'territoire' => Icons.public,
         'vie politique' => power,
         'entreprises' => company,

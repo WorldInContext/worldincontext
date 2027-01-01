@@ -2,6 +2,7 @@ import 'package:flutter_api_sdk/flutter_api_sdk.dart';
 
 import 'api.dart';
 import 'json.dart';
+import 'languages.dart';
 
 /// What is known of each country, topic by topic, and how recent it is.
 class ProgressApi {
@@ -102,8 +103,8 @@ class Share {
 class ProgressTopic {
   ProgressTopic.fromJson(Json json)
     : code = json['code']! as String,
-      name = json['name']! as String,
-      sector = json['sector']! as String,
+      _name = json['name']! as String,
+      _sector = json['sector']! as String,
       isExpected = json['is_expected']! as bool,
       recentDays = json['recent_days'] as int?,
       countries = json['countries']! as int,
@@ -111,7 +112,11 @@ class ProgressTopic {
       lastDay = readDay(json['last_day']),
       sources = readStrings(json['sources']);
 
-  final String code, name, sector;
+  final String code;
+  final String _sector;
+  String get sector => named(_sector);
+  final String _name;
+  String get name => named(_name);
 
   /// False for what many countries never have, such as volcanoes.
   final bool isExpected;

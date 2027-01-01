@@ -17,6 +17,7 @@ import 'lines.dart';
 import 'progress_api.dart';
 import 'race.dart';
 import 'search_api.dart';
+import 'languages.dart';
 
 /// The Rust API of the product: `contracts/worldincontext/v1/openapi.json`.
 class WorldApi {
@@ -41,6 +42,16 @@ class WorldApi {
     'queries',
     'perspectives',
   ], decode: (json) => readList(json['rows'], Perspective.fromJson));
+
+  /// What to show in a [language] instead of the French texts of the other answers.
+  Future<Map<String, String>> translations(String language) => _client.get(
+    ['v1', 'queries', 'translations'],
+    query: {'language': language},
+    decode: (json) => {
+      for (final one in readList(json['rows'], (json) => json))
+        one['text']! as String: one['translation']! as String,
+    },
+  );
 
   /// What can be shown, in the order to offer it.
   Future<List<Indicator>> indicators() => _client.get([
@@ -270,18 +281,22 @@ class WorldApi {
 class Perspective {
   const Perspective({
     required this.key,
-    required this.name,
-    required this.description,
+    required this._name,
+    required this._description,
     this.byParent = false,
   });
 
   Perspective.fromJson(Json json)
     : key = json['key']! as String,
-      name = json['name']! as String,
-      description = json['description']! as String,
+      _name = json['name']! as String,
+      _description = json['description']! as String,
       byParent = json['by_parent']! as bool;
 
-  final String key, name, description;
+  final String key;
+  final String _description;
+  String get description => named(_description);
+  final String _name;
+  String get name => named(_name);
 
   /// Whether it can only be drawn inside a territory: see [Territory.divisions].
   final bool byParent;
@@ -294,9 +309,9 @@ class Indicator {
 
   Indicator._(Json json, Json scale)
     : code = json['code']! as String,
-      name = json['name']! as String,
-      definition = json['definition']! as String,
-      theme = json['theme']! as String,
+      _name = json['name']! as String,
+      _definition = json['definition']! as String,
+      _theme = json['theme']! as String,
       unit = Unit.fromJson(json['unit']! as Json),
       decimals = json['decimals'] as int?,
       limits = [
@@ -307,16 +322,20 @@ class Indicator {
       isYearly = json['is_yearly']! as bool,
       dimensions = readList(json['dimensions'], Dimension.fromJson);
 
-  final String code, name;
+  final String code;
+  final String _name;
+  String get name => named(_name);
 
   /// The code of its [Topic].
   String get topic => 'indicator:$code';
 
   /// Empty if it is not given.
-  final String definition;
+  final String _definition;
+  String get definition => named(_definition);
 
   /// The indicators of a theme are shown together. Empty if there is none.
-  final String theme;
+  final String _theme;
+  String get theme => named(_theme);
 
   /// The unit of the figures on the map.
   final Unit unit;
@@ -341,7 +360,7 @@ class Indicator {
 class Dimension {
   Dimension.fromJson(Json json)
     : code = json['code']! as String,
-      name = json['name']! as String,
+      _name = json['name']! as String,
       _names = {
         for (final value in readList(json['values'], (value) => value))
           value['code']! as String: value['name']! as String,
@@ -349,22 +368,25 @@ class Dimension {
 
   /// A key of [Figure.dimensions].
   final String code;
-  final String name;
+  final String _name;
+  String get name => named(_name);
   final Map<String, String> _names;
 
   /// The name of a value of [Figure.dimensions]. The code itself if it was added since.
-  String nameOf(String code) => _names[code] ?? code;
+  String nameOf(String code) => named(_names[code] ?? code);
 }
 
 class Unit {
   Unit.fromJson(Json json)
-    : name = json['name']! as String,
-      symbol = json['symbol']! as String;
+    : _name = json['name']! as String,
+      _symbol = json['symbol']! as String;
 
-  final String name;
+  final String _name;
+  String get name => named(_name);
 
   /// Empty if there is none.
-  final String symbol;
+  final String _symbol;
+  String get symbol => named(_symbol);
 
   /// What to write after a figure.
   String get label => symbol.isEmpty ? name : symbol;
@@ -451,7 +473,7 @@ class WorldEvent {
   WorldEvent.fromJson(Json json)
     : id = json['id']! as int,
       kind = json['category']! as String,
-      category = json['category_name']! as String,
+      _category = json['category_name']! as String,
       title = json['title']! as String,
       location = json['location']! as String,
       places = readList(json['places'], EventPlace.fromJson),
@@ -466,7 +488,9 @@ class WorldEvent {
 
   /// The code of its [category], such as `treaty`.
   final String kind;
-  final String category, title;
+  final String title;
+  final String _category;
+  String get category => named(_category);
 
   /// Told by an encyclopedia the very day, among the news.
   bool get isNews => kind == 'news';
@@ -727,13 +751,14 @@ class Territory {
 class Division {
   Division.fromJson(Json json)
     : perspective = json['perspective']! as String,
-      name = json['name']! as String,
+      _name = json['name']! as String,
       territories = json['territories']! as int;
 
   /// The key of the viewpoint.
   final String perspective;
 
-  final String name;
+  final String _name;
+  String get name => named(_name);
 
   /// How many parts there are.
   final int territories;
@@ -818,7 +843,7 @@ class Figure {
     : value = json['value'] as String?,
       status = json['status']! as String,
       unit = Unit.fromJson(json['unit']! as Json),
-      population = json['population']! as String,
+      _population = json['population']! as String,
       dimensions = json['dimensions']! as Json,
       period = Period.fromJson(json['period']! as Json),
       isEarlier = json['is_earlier']! as bool,
@@ -837,7 +862,8 @@ class Figure {
   final Unit unit;
 
   /// Who is counted. Empty if the source does not say.
-  final String population;
+  final String _population;
+  String get population => named(_population);
 
   /// The codes of what it is a part for: see [Dimension]. Empty for a total.
   final Map<String, Object?> dimensions;
@@ -897,11 +923,13 @@ class Government {
 class Office {
   Office.fromJson(Json json)
     : role = json['role']! as String,
-      name = json['role_name']! as String,
+      _name = json['role_name']! as String,
       isShared = json['is_shared']! as bool,
       holders = readList(json['holders'], Holder.fromJson);
 
-  final String role, name;
+  final String role;
+  final String _name;
+  String get name => named(_name);
 
   /// Whether several people normally hold it together, such as a government.
   final bool isShared;
@@ -976,20 +1004,23 @@ class Bound {
 class Source {
   Source.fromJson(Json json)
     : code = json['code'] as String? ?? '',
-      name = json['name']! as String,
+      _name = json['name']! as String,
       publisher = json['publisher']! as String,
       url = json['url']! as String,
       license = json['license']! as String,
-      note = json['note'] as String? ?? '',
+      _note = json['note'] as String? ?? '',
       authority = json['authority'] as String?,
       firstDay = readDay(json['first_day']),
       lastDay = readDay(json['last_day']);
 
   /// Empty when it is not known.
-  final String code, name, publisher, url, license;
+  final String code, publisher, url, license;
+  final String _name;
+  String get name => named(_name);
 
   /// What a reader must know, such as what is left out. Can be empty.
-  final String note;
+  final String _note;
+  String get note => named(_note);
 
   /// `official`, `international` or `community` for this territory. Null if it was not said.
   final String? authority;
@@ -1067,11 +1098,15 @@ class PlaceWorks {
 class AmountKind {
   AmountKind.fromJson(Json json)
     : code = json['code']! as String,
-      name = json['name']! as String,
-      description = json['description']! as String,
+      _name = json['name']! as String,
+      _description = json['description']! as String,
       isCost = json['is_cost']! as bool;
 
-  final String code, name, description;
+  final String code;
+  final String _description;
+  String get description => named(_description);
+  final String _name;
+  String get name => named(_name);
 
   /// False for a part of the funding, such as a grant.
   final bool isCost;

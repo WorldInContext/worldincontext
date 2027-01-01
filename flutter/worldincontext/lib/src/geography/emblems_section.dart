@@ -6,6 +6,7 @@ import '../api.dart';
 import '../format.dart';
 import '../loaded.dart';
 import '../parts.dart';
+import '../languages.dart';
 
 /// The flags and coats of arms of that day. Nothing at all when none is known.
 List<Widget> emblemsSection(
@@ -15,8 +16,8 @@ List<Widget> emblemsSection(
   if (emblems.error != null) {
     return [
       RetryNotice(
-        title: 'Drapeau non chargé',
-        message: 'Le drapeau de ce territoire n’a pas pu être lu.',
+        title: texts.flagFailed,
+        message: texts.flagFailedNote,
         onRetry: onRetry,
       ),
     ];
@@ -32,10 +33,10 @@ class _EmblemRow extends StatelessWidget {
   final Emblem emblem;
 
   String get _name => switch (emblem) {
-    Emblem(isFlag: true, isUnofficial: true) => 'Drapeau non officiel',
-    Emblem(isFlag: true) => 'Drapeau',
-    Emblem(isUnofficial: true) => 'Blason non officiel',
-    _ => 'Blason',
+    Emblem(isFlag: true, isUnofficial: true) => texts.flagUnofficial,
+    Emblem(isFlag: true) => texts.flag,
+    Emblem(isUnofficial: true) => texts.armsUnofficial,
+    _ => texts.arms,
   };
 
   /// What is known of its dates.
@@ -43,11 +44,11 @@ class _EmblemRow extends StatelessWidget {
     final Period(:from, :to, :certain) = emblem.period;
     if (from.precision == 'unknown' &&
         (to.precision == 'open' || to.precision == 'unknown')) {
-      return 'Dates inconnues : il peut être d’une autre époque.';
+      return texts.emblemUndated;
     }
     final term = formatTerm(emblem.period);
     final written = sentence(term);
-    return certain ? written : '$written · date incertaine';
+    return certain ? written : '$written · ${texts.uncertainDate}';
   }
 
   @override
@@ -55,7 +56,7 @@ class _EmblemRow extends StatelessWidget {
     final palette = ThemeTokens.of(context).palette;
     final small = mutedStyle(context);
     final link = webPage(emblem.pageUrl);
-    final author = emblem.author.isEmpty ? 'auteur non indiqué' : emblem.author;
+    final author = emblem.author.isEmpty ? texts.authorUnknown : emblem.author;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 12,
@@ -90,22 +91,19 @@ class _EmblemRow extends StatelessWidget {
             children: [
               Text(_name, style: bold),
               Text(_dates),
-              if (emblem.restrictions.contains('nazi'))
-                const Text(
-                  'Symbole nazi, montré ici comme document historique.',
-                ),
+              if (emblem.restrictions.contains('nazi')) Text(texts.naziSymbol),
               if (link != null)
                 InkWell(
                   onTap: () => launchUrl(link),
                   child: Text(
-                    'Image : $author, ${emblem.license}',
+                    texts.imageBy(author, emblem.license),
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                     style: small.copyWith(decoration: TextDecoration.underline),
                   ),
                 )
               else
-                Text('Image : $author, ${emblem.license}', style: small),
+                Text(texts.imageBy(author, emblem.license), style: small),
             ],
           ),
         ),

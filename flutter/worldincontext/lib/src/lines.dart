@@ -3,63 +3,62 @@ import 'package:material_ui/material_ui.dart';
 
 import 'icons.dart';
 import 'json.dart';
+import 'languages.dart';
 
 /// The lines of the application: what a reader enters first. The API says what each one has.
 ///
 /// The names are the codes of the API, and those of the folders of the code.
 enum Line {
-  geography(
-    'Géographie',
-    Icons.public,
-    Color(0xFF0F766E),
-    favourites: ['borders'],
-  ),
+  geography(Icons.public, Color(0xFF0F766E), favourites: ['borders']),
   history(
-    'Histoire',
     Icons.history_edu,
     Color(0xFF9A3412),
     favourites: ['event:fight', 'event:war'],
   ),
   politics(
-    'Politique',
     AppIcons.power,
     Color(0xFF4338CA),
     favourites: ['elections', 'institutions'],
   ),
   economy(
-    'Économie',
     AppIcons.economy,
     Color(0xFFA16207),
     favourites: ['indicator', 'companies'],
   ),
   society(
-    'Société',
     AppIcons.society,
     Color(0xFFBE185D),
     favourites: ['indicator', 'event:epidemic'],
   ),
   nature(
-    'Nature',
     AppIcons.environment,
     Color(0xFF15803D),
     favourites: ['event:earthquake', 'indicator'],
   ),
   networks(
-    'Réseaux',
     Icons.hub_outlined,
     Color(0xFF0369A1),
     favourites: ['infrastructure:power-plants', 'infrastructure:roads'],
   ),
   culture(
-    'Culture et médias',
     AppIcons.heritage,
     Color(0xFF7E22CE),
     favourites: ['heritage:world-heritage'],
   );
 
-  const Line(this.title, this.icon, this.color, {required this.favourites});
+  const Line(this.icon, this.color, {required this.favourites});
 
-  final String title;
+  String get title => switch (this) {
+    geography => texts.lineGeography,
+    history => texts.lineHistory,
+    politics => texts.linePolitics,
+    economy => texts.lineEconomy,
+    society => texts.lineSociety,
+    nature => texts.lineNature,
+    networks => texts.lineNetworks,
+    culture => texts.lineCulture,
+  };
+
   final IconData icon;
 
   /// Of its marks, on any theme.
@@ -77,41 +76,48 @@ enum Line {
 /// How a topic is looked at.
 enum TopicKind {
   /// The colour of the territories: one at a time.
-  colour('Couleur des territoires'),
+  colour,
 
   /// Above the colour, with the others.
-  layer('Repères ou tracés'),
+  layer,
 
   /// In place of the map.
-  page('Page à part'),
+  page,
 
   /// Only in the profile of each country.
-  profile('Dans la fiche de chaque pays');
+  profile;
 
-  const TopicKind(this.label);
-
-  final String label;
+  String get label => switch (this) {
+    colour => texts.topicColour,
+    layer => texts.topicLayer,
+    page => texts.topicPage,
+    profile => texts.topicProfile,
+  };
 }
 
 /// A subject that can be looked at.
 class Topic {
   const Topic({
     required this.code,
-    required this.name,
-    required this.sector,
+    required this._name,
+    required this._sector,
     required this.line,
     this.isKnown = true,
   });
 
   Topic.fromJson(Json json)
     : code = json['code']! as String,
-      name = json['name']! as String,
-      sector = json['sector']! as String,
+      _name = json['name']! as String,
+      _sector = json['sector']! as String,
       // A line added to the API since this version stays reachable.
       line = Line.values.asNameMap()[json['line']] ?? Line.society,
       isKnown = json['is_known']! as bool;
 
-  final String code, name, sector;
+  final String code;
+  final String _sector;
+  String get sector => named(_sector);
+  final String _name;
+  String get name => named(_name);
   final Line line;
 
   /// False if the API has nothing about it yet.

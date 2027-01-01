@@ -410,7 +410,7 @@ class PeopleLayer extends Layer {
 
   @override
   String get counted =>
-      controller.detail.value == null ? 'personnes' : 'lieux de sa vie';
+      controller.detail.value == null ? texts.peopleMany : texts.lifePlacesMany;
 
   @override
   Iterable<Credit> get credits => [

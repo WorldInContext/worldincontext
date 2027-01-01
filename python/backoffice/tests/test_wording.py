@@ -1,5 +1,7 @@
 """The names of the database in the other languages."""
 
+import re
+
 import pytest
 from django.apps import apps
 from django.core.management import call_command
@@ -16,10 +18,17 @@ from worldincontext.providers import (
     census,
     census_divisions_population,
     destatis,
+    french_elections,
+    french_referendums,
+    german_elections,
+    german_parties,
+    german_places,
+    german_state_elections,
     insee,
     insee_communes,
     insee_divisions,
     united_nations,
+    us_elections,
 )
 from worldincontext.themes import LINES
 from worldincontext.wording.models import Translation
@@ -82,6 +91,42 @@ def _shown():
         f"Moyenne {_CELLS}",
     ]
     yield from (("counted", text) for text in counted)
+
+
+def _elections():
+    """Their names without their year, their parties, and each sentence of their notes."""
+    french, german, american = french_elections, german_elections, us_elections
+    for kind, (_, name, _) in french._KINDS.items():
+        yield f"{name} de {{year}}{' en France' if kind == 'euro' else ''}"
+    yield from (kind[1] for kind in german._KINDS.values())
+    for _, where in german_places.LAENDER.values():
+        yield f"Élections régionales de {{year}} {where}"
+    for one in french_referendums._REFERENDUMS:
+        yield one.name.replace(str(one.held_on.year), "{year}")
+    yield from (choice.name for choice in french_referendums._CHOICES)
+    yield from (name for name, _ in german_parties._PARTIES.values())
+    yield from (name for name, _ in american._PARTIES.values())
+    notes = [
+        *(note for _, _, note in french._KINDS.values()),
+        *(kind[3] for kind in german._KINDS.values()),
+        *german._NOTES.values(),
+        french._RUNOFF,
+        french._INCOMPLETE,
+        german._SECOND_VOTES,
+        german._WITHOUT_BERLIN,
+        german_state_elections._SEVERAL_VOTES,
+        american._NOTE,
+        american._LEFT_OUT,
+        american._BY_COUNTY,
+    ]
+    for note in notes:
+        yield from re.split(r"(?<=[.!?]) ", note)
+
+
+def test_the_elections_are_in_english():
+    """All but the French parties, that keep their name."""
+    known = wording.get_translations()["en"]
+    assert not {text for text in _elections() if text and text not in known}
 
 
 @pytest.mark.django_db

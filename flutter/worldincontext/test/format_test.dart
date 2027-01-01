@@ -113,7 +113,21 @@ void main() {
   group('in English', () {
     setUpAll(() => initializeDateFormatting('en'));
     setUp(() => LanguageController(offered: [Language.english]));
-    tearDown(LanguageController.new);
+    tearDown(() => LanguageController(offered: const [Language.french]));
+
+    test('the dates in French words are translated', () {
+      const cases = {
+        '1163': '1163',
+        '447 av. J.-C.': '447 BC',
+        'années 1850': 'the 1850s',
+        'XIIe siècle': '12th century',
+        'Ier siècle av. J.-C.': '1st century BC',
+        'IIe millénaire av. J.-C.': '2nd millennium BC',
+        'vers 12 000 av. J.-C.': 'around 12,000 BC',
+        'sous Louis XIV': 'sous Louis XIV',
+      };
+      expect(cases.keys.map(formatWrittenDate), cases.values);
+    });
 
     test('numbers and ranks follow the language', () {
       expect(formatNumber('-1234567.50'), '\u22121,234,567.50');

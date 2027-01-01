@@ -89,6 +89,34 @@ String formatRank(int rank) => switch (language) {
   },
 };
 
+/// A date that the API gives in French words, such as `années 1850`, in the language of the
+/// application. As it is if it is written in another way.
+String formatWrittenDate(String text) {
+  final found = RegExp(
+    r'^(années |vers )?([IVX]+|[\d ]*\d)(?:er|e)?( siècle| millénaire)?( av\. J\.-C\.)?$',
+  ).firstMatch(text);
+  if (language == Language.french || found == null) return text;
+  final number = found[2]!.replaceAll(' ', '');
+  final written = switch ((found[1], found[3])) {
+    ('années ', _) => 'the ${number}s',
+    ('vers ', _) => 'around ${formatNumber(number)}',
+    (_, ' siècle') => '${formatRank(_fromRoman(number))} century',
+    (_, ' millénaire') => '${formatRank(_fromRoman(number))} millennium',
+    _ => number,
+  };
+  return found[4] == null ? written : '$written BC';
+}
+
+int _fromRoman(String text) {
+  const values = {'I': 1, 'V': 5, 'X': 10};
+  final digits = [for (final letter in text.split('')) values[letter] ?? 0];
+  var sum = 0;
+  for (final (index, digit) in digits.indexed) {
+    sum += digit < (digits.elementAtOrNull(index + 1) ?? 0) ? -digit : digit;
+  }
+  return sum;
+}
+
 /// Between 0 and 1. Null if one of them is not known, or if [whole] is 0.
 double? shareOf(int? part, int? whole) =>
     part == null || whole == null || whole == 0 ? null : part / whole;
@@ -312,10 +340,6 @@ String formatAmount(Amount amount) {
   };
   return '$number\u00A0$currency$tax';
 }
-
-/// `1 lieu`, `2 lieux`. Only for the screens that are not translated yet: see [counted].
-String formatCount(int count, String one, String many) =>
-    '${formatNumber('$count')} ${count < 2 ? one : many}';
 
 String formatPlace(WorkPlace place) => place.name.isEmpty
     ? '${placeLevelLabel(place.level)} ${place.code}'

@@ -8,6 +8,7 @@ import 'api.dart' show Source;
 import 'links_api.dart';
 import 'links_controller.dart';
 import 'parts.dart';
+import 'languages.dart';
 
 /// What ties the territory that is open to the others, and to its media
 /// and fortunes. Nothing at all when nothing is known.
@@ -25,8 +26,8 @@ class LinksSection extends StatelessWidget {
     final shown = party == null ? links.links : links.members;
     if (shown.error != null) {
       return RetryNotice(
-        title: 'Liens non chargés',
-        message: 'Les liens avec les autres pays n’ont pas pu être lus.',
+        title: texts.linksFailed,
+        message: texts.linksFailedNote,
         onRetry: links.retry,
       );
     }
@@ -40,8 +41,8 @@ class LinksSection extends StatelessWidget {
       spacing: 8,
       children: [
         if (party == null)
-          const IconTitle(
-            'Liens de ce pays',
+          IconTitle(
+            texts.linksOfCountry,
             icon: AppIcons.relations,
             fontSize: 16,
           )
@@ -52,8 +53,8 @@ class LinksSection extends StatelessWidget {
           ),
           ActionButton(
             label: links.previous == null
-                ? 'Revenir aux liens du pays'
-                : 'Revenir à ${links.previous!.name}',
+                ? texts.backToLinks
+                : texts.backTo(links.previous!.name),
             icon: Icons.arrow_back,
             variant: Variant.outlined,
             size: ControlSize.small,
@@ -63,7 +64,7 @@ class LinksSection extends StatelessWidget {
         if (found == null)
           const Waiting()
         else if (found.groups.isEmpty)
-          const Empty('Aucun lien connu à cette date.'),
+          Empty(texts.linksNone),
         for (final group in found?.groups ?? const <LinkGroup>[]) ...[
           if (party == null && group.theme.isNotEmpty && group.theme != theme)
             IconTitle(theme = group.theme, icon: AppIcons.ofTheme(group.theme)),
@@ -103,12 +104,12 @@ class _SourceCard extends StatelessWidget {
       spacing: 4,
       children: [
         Text(
-          'Source : ${source.name}',
+          texts.sourceIs(source.name),
           style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
         ),
         if (source.note.isNotEmpty) Text(source.note, style: small),
         if (source.license.isNotEmpty)
-          Text('Licence : ${source.license}', style: small),
+          Text(texts.license(source.license), style: small),
         FreshnessNote(source.code),
         SourceLink(source.url),
       ],
@@ -174,16 +175,14 @@ class _GroupCardState extends State<_GroupCard> {
             children: [
               if (links.length > _few)
                 ActionButton(
-                  label: _all ? 'Réduire' : 'Afficher les ${links.length}',
+                  label: _all ? texts.showLess : texts.showAll(links.length),
                   variant: Variant.plain,
                   size: ControlSize.small,
                   onPressed: () => setState(() => _all = !_all),
                 ),
               if (links.any((link) => link.partner.isTerritory))
                 ActionButton(
-                  label: widget.drawn
-                      ? 'Retirer de la carte'
-                      : 'Voir sur la carte',
+                  label: widget.drawn ? texts.removeFromMap : texts.seeOnMap,
                   icon: widget.drawn ? Icons.layers_clear : Icons.public,
                   variant: widget.drawn ? Variant.filled : Variant.tonal,
                   size: ControlSize.small,
@@ -192,7 +191,7 @@ class _GroupCardState extends State<_GroupCard> {
             ],
           ),
           if (source != null)
-            Text('Source : ${source.publisher}', style: small),
+            Text(texts.sourceIs(source.publisher), style: small),
         ],
       ),
     );
