@@ -3,6 +3,7 @@ import 'package:flutter_geo_workspace/flutter_geo_workspace.dart';
 
 import '../api.dart';
 import '../json.dart';
+import '../languages.dart';
 
 /// The world heritage and the monuments.
 class HeritageApi {
@@ -56,11 +57,15 @@ class HeritageSites {
 class HeritageKind {
   HeritageKind.fromJson(Json json)
     : code = json['code']! as String,
-      name = json['name']! as String,
-      description = json['description']! as String,
+      _name = json['name']! as String,
+      _description = json['description']! as String,
       firstDay = readDay(json['first_day']);
 
-  final String code, name, description;
+  final String code;
+  final String _description;
+  String get description => named(_description);
+  final String _name;
+  String get name => named(_name);
 
   /// Null if some sites were always there.
   final DateTime? firstDay;

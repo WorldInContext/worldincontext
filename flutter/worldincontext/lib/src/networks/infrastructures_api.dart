@@ -3,6 +3,7 @@ import 'package:flutter_geo_workspace/flutter_geo_workspace.dart';
 
 import '../api.dart';
 import '../json.dart';
+import '../languages.dart';
 
 /// What is built: roads, railways, ports, airports, power stations…
 class InfrastructuresApi {
@@ -89,25 +90,33 @@ class TrafficYear {
 class InfrastructureKind {
   InfrastructureKind.fromJson(Json json)
     : code = json['code']! as String,
-      name = json['name']! as String,
-      description = json['description']! as String,
+      _name = json['name']! as String,
+      _description = json['description']! as String,
       isLine = json['is_line']! as bool,
-      unit = json['unit']! as String,
-      categories = {
+      _unit = json['unit']! as String,
+      _categories = {
         for (final category in readList(json['categories'], (json) => json))
           category['code']! as String: category['name']! as String,
       };
 
-  final String code, name, description;
+  final String code;
+  final String _description;
+  String get description => named(_description);
+  final String _name;
+  String get name => named(_name);
 
   /// Whether they are lines, such as roads, rather than points.
   final bool isLine;
 
   /// Of the sizes. Empty if they have none.
-  final String unit;
+  final String _unit;
+  String get unit => named(_unit);
 
   /// The names by code, in the order to show them.
-  final Map<String, String> categories;
+  Map<String, String> get categories => {
+    for (final MapEntry(:key, :value) in _categories.entries) key: named(value),
+  };
+  final Map<String, String> _categories;
 }
 
 class Infrastructures {

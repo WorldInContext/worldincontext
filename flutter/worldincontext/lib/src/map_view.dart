@@ -8,6 +8,7 @@ import 'layers.dart';
 import 'legend.dart';
 import 'parts.dart';
 import 'world_controller.dart';
+import 'languages.dart';
 
 /// The map: the territories in one colour, and above them every subject that was added.
 class MapView extends StatelessWidget {
@@ -34,11 +35,11 @@ class MapView extends StatelessWidget {
           child: Stack(
             children: [
               GeoMap(
-                labels: const GeoMapLabels(
-                  map: 'Carte du monde. La liste donne les mêmes territoires.',
-                  zoomIn: 'Zoomer',
-                  zoomOut: 'Dézoomer',
-                  showAll: 'Tout afficher',
+                labels: GeoMapLabels(
+                  map: texts.mapLabel,
+                  zoomIn: texts.zoomIn,
+                  zoomOut: texts.zoomOut,
+                  showAll: texts.showWhole,
                 ),
                 place: world.map.value?.within,
                 // Lines are hard to see on the colour of what is chosen.
@@ -99,12 +100,12 @@ class MapView extends StatelessWidget {
                   elections.shown &&
                       (elections.all.loading || elections.leads.loading) ||
                   layers.any((layer) => layer.loading))
-                const Positioned(
+                Positioned(
                   left: 0,
                   right: 0,
                   top: 0,
                   child: LinearProgressIndicator(
-                    semanticsLabel: 'Chargement de la carte',
+                    semanticsLabel: texts.mapLoading,
                   ),
                 ),
             ],
@@ -205,7 +206,7 @@ class _Shown extends StatelessWidget {
                 ),
                 IconAction(
                   Icons.close,
-                  'Retirer ${topic.name}',
+                  texts.removeTopic(topic.name),
                   size: ControlSize.small,
                   onPressed: () => world.remove(topic.code),
                 ),
@@ -214,7 +215,7 @@ class _Shown extends StatelessWidget {
           ),
         if (active.length > 1)
           ActionButton(
-            label: 'Tout effacer',
+            label: texts.clearAll,
             size: ControlSize.small,
             variant: Variant.glass,
             tone: Tone.neutral,

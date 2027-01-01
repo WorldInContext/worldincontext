@@ -165,7 +165,9 @@ class _DatesCard extends StatelessWidget {
         spacing: 6,
         children: [
           Text(
-            before ? texts.builtUnknown : texts.builtOn(known.built),
+            before
+                ? texts.builtUnknown
+                : texts.builtOn(formatWrittenDate(known.built)),
             style: bold,
           ),
           if (!known.startsWhenBuilt) Text(texts.shownFromProtection),
@@ -199,7 +201,10 @@ class _ProtectionsCard extends StatelessWidget {
           Text(
             since.isEmpty
                 ? texts.protectionUndated(sentence(name))
-                : texts.protectionSince(sentence(name), since),
+                : texts.protectionSince(
+                    sentence(name),
+                    formatWrittenDate(since),
+                  ),
           ),
       ],
     ),

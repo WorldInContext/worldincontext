@@ -17,6 +17,7 @@ import 'parts.dart';
 import 'politics/elections_api.dart';
 import 'politics/elections_controller.dart';
 import 'world_controller.dart';
+import 'languages.dart';
 
 /// The credits are always visible, cut on a phone where the page about the map has them whole. The
 /// rest leaves the map free on a phone.
@@ -55,13 +56,17 @@ class Legend extends StatelessWidget {
       if (elections != null) ...[
         if (elections.election case final election?)
           if (elections.all.value?.sourceOf(election) case final source?)
-            'Résultats : ${source.publisher}',
+            texts.resultsFrom(source.publisher),
       ] else if (linked == null && indicator != null && publishers.isNotEmpty)
-        'Chiffres : ${publishers.join(', ')}',
-      'Frontières : ${borders.isEmpty ? map.perspective.name : borders}',
+        texts.figuresFrom(publishers.join(', ')),
+      texts.bordersFrom(borders.isEmpty ? map.perspective.name : borders),
       for (final layer in layers)
         if (layer.credits.isNotEmpty)
-          '${layer.topic.name} : ${[for (final credit in layer.credits) shortCitation(credit.text)].join(' ; ')}',
+          texts.labelled(
+            layer.topic.name,
+            [for (final credit in layer.credits) shortCitation(credit.text)]
+                .join(' ; '),
+          ),
     ];
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -80,27 +85,16 @@ class Legend extends StatelessWidget {
                 children: [
                   if (zones)
                     for (final (color, text) in [
-                      (
-                        zoneColors(context).$2,
-                        'Combats à cette date, au mois près depuis 1989',
-                      ),
-                      (
-                        zoneColors(context).$1,
-                        'Combats à moins de six mois de cette date',
-                      ),
+                      (zoneColors(context).$2, texts.zonesThatDay),
+                      (zoneColors(context).$1, texts.zonesAround),
                     ])
                       _Swatch(color, color.withValues(alpha: 1), text),
                   for (final layer in lined) _LinesKey(layer.controller),
                   if (marked case [final only])
-                    Text(
-                      'Dans chaque cercle, le nombre de ${only.counted}. Un dessin vaut 1.',
-                    )
+                    Text(texts.circlesCount(only.counted))
                   else if (marked.isNotEmpty) ...[
                     _MarksKey(marked),
-                    if (wide)
-                      const Text(
-                        'Un cercle à plusieurs couleurs réunit plusieurs sujets. Un dessin vaut 1.',
-                      ),
+                    if (wide) Text(texts.circlesMixed),
                   ],
                   if (elections != null)
                     _Leaders(elections, short: !wide)
@@ -138,14 +132,14 @@ class Legend extends StatelessWidget {
                               ),
                       ),
                       ActionButton(
-                        label: 'À propos de la carte',
+                        label: texts.aboutMap,
                         icon: Icons.info_outline,
                         iconOnly: true,
                         variant: Variant.plain,
                         size: ControlSize.small,
                         onPressed: () => showModal<void>(
                           context,
-                          title: 'À propos de la carte',
+                          title: texts.aboutMap,
                           builder: (_) => _AboutMap(
                             map: map,
                             indicator: indicator,
@@ -320,7 +314,7 @@ class _LinksKey extends StatelessWidget {
     children: [
       Text(
         [
-          '${sentence(of)} : ${group.name}',
+          texts.labelled(sentence(of), group.name),
           if (group.period case final period?) formatPeriod(period),
         ].join(', '),
         style: bold,
@@ -329,7 +323,7 @@ class _LinksKey extends StatelessWidget {
         _Swatch(
           ThemeTokens.of(context).palette.primary,
           MapStyle.of(context).landBorder,
-          formatCount(group.links.length, 'pays', 'pays'),
+          counted(group.links.length, texts.countriesCount),
         )
       else
         ScaleLegend(
@@ -360,7 +354,7 @@ class _Scale extends StatelessWidget {
       children: [
         Text('${indicator.name} (${indicator.unit.label})', style: bold),
         ScaleLegend(scale: scaleOf(context, indicator), format: formatShort),
-        if (!short) _Swatch(style.land, style.landBorder, 'Aucun chiffre'),
+        if (!short) _Swatch(style.land, style.landBorder, texts.figureNone),
       ],
     );
   }
@@ -377,7 +371,7 @@ class _Leaders extends StatelessWidget {
   Widget build(BuildContext context) {
     final election = elections.election;
     final leads = elections.leads.value;
-    if (election == null) return const Text('Aucune élection à cette date');
+    if (election == null) return Text(texts.electionNoneThen);
     final style = MapStyle.of(context);
     final colours = elections.colours;
     final names = <String, String>{};
@@ -404,26 +398,25 @@ class _Leaders extends StatelessWidget {
       spacing: 4,
       children: [
         Text(
-          'En tête : ${electionTitle(election.name, election.round)}',
+          texts.leadingIn(electionTitle(election.name, election.round)),
           style: bold,
         ),
-        if (leads != null && leads.isEmpty)
-          const Text('Aucun résultat pour les territoires de cette carte'),
+        if (leads != null && leads.isEmpty) Text(texts.leadersNone),
         Wrap(
           spacing: 16,
           runSpacing: 4,
           children: [
             for (final code in codes.take(most))
               swatch(colours[code]!, '${names[code]} (${counts[code]})'),
-            if (codes.length > most) Text('et ${codes.length - most} autres'),
+            if (codes.length > most) Text(texts.andOthers(codes.length - most)),
             if (ties + others > 0)
               swatch(
                 otherChoice,
                 others == 0
-                    ? 'Égalité ($ties)'
-                    : 'Autre ou égalité (${ties + others})',
+                    ? texts.tiesCount(ties)
+                    : texts.othersOrTies(ties + others),
               ),
-            if (!short) _Swatch(style.land, style.landBorder, 'Aucun résultat'),
+            if (!short) _Swatch(style.land, style.landBorder, texts.resultNone),
           ],
         ),
       ],
@@ -471,12 +464,12 @@ class _Key extends StatelessWidget {
       spacing: 16,
       runSpacing: 4,
       children: [
-        _Swatch(style.open, style.openBorder, 'À ouvrir'),
-        _Swatch(style.land, style.landBorder, 'Rien à ouvrir'),
+        _Swatch(style.open, style.openBorder, texts.canOpen),
+        _Swatch(style.land, style.landBorder, texts.nothingToOpen),
         if (map.territories.any(
           (territory) => territory.names.language != null,
         ))
-          const Text('Noms étrangers quand le français manque'),
+          Text(texts.foreignNames),
       ],
     );
   }
@@ -505,11 +498,10 @@ class _AboutMap extends StatelessWidget {
         if (indicator case final indicator?) ...[
           _Scale(indicator: indicator),
           if (indicator.definition.isNotEmpty) Text(indicator.definition),
-          const Text('Les couleurs gardent le même sens à toutes les dates.'),
+          Text(texts.coloursKeep),
         ] else
           _Key(map: map),
-        if (map.figureSources.isNotEmpty)
-          const Text('Sources des chiffres à cette date :'),
+        if (map.figureSources.isNotEmpty) Text(texts.figureSources),
         for (final source in map.figureSources) ...[
           SelectableText(
             [
@@ -521,12 +513,11 @@ class _AboutMap extends StatelessWidget {
           FreshnessNote(source.code, topic: indicator?.topic),
           SourceLink(source.url),
         ],
-        if (sources.isNotEmpty)
-          const Text('Sources des frontières à cette date :'),
+        if (sources.isNotEmpty) Text(texts.borderSources),
         for (final source in sources) ..._credit((text: source, source: null)),
         for (final layer in layers)
           if (layer.credits.isNotEmpty) ...[
-            Text('Sources des repères « ${layer.topic.name} » :'),
+            Text(texts.markSources(layer.topic.name)),
             for (final credit in layer.credits) ..._credit(credit),
           ],
       ],
@@ -541,7 +532,7 @@ class _AboutMap extends StatelessWidget {
       CitationFreshness(credit.text),
     if (citationLink(credit.text) case final link?)
       ActionButton(
-        label: 'Voir la source',
+        label: texts.seeSource,
         icon: Icons.open_in_new,
         variant: Variant.tonal,
         size: ControlSize.small,

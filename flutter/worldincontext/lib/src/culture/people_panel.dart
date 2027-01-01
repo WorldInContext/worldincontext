@@ -6,6 +6,7 @@ import '../icons.dart';
 import '../parts.dart';
 import 'people_api.dart';
 import 'people_controller.dart';
+import '../languages.dart';
 
 /// The person that is open, or the list of those of the day.
 class PeoplePanel extends StatelessWidget {
@@ -37,8 +38,8 @@ class _ListPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Panel(
     title: switch (people.lives) {
-      Lives.day => '$title au ${formatDay(people.day)}',
-      Lives.all => '$title de toutes les époques',
+      Lives.day => texts.titleOn(title, formatDay(people.day)),
+      Lives.all => texts.titleOfAllTimes(title),
     },
     scrollable: true,
     child: Column(
@@ -52,16 +53,13 @@ class _ListPanel extends StatelessWidget {
           ),
           if (people.lives == Lives.all)
             Text(
-              'Dans ses frontières du ${formatDay(people.day)}.',
+              texts.insideBordersOf(formatDay(people.day)),
               style: mutedStyle(context, 13),
             ),
         ] else
-          const Text(
-            'Choisissez un territoire sur la carte pour ne voir que ses '
-            'personnalités.',
-          ),
+          Text(texts.peopleChoose),
         SelectField<Lives>(
-          label: 'Qui',
+          label: texts.who,
           value: people.lives,
           options: [
             for (final lives in Lives.values) Option(lives, lives.label),
@@ -69,7 +67,7 @@ class _ListPanel extends StatelessWidget {
           onChanged: (lives) => people.choose(lives: lives),
         ),
         SelectField<LifePlace>(
-          label: 'Où les placer',
+          label: texts.wherePlaced,
           value: people.place,
           options: [
             for (final place in LifePlace.values) Option(place, place.label),
@@ -90,30 +88,17 @@ class _ListPanel extends StatelessWidget {
     if (found.people.isEmpty) {
       return [
         Empty(
-          people.lives == Lives.day
-              ? 'Aucune personne connue à cette date.'
-              : 'Aucune personne connue.',
+          people.lives == Lives.day ? texts.peopleNoneThen : texts.peopleNone,
         ),
       ];
     }
     return [
       if (found.description case final description? when description.isNotEmpty)
         Text(description),
-      Text(
-        formatCount(found.total, 'personne connue', 'personnes connues'),
-        style: bold,
-      ),
+      Text(counted(found.total, texts.peopleKnown), style: bold),
       if (found.total > found.people.length)
-        Text(
-          'Seules les ${formatNumber('${found.people.length}')} plus connues '
-          'sont affichées.',
-        ),
-      const Notice(
-        icon: Icons.info_outline,
-        message:
-            'Le lieu ne dit pas la nationalité. Une zone vide ne veut pas dire '
-            'que personne de connu n’y a vécu.',
-      ),
+        Text(texts.peopleCut(formatNumber('${found.people.length}'))),
+      Notice(icon: Icons.info_outline, message: texts.peopleLimits),
       SearchList(
         controller: people,
         items: found.people,
@@ -127,18 +112,18 @@ class _ListPanel extends StatelessWidget {
                 when life.isNotEmpty)
               life,
             if (person.location.isNotEmpty)
-              '${stepLabel(person.placeKind)} : ${person.location}',
-            if (people.lives == Lives.day && !person.certain) 'date incertaine',
-            if (person.point == null) 'pas de repère sur la carte',
+              texts.labelled(stepLabel(person.placeKind), person.location),
+            if (people.lives == Lives.day && !person.certain)
+              texts.uncertainDate,
+            if (person.point == null) texts.noMark,
           ].join(' · '),
           leading: const Icon(AppIcons.person),
           onTap: () => people.openPerson(person),
         ),
-        label: 'Trouver un nom, un métier ou une ville',
-        empty: 'Personne de ce nom, de ce métier ou de cette ville.',
+        label: texts.findPerson,
+        empty: texts.personNone,
         cut: (count) =>
-            '${SearchList.most} personnes affichées sur '
-            '${formatNumber('$count')}, les plus connues.',
+            texts.peopleSearchCut(SearchList.most, formatNumber('$count')),
       ),
       for (final source in found.sources) SourceCard(source),
     ];
@@ -146,22 +131,17 @@ class _ListPanel extends StatelessWidget {
 }
 
 /// `1867 – 1934`, `né en` being left out: French would need to know a gender.
-String formatLife(String born, String died) => switch ((born, died)) {
-  ('', '') => '',
-  (_, '') => 'naissance : $born',
-  ('', _) => 'mort : $died',
-  _ => '$born – $died',
-};
+String formatLife(String born, String died) {
+  final start = formatWrittenDate(born), end = formatWrittenDate(died);
+  return switch ((start, end)) {
+    ('', '') => '',
+    (_, '') => texts.bornOn(start),
+    ('', _) => texts.diedOn(end),
+    _ => '$start – $end',
+  };
+}
 
-String stepLabel(String kind) => switch (kind) {
-  'birth' => 'Naissance',
-  'study' => 'Études',
-  'work' => 'Travail',
-  'residence' => 'Résidence',
-  'award' => 'Prix ou distinction',
-  'death' => 'Mort',
-  _ => 'Étape',
-};
+String stepLabel(String kind) => texts.stepKind(kind);
 
 IconData _stepIcon(String kind) => switch (kind) {
   'study' => AppIcons.education,
@@ -185,7 +165,7 @@ class _PersonPanel extends StatelessWidget {
       title: person.name,
       scrollable: true,
       actions: [
-        IconAction(Icons.close, 'Revenir à la liste', onPressed: people.close),
+        IconAction(Icons.close, texts.backToList, onPressed: people.close),
       ],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -197,7 +177,7 @@ class _PersonPanel extends StatelessWidget {
             Failure(error: error, onRetry: people.retry)
           else if (detail.value case final known?) ...[
             if (known.steps.any((step) => step.point != null))
-              const Text('La carte montre les lieux de sa vie.'),
+              Text(texts.mapShowsLife),
             LifeView(known),
           ] else
             const Waiting(),
@@ -223,7 +203,7 @@ class LifeView extends StatelessWidget {
       if (known.url.isNotEmpty)
         Align(
           alignment: Alignment.centerLeft,
-          child: SourceLink(known.url, label: 'Voir sa page'),
+          child: SourceLink(known.url, label: texts.seeItsPage),
         ),
       for (final source in known.sources) SourceCard(source),
     ],
@@ -238,9 +218,9 @@ class LifeView extends StatelessWidget {
     final awards = known.steps.where(isAward);
     return [
       for (final (title, steps) in [
-        ('Son parcours', dated),
-        ('Sans date connue', undated),
-        ('Prix et distinctions', awards),
+        (texts.lawSteps, dated),
+        (texts.lifeUndated, undated),
+        (texts.lifeAwards, awards),
       ])
         if (steps.isNotEmpty)
           Surface(
@@ -270,7 +250,7 @@ class _Creations extends StatelessWidget {
       children: [
         Semantics(
           header: true,
-          child: const Text('Ses découvertes et ses œuvres', style: bold),
+          child: Text(texts.creationsOfPerson, style: bold),
         ),
         for (final one in creations)
           Row(
@@ -286,7 +266,7 @@ class _Creations extends StatelessWidget {
                   children: [
                     Text(one.name),
                     if ([
-                          if (one.made.isNotEmpty) one.made,
+                          if (one.made.isNotEmpty) formatWrittenDate(one.made),
                           if (one.description.isNotEmpty) one.description,
                         ]
                         case final told when told.isNotEmpty)
@@ -322,10 +302,9 @@ class _StepRow extends StatelessWidget {
               Text(
                 named
                     ? step.title
-                    : [
-                        stepLabel(step.kind),
-                        if (step.location.isNotEmpty) step.location,
-                      ].join(' : '),
+                    : step.location.isEmpty
+                    ? stepLabel(step.kind)
+                    : texts.labelled(stepLabel(step.kind), step.location),
               ),
               Muted(
                 [
