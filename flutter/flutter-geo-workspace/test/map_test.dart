@@ -147,6 +147,41 @@ void main() {
     expect(camera().zoom, near + 1);
   });
 
+  testWidgets('a high map shows the world too', (tester) async {
+    tester.view.physicalSize = const Size(500, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final wide = MapFeature(
+      id: 'wide',
+      label: 'Wide',
+      shape: GeoShape.fromGeoJson(const {
+        'type': 'Polygon',
+        'coordinates': [
+          [
+            [-170, -60],
+            [170, -60],
+            [170, 75],
+            [-170, 75],
+            [-170, -60],
+          ],
+        ],
+      }),
+    );
+    MapCamera camera() =>
+        MapCamera.of(tester.element(find.byType(PolygonLayer<MapFeature>)));
+    for (final first in [
+      <MapFeature>[],
+      [wide],
+    ]) {
+      await tester.pumpWidget(const SizedBox());
+      await show(tester, GeoMap(features: first, onSelected: (_) {}));
+      await show(tester, GeoMap(features: [wide], onSelected: (_) {}));
+      await tester.pumpAndSettle();
+      // At zoom 2, the world is 1024 pixels high.
+      expect(camera().zoom, closeTo(2, 0.1));
+    }
+  });
+
   testWidgets('the view goes to another place when it changes', (tester) async {
     MapCamera camera() =>
         MapCamera.of(tester.element(find.byType(PolygonLayer<MapFeature>)));
