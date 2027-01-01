@@ -4,6 +4,8 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../address.dart';
+import '../culture/people_api.dart';
+import '../culture/people_panel.dart';
 import '../format.dart';
 import '../freshness.dart';
 import 'laws_view.dart';
@@ -244,10 +246,88 @@ void openBallot(
   ),
 );
 
+/// Opens what is known of someone, with [more] after it.
+void openPerson(
+  BuildContext context,
+  PoliticsApi api,
+  Person person,
+  DateTime day, {
+  List<Widget> more = const [],
+}) => showModal<void>(
+  context,
+  name: WindowAddress.person(person.scheme, person.code),
+  title: person.name,
+  maxWidth: 720,
+  headerActions: const [ShareButton(iconOnly: true)],
+  builder: (_) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: 8,
+    children: [
+      PersonPolitics(api: api, person: person, day: day),
+      ...more,
+    ],
+  ),
+);
+
+/// The same from an address, that has no name.
+void _openPersonOf(
+  BuildContext context,
+  PoliticsApi api,
+  PeopleApi people,
+  String scheme,
+  String code,
+  DateTime day,
+) => showModal<void>(
+  context,
+  name: WindowAddress.person(scheme, code),
+  title: 'Personne',
+  maxWidth: 720,
+  headerActions: const [ShareButton(iconOnly: true)],
+  builder: (_) => PoliticsLoader(
+    load: () async {
+      final person = await api.person(scheme, code);
+      // Someone can be known for something else than politics.
+      final life = person == null && scheme == 'wikidata'
+          ? await people.find(code)
+          : null;
+      return (person, life);
+    },
+    builder: (_, found) => switch (found) {
+      (final person?, _) => _Named(
+        person.name,
+        child: PersonPolitics(api: api, person: person, day: day),
+      ),
+      (_, final life?) => _Named(life.name, child: LifeView(life)),
+      _ => const Empty('Aucune source ne nomme cette personne.'),
+    },
+  ),
+);
+
+class _Named extends StatelessWidget {
+  const _Named(this.name, {required this.child});
+
+  final String name;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: 8,
+    children: [
+      Text(
+        name,
+        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+      ),
+      child,
+    ],
+  );
+}
+
 /// Opens the window of an address. Nothing if this version does not know it.
 void openWindow(
   BuildContext context,
   PoliticsApi api,
+  PeopleApi people,
   String window,
   DateTime day,
 ) {
@@ -261,6 +341,15 @@ void openWindow(
       openText(
         context,
         api,
+        key.substring(0, slash),
+        key.substring(slash + 1),
+        day,
+      );
+    case 'person' when slash > 0 && slash < key.length - 1:
+      _openPersonOf(
+        context,
+        api,
+        people,
         key.substring(0, slash),
         key.substring(slash + 1),
         day,
@@ -337,12 +426,8 @@ class BallotView extends StatelessWidget {
     );
   }
 
-  void _open(BuildContext context, Vote person) => showModal<void>(
-    context,
-    title: person.name,
-    maxWidth: 720,
-    builder: (_) => PersonPolitics(api: api, person: person, day: day),
-  );
+  void _open(BuildContext context, Vote person) =>
+      openPerson(context, api, person, day);
 }
 
 /// The roles of someone, what they declared of their interests, and their last votes.

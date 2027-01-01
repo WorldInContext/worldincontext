@@ -3137,6 +3137,79 @@
         ]
       }
     },
+    "/v1/people/{scheme}/{code}": {
+      "get": {
+        "tags": [
+          "career"
+        ],
+        "summary": "The name of someone who votes, declared interests or held an office.",
+        "operationId": "person",
+        "parameters": [
+          {
+            "name": "scheme",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Person"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_parameter`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`person_not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/v1/people/{scheme}/{code}/career": {
       "get": {
         "tags": [
@@ -8527,6 +8600,26 @@
           },
           "to": {
             "$ref": "#/components/schemas/Bound"
+          }
+        }
+      },
+      "Person": {
+        "type": "object",
+        "required": [
+          "scheme",
+          "code",
+          "name"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "description": "Usual full name, as beside the votes or the office."
+          },
+          "scheme": {
+            "type": "string"
           }
         }
       },

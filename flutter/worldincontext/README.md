@@ -70,12 +70,12 @@ Chaque vue a son adresse, après le `#` : la page, puis ce qu'elle montre. L'ouv
 | `#/hemicycle?day=2023-03-20&chamber=<code>&ballot=<scrutin>` | Un scrutin, siège par siège |
 | `#/network?chamber=<code>&kind=<sorte>` | Le réseau des intérêts déclarés |
 | `#/front?day=2023-03-20` | La une d'un jour |
-| `…&window=ballot:<scrutin>` ou `…&window=text:<chambre>/<texte>` | Le détail d'un scrutin ou d'une loi, au-dessus de n'importe quelle page |
+| `…&window=ballot:<scrutin>` ou `…&window=text:<chambre>/<texte>` ou `…&window=person:<registre>/<code>` | Le détail d'un scrutin ou d'une loi, ou la fiche d'une personne, au-dessus de n'importe quelle page |
 
 - Une adresse n'a que des codes de l'API et des mots jamais traduits : elle doit garder son sens dans une autre langue et dans les versions suivantes.
 - Ce qu'une adresse ne dit pas reste comme c'est, ou comme au départ. Ce que personne ne connaît est ignoré.
 - **Copier le lien** copie l'adresse de la vue. Une application de bureau ou mobile ne connaît pas celle du site : donnez-la avec `--dart-define=APP_URL=https://…`, sinon le bouton n'apparaît pas. Un lien s'ouvre toujours dans le navigateur.
-- N'ont pas d'adresse : la fiche d'une personne, une séance, le lien choisi dans une fiche, et la place et le zoom de la carte.
+- N'ont pas d'adresse : une séance, le lien choisi dans une fiche, et la place et le zoom de la carte.
 - Les liens reçus par e-mail (`#sign_in=…`) n'ont pas de `/` : ils ne se confondent jamais avec une vue.
 
 ## Dates
@@ -102,7 +102,7 @@ Les couleurs sont calculées d'après l'apparence choisie, en clair comme en som
 
 Dans **Économie**, les sujets **Travaux publics**, **Achats publics** et **Subventions** montrent ceux qui sont connus à la date choisie. Les repères proches se regroupent et s'écartent quand on zoome. Le panneau cherche dans les titres, liste les lieux, y compris ceux sans repère, et ouvre leurs travaux avec chaque montant donné par la source. Un coût absent est écrit « Coût non communiqué », et rien n'est additionné. Un lieu montre ses 1 000 montants les plus élevés.
 
-Les recherches proposées sont dans la liste `workSearches` de [`config.dart`](lib/src/config.dart). Un nouveau pays ou une nouvelle source n'a rien à changer ici : l'API donne les sources, les niveaux de lieu et le sens des montants. Un niveau inconnu s'affiche tel quel, à traduire dans [`format.dart`](lib/src/format.dart).
+Les recherches proposées sont dans la liste `workSearches` de [`config.dart`](lib/src/config.dart). Un nouveau pays ou une nouvelle source n'a rien à changer ici : l'API donne les sources, les niveaux de lieu et le sens des montants. Un niveau inconnu s'affiche tel quel, à ajouter dans [`format.dart`](lib/src/format.dart).
 
 ## Sociétés
 
@@ -225,6 +225,7 @@ Pour ajouter un thème, complétez la liste `themes` de [`config.dart`](lib/src/
 L'anglais n'est pas encore proposé, car il manque des écrans. Pour l'essayer, ajoutez `--dart-define=ENGLISH=true` : un bouton choisit alors la langue. L'anglais est la langue par défaut : l'application s'ouvre dans la langue du système si elle est proposée, sinon en anglais. Le choix est gardé sur l'appareil.
 
 - **Un texte** a le même nom dans [`app_en.arb`](lib/src/l10n/app_en.arb), la référence, et dans [`app_fr.arb`](lib/src/l10n/app_fr.arb). Le code le lit avec `texts.signOut`. `flutter pub get` écrit les classes, qui ne sont pas dans le dépôt ; après un changement, `flutter gen-l10n` les récrit.
+- **Un texte avec un nombre** s'écrit avec `counted(3, texts.deaths)`, et choisit le singulier ou le pluriel de la langue. Les dates, les nombres et les rangs passent par [`format.dart`](lib/src/format.dart).
 - **Une constante** ne peut pas contenir un texte : il ne changerait pas de langue.
 - **Une autre langue** demande un fichier `.arb` et une ligne dans [`languages.dart`](lib/src/languages.dart).
 - **Les noms** des territoires sont demandés à l'API dans la langue choisie.

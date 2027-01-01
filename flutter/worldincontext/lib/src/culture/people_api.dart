@@ -60,6 +60,16 @@ class PeopleApi {
         decode: PersonDetail.fromJson,
         cancellation: cancellation,
       );
+
+  /// The same, for a code that may be unknown. Null if it is.
+  Future<PersonDetail?> find(String code) async {
+    try {
+      return await person(code);
+    } on ApiErrorResponse catch (error) {
+      if (error.code == 'unknown_person') return null;
+      rethrow;
+    }
+  }
 }
 
 class KnownPeople {
@@ -120,12 +130,14 @@ class Personality {
 
 class PersonDetail {
   PersonDetail.fromJson(Json json)
-    : born = json['born']! as String,
+    : name = json['name']! as String,
+      born = json['born']! as String,
       died = json['died']! as String,
       url = json['url']! as String,
       steps = readList(json['steps'], LifeStep.fromJson),
       sources = readList(json['sources'], Source.fromJson);
 
+  final String name;
   final String born, died;
 
   /// Its page in the source, or empty.

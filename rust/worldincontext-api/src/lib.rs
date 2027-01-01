@@ -52,7 +52,7 @@ use politics::{career, elections, government, laws, network, parliament};
     ),
     paths(
         login, refresh, logout, options, sign_up, change_password, authorize, login_with, ask_link, use_link, reset_password, add_email, verify_email, second_factor, second_factor_login, set_up_second_factor, activate_second_factor, deactivate_second_factor, renew_recovery_codes, preferences, save_preferences, indicators::indicators, map::map, race::race, profile::profile, ranks::ranks, government::government, emblems::emblems, links::links, timeline::timeline,
-        parliament::parliament, laws::laws, laws::text, parliament::ballot, parliament::votes, parliament::chambers, parliament::declaration, career::career, parliament::report,
+        parliament::parliament, laws::laws, laws::text, parliament::ballot, parliament::votes, parliament::chambers, parliament::declaration, career::person, career::career, parliament::report,
         network::network, front::front,
         heritage::sites, heritage::site,
         people::people, people::person,
@@ -696,6 +696,7 @@ pub fn app(bridge: Bridge, access: Access, allowed_origins: Vec<HeaderValue>) ->
             "/v1/people/{scheme}/{code}/declaration",
             get(parliament::declaration),
         )
+        .route("/v1/people/{scheme}/{code}", get(career::person))
         .route("/v1/people/{scheme}/{code}/career", get(career::career))
         .route(
             "/v1/chambers/{chamber}/sittings/{sitting}/report",

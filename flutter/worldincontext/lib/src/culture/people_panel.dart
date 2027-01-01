@@ -196,21 +196,39 @@ class _PersonPanel extends StatelessWidget {
           if (detail.error case final error?)
             Failure(error: error, onRetry: people.retry)
           else if (detail.value case final known?) ...[
-            ..._steps(context, known),
-            if (known.url.isNotEmpty)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: SourceLink(known.url, label: 'Voir sa page'),
-              ),
-            for (final source in known.sources) SourceCard(source),
+            if (known.steps.any((step) => step.point != null))
+              const Text('La carte montre les lieux de sa vie.'),
+            LifeView(known),
           ] else
             const Waiting(),
         ],
       ),
     );
   }
+}
 
-  List<Widget> _steps(BuildContext context, PersonDetail known) {
+/// The steps of a life, and who tells them.
+class LifeView extends StatelessWidget {
+  const LifeView(this.known, {super.key});
+
+  final PersonDetail known;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: 12,
+    children: [
+      ..._steps(),
+      if (known.url.isNotEmpty)
+        Align(
+          alignment: Alignment.centerLeft,
+          child: SourceLink(known.url, label: 'Voir sa page'),
+        ),
+      for (final source in known.sources) SourceCard(source),
+    ],
+  );
+
+  List<Widget> _steps() {
     bool isAward(LifeStep step) => step.kind == 'award';
     final dated = known.steps.where((step) => step.isDated && !isAward(step));
     final undated = known.steps.where(
@@ -218,8 +236,6 @@ class _PersonPanel extends StatelessWidget {
     );
     final awards = known.steps.where(isAward);
     return [
-      if (known.steps.any((step) => step.point != null))
-        const Text('La carte montre les lieux de sa vie.'),
       for (final (title, steps) in [
         ('Son parcours', dated),
         ('Sans date connue', undated),

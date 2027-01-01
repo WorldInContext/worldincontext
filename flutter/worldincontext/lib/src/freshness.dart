@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'format.dart';
 import 'json.dart';
 import 'parts.dart';
+import 'languages.dart';
 
 /// How fresh what comes from a source is.
 class Freshness {
@@ -63,7 +64,7 @@ class FreshnessScope extends InheritedWidget {
 /// More days than this in one sentence would not be read.
 const _mostDays = 3;
 
-/// `Données jusqu’au 19 décembre 2026`, or the day of each topic when they differ.
+/// `Data up to 19 December 2026`, or the day of each topic when they differ.
 ///
 /// Null if there is no day to give: the data has no end, or goes further than [today].
 String? formatLastKnown(
@@ -79,15 +80,15 @@ String? formatLastKnown(
   if (known.isEmpty || known.first.day.isAfter(today)) return null;
   final days = {for (final one in known) one.day};
   if (days.length == 1 || known.length > _mostDays) {
-    return 'Données ${_until(known.first.day)}';
+    return texts.dataUntil(_until(known.first.day));
   }
   return [for (final (:name, :day) in known) '$name ${_until(day)}']
       .join(' · ');
 }
 
 String _until(DateTime day) => day.month == 12 && day.day == 31
-    ? 'jusqu’à fin ${day.year}'
-    : 'jusqu’au ${formatDay(day)}';
+    ? texts.untilEndOf(day.year)
+    : texts.untilDay(formatDay(day));
 
 /// Until when the data of a source goes, and whether it comes from a copy. To put beside all that
 /// comes from it. Nothing if no import reads it.
@@ -117,8 +118,8 @@ class FreshnessNote extends StatelessWidget {
     final text = [
       ?formatLastKnown(freshness, today: scope.today, topic: topic),
       copiedOn == null
-          ? 'Source lue le ${formatDay(readAt)}'
-          : 'La source ne répondait pas à la dernière lecture',
+          ? texts.sourceReadOn(formatDay(readAt))
+          : texts.sourceWasSilent,
     ].join(' · ');
     return Wrap(
       spacing: 8,
@@ -127,13 +128,12 @@ class FreshnessNote extends StatelessWidget {
       children: [
         if (copiedOn != null)
           Tag(
-            'Copie du ${formatDay(copiedOn)}',
+            texts.copyOf(formatDay(copiedOn)),
             icon: Icons.file_copy_outlined,
             tone: Tone.warning,
           ),
-        if (isLate)
-          const Tag('En retard', icon: Icons.schedule, tone: Tone.warning),
-        Muted(isNamed ? '${freshness.name} : $text' : text),
+        if (isLate) Tag(texts.late, icon: Icons.schedule, tone: Tone.warning),
+        Muted(isNamed ? texts.labelled(freshness.name, text) : text),
       ],
     );
   }

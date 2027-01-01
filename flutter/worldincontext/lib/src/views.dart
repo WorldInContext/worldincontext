@@ -148,7 +148,7 @@ class ViewDelegate extends RouterDelegate<WorldAddress>
         if (window == null || context == null) return;
         // The observer tells its name: it must not be a new step.
         _isShowing = true;
-        openWindow(context, world.politics, window, world.day);
+        openWindow(context, world.politics, world.people, window, world.day);
         _isShowing = false;
         _wanted = null;
         _follow();

@@ -8,6 +8,7 @@ import 'format.dart';
 import 'freshness.dart';
 import 'icons.dart';
 import 'loaded.dart';
+import 'languages.dart';
 
 const bold = TextStyle(fontWeight: FontWeight.w700);
 
@@ -66,7 +67,7 @@ class BackToWorld extends StatelessWidget {
   Widget build(BuildContext context) => Align(
     alignment: Alignment.centerLeft,
     child: ActionButton(
-      label: '$name : revenir au monde',
+      label: texts.backToWorld(name),
       icon: Icons.public,
       size: ControlSize.small,
       variant: Variant.outlined,
@@ -86,16 +87,19 @@ Uri? webPage(String url) {
 
 /// Opens the page of a source. Nothing if it is not a web page.
 class SourceLink extends StatelessWidget {
-  const SourceLink(this.url, {super.key, this.label = 'Voir la source'});
+  const SourceLink(this.url, {super.key, this.label});
 
-  final String url, label;
+  final String url;
+
+  /// `See the source` if it is null.
+  final String? label;
 
   @override
   Widget build(BuildContext context) {
     final link = webPage(url);
     if (link == null) return const SizedBox.shrink();
     return ActionButton(
-      label: label,
+      label: label ?? texts.seeSource,
       icon: Icons.open_in_new,
       variant: Variant.tonal,
       size: ControlSize.small,
@@ -119,7 +123,7 @@ class SourceCard extends StatelessWidget {
     spacing: 6,
     children: [
       const Divider(),
-      Text('Source : ${source.publisher}', style: bold),
+      Text(texts.sourceIs(source.publisher), style: bold),
       if (showsAuthority)
         Tag(
           authorityLabel(source.authority),
@@ -143,21 +147,20 @@ class Failure extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (error case ApiErrorResponse(code: 'profile_unavailable')) {
-      return const Notice(
+      return Notice(
         icon: Icons.event_busy,
-        title: 'Pas de chiffre à cette date',
-        message: 'Choisissez une autre date.',
+        title: texts.noFigureTitle,
+        message: texts.chooseOtherDate,
       );
     }
     return RetryNotice(
-      title: 'Chargement impossible',
+      title: texts.loadFailed,
       message: switch (error) {
-        ApiUnreachable() => 'Le serveur ne répond pas.',
-        ApiInvalidAnswer() => 'La réponse du serveur n’est pas comprise. L’application est peut-être à mettre à jour.',
-        ApiErrorResponse(code: 'too_many_requests') =>
-          'Trop de demandes en même temps. Réessayez dans un instant.',
-        ApiErrorResponse(:final code) => 'Le serveur a refusé ($code).',
-        ApiCancelled() => 'La demande a été annulée.',
+        ApiUnreachable() => texts.serverSilent,
+        ApiInvalidAnswer() => texts.answerInvalid,
+        ApiErrorResponse(code: 'too_many_requests') => texts.tooManyRequests,
+        ApiErrorResponse(:final code) => texts.serverRefused(code),
+        ApiCancelled() => texts.requestCancelled,
       },
       onRetry: onRetry,
     );
@@ -184,7 +187,7 @@ class RetryNotice extends StatelessWidget {
     title: title,
     message: message,
     action: ActionButton(
-      label: 'Réessayer',
+      label: texts.tryAgain,
       variant: Variant.outlined,
       tone: Tone.danger,
       size: ControlSize.small,
@@ -197,10 +200,10 @@ class Waiting extends StatelessWidget {
   const Waiting({super.key});
 
   @override
-  Widget build(BuildContext context) => const Center(
+  Widget build(BuildContext context) => Center(
     child: Padding(
       padding: EdgeInsets.all(24),
-      child: CircularProgressIndicator(semanticsLabel: 'Chargement'),
+      child: CircularProgressIndicator(semanticsLabel: texts.loading),
     ),
   );
 }
@@ -358,7 +361,7 @@ class ThemeTitle extends StatelessWidget {
     child: Semantics(
       header: true,
       child: IconTitle(
-        theme.isEmpty ? 'Autres' : theme,
+        theme.isEmpty ? texts.otherTheme : theme,
         icon: AppIcons.ofTheme(theme),
       ),
     ),
@@ -423,12 +426,12 @@ class _IndicatorChoiceState extends State<IndicatorChoice> {
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: InputField(
-              label: 'Rechercher',
+              label: texts.search,
               value: _search,
               onChanged: (text) => setState(() => _search = text ?? ''),
             ),
           ),
-        if (found.isEmpty) const Text('Aucun indicateur de ce nom.'),
+        if (found.isEmpty) Text(texts.noIndicatorNamed),
         for (final MapEntry(key: theme, value: indicators)
             in themes.entries) ...[
           if (themes.length > 1 || theme.isNotEmpty) ThemeTitle(theme),
