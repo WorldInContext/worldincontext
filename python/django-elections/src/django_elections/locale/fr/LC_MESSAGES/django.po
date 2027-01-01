@@ -69,6 +69,7 @@ msgid "Regional"
 msgstr "Régionale"
 
 #: models.py
+msgctxt "election"
 msgid "Local"
 msgstr "Locale"
 

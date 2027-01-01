@@ -3,6 +3,7 @@ from django.core.validators import RegexValidator
 from django.db import models
 from django.db.models import F, Q
 from django.utils.translation import gettext_lazy as _
+from django.utils.translation import pgettext_lazy
 from django_temporal_core import OnePerPeriod
 from django_temporal_core.audit import AuditedModel
 from django_temporal_core.models import Source, VersionedRecord
@@ -47,7 +48,7 @@ class Kind(models.TextChoices):
     PARLIAMENT = "parliament", _("Parliament")
     EUROPEAN = "european", _("European")
     REGIONAL = "regional", _("Regional")
-    LOCAL = "local", _("Local")
+    LOCAL = "local", pgettext_lazy("election", "Local")
     MUNICIPAL = "municipal", _("Municipal")
     REFERENDUM = "referendum", _("Referendum")
     OTHER = "other", _("Other")
