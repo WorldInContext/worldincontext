@@ -6,6 +6,7 @@ from django.db import models
 from django.db.models import Count, Exists, F, Max, OuterRef, Q, Subquery
 from django.db.models.functions import Coalesce
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 from django_temporal_core.audit import AuditedModel
 
 
@@ -51,17 +52,20 @@ class PipelineQuerySet(models.QuerySet):
 class PipelineState(AuditedModel):
     """The database side of a pipeline declared in ``DATA_BRIDGE_PIPELINES``."""
 
-    code = models.CharField(max_length=100, unique=True)
-    name = models.CharField(max_length=200)
+    code = models.CharField(_("code"), max_length=100, unique=True)
+    name = models.CharField(_("name"), max_length=200)
     #: Written first when publishing: it makes the runs of a pipeline take turns.
     published_at = models.DateTimeField(
-        null=True, editable=False, db_comment="When a run last recorded its result."
+        _("published at"),
+        null=True,
+        editable=False,
+        db_comment="When a run last recorded its result.",
     )
     is_enabled = models.BooleanField(
-        "enabled",
+        _("enabled"),
         default=True,
         db_default=True,
-        help_text="Off, it is never imported, not even by “Load everything”. Its data stays.",
+        help_text=_("Off, it is never imported, not even by “Load everything”. Its data stays."),
         db_comment="Chosen by an administrator.",
     )
     signature = models.CharField(
@@ -71,17 +75,17 @@ class PipelineState(AuditedModel):
         db_comment="Digest of the declaration of the pipeline that recorded this result.",
     )
     copied_on = models.DateField(
-        "copy of",
+        _("copy of"),
         null=True,
         editable=False,
         db_comment="Day of the copy that the result comes from, because the source could not be "
         "reached. Null if the source itself answered.",
     )
     refresh_days = models.PositiveSmallIntegerField(
-        "refresh every (days)",
+        _("refresh every (days)"),
         null=True,
         blank=True,
-        help_text="Leave empty for the rhythm of the pipeline. 0 stops the automatic refresh.",
+        help_text=_("Leave empty for the rhythm of the pipeline. 0 stops the automatic refresh."),
         db_comment="Chosen by an administrator. Null for the rhythm declared in the code.",
     )
 
@@ -95,7 +99,8 @@ class PipelineState(AuditedModel):
     objects: Any = PipelineQuerySet.as_manager()
 
     class Meta:
-        verbose_name = "pipeline"
+        verbose_name = _("pipeline")
+        verbose_name_plural = _("pipelines")
         ordering = ["id"]
         permissions = [("run_pipeline", "Can run a pipeline")]
 
@@ -110,24 +115,28 @@ def _snapshot_path(snapshot, filename):
 class Snapshot(AuditedModel):
     """A file exactly as the source published it, with the conditions for using it."""
 
-    provider = models.CharField(max_length=100)
-    version = models.CharField(max_length=100, blank=True)
-    url = models.URLField(max_length=500)
-    sha256 = models.CharField(max_length=64)
-    size = models.PositiveBigIntegerField(db_comment="In bytes.")
-    file = models.FileField(upload_to=_snapshot_path, max_length=300)
-    publisher = models.CharField(max_length=200, blank=True)
-    license = models.CharField(max_length=200, blank=True)
-    license_url = models.URLField(max_length=500, blank=True)
-    citation = models.TextField(blank=True, db_comment="Credit to show with the data.")
+    provider = models.CharField(_("provider"), max_length=100)
+    version = models.CharField(_("version"), max_length=100, blank=True)
+    url = models.URLField(_("url"), max_length=500)
+    sha256 = models.CharField(_("sha256"), max_length=64)
+    size = models.PositiveBigIntegerField(_("size"), db_comment="In bytes.")
+    file = models.FileField(_("file"), upload_to=_snapshot_path, max_length=300)
+    publisher = models.CharField(_("publisher"), max_length=200, blank=True)
+    license = models.CharField(_("license"), max_length=200, blank=True)
+    license_url = models.URLField(_("license url"), max_length=500, blank=True)
+    citation = models.TextField(
+        _("citation"), blank=True, db_comment="Credit to show with the data."
+    )
     copied_on = models.DateField(
-        "copy of",
+        _("copy of"),
         null=True,
         db_comment="Day when someone got this file from the source, before they added it by hand. "
         "Null if it was downloaded here.",
     )
 
     class Meta:
+        verbose_name = _("snapshot")
+        verbose_name_plural = _("snapshots")
         ordering = ["-id"]
         constraints = [
             models.UniqueConstraint(
@@ -152,15 +161,16 @@ class Batch(AuditedModel):
     """Pipelines requested together. All their runs are planned from the start, in order."""
 
     class Reason(models.TextChoices):
-        EVERYTHING = "everything", "load everything"
-        SELECTION = "selection", "requested pipelines"
-        REFRESH = "refresh", "automatic refresh"
-        RETRY = "retry", "retry of failed imports"
+        EVERYTHING = "everything", _("load everything")
+        SELECTION = "selection", _("requested pipelines")
+        REFRESH = "refresh", _("automatic refresh")
+        RETRY = "retry", _("retry of failed imports")
 
-    reason = models.CharField(max_length=16, choices=Reason, default=Reason.SELECTION)
+    reason = models.CharField(_("reason"), max_length=16, choices=Reason, default=Reason.SELECTION)
 
     class Meta:
-        verbose_name_plural = "batches"
+        verbose_name = _("batch")
+        verbose_name_plural = _("batches")
         ordering = ["-id"]
 
     def __str__(self):
@@ -176,45 +186,62 @@ class Run(AuditedModel):
     """One execution of a pipeline. ``created_by`` says who asked for it."""
 
     class Status(models.TextChoices):
-        QUEUED = "queued"
-        RUNNING = "running"
-        SUCCEEDED = "succeeded"
-        FAILED = "failed"
-        SKIPPED = "skipped"
+        QUEUED = "queued", _("Queued")
+        RUNNING = "running", _("Running")
+        SUCCEEDED = "succeeded", _("Succeeded")
+        FAILED = "failed", _("Failed")
+        SKIPPED = "skipped", _("Skipped")
 
     class Cause(models.TextChoices):
         """Who can do something about a failure."""
 
-        UNAVAILABLE = "unavailable", "source unavailable"
-        REFUSED = "refused", "access refused"
+        UNAVAILABLE = "unavailable", _("source unavailable")
+        REFUSED = "refused", _("access refused")
 
-    batch = models.ForeignKey(Batch, on_delete=models.CASCADE, null=True, related_name="runs")
-    is_requested = models.BooleanField(
-        default=True, db_comment="False if it only follows another run of the batch."
+    batch = models.ForeignKey(
+        Batch, verbose_name=_("batch"), on_delete=models.CASCADE, null=True, related_name="runs"
     )
-    pipeline = models.ForeignKey(PipelineState, on_delete=models.PROTECT, related_name="runs")
-    status = models.CharField(max_length=16, choices=Status, default=Status.QUEUED)
+    is_requested = models.BooleanField(
+        _("is requested"),
+        default=True,
+        db_comment="False if it only follows another run of the batch.",
+    )
+    pipeline = models.ForeignKey(
+        PipelineState, verbose_name=_("pipeline"), on_delete=models.PROTECT, related_name="runs"
+    )
+    status = models.CharField(_("status"), max_length=16, choices=Status, default=Status.QUEUED)
     step = models.CharField(
-        max_length=200, blank=True, db_comment="What the run is doing, or did last."
+        _("step"), max_length=200, blank=True, db_comment="What the run is doing, or did last."
     )
     allow_withdrawals = models.BooleanField(
-        default=False, db_comment="Whether the source may lose more facts than usual."
+        _("allow withdrawals"),
+        default=False,
+        db_comment="Whether the source may lose more facts than usual.",
     )
-    snapshot = models.ForeignKey(Snapshot, on_delete=models.PROTECT, null=True, related_name="runs")
-    started_at = models.DateTimeField(null=True)
-    finished_at = models.DateTimeField(null=True)
-    created = models.PositiveIntegerField(default=0)
-    updated = models.PositiveIntegerField(default=0)
-    withdrawn = models.PositiveIntegerField(default=0)
-    unchanged = models.PositiveIntegerField(default=0)
+    snapshot = models.ForeignKey(
+        Snapshot,
+        verbose_name=_("snapshot"),
+        on_delete=models.PROTECT,
+        null=True,
+        related_name="runs",
+    )
+    started_at = models.DateTimeField(_("started at"), null=True)
+    finished_at = models.DateTimeField(_("finished at"), null=True)
+    created = models.PositiveIntegerField(_("created"), default=0)
+    updated = models.PositiveIntegerField(_("updated"), default=0)
+    withdrawn = models.PositiveIntegerField(_("withdrawn"), default=0)
+    unchanged = models.PositiveIntegerField(_("unchanged"), default=0)
     set_aside = models.PositiveIntegerField(
-        default=0, db_comment="Facts that could not be used: see the issues."
+        _("set aside"), default=0, db_comment="Facts that could not be used: see the issues."
     )
     source_error = models.TextField(
-        blank=True, db_comment="Why the source could not be reached, if a copy was used instead."
+        _("source error"),
+        blank=True,
+        db_comment="Why the source could not be reached, if a copy was used instead.",
     )
-    error = models.TextField(blank=True)
+    error = models.TextField(_("error"), blank=True)
     cause = models.CharField(
+        _("cause"),
         max_length=16,
         blank=True,
         choices=Cause,
@@ -225,6 +252,8 @@ class Run(AuditedModel):
     objects: Any = RunQuerySet.as_manager()
 
     class Meta:
+        verbose_name = _("run")
+        verbose_name_plural = _("runs")
         ordering = ["-id"]
 
     def __str__(self):
@@ -288,11 +317,15 @@ class RecordedFact(models.Model):
 class Issue(AuditedModel):
     """A fact that a run set aside, and why."""
 
-    run = models.ForeignKey(Run, on_delete=models.CASCADE, related_name="issues")
-    key = models.TextField()
-    reason = models.TextField()
+    run = models.ForeignKey(
+        Run, verbose_name=_("run"), on_delete=models.CASCADE, related_name="issues"
+    )
+    key = models.TextField(_("key"))
+    reason = models.TextField(_("reason"))
 
     class Meta:
+        verbose_name = _("issue")
+        verbose_name_plural = _("issues")
         ordering = ["id"]
 
     def __str__(self):

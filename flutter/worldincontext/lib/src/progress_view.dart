@@ -6,6 +6,7 @@ import 'icons.dart';
 import 'parts.dart';
 import 'progress_api.dart';
 import 'progress_controller.dart';
+import 'languages.dart';
 
 /// The width under which the countries are in a window.
 const _wide = 840.0;
@@ -16,35 +17,29 @@ const _mostRead = 6;
 const _title = TextStyle(fontSize: 20, fontWeight: FontWeight.w700);
 const _figures = TextStyle(fontFeatures: [FontFeature.tabularFigures()]);
 
-/// `2024`, or `15 mars 2026` for a day inside a year.
+/// `2024`, or `15 March 2026` for a day inside a year.
 String formatLastDay(DateTime day) =>
     day.month == 12 && day.day == 31 ? '${day.year}' : formatDay(day);
 
-/// `Depuis 1960 · dernière donnée : 2024`.
+/// `Since 1960 · latest data: 2024`.
 String formatReach(DateTime? first, DateTime? last) => switch ((first, last)) {
-  (null, null) => 'Sans date',
-  (final first?, null) => 'Depuis ${first.year}, sans fin connue',
-  (null, final last?) => 'Dernière donnée : ${formatLastDay(last)}',
-  (final first?, final last?) =>
-    'Depuis ${first.year} · dernière donnée : ${formatLastDay(last)}',
+  (null, null) => texts.reachNone,
+  (final first?, null) => texts.reachFrom(first.year),
+  (null, final last?) => texts.reachUntil(formatLastDay(last)),
+  (final first?, final last?) => texts.reachBetween(
+    first.year,
+    formatLastDay(last),
+  ),
 };
 
-/// `pays, 96 régions ou départements, 34 900 communes ou villes`.
+/// `country, 96 regions or departments, 34,900 municipalities or cities`.
 String formatLevels(KnownTopic topic) => [
   for (final (:level, :items) in topic.levels)
     switch (level) {
-      'country' when items == null => 'pays',
-      'country' => formatCount(items!, 'élément', 'éléments'),
-      'division' => formatCount(
-        items ?? 0,
-        'région ou département',
-        'régions ou départements',
-      ),
-      'city' => formatCount(
-        items ?? 0,
-        'commune ou ville',
-        'communes ou villes',
-      ),
+      'country' when items == null => texts.levelsCountry,
+      'country' => counted(items!, texts.levelsItems),
+      'division' => counted(items ?? 0, texts.levelsDivisions),
+      'city' => counted(items ?? 0, texts.levelsCities),
       _ => level,
     },
 ].join(', ');
@@ -54,15 +49,15 @@ String formatLevels(KnownTopic topic) => [
 /// If the source could not be reached, only the day of the copy matters.
 String formatReading(ProgressSource source) => [
   switch ((source.copiedOn, source.readAt)) {
-    (final day?, _) => 'Copie du ${formatDay(day)}, source injoignable',
-    (_, final day?) => 'Lue le ${formatDay(day)}',
-    _ => 'Date de lecture inconnue',
+    (final day?, _) => texts.readingCopy(formatDay(day)),
+    (_, final day?) => texts.readingOn(formatDay(day)),
+    _ => texts.readingUnknown,
   },
   switch (source.refreshDays) {
-    _ when source.copiedOn != null => 'redemandée chaque jour',
-    null => 'édition fixe',
-    1 => 'relue chaque jour',
-    final days => 'relue tous les $days jours',
+    _ when source.copiedOn != null => texts.readingRetried,
+    null => texts.readingFixed,
+    1 => texts.readingDaily,
+    final days => texts.readingEvery(days),
   },
 ].join(', ');
 
@@ -80,10 +75,7 @@ class ProgressView extends StatelessWidget {
     }
     if (value == null) return const Waiting();
     if (value.topics.isEmpty || value.countries.isEmpty) {
-      return const Empty(
-        'L’avancement n’est pas encore calculé : il l’est après chaque '
-        'import de données.',
-      );
+      return Empty(texts.progressNone);
     }
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -106,7 +98,7 @@ class ProgressView extends StatelessWidget {
           side: Padding(
             padding: const EdgeInsets.all(12),
             child: Panel(
-              title: 'Pays',
+              title: texts.countries,
               scrollable: true,
               fill: true,
               child: _Countries(progress: progress, value: value),
@@ -163,19 +155,26 @@ class _ReportState extends State<_Report> {
               header: true,
               child: Text(
                 country == null
-                    ? 'Avancement des données par pays'
+                    ? texts.progressTitle
                     : formatNames(country.names),
                 style: _title,
               ),
             ),
             Text(
               country == null
-                  ? '${share.percent} % de ce que l’on veut savoir de chaque '
-                        'pays est là : ${formatCount(value.expected, 'sujet', 'sujets')} '
-                        'pour ${formatCount(value.countries.length, 'pays ou territoire', 'pays et territoires')}.'
-                  : 'Il y a des données pour '
-                        '${formatCount(share.known, 'sujet', 'sujets')} sur '
-                        '${share.total}, dont ${share.recent} à jour.',
+                  ? texts.progressWorld(
+                      texts.percent('${share.percent}'),
+                      counted(value.expected, texts.subjects),
+                      counted(
+                        value.countries.length,
+                        texts.countriesOrTerritories,
+                      ),
+                    )
+                  : texts.progressCountry(
+                      counted(share.known, texts.subjects),
+                      share.total,
+                      share.recent,
+                    ),
             ),
             _Bar(share, height: 14),
             const _Legend(),
@@ -185,7 +184,7 @@ class _ReportState extends State<_Report> {
           children: [
             if (country != null)
               ActionButton(
-                label: 'Tous les pays',
+                label: texts.allCountries,
                 icon: Icons.arrow_back,
                 variant: Variant.outlined,
                 tone: Tone.neutral,
@@ -193,12 +192,14 @@ class _ReportState extends State<_Report> {
               ),
             if (!wide)
               ActionButton(
-                label: country == null ? 'Choisir un pays' : 'Autre pays',
+                label: country == null
+                    ? texts.chooseCountry
+                    : texts.otherCountry,
                 icon: Icons.search,
                 variant: Variant.tonal,
                 onPressed: () => showModal<void>(
                   context,
-                  title: 'Choisir un pays',
+                  title: texts.chooseCountry,
                   maxWidth: 460,
                   builder: (context) => _Countries(
                     progress: progress,
@@ -208,7 +209,7 @@ class _ReportState extends State<_Report> {
                 ),
               ),
             ShownButton(
-              label: 'À compléter',
+              label: texts.toComplete,
               icon: Icons.checklist,
               shown: _toDo,
               onPressed: () => setState(() => _toDo = !_toDo),
@@ -222,13 +223,7 @@ class _ReportState extends State<_Report> {
         else
           ..._sectors(country == null ? null : known.value),
         if (country == null) _Readings(value: value),
-        Text(
-          'Calculé après chaque import, à partir de ce qui est enregistré. '
-          '« À faire » veut dire qu’aucune donnée n’est enregistrée, pas '
-          'que l’information n’existe pas. Ce que beaucoup de pays n’ont '
-          'jamais, comme un volcan, ne compte pas dans les pourcentages.',
-          style: mutedStyle(context, 13),
-        ),
+        Text(texts.progressNote, style: mutedStyle(context, 13)),
       ],
     );
   }
@@ -283,7 +278,7 @@ class _ReportState extends State<_Report> {
         ],
       );
     }
-    if (!any) yield const Empty('Rien à compléter : tout est là et à jour.');
+    if (!any) yield Empty(texts.progressComplete);
   }
 }
 
@@ -339,8 +334,11 @@ class _Sector extends StatelessWidget {
                         ),
                         Text(
                           share.total == 0
-                              ? '${formatCount(found, 'sujet', 'sujets')} sur $topics'
-                              : '${share.percent} %',
+                              ? texts.someOf(
+                                  counted(found, texts.subjects),
+                                  topics,
+                                )
+                              : texts.percent('${share.percent}'),
                           style: bold.merge(_figures),
                         ),
                         if (onToggle != null)
@@ -398,8 +396,11 @@ class _WorldLine extends StatelessWidget {
               Expanded(child: Text(topic.name)),
               Text(
                 topic.isExpected
-                    ? '${share.known} pays sur ${share.total}'
-                    : formatCount(share.known, 'pays', 'pays'),
+                    ? texts.someOf(
+                        counted(share.known, texts.countriesCount),
+                        share.total,
+                      )
+                    : counted(share.known, texts.countriesCount),
                 style: _figures,
               ),
             ],
@@ -407,13 +408,13 @@ class _WorldLine extends StatelessWidget {
           if (topic.isExpected) _Bar(share, height: 6),
           Text(
             topic.countries == 0
-                ? 'À faire : aucune donnée pour l’instant'
+                ? texts.toDoNoData
                 : sentence(
                     [
                       if (topic.lastDay case final day?)
-                        'Dernière donnée : ${formatLastDay(day)}',
+                        texts.reachUntil(formatLastDay(day)),
                       ?_lastReading(value, topic.sources),
-                      formatCount(topic.sources.length, 'source', 'sources'),
+                      counted(topic.sources.length, texts.sourcesCount),
                     ].join(' · '),
                   ),
             style: mutedStyle(context, 13),
@@ -430,7 +431,7 @@ String? _lastReading(Progress value, List<String> codes) {
     final readAt = value.sources[code]?.readAt;
     if (readAt != null && (last == null || readAt.isAfter(last))) last = readAt;
   }
-  return last == null ? null : 'mis à jour le ${formatDay(last)}';
+  return last == null ? null : texts.updatedOn(formatDay(last));
 }
 
 /// A topic for one country: whether it is there, since when and until when.
@@ -450,13 +451,13 @@ class _CountryLine extends StatelessWidget {
     final known = this.known;
     final (label, icon, tone) = switch (known) {
       null when topic.isExpected => (
-        'À faire',
+        texts.toDo,
         Icons.radio_button_unchecked,
         Tone.neutral,
       ),
-      null => ('Rien de connu', Icons.remove, Tone.neutral),
-      KnownTopic(isRecent: true) => ('À jour', Icons.check, Tone.success),
-      _ => ('Ancien', Icons.history, Tone.warning),
+      null => (texts.nothingKnown, Icons.remove, Tone.neutral),
+      KnownTopic(isRecent: true) => (texts.upToDate, Icons.check, Tone.success),
+      _ => (texts.old, Icons.history, Tone.warning),
     };
     return InkWell(
       onTap: known == null
@@ -546,7 +547,7 @@ class _Reading extends StatelessWidget {
     children: [
       Muted(formatReading(source), size: 13),
       if (source.isLate)
-        const Tag('En retard', icon: Icons.schedule, tone: Tone.warning),
+        Tag(texts.late, icon: Icons.schedule, tone: Tone.warning),
     ],
   );
 }
@@ -570,9 +571,9 @@ class _Readings extends StatelessWidget {
       spacing: 8,
       children: [
         for (final (title, sources) in [
-          ('Sources en retard', late),
+          (texts.lateSources, late),
           (
-            'Dernières mises à jour',
+            texts.lastUpdates,
             read.where((source) => !source.isLate).take(_mostRead).toList(),
           ),
         ])
@@ -631,16 +632,14 @@ class _CountriesState extends State<_Countries> {
       spacing: 4,
       children: [
         InputField(
-          label: 'Rechercher un pays',
+          label: texts.searchCountry,
           value: _search,
           onChanged: (text) => setState(() => _search = text ?? ''),
         ),
         Align(
           alignment: Alignment.centerLeft,
           child: ActionButton(
-            label: _leastFirst
-                ? 'Tri : les moins avancés d’abord'
-                : 'Tri : les plus avancés d’abord',
+            label: _leastFirst ? texts.sortLeast : texts.sortMost,
             icon: Icons.swap_vert,
             variant: Variant.plain,
             tone: Tone.neutral,
@@ -648,14 +647,16 @@ class _CountriesState extends State<_Countries> {
             onPressed: () => setState(() => _leastFirst = !_leastFirst),
           ),
         ),
-        if (found.isEmpty) const Text('Aucun pays de ce nom.'),
+        if (found.isEmpty) Text(texts.noCountryNamed),
         for (final country in found)
           ListRow(
             label: formatNames(country.names),
             detail: nameLanguageNote(country.names),
             selected: country.id == progress.country?.id,
             trailing: Text(
-              '${Share(recent: country.recent, known: country.known, total: value.expected).percent} %',
+              texts.percent(
+                '${Share(recent: country.recent, known: country.known, total: value.expected).percent}',
+              ),
               style: _figures,
             ),
             onTap: () {
@@ -715,9 +716,9 @@ class _Legend extends StatelessWidget {
       runSpacing: 4,
       children: [
         for (final (colour, name) in [
-          (palette.success, 'À jour'),
-          (palette.warning, 'Ancien'),
-          (palette.border, 'À faire'),
+          (palette.success, texts.upToDate),
+          (palette.warning, texts.old),
+          (palette.border, texts.toDo),
         ])
           Row(
             mainAxisSize: MainAxisSize.min,

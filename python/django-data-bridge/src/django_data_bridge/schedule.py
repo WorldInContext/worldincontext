@@ -10,6 +10,7 @@ from datetime import datetime, timedelta
 from django.db import models
 from django.db.models import Max
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 
 from .engine import hand_over, missing_settings, start
 from .models import Batch, PipelineState, Run, RunProgress
@@ -24,17 +25,17 @@ _STALLED = timedelta(hours=1)
 
 
 class Level(models.TextChoices):
-    NEVER = "never", "never loaded"
-    WAITING = "waiting", "waiting"
-    RUNNING = "running", "running"
-    FRESH = "fresh", "up to date"
-    COPY = "copy", "from a copy"
-    EMPTY = "empty", "loaded, but empty"
-    LATE = "late", "late"
-    FAILING = "failing", "failing"
-    UNCONFIGURED = "unconfigured", "not configured"
-    DISABLED = "disabled", "disabled"
-    REMOVED = "removed", "no longer declared"
+    NEVER = "never", _("never loaded")
+    WAITING = "waiting", _("waiting")
+    RUNNING = "running", _("running")
+    FRESH = "fresh", _("up to date")
+    COPY = "copy", _("from a copy")
+    EMPTY = "empty", _("loaded, but empty")
+    LATE = "late", _("late")
+    FAILING = "failing", _("failing")
+    UNCONFIGURED = "unconfigured", _("not configured")
+    DISABLED = "disabled", _("disabled")
+    REMOVED = "removed", _("no longer declared")
 
 
 @dataclass(frozen=True)

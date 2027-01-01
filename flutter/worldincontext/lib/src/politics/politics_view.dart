@@ -244,6 +244,63 @@ void openBallot(
   ),
 );
 
+/// Opens what is known of someone, with [more] after it.
+void openPerson(
+  BuildContext context,
+  PoliticsApi api,
+  Person person,
+  DateTime day, {
+  List<Widget> more = const [],
+}) => showModal<void>(
+  context,
+  name: WindowAddress.person(person.scheme, person.code),
+  title: person.name,
+  maxWidth: 720,
+  headerActions: const [ShareButton(iconOnly: true)],
+  builder: (_) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: 8,
+    children: [
+      PersonPolitics(api: api, person: person, day: day),
+      ...more,
+    ],
+  ),
+);
+
+/// The same from an address, that has no name.
+void _openPersonOf(
+  BuildContext context,
+  PoliticsApi api,
+  String scheme,
+  String code,
+  DateTime day,
+) => showModal<void>(
+  context,
+  name: WindowAddress.person(scheme, code),
+  title: 'Personne',
+  maxWidth: 720,
+  headerActions: const [ShareButton(iconOnly: true)],
+  builder: (_) => PoliticsLoader(
+    load: () => api.person(scheme, code),
+    builder: (_, person) => person == null
+        ? const Empty('Aucune source ne nomme cette personne.')
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 8,
+            children: [
+              Text(
+                person.name,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              PersonPolitics(api: api, person: person, day: day),
+            ],
+          ),
+  ),
+);
+
 /// Opens the window of an address. Nothing if this version does not know it.
 void openWindow(
   BuildContext context,
@@ -259,6 +316,14 @@ void openWindow(
       openBallot(context, api, key, day);
     case 'text' when slash > 0 && slash < key.length - 1:
       openText(
+        context,
+        api,
+        key.substring(0, slash),
+        key.substring(slash + 1),
+        day,
+      );
+    case 'person' when slash > 0 && slash < key.length - 1:
+      _openPersonOf(
         context,
         api,
         key.substring(0, slash),
@@ -337,12 +402,8 @@ class BallotView extends StatelessWidget {
     );
   }
 
-  void _open(BuildContext context, Vote person) => showModal<void>(
-    context,
-    title: person.name,
-    maxWidth: 720,
-    builder: (_) => PersonPolitics(api: api, person: person, day: day),
-  );
+  void _open(BuildContext context, Vote person) =>
+      openPerson(context, api, person, day);
 }
 
 /// The roles of someone, what they declared of their interests, and their last votes.

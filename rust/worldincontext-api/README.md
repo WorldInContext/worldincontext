@@ -85,6 +85,7 @@ Les comptes sont ceux du back-office. Tous les comptes actifs lisent les mêmes 
 | `GET /v1/ballots/{id}` | Un scrutin : résultat, position des groupes et vote de chacun |
 | `GET /v1/territories/{id}/laws?at` | Les 50 dernières lois à cette date, et les textes en cours d'examen qui ont bougé depuis six mois |
 | `GET /v1/chambers/{chamber}/texts/{code}` | Un texte : statut, résumé, étapes de son parcours et scrutins des deux chambres |
+| `GET /v1/people/{scheme}/{code}` | Le nom d'une personne qui vote, déclare ses intérêts ou dirige, à partir de son code |
 | `GET /v1/people/{scheme}/{code}/votes?until` | Les 100 derniers votes d'une personne |
 | `GET /v1/people/{scheme}/{code}/career?at` | Les fonctions et les études d'une personne, avec leurs dates. Rien d'autre sur elle |
 | `GET /v1/chambers/{chamber}/sittings/{sitting}/report?after` | Le compte rendu d'une séance, par pages |
