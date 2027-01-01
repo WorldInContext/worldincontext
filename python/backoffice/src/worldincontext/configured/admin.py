@@ -1,6 +1,7 @@
 from data_bridge import Rejection
 from django.contrib import admin
 from django.urls import reverse
+from django.utils.translation import gettext_lazy as _
 from django_boosted import admin_boost_link
 from django_data_bridge.models import PipelineState
 from django_providerkit.admin import ApiSourceAdmin
@@ -66,7 +67,7 @@ class ConfiguredSourceAdmin(ApiSourceAdmin):
             )
         return explained
 
-    @admin_boost_link("Display", permission="django_indicators.change_indicatordefinition")
+    @admin_boost_link(_("Display"), permission="django_indicators.change_indicatordefinition")
     def display_link(self, request, obj):
         """The page of the indicator, to publish it and choose how it is shown."""
         if not hasattr(obj, "figures"):
@@ -74,7 +75,7 @@ class ConfiguredSourceAdmin(ApiSourceAdmin):
         name = "admin:django_indicators_indicatordefinition_change"
         return reverse(name, args=[obj.figures.indicator_id], current_app=self.admin_site.name)
 
-    @admin_boost_link("Import", permission="django_data_bridge.run_pipeline")
+    @admin_boost_link(_("Import"), permission="django_data_bridge.run_pipeline")
     def import_link(self, request, obj):
         """The page of the import, with its button and its runs."""
         state = PipelineState.objects.filter(code=obj.code).first()

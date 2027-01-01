@@ -4,6 +4,7 @@ Ce projet suit le [versionnage sémantique](https://semver.org/lang/fr/). Le con
 
 ## 0.1.0 (non publiée)
 
+- Administration traduite en français. L’anglais reste la langue par défaut.
 - Première version : indicateurs, unités, dimensions, méthodes, sources, sujets, séries et observations versionnées, avec leur administration.
 - `compare_series` et `SeriesComparison` : comparer deux séries et suivre leurs écarts dans l'administration. `SamePopulation` déclare que deux populations décrites avec d'autres mots sont la même.
 - `ObservationLoader` : enregistre et révise les chiffres d'une source externe, même avec 100 000 séries ; utilisable comme destination de `django-data-bridge`.

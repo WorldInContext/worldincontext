@@ -115,6 +115,8 @@ AUTH_PASSWORD_VALIDATORS = [
     )
 ]
 ROOT_URLCONF = "worldincontext.urls"
+# The hours shown in the admin, and when a day starts. The database keeps every instant in UTC.
+TIME_ZONE = os.environ.get("TIME_ZONE") or "Europe/Paris"
 DATABASES = postgres("worldincontext", engine="django.contrib.gis.db.backends.postgis")
 
 # The files of the sources, kept as they were published.

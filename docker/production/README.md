@@ -55,6 +55,7 @@ Ajoutez ces lignes à `.env`, puis relancez la commande de démarrage :
 |---|---|
 | `SIGN_UP=closed` | Seule l'administration crée des comptes |
 | `ALERT_EMAIL=moi@exemple.org` | Qui est prévenu quand une source reste en panne. Sinon, les superutilisateurs |
+| `TIME_ZONE=America/Montreal` | Fuseau horaire de l'administration. Sinon, celui de Paris |
 | `DATA_BRIDGE_DIP_API_KEY=…` | Clé des documents du Bundestag |
 | `DATA_BRIDGE_SEJM_USER_AGENT=…` | Nom et contact demandés par la Diète de Pologne, comme `MonSite/1.0 (https://example.org; admin@example.org)` |
 | `DATA_BRIDGE_DOWNLOADS_AHEAD=4` | Nombre de sources téléchargées pendant qu'une autre s'enregistre ; `0` pour une seule à la fois |

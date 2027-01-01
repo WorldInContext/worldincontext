@@ -1,4 +1,5 @@
 from django.contrib import admin
+from django.utils.translation import gettext_lazy as _
 from django_temporal_core.admin import (
     AuditedAdmin,
     ReferenceAdmin,
@@ -29,7 +30,7 @@ class CodeAdmin(ReferenceAdmin):
 
 @admin.register(Unit)
 class UnitAdmin(CodeAdmin):
-    series = related_list_link("Series", "django_indicators.series", "unit")
+    series = related_list_link(_("Series"), "django_indicators.series", "unit")
 
 
 class IndicatorDisplayInline(admin.StackedInline):
@@ -53,9 +54,9 @@ class IndicatorDefinitionAdmin(CodeAdmin):
     list_select_related = ["display"]
     inlines = [IndicatorDisplayInline]
     filter_horizontal = ["dimensions"]
-    series = related_list_link("Series", "django_indicators.series", "indicator")
+    series = related_list_link(_("Series"), "django_indicators.series", "indicator")
 
-    @admin.display(description="published", boolean=True, ordering="display__is_published")
+    @admin.display(description=_("published"), boolean=True, ordering="display__is_published")
     def is_published(self, obj):
         return hasattr(obj, "display") and obj.display.is_published
 
@@ -63,7 +64,7 @@ class IndicatorDefinitionAdmin(CodeAdmin):
     def theme(self, obj):
         return obj.display.theme if hasattr(obj, "display") else ""
 
-    @admin.display(description="order", ordering="display__position")
+    @admin.display(description=_("order"), ordering="display__position")
     def position(self, obj):
         return obj.display.position if hasattr(obj, "display") else None
 
@@ -78,7 +79,7 @@ class UndeletableAdmin(ReferenceAdmin):
 class DimensionAdmin(UndeletableAdmin):
     list_display = ["code", "name"]
     search_fields = ["code", "name"]
-    values = related_list_link("Values", "django_indicators.dimensionvalue", "dimension")
+    values = related_list_link(_("Values"), "django_indicators.dimensionvalue", "dimension")
 
 
 @admin.register(DimensionValue)
@@ -93,7 +94,7 @@ class MethodVersionAdmin(ReferenceAdmin):
     identity = ["code", "version"]
     list_display = ["code", "version"]
     search_fields = ["code", "version"]
-    observations = related_list_link("Figures", "django_indicators.observation", "method")
+    observations = related_list_link(_("Figures"), "django_indicators.observation", "method")
 
 
 @admin.register(Subject)
@@ -102,7 +103,7 @@ class SubjectAdmin(ReferenceAdmin):
     list_display = ["label", "kind", "key"]
     list_filter = ["kind"]
     search_fields = ["label", "key"]
-    series = related_list_link("Series", "django_indicators.series", "subject")
+    series = related_list_link(_("Series"), "django_indicators.series", "subject")
 
 
 @admin.register(Series)
@@ -112,7 +113,7 @@ class SeriesAdmin(AuditedAdmin):
     list_select_related = ["indicator", "subject", "unit", "source"]
     search_fields = ["indicator__name", "subject__label", "subject__key", "source__name"]
     autocomplete_fields = ["indicator", "subject", "unit", "source"]
-    observations = related_list_link("Figures", "django_indicators.observation", "series")
+    observations = related_list_link(_("Figures"), "django_indicators.observation", "series")
 
     def has_change_permission(self, request, obj=None):
         return False
@@ -149,24 +150,24 @@ class SeriesComparisonAdmin(AuditedAdmin):
         SeriesComparison.Outcome.GAP: "warning",
     }
 
-    @admin.display(description="subject", ordering="reference__subject__label")
+    @admin.display(description=_("subject"), ordering="reference__subject__label")
     def subject(self, obj):
         return obj.reference.subject.label
 
-    @admin.display(description="indicator", ordering="reference__indicator__name")
+    @admin.display(description=_("indicator"), ordering="reference__indicator__name")
     def indicator(self, obj):
         return obj.reference.indicator
 
-    @admin.display(description="reference / other")
+    @admin.display(description=_("reference / other"))
     def sources(self, obj):
         return f"{obj.reference.source} / {obj.other.source}"
 
-    @admin.display(description="result", ordering="outcome")
+    @admin.display(description=_("result"), ordering="outcome")
     def result(self, obj):
         color = self._COLORS.get(obj.outcome, "secondary")
         return self.format_label(obj.get_outcome_display(), color, size="small")
 
-    @admin.display(description="largest gap", ordering="largest_gap")
+    @admin.display(description=_("largest gap"), ordering="largest_gap")
     def gap(self, obj):
         return "-" if obj.largest_gap is None else f"{obj.largest_gap:.2%}"
 
@@ -189,11 +190,11 @@ class ObservationAdmin(VersionedAdmin):
     ordering = ["series", "valid_from_earliest", "-known_from"]
     revisions = ["correct", "retract"]  # Another period is another observation.
 
-    @admin.display(description="value", ordering="value")
+    @admin.display(description=_("value"), ordering="value")
     def figure(self, obj):
         return "-" if obj.value is None else f"{obj.value:f}"  # With the published decimals.
 
-    @admin.display(description="status", ordering="status")
+    @admin.display(description=_("status"), ordering="status")
     def status_label(self, obj):
         if obj.status == ObservationStatus.REPORTED:
             color = "success"

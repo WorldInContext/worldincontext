@@ -1,0 +1,225 @@
+# French translation.
+msgid ""
+msgstr ""
+"Report-Msgid-Bugs-To: \n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;\n"
+
+#: admin.py
+msgid "Names"
+msgstr "Noms"
+
+#: admin.py
+msgid "Facts"
+msgstr "Faits"
+
+#: admin.py
+msgid "Codes"
+msgstr "Codes"
+
+#: admin.py
+msgid "Types"
+msgstr "Types"
+
+#: admin.py
+msgid "Shapes"
+msgstr "Contours"
+
+#: admin.py
+msgid "Emblems"
+msgstr "Emblèmes"
+
+#: admin.py
+msgid "Relations to others"
+msgstr "Relations vers d’autres"
+
+#: admin.py
+msgid "Relations from others"
+msgstr "Relations venant d’autres"
+
+#: apps.py
+msgid "Geography"
+msgstr "Géographie"
+
+#: models.py
+msgid "id"
+msgstr "identifiant"
+
+#: models.py
+msgid "label"
+msgstr "libellé"
+
+#: models.py
+msgid "territory"
+msgstr "territoire"
+
+#: models.py
+msgid "territories"
+msgstr "territoires"
+
+#: models.py
+msgid "key"
+msgstr "clé"
+
+#: models.py
+msgid "name"
+msgstr "nom"
+
+#: models.py
+msgid "description"
+msgstr "description"
+
+#: models.py
+msgid "by parent"
+msgstr "par territoire parent"
+
+#: models.py
+msgid "perspective"
+msgstr "perspective"
+
+#: models.py
+msgid "perspectives"
+msgstr "perspectives"
+
+#: models.py
+msgid "source"
+msgstr "source"
+
+#: models.py
+msgid "language"
+msgstr "langue"
+
+#: models.py
+msgid "territory name"
+msgstr "nom de territoire"
+
+#: models.py
+msgid "territory names"
+msgstr "noms de territoires"
+
+#: models.py
+msgid "scheme"
+msgstr "registre"
+
+#: models.py
+msgid "code"
+msgstr "code"
+
+#: models.py
+msgid "territory code"
+msgstr "code de territoire"
+
+#: models.py
+msgid "territory codes"
+msgstr "codes de territoires"
+
+#: models.py
+msgid "type"
+msgstr "type"
+
+#: models.py
+msgid "type assignment"
+msgstr "attribution de type"
+
+#: models.py
+msgid "type assignments"
+msgstr "attributions de types"
+
+#: models.py
+msgid "geometry"
+msgstr "contour"
+
+#: models.py
+msgid "geometry version"
+msgstr "version de contour"
+
+#: models.py
+msgid "geometry versions"
+msgstr "versions de contours"
+
+#: models.py
+msgid "Flag"
+msgstr "Drapeau"
+
+#: models.py
+msgid "Coat Of Arms"
+msgstr "Blason"
+
+#: models.py
+msgid "content"
+msgstr "contenu"
+
+#: models.py
+msgid "media type"
+msgstr "type de fichier"
+
+#: models.py
+msgid "checksum"
+msgstr "somme de contrôle"
+
+#: models.py
+msgid "author"
+msgstr "auteur"
+
+#: models.py
+msgid "license"
+msgstr "licence"
+
+#: models.py
+msgid "license url"
+msgstr "adresse de la licence"
+
+#: models.py
+msgid "page url"
+msgstr "adresse de la page"
+
+#: models.py
+msgid "restrictions"
+msgstr "restrictions"
+
+#: models.py
+msgid "emblem image"
+msgstr "image d’emblème"
+
+#: models.py
+msgid "emblem images"
+msgstr "images d’emblèmes"
+
+#: models.py
+msgid "kind"
+msgstr "type"
+
+#: models.py
+msgid "image"
+msgstr "image"
+
+#: models.py
+msgid "is unofficial"
+msgstr "non officiel"
+
+#: models.py
+msgid "territory emblem"
+msgstr "emblème de territoire"
+
+#: models.py
+msgid "territory emblems"
+msgstr "emblèmes de territoires"
+
+#: models.py
+msgid "subject"
+msgstr "sujet"
+
+#: models.py
+msgid "object"
+msgstr "objet"
+
+#: models.py
+msgid "territory relation"
+msgstr "relation entre territoires"
+
+#: models.py
+msgid "territory relations"
+msgstr "relations entre territoires"

@@ -4,6 +4,7 @@ Ce projet suit le [versionnage sémantique](https://semver.org/lang/fr/). Le con
 
 ## 0.1.0 (non publiée)
 
+- Administration traduite en français. L’anglais reste la langue par défaut.
 - Première version : territoires, noms, codes, types, contours et relations versionnés, perspectives déclarées et administration.
 - Contrat SQL version 1.
 - `Perspective.by_parent`, pour les perspectives qui ont trop de contours pour une seule carte, et contours limités aux parties d'un territoire dans `map.sql`.

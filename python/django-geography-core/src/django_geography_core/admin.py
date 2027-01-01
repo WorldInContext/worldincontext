@@ -1,5 +1,6 @@
 from django.contrib import admin
 from django.contrib.gis.admin import GISModelAdmin
+from django.utils.translation import gettext_lazy as _
 from django_temporal_core.admin import AuditedAdmin, VersionedAdmin, related_list_link
 
 from . import models
@@ -9,18 +10,26 @@ from . import models
 class TerritoryAdmin(AuditedAdmin):
     list_display = ["label", "id"]
     search_fields = ["label", "names__name", "codes__code"]
-    names = related_list_link("Names", "geography.territoryname", "territory", dropdown="Facts")
-    codes = related_list_link("Codes", "geography.territorycode", "territory", dropdown="Facts")
-    types = related_list_link("Types", "geography.typeassignment", "territory", dropdown="Facts")
-    shapes = related_list_link("Shapes", "geography.geometryversion", "territory", dropdown="Facts")
+    names = related_list_link(
+        _("Names"), "geography.territoryname", "territory", dropdown=_("Facts")
+    )
+    codes = related_list_link(
+        _("Codes"), "geography.territorycode", "territory", dropdown=_("Facts")
+    )
+    types = related_list_link(
+        _("Types"), "geography.typeassignment", "territory", dropdown=_("Facts")
+    )
+    shapes = related_list_link(
+        _("Shapes"), "geography.geometryversion", "territory", dropdown=_("Facts")
+    )
     emblems = related_list_link(
-        "Emblems", "geography.territoryemblem", "territory", dropdown="Facts"
+        _("Emblems"), "geography.territoryemblem", "territory", dropdown=_("Facts")
     )
     relations = related_list_link(
-        "Relations to others", "geography.territoryrelation", "subject", dropdown="Facts"
+        _("Relations to others"), "geography.territoryrelation", "subject", dropdown=_("Facts")
     )
     inverse_relations = related_list_link(
-        "Relations from others", "geography.territoryrelation", "object", dropdown="Facts"
+        _("Relations from others"), "geography.territoryrelation", "object", dropdown=_("Facts")
     )
 
 

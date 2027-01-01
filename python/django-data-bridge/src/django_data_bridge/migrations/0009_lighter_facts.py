@@ -16,10 +16,14 @@ def _copy(former, current):
         columns = ", ".join(map(quote, _COLUMNS))
         # In the order of the primary key, its index is smaller and the facts of a pipeline are
         # next to each other.
-        schema_editor.execute(
-            f"INSERT INTO {target} ({columns}) SELECT {columns} FROM {source} "
+        # Only the names of our own tables and columns, quoted.
+        statement = (
+            f"INSERT INTO {target} ({columns}) SELECT {columns} FROM {source} "  # nosec B608
             f"ORDER BY {quote('pipeline_id')}, {quote('key_digest')}"
         )
+        # Not with schema_editor.execute(): MySQL refuses it in a transaction.
+        with schema_editor.connection.cursor() as cursor:
+            cursor.execute(statement)
 
     return copy
 

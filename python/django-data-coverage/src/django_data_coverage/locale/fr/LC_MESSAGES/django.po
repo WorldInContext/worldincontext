@@ -1,0 +1,217 @@
+# French translation.
+msgid ""
+msgstr ""
+"Report-Msgid-Bugs-To: \n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;\n"
+
+#: admin.py
+msgid "Coverage"
+msgstr "Couverture"
+
+#: admin.py
+msgid "subject"
+msgstr "sujet"
+
+#: admin.py
+msgid "All"
+msgstr "Tous"
+
+#: admin.py models.py
+msgid "stage"
+msgstr "étape"
+
+#: apps.py
+msgid "Data coverage"
+msgstr "Couverture des données"
+
+#: models.py
+msgid "code"
+msgstr "code"
+
+#: models.py
+msgid "name"
+msgstr "nom"
+
+#: models.py
+msgid "source"
+msgstr "source"
+
+#: models.py
+msgid "url"
+msgstr "adresse"
+
+#: models.py
+msgid "license"
+msgstr "licence"
+
+#: models.py
+msgid "computed at"
+msgstr "calculé le"
+
+#: models.py
+msgid "dataset"
+msgstr "jeu de données"
+
+#: models.py
+msgid "datasets"
+msgstr "jeux de données"
+
+#: models.py
+msgid "Announced"
+msgstr "Annoncé"
+
+#: models.py
+msgid "Collecting"
+msgstr "Collecte en cours"
+
+#: models.py
+msgid "Integrated"
+msgstr "Intégré"
+
+#: models.py
+msgid "Validated"
+msgstr "Validé"
+
+#: models.py
+msgid "Published"
+msgstr "Publié"
+
+#: models.py
+msgid "domain"
+msgstr "domaine"
+
+#: models.py
+msgid "subject kind"
+msgstr "type de sujet"
+
+#: models.py
+msgid "subject key"
+msgstr "clé du sujet"
+
+#: models.py
+msgid "granularity"
+msgstr "niveau de détail"
+
+#: models.py
+msgid "valid from"
+msgstr "valable à partir du"
+
+#: models.py
+msgid "valid to"
+msgstr "valable jusqu’au"
+
+#: models.py
+msgid "is complete"
+msgstr "complet"
+
+#: models.py
+msgid "expires at"
+msgstr "expire le"
+
+#: models.py
+msgid "audience"
+msgstr "public"
+
+#: models.py
+msgid "coverage record"
+msgstr "donnée disponible"
+
+#: models.py
+msgid "coverage records"
+msgstr "données disponibles"
+
+#: models.py
+msgid "capability"
+msgstr "action"
+
+#: models.py
+msgid "accepts partial"
+msgstr "accepte les données partielles"
+
+#: models.py
+msgid "accepts stale"
+msgstr "accepte les données périmées"
+
+#: models.py
+msgid "coverage policy"
+msgstr "règle de couverture"
+
+#: models.py
+msgid "coverage policies"
+msgstr "règles de couverture"
+
+#: models.py
+msgid "Official"
+msgstr "Officielle"
+
+#: models.py
+msgid "International"
+msgstr "Internationale"
+
+#: models.py
+msgid "Community"
+msgstr "Communauté"
+
+#: models.py
+msgid "Reference"
+msgstr "Référence"
+
+#: models.py
+msgid "Enrichment"
+msgstr "Enrichissement"
+
+#: models.py
+msgid "Validation"
+msgstr "Validation"
+
+#: models.py
+msgid "authority"
+msgstr "autorité"
+
+#: models.py
+msgid "position"
+msgstr "position"
+
+#: models.py
+msgid "Leave 0 to follow the authority. A smaller number comes before every authority, a larger one after."
+msgstr "Laissez 0 pour suivre l’autorité. Un nombre plus petit passe avant toutes les autorités, un plus grand après."
+
+#: models.py
+msgid "support"
+msgstr "rôle secondaire"
+
+#: models.py
+msgid "What the dataset is used for when another one is the reference."
+msgstr "À quoi sert ce jeu de données quand un autre est la référence."
+
+#: models.py
+msgid "note"
+msgstr "note"
+
+#: models.py
+msgid "For the other administrators: which subject it is, why this authority."
+msgstr "Pour les autres administrateurs : quel est ce sujet, pourquoi cette autorité."
+
+#: models.py
+msgid "source rule"
+msgstr "règle de source"
+
+#: models.py
+msgid "source rules"
+msgstr "règles de sources"
+
+#: models.py
+msgid "label"
+msgstr "libellé"
+
+#: models.py
+msgid "coverage gap"
+msgstr "donnée manquante"
+
+#: models.py
+msgid "coverage gaps"
+msgstr "données manquantes"

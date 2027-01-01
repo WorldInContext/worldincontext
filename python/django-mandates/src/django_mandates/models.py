@@ -5,6 +5,7 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import F, Q
 from django.db.models.functions import Coalesce
+from django.utils.translation import gettext_lazy as _
 from django_temporal_core import NoCertainOverlap
 from django_temporal_core.audit import AuditedModel
 from django_temporal_core.models import Source, VersionedRecord
@@ -28,12 +29,17 @@ class Person(AuditedModel):
     date, an address, a profession or a sex: do not add them.
     """
 
-    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    name = models.CharField(max_length=300, db_comment="Usual full name, given name first.")
-    given_name = models.CharField(max_length=150, blank=True)
-    family_name = models.CharField(max_length=150, blank=True, db_comment="Empty if not told.")
+    id = models.UUIDField(_("id"), primary_key=True, default=uuid.uuid4, editable=False)
+    name = models.CharField(
+        _("name"), max_length=300, db_comment="Usual full name, given name first."
+    )
+    given_name = models.CharField(_("given name"), max_length=150, blank=True)
+    family_name = models.CharField(
+        _("family name"), max_length=150, blank=True, db_comment="Empty if not told."
+    )
     same_as = models.ForeignKey(
         "self",
+        verbose_name=_("same as"),
         null=True,
         blank=True,
         on_delete=models.PROTECT,
@@ -45,7 +51,8 @@ class Person(AuditedModel):
     objects: Any = PersonQuerySet.as_manager()
 
     class Meta:
-        verbose_name_plural = "people"
+        verbose_name = _("person")
+        verbose_name_plural = _("people")
         ordering = ["family_name", "name"]
         indexes = [models.Index(fields=["name"], name="mandates_person_name")]
         constraints = [
@@ -64,9 +71,11 @@ class Person(AuditedModel):
             return
         # One step at most, so that a reader never has to follow a chain.
         if self.same_as_id == self.pk or self.same_as.same_as_id is not None:
-            raise ValidationError({"same_as": "Choose the row that the others already point to."})
+            raise ValidationError(
+                {"same_as": _("Choose the row that the others already point to.")}
+            )
         if self.duplicates.exists():
-            raise ValidationError({"same_as": "Other rows point to this one: move them first."})
+            raise ValidationError({"same_as": _("Other rows point to this one: move them first.")})
 
     def merge_into(self, other):
         """Declare that ``other`` is the same person. Nothing is lost: clear ``same_as`` to undo."""
@@ -85,9 +94,12 @@ class Reference(AuditedModel):
     """A vocabulary entry chosen by the project using this library, which provides none."""
 
     key = models.SlugField(
-        max_length=100, unique=True, db_comment="Stable key used by queries and other languages."
+        _("key"),
+        max_length=100,
+        unique=True,
+        db_comment="Stable key used by queries and other languages.",
     )
-    name = models.CharField(max_length=200)
+    name = models.CharField(_("name"), max_length=200)
 
     class Meta:
         abstract = True
@@ -100,17 +112,25 @@ class IdentifierScheme(Reference):
     """A system of identifiers of people, such as Wikidata."""
 
     class Meta:
+        verbose_name = _("identifier scheme")
+        verbose_name_plural = _("identifier schemes")
         ordering = ["key"]
 
 
 class PersonCode(AuditedModel):
     """An identifier of a person in another system. A person can have several."""
 
-    person = models.ForeignKey(Person, on_delete=models.CASCADE, related_name="codes")
-    scheme = models.ForeignKey(IdentifierScheme, on_delete=models.PROTECT, related_name="codes")
-    code = models.CharField(max_length=200)
+    person = models.ForeignKey(
+        Person, verbose_name=_("person"), on_delete=models.CASCADE, related_name="codes"
+    )
+    scheme = models.ForeignKey(
+        IdentifierScheme, verbose_name=_("scheme"), on_delete=models.PROTECT, related_name="codes"
+    )
+    code = models.CharField(_("code"), max_length=200)
 
     class Meta:
+        verbose_name = _("person code")
+        verbose_name_plural = _("person codes")
         ordering = ["scheme", "code"]
         constraints = [
             models.UniqueConstraint(
@@ -126,10 +146,14 @@ class Role(Reference):
     """A kind of office, such as mayor, minister or member of parliament."""
 
     position = models.PositiveSmallIntegerField(
-        default=100, db_comment="Order in which offices are shown, the smallest first."
+        _("position"),
+        default=100,
+        db_comment="Order in which offices are shown, the smallest first.",
     )
 
     class Meta:
+        verbose_name = _("role")
+        verbose_name_plural = _("roles")
         ordering = ["position", "key"]
 
 
@@ -140,27 +164,37 @@ class Office(AuditedModel):
     company. This package never resolves them, so it depends on no other application.
     """
 
-    role = models.ForeignKey(Role, on_delete=models.PROTECT, related_name="offices")
+    role = models.ForeignKey(
+        Role, verbose_name=_("role"), on_delete=models.PROTECT, related_name="offices"
+    )
     subject_kind = models.CharField(
-        max_length=100, db_comment="Type of thing, such as territory or institution."
+        _("subject kind"),
+        max_length=100,
+        db_comment="Type of thing, such as territory or institution.",
     )
     subject_key = models.CharField(
-        max_length=200, db_comment="Stable identifier in the application that owns the subject."
+        _("subject key"),
+        max_length=200,
+        db_comment="Stable identifier in the application that owns the subject.",
     )
     code = models.CharField(
+        _("code"),
         max_length=100,
         blank=True,
         db_comment="Tells apart the offices of one role for one subject; usually empty.",
     )
     name = models.CharField(
-        max_length=300, blank=True, db_comment="Display help for the back office."
+        _("name"), max_length=300, blank=True, db_comment="Display help for the back office."
     )
     is_shared = models.BooleanField(
+        _("is shared"),
         default=False,
         db_comment="Whether several people normally hold it together, such as a government.",
     )
 
     class Meta:
+        verbose_name = _("office")
+        verbose_name_plural = _("offices")
         ordering = ["role", "name", "id"]
         indexes = [
             models.Index(fields=["subject_kind", "subject_key"], name="mandates_office_subject")
@@ -183,25 +217,43 @@ class Term(VersionedRecord):
     the reader decides which to trust first. A person can hold several offices at once.
     """
 
-    person = models.ForeignKey(Person, on_delete=models.PROTECT, related_name="terms")
-    office = models.ForeignKey(Office, on_delete=models.PROTECT, related_name="terms")
-    source = models.ForeignKey(Source, on_delete=models.PROTECT, related_name="terms")
+    person = models.ForeignKey(
+        Person, verbose_name=_("person"), on_delete=models.PROTECT, related_name="terms"
+    )
+    office = models.ForeignKey(
+        Office, verbose_name=_("office"), on_delete=models.PROTECT, related_name="terms"
+    )
+    source = models.ForeignKey(
+        Source, verbose_name=_("source"), on_delete=models.PROTECT, related_name="terms"
+    )
     title = models.CharField(
+        _("title"),
         max_length=500,
         blank=True,
         db_comment="Title or portfolio in the words of the source; empty if it adds nothing.",
     )
     constituency = models.CharField(
-        max_length=300, blank=True, db_comment="Where the person was elected, if it matters."
+        _("constituency"),
+        max_length=300,
+        blank=True,
+        db_comment="Where the person was elected, if it matters.",
     )
     end_reason = models.CharField(
-        max_length=300, blank=True, db_comment="Why the term ended, in the words of the source."
+        _("end reason"),
+        max_length=300,
+        blank=True,
+        db_comment="Why the term ended, in the words of the source.",
     )
     evidence = models.URLField(
-        max_length=500, blank=True, db_comment="A page that shows this very term, if there is one."
+        _("evidence"),
+        max_length=500,
+        blank=True,
+        db_comment="A page that shows this very term, if there is one.",
     )
 
     class Meta(VersionedRecord.Meta):
+        verbose_name = _("term")
+        verbose_name_plural = _("terms")
         constraints = [
             *VersionedRecord.Meta.constraints,
             NoCertainOverlap(

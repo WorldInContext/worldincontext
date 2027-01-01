@@ -1,4 +1,5 @@
 from django.contrib import admin
+from django.utils.translation import gettext_lazy as _
 from django_temporal_core.admin import (
     ReferenceAdmin,
     StateFilter,
@@ -24,7 +25,7 @@ class CategoryAdmin(ReferenceAdmin):
     list_filter = ["kind"]
     search_fields = ["code", "name"]
     links = related_list_link(
-        "Infrastructures", "django_infrastructures.infrastructure", "category"
+        _("Infrastructures"), "django_infrastructures.infrastructure", "category"
     )
 
 

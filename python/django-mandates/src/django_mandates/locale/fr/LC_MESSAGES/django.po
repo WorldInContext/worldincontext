@@ -1,0 +1,149 @@
+# French translation.
+msgid ""
+msgstr ""
+"Report-Msgid-Bugs-To: \n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;\n"
+
+#: admin.py
+msgid "Offices"
+msgstr "Postes"
+
+#: admin.py
+msgid "Terms"
+msgstr "Mandats"
+
+#: admin.py
+msgid "Identifiers"
+msgstr "Identifiants"
+
+#: apps.py
+msgid "Mandates"
+msgstr "Mandats"
+
+#: models.py
+msgid "id"
+msgstr "identifiant"
+
+#: models.py
+msgid "name"
+msgstr "nom"
+
+#: models.py
+msgid "given name"
+msgstr "prénom"
+
+#: models.py
+msgid "family name"
+msgstr "nom de famille"
+
+#: models.py
+msgid "same as"
+msgstr "même personne que"
+
+#: models.py
+msgid "person"
+msgstr "personne"
+
+#: models.py
+msgid "people"
+msgstr "personnes"
+
+#: models.py
+msgid "Choose the row that the others already point to."
+msgstr "Choisissez la ligne vers laquelle les autres pointent déjà."
+
+#: models.py
+msgid "Other rows point to this one: move them first."
+msgstr "D’autres lignes pointent vers celle-ci : déplacez-les d’abord."
+
+#: models.py
+msgid "key"
+msgstr "clé"
+
+#: models.py
+msgid "identifier scheme"
+msgstr "registre d’identifiants"
+
+#: models.py
+msgid "identifier schemes"
+msgstr "registres d’identifiants"
+
+#: models.py
+msgid "scheme"
+msgstr "registre"
+
+#: models.py
+msgid "code"
+msgstr "code"
+
+#: models.py
+msgid "person code"
+msgstr "code de personne"
+
+#: models.py
+msgid "person codes"
+msgstr "codes de personnes"
+
+#: models.py
+msgid "position"
+msgstr "position"
+
+#: models.py
+msgid "role"
+msgstr "rôle"
+
+#: models.py
+msgid "roles"
+msgstr "rôles"
+
+#: models.py
+msgid "subject kind"
+msgstr "type de sujet"
+
+#: models.py
+msgid "subject key"
+msgstr "clé du sujet"
+
+#: models.py
+msgid "is shared"
+msgstr "partagé"
+
+#: models.py
+msgid "office"
+msgstr "poste"
+
+#: models.py
+msgid "offices"
+msgstr "postes"
+
+#: models.py
+msgid "source"
+msgstr "source"
+
+#: models.py
+msgid "title"
+msgstr "titre"
+
+#: models.py
+msgid "constituency"
+msgstr "circonscription"
+
+#: models.py
+msgid "end reason"
+msgstr "motif de fin"
+
+#: models.py
+msgid "evidence"
+msgstr "preuve"
+
+#: models.py
+msgid "term"
+msgstr "mandat"
+
+#: models.py
+msgid "terms"
+msgstr "mandats"

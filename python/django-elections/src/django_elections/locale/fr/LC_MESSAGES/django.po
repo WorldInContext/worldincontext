@@ -1,0 +1,198 @@
+# French translation.
+msgid ""
+msgstr ""
+"Report-Msgid-Bugs-To: \n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;\n"
+
+#: admin.py
+msgid "Choices"
+msgstr "Choix"
+
+#: admin.py
+msgid "Results"
+msgstr "Résultats"
+
+#: admin.py
+msgid "first"
+msgstr "en tête"
+
+#: apps.py
+msgid "Elections"
+msgstr "Élections"
+
+#: models.py
+msgid "scheme"
+msgstr "registre"
+
+#: models.py
+msgid "code"
+msgstr "code"
+
+#: models.py
+msgid "name"
+msgstr "nom"
+
+#: models.py
+msgid "colour"
+msgstr "couleur"
+
+#: models.py
+msgid "Such as #2E9E5B. Empty if it has none."
+msgstr "Par exemple #2E9E5B. Vide s’il n’y en a pas."
+
+#: models.py
+msgid "affiliation"
+msgstr "étiquette politique"
+
+#: models.py
+msgid "affiliations"
+msgstr "étiquettes politiques"
+
+#: models.py
+msgid "President"
+msgstr "Présidentielle"
+
+#: models.py
+msgid "Parliament"
+msgstr "Législatives"
+
+#: models.py
+msgid "European"
+msgstr "Européenne"
+
+#: models.py
+msgid "Regional"
+msgstr "Régionale"
+
+#: models.py
+msgctxt "election"
+msgid "Local"
+msgstr "Locale"
+
+#: models.py
+msgid "Municipal"
+msgstr "Municipale"
+
+#: models.py
+msgid "Referendum"
+msgstr "Référendum"
+
+#: models.py
+msgid "Other"
+msgstr "Autre"
+
+#: models.py
+msgid "source"
+msgstr "source"
+
+#: models.py
+msgid "kind"
+msgstr "type"
+
+#: models.py
+msgid "round"
+msgstr "tour"
+
+#: models.py
+msgid "question"
+msgstr "question"
+
+#: models.py
+msgid "held on"
+msgstr "date"
+
+#: models.py
+msgid "place kind"
+msgstr "type de lieu"
+
+#: models.py
+msgid "place key"
+msgstr "clé du lieu"
+
+#: models.py
+msgid "note"
+msgstr "note"
+
+#: models.py
+msgid "election"
+msgstr "élection"
+
+#: models.py
+msgid "elections"
+msgstr "élections"
+
+#: models.py
+msgid "choice"
+msgstr "choix"
+
+#: models.py
+msgid "choices"
+msgstr "choix"
+
+#: models.py
+msgid "label"
+msgstr "libellé"
+
+#: models.py
+msgid "registered"
+msgstr "inscrits"
+
+#: models.py
+msgid "voters"
+msgstr "votants"
+
+#: models.py
+msgid "blank"
+msgstr "blancs"
+
+#: models.py
+msgid "spoiled"
+msgstr "nuls"
+
+#: models.py
+msgid "expressed"
+msgstr "exprimés"
+
+#: models.py
+msgid "votes"
+msgstr "votes"
+
+#: models.py
+msgid "result"
+msgstr "résultat"
+
+#: models.py
+msgid "results"
+msgstr "résultats"
+
+#: votes.py
+msgid "The votes must be a list."
+msgstr "Les voix doivent être une liste."
+
+#: votes.py
+#, python-format
+msgid "Each item must have a choice and its votes: %(item)s"
+msgstr "Chaque élément doit avoir « choice » et « votes » : %(item)s"
+
+#: votes.py
+#, python-format
+msgid "Unknown choice: %(choice)s"
+msgstr "Choix inconnu : %(choice)s"
+
+#: votes.py
+#, python-format
+msgid "This choice is given twice: %(choice)s"
+msgstr "Ce choix est donné deux fois : %(choice)s"
+
+#: votes.py
+#, python-format
+msgid "Not a number of votes: %(number)s"
+msgstr "Ce n’est pas un nombre de voix : %(number)s"
+
+#: votes.py
+msgid "The most voted for must come first."
+msgstr "Le choix qui a le plus de voix doit être le premier."

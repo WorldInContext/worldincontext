@@ -1,0 +1,101 @@
+# French translation.
+msgid ""
+msgstr ""
+"Report-Msgid-Bugs-To: \n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;\n"
+
+#: admin.py
+msgid "Sites"
+msgstr "Sites"
+
+#: apps.py
+msgid "Heritage"
+msgstr "Patrimoine"
+
+#: models.py
+msgid "code"
+msgstr "code"
+
+#: models.py
+msgid "name"
+msgstr "nom"
+
+#: models.py
+msgid "description"
+msgstr "description"
+
+#: models.py
+msgid "position"
+msgstr "position"
+
+#: models.py
+msgid "kind"
+msgstr "type"
+
+#: models.py
+msgid "kinds"
+msgstr "types"
+
+#: models.py
+msgid "Built"
+msgstr "Construction"
+
+#: models.py
+msgid "Listed"
+msgstr "Protection"
+
+#: models.py
+msgid "source"
+msgstr "source"
+
+#: models.py
+msgid "nature"
+msgstr "nature"
+
+#: models.py
+msgid "location"
+msgstr "lieu"
+
+#: models.py
+msgid "latitude"
+msgstr "latitude"
+
+#: models.py
+msgid "longitude"
+msgstr "longitude"
+
+#: models.py
+msgid "starts when"
+msgstr "début marqué par"
+
+#: models.py
+msgid "built"
+msgstr "construction"
+
+#: models.py
+msgid "protections"
+msgstr "protections"
+
+#: models.py
+msgid "renown"
+msgstr "notoriété"
+
+#: models.py
+msgid "url"
+msgstr "adresse"
+
+#: models.py
+msgid "site"
+msgstr "site"
+
+#: models.py
+msgid "sites"
+msgstr "sites"
+
+#: models.py
+msgid "Each protection must have a name and a since, in words."
+msgstr "Chaque protection doit avoir « name » et « since », en toutes lettres."

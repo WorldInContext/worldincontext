@@ -1,4 +1,5 @@
 from django.contrib import admin
+from django.utils.translation import gettext_lazy as _
 from django_temporal_core.admin import (
     ReferenceAdmin,
     StateFilter,
@@ -29,11 +30,11 @@ class WorkAdmin(VersionedAdmin):
     show_full_result_count = False  # There can be many.
     revisions = ["correct", "retract"]
 
-    @admin.display(description="title", ordering="title_search")
+    @admin.display(description=_("title"), ordering="title_search")
     def short_title(self, obj):
         return str(obj)
 
-    @admin.display(description="amounts")
+    @admin.display(description=_("amounts"))
     def costs(self, obj):
         return ", ".join(
             f"{amount['kind']}: {amount['value']} {amount['currency']}" for amount in obj.amounts

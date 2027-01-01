@@ -8,6 +8,8 @@ from django.core.exceptions import ValidationError
 from django.db import connections, models, router, transaction
 from django.db.models import Case, F, Q, Value, When
 from django.utils import timezone
+from django.utils.translation import gettext
+from django.utils.translation import gettext_lazy as _
 
 from .audit import AUDIT_FIELDS, AuditedModel
 from .constraints import NoCertainOverlap, VersionConstraint
@@ -39,19 +41,25 @@ class Source(AuditedModel):
     the rows that refer to a source say what it is about.
     """
 
-    code = models.CharField(max_length=100, unique=True)
-    name = models.CharField(max_length=300)
-    publisher = models.CharField(max_length=200)
-    url = models.URLField(max_length=500, blank=True)
-    license = models.CharField(max_length=200, blank=True)
+    code = models.CharField(_("code"), max_length=100, unique=True)
+    name = models.CharField(_("name"), max_length=300)
+    publisher = models.CharField(_("publisher"), max_length=200)
+    url = models.URLField(_("url"), max_length=500, blank=True)
+    license = models.CharField(_("license"), max_length=200, blank=True)
     note = models.TextField(
-        blank=True, db_comment="What a reader must know about this source, such as its scope."
+        _("note"),
+        blank=True,
+        db_comment="What a reader must know about this source, such as its scope.",
     )
     is_published = models.BooleanField(
-        default=True, db_comment="Readers must never see what a source says without it."
+        _("is published"),
+        default=True,
+        db_comment="Readers must never see what a source says without it.",
     )
 
     class Meta:
+        verbose_name = _("source")
+        verbose_name_plural = _("sources")
         ordering = ["code"]
 
     def __str__(self):
@@ -66,16 +74,20 @@ class Place(AuditedModel):
     application. The point only serves to draw a mark.
     """
 
-    scheme = models.CharField(max_length=100, db_comment="Register of the code.")
-    code = models.CharField(max_length=100)
-    name = models.CharField(max_length=300, blank=True, db_comment="Empty if not known yet.")
+    scheme = models.CharField(_("scheme"), max_length=100, db_comment="Register of the code.")
+    code = models.CharField(_("code"), max_length=100)
+    name = models.CharField(
+        _("name"), max_length=300, blank=True, db_comment="Empty if not known yet."
+    )
     level = models.CharField(
+        _("level"),
         max_length=50,
         blank=True,
         db_comment="How precise it is, such as address, municipality or county; empty if the "
         "register does not say.",
     )
     latitude = models.DecimalField(
+        _("latitude"),
         max_digits=8,
         decimal_places=6,
         null=True,
@@ -83,18 +95,23 @@ class Place(AuditedModel):
         db_comment="WGS 84. For a region or a country, somewhere in the middle: only draw a mark.",
     )
     longitude = models.DecimalField(
-        max_digits=9, decimal_places=6, null=True, blank=True, db_comment="WGS 84."
+        _("longitude"), max_digits=9, decimal_places=6, null=True, blank=True, db_comment="WGS 84."
     )
     area_km2 = models.DecimalField(
+        _("area km2"),
         max_digits=12,
         decimal_places=2,
         null=True,
         blank=True,
         db_comment="Tells a town from a country; NULL if it is not known.",
     )
-    citation = models.TextField(blank=True, db_comment="Source of the name and of the point.")
+    citation = models.TextField(
+        _("citation"), blank=True, db_comment="Source of the name and of the point."
+    )
 
     class Meta:
+        verbose_name = _("place")
+        verbose_name_plural = _("places")
         ordering = ["scheme", "code"]
         constraints = [
             models.UniqueConstraint(
@@ -139,7 +156,7 @@ def _begin_revision(model, using):
     connection = connections[using]
     key = model._meta.label_lower
     # Django drops these callbacks on commit, on rollback and on rollback to a savepoint.
-    for _, callback, *_ in connection.run_on_commit:
+    for __, callback, *__ in connection.run_on_commit:
         if isinstance(callback, _Revision) and callback.key == key:
             return callback.instant
     clocks = KnowledgeClock.objects.using(using).filter(pk=key)
@@ -295,44 +312,62 @@ class VersionedRecord(AuditedModel):
     """
 
     record_id = models.UUIDField(
+        _("record id"),
         default=uuid.uuid4,
         editable=False,
         db_comment="Stable identity of the fact, shared by all its versions.",
     )
 
     valid_from_earliest = models.DateField(
-        null=True, blank=True, db_comment="Earliest possible first valid day."
+        _("valid from earliest"),
+        null=True,
+        blank=True,
+        db_comment="Earliest possible first valid day.",
     )
     valid_from_latest = models.DateField(
-        null=True, blank=True, db_comment="Latest possible first valid day (inclusive)."
+        _("valid from latest"),
+        null=True,
+        blank=True,
+        db_comment="Latest possible first valid day (inclusive).",
     )
     valid_from_precision = models.CharField(
+        _("valid from precision"),
         max_length=16,
         choices=Precision,
         db_comment="Precision of the start; open = no bound, unknown = bound not known.",
     )
     valid_to_earliest = models.DateField(
-        null=True, blank=True, db_comment="Earliest possible first day no longer valid."
+        _("valid to earliest"),
+        null=True,
+        blank=True,
+        db_comment="Earliest possible first day no longer valid.",
     )
     valid_to_latest = models.DateField(
-        null=True, blank=True, db_comment="Latest possible first day no longer valid (inclusive)."
+        _("valid to latest"),
+        null=True,
+        blank=True,
+        db_comment="Latest possible first day no longer valid (inclusive).",
     )
     valid_to_precision = models.CharField(
+        _("valid to precision"),
         max_length=16,
         choices=Precision,
         db_comment="Precision of the end; open = still valid, unknown = bound not known.",
     )
 
     known_from = models.DateTimeField(
+        _("known from"),
         editable=False,
         db_comment="When this version was recorded; the same for a whole transaction.",
     )
     known_to = models.DateTimeField(
+        _("known to"),
         null=True,
         editable=False,
         db_comment="When this version was replaced or retracted; NULL if current.",
     )
     published_on = models.DateField(
+        _("published on"),
         null=True,
         blank=True,
         db_comment="Day the source published this version, if known.",
@@ -492,7 +527,7 @@ class VersionedRecord(AuditedModel):
             # A plain queryset, since VersionedQuerySet refuses updates.
             rows = models.QuerySet(type(self), using=using).filter(pk=self.pk, known_to=None)
             if not rows.update(known_to=instant, **audit):
-                raise StaleVersionError("This version is no longer the current one.")
+                raise StaleVersionError(gettext("This version is no longer the current one."))
             self.known_to = instant
 
     @classmethod

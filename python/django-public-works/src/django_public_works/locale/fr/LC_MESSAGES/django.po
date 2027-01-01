@@ -1,0 +1,170 @@
+# French translation.
+msgid ""
+msgstr ""
+"Report-Msgid-Bugs-To: \n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;\n"
+
+#: admin.py models.py
+msgid "title"
+msgstr "titre"
+
+#: admin.py models.py
+msgid "amounts"
+msgstr "montants"
+
+#: amounts.py
+msgid "The amounts must be a list."
+msgstr "Les montants doivent être une liste."
+
+#: amounts.py
+msgid "An amount has a kind, a value, a currency and with_tax, and nothing else."
+msgstr "Un montant a « kind », « value », « currency » et « with_tax », et rien d’autre."
+
+#: amounts.py
+#, python-format
+msgid "Unknown kind of amount: %(kind)s"
+msgstr "Type de montant inconnu : %(kind)s"
+
+#: amounts.py
+#, python-format
+msgid "Two amounts of the same kind: %(kind)s"
+msgstr "Deux montants du même type : %(kind)s"
+
+#: amounts.py
+#, python-format
+msgid "Not an exact amount, in a string: %(value)s"
+msgstr "Ce n’est pas un montant exact, entre guillemets : %(value)s"
+
+#: amounts.py
+#, python-format
+msgid "Not an ISO 4217 currency: %(currency)s"
+msgstr "Ce n’est pas une devise ISO 4217 : %(currency)s"
+
+#: amounts.py
+msgid "with_tax is true, false or null."
+msgstr "with_tax vaut true, false ou null."
+
+#: apps.py
+msgid "Public works"
+msgstr "Travaux publics"
+
+#: contractors.py
+msgid "The contractors must be a list."
+msgstr "Les titulaires doivent être une liste."
+
+#: contractors.py
+msgid "A contractor has a name, a scheme and a code, and nothing else."
+msgstr "Un titulaire a « name », « scheme » et « code », et rien d’autre."
+
+#: contractors.py
+msgid "The name, the scheme and the code of a contractor are texts."
+msgstr "Le nom, le registre et le code d’un titulaire sont des textes."
+
+#: contractors.py
+msgid "A contractor must have a name."
+msgstr "Un titulaire doit avoir un nom."
+
+#: contractors.py
+#, python-format
+msgid "The code of a contractor needs its scheme: %(name)s"
+msgstr "Le code d’un titulaire a besoin de son registre : %(name)s"
+
+#: models.py
+msgid "public works"
+msgstr "travaux publics"
+
+#: models.py
+msgid "purchases"
+msgstr "achats"
+
+#: models.py
+msgid "grants"
+msgstr "subventions"
+
+#: models.py
+msgid "code"
+msgstr "code"
+
+#: models.py
+msgid "name"
+msgstr "nom"
+
+#: models.py
+msgid "description"
+msgstr "description"
+
+#: models.py
+msgid "is cost"
+msgstr "est un coût"
+
+#: models.py
+msgid "position"
+msgstr "position"
+
+#: models.py
+msgid "amount kind"
+msgstr "type de montant"
+
+#: models.py
+msgid "amount kinds"
+msgstr "types de montant"
+
+#: models.py
+msgid "source"
+msgstr "source"
+
+#: models.py
+msgid "nature"
+msgstr "nature"
+
+#: models.py
+msgid "reference"
+msgstr "référence"
+
+#: models.py
+msgid "title search"
+msgstr "titre pour la recherche"
+
+#: models.py
+msgid "place"
+msgstr "lieu"
+
+#: models.py
+msgid "owner name"
+msgstr "nom du propriétaire"
+
+#: models.py
+msgid "owner scheme"
+msgstr "registre du propriétaire"
+
+#: models.py
+msgid "owner code"
+msgstr "code du propriétaire"
+
+#: models.py
+msgid "program"
+msgstr "programme"
+
+#: models.py
+msgid "category scheme"
+msgstr "registre de la catégorie"
+
+#: models.py
+msgid "category code"
+msgstr "code de la catégorie"
+
+#: models.py
+msgid "contractors"
+msgstr "titulaires"
+
+#: models.py
+msgid "work"
+msgstr "chantier"
+
+#: models.py
+msgid "works"
+msgstr "travaux"

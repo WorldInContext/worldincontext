@@ -1,0 +1,118 @@
+# French translation.
+msgid ""
+msgstr ""
+"Report-Msgid-Bugs-To: \n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;\n"
+
+#: admin.py apps.py
+msgid "Links"
+msgstr "Liens"
+
+#: admin.py
+msgid "Links from it"
+msgstr "Liens sortants"
+
+#: admin.py
+msgid "Links to it"
+msgstr "Liens entrants"
+
+#: models.py
+msgid "code"
+msgstr "code"
+
+#: models.py
+msgid "name"
+msgstr "nom"
+
+#: models.py
+msgid "reverse name"
+msgstr "nom inverse"
+
+#: models.py
+msgid "description"
+msgstr "description"
+
+#: models.py
+msgid "theme"
+msgstr "thème"
+
+#: models.py
+msgid "unit"
+msgstr "unité"
+
+#: models.py
+msgid "keeps each last"
+msgstr "garde la dernière valeur de chacun"
+
+#: models.py
+msgid "position"
+msgstr "position"
+
+#: models.py
+msgid "kind"
+msgstr "type"
+
+#: models.py
+msgid "kinds"
+msgstr "types"
+
+#: models.py
+msgid "key"
+msgstr "clé"
+
+#: models.py
+msgid "label"
+msgstr "libellé"
+
+#: models.py
+msgid "party"
+msgstr "partie"
+
+#: models.py
+msgid "parties"
+msgstr "parties"
+
+#: models.py
+msgid "source"
+msgstr "source"
+
+#: models.py
+msgid "origin"
+msgstr "origine"
+
+#: models.py
+msgid "destination"
+msgstr "destination"
+
+#: models.py
+msgid "title"
+msgstr "titre"
+
+#: models.py
+msgid "value"
+msgstr "valeur"
+
+#: models.py
+msgid "evidence"
+msgstr "preuve"
+
+#: models.py
+msgid "link"
+msgstr "lien"
+
+#: models.py
+msgid "links"
+msgstr "liens"
+
+#: models.py
+#, python-format
+msgid "A value in %(unit)s is needed."
+msgstr "Il faut une valeur en %(unit)s."
+
+#: models.py
+msgid "Links of this kind have no value."
+msgstr "Les liens de ce type n’ont pas de valeur."

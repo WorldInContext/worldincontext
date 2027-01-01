@@ -6,19 +6,21 @@ from datetime import date, datetime, timedelta
 from typing import TypeGuard
 
 from django.db.models import TextChoices
+from django.utils.translation import gettext
+from django.utils.translation import gettext_lazy as _
 
 
 class Precision(TextChoices):
-    DAY = "day"
-    MONTH = "month"
-    YEAR = "year"
-    DECADE = "decade"
-    CENTURY = "century"
-    APPROXIMATE = "approximate"
+    DAY = "day", _("Day")
+    MONTH = "month", _("Month")
+    YEAR = "year", _("Year")
+    DECADE = "decade", _("Decade")
+    CENTURY = "century", _("Century")
+    APPROXIMATE = "approximate", _("Approximate")
     #: No bound at all: "since always" as a start, "still valid" as an end.
-    OPEN = "open"
+    OPEN = "open", _("Open")
     #: There may be a bound, but it is not known.
-    UNKNOWN = "unknown"
+    UNKNOWN = "unknown", _("Unknown")
 
 
 def _is_plain_date(value) -> TypeGuard[date]:
@@ -41,17 +43,27 @@ class PartialDate:
         object.__setattr__(self, "precision", Precision(self.precision))
         if self.precision in (Precision.OPEN, Precision.UNKNOWN):
             if self.earliest is not None or self.latest is not None:
-                raise ValueError(f"A bound of precision '{self.precision}' carries no date.")
+                raise ValueError(
+                    gettext("A bound of precision '%(precision)s' carries no date.")
+                    % {"precision": self.precision}
+                )
             return
         if not (_is_plain_date(self.earliest) and _is_plain_date(self.latest)):
-            raise TypeError("earliest and latest must be datetime.date values, not datetimes.")
+            raise TypeError(
+                gettext("earliest and latest must be datetime.date values, not datetimes.")
+            )
         if self.earliest > self.latest:
-            raise ValueError("earliest must not be after latest.")
+            raise ValueError(gettext("earliest must not be after latest."))
         if self.precision != Precision.APPROXIMATE:
             expected = _granule(self.earliest, self.precision)
             if (self.earliest, self.latest) != expected:
                 raise ValueError(
-                    f"{self.earliest}..{self.latest} is not exactly one {self.precision}."
+                    gettext("%(earliest)s..%(latest)s is not exactly one %(precision)s.")
+                    % {
+                        "earliest": self.earliest,
+                        "latest": self.latest,
+                        "precision": self.precision,
+                    }
                 )
 
     def __str__(self):
@@ -142,13 +154,16 @@ class TemporalRange:
                 object.__setattr__(self, name, PartialDate.day(value))
             elif not isinstance(value, PartialDate):
                 raise TypeError(
-                    f"{name} must be a date or a PartialDate; use PartialDate.open() or "
-                    "PartialDate.unknown() when there is no date."
+                    gettext(
+                        "%(name)s must be a date or a PartialDate; use PartialDate.open() or "
+                        "PartialDate.unknown() when there is no date."
+                    )
+                    % {"name": name}
                 )
             else:
                 object.__setattr__(self, name, value)
         if self.start.earliest and self.end.latest and self.start.earliest >= self.end.latest:
-            raise ValueError("The range is empty: it cannot start on or after its end.")
+            raise ValueError(gettext("The range is empty: it cannot start on or after its end."))
 
     def __str__(self):
         return f"[{self.start}, {self.end})"

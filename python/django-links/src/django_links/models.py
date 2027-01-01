@@ -1,6 +1,8 @@
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import F, Q
+from django.utils.translation import gettext
+from django.utils.translation import gettext_lazy as _
 from django_temporal_core import OnePerPeriod
 from django_temporal_core.audit import AuditedModel
 from django_temporal_core.models import Source, VersionedRecord
@@ -12,29 +14,42 @@ class Kind(AuditedModel):
     The project using this library declares the ones it needs.
     """
 
-    code = models.CharField(max_length=100, unique=True)
-    name = models.CharField(max_length=200, db_comment="Seen from the origin, such as: Exports to.")
-    reverse_name = models.CharField(
-        max_length=200, db_comment="Seen from the destination, such as: Imports from."
+    code = models.CharField(_("code"), max_length=100, unique=True)
+    name = models.CharField(
+        _("name"), max_length=200, db_comment="Seen from the origin, such as: Exports to."
     )
-    description = models.TextField(blank=True)
+    reverse_name = models.CharField(
+        _("reverse name"),
+        max_length=200,
+        db_comment="Seen from the destination, such as: Imports from.",
+    )
+    description = models.TextField(_("description"), blank=True)
     theme = models.CharField(
-        max_length=100, blank=True, db_comment="Title shared by several kinds, such as: Trade."
+        _("theme"),
+        max_length=100,
+        blank=True,
+        db_comment="Title shared by several kinds, such as: Trade.",
     )
     unit = models.CharField(
+        _("unit"),
         max_length=50,
         blank=True,
         db_comment="What the values count, such as USD or person. Empty for links without a value.",
     )
     keeps_each_last = models.BooleanField(
+        _("keeps each last"),
         default=False,
         db_default=False,
         db_comment="Whether each link shows its own last value, such as the fortune of a person, "
         "and not only those of the last period. Their years can differ: never add them.",
     )
-    position = models.PositiveSmallIntegerField(default=0, db_comment="Order of display.")
+    position = models.PositiveSmallIntegerField(
+        _("position"), default=0, db_comment="Order of display."
+    )
 
     class Meta:
+        verbose_name = _("kind")
+        verbose_name_plural = _("kinds")
         ordering = ["position", "code"]
 
     def __str__(self):
@@ -48,17 +63,24 @@ class Party(AuditedModel):
     resolves it, so it depends on none of those applications.
     """
 
-    kind = models.CharField(max_length=100, db_comment="Type of thing, such as territory.")
+    kind = models.CharField(
+        _("kind"), max_length=100, db_comment="Type of thing, such as territory."
+    )
     key = models.CharField(
-        max_length=200, db_comment="Stable identifier in the application that owns the party."
+        _("key"),
+        max_length=200,
+        db_comment="Stable identifier in the application that owns the party.",
     )
     label = models.CharField(
-        max_length=300, db_comment="Name to show when the application has no better one."
+        _("label"),
+        max_length=300,
+        db_comment="Name to show when the application has no better one.",
     )
 
     class Meta:
+        verbose_name = _("party")
         ordering = ["kind", "label"]
-        verbose_name_plural = "parties"
+        verbose_name_plural = _("parties")
         constraints = [
             models.UniqueConstraint(fields=["kind", "key"], name="%(app_label)s_%(class)s_unique")
         ]
@@ -74,34 +96,53 @@ class Link(VersionedRecord):
     is about. Use ``correct()`` when the source revises it.
     """
 
-    source = models.ForeignKey(Source, on_delete=models.PROTECT, related_name="links")
-    kind = models.ForeignKey(Kind, on_delete=models.PROTECT, related_name="links")
+    source = models.ForeignKey(
+        Source, verbose_name=_("source"), on_delete=models.PROTECT, related_name="links"
+    )
+    kind = models.ForeignKey(
+        Kind, verbose_name=_("kind"), on_delete=models.PROTECT, related_name="links"
+    )
     # The indexes below start with these two.
     origin = models.ForeignKey(
-        Party, on_delete=models.PROTECT, related_name="links_out", db_index=False
+        Party,
+        verbose_name=_("origin"),
+        on_delete=models.PROTECT,
+        related_name="links_out",
+        db_index=False,
     )
     destination = models.ForeignKey(
-        Party, on_delete=models.PROTECT, related_name="links_in", db_index=False
+        Party,
+        verbose_name=_("destination"),
+        on_delete=models.PROTECT,
+        related_name="links_in",
+        db_index=False,
     )
     code = models.CharField(
+        _("code"),
         max_length=100,
         blank=True,
         db_comment="In the source, to tell apart two links of the same kind and period.",
     )
     title = models.CharField(
-        max_length=500, blank=True, db_comment="In the words of the source. Often empty."
+        _("title"),
+        max_length=500,
+        blank=True,
+        db_comment="In the words of the source. Often empty.",
     )
     value = models.BigIntegerField(
+        _("value"),
         null=True,
         blank=True,
         db_comment="In the unit of the kind; NULL exactly when the kind has none. It can be "
         "negative, such as an aid that is paid back.",
     )
     evidence = models.URLField(
-        max_length=500, blank=True, db_comment="A page that shows this very link."
+        _("evidence"), max_length=500, blank=True, db_comment="A page that shows this very link."
     )
 
     class Meta(VersionedRecord.Meta):
+        verbose_name = _("link")
+        verbose_name_plural = _("links")
         indexes = [
             *VersionedRecord.Meta.indexes,
             # Every new link is compared with those that have the same two ends.
@@ -136,4 +177,8 @@ class Link(VersionedRecord):
 
 def value_problem(unit):
     """What to say of a value that does not match the unit of its kind."""
-    return f"A value in {unit} is needed." if unit else "Links of this kind have no value."
+    return (
+        gettext("A value in %(unit)s is needed.") % {"unit": unit}
+        if unit
+        else gettext("Links of this kind have no value.")
+    )

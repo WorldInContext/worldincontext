@@ -1,5 +1,7 @@
 """What each choice received in one place, as it is kept in the database."""
 
+from django.utils.translation import gettext
+
 
 def as_json(votes):
     """The votes by code of choice, from the most to the least voted for.
@@ -14,20 +16,22 @@ def as_json(votes):
 def problem(votes, known):
     """Why ``votes`` cannot be recorded, or None. ``known`` has the codes of the choices."""
     if not isinstance(votes, list):
-        return "The votes must be a list."
+        return gettext("The votes must be a list.")
     codes, former = set(), None
     for item in votes:
         if not isinstance(item, dict) or item.keys() != {"choice", "votes"}:
-            return f"Each item must have a choice and its votes: {item!r}"
+            return gettext("Each item must have a choice and its votes: %(item)s") % {
+                "item": repr(item)
+            }
         choice, number = item["choice"], item["votes"]
         if choice not in known:
-            return f"Unknown choice: {choice}"
+            return gettext("Unknown choice: %(choice)s") % {"choice": choice}
         if choice in codes:
-            return f"This choice is given twice: {choice}"
+            return gettext("This choice is given twice: %(choice)s") % {"choice": choice}
         if type(number) is not int or number < 0:
-            return f"Not a number of votes: {number!r}"
+            return gettext("Not a number of votes: %(number)s") % {"number": repr(number)}
         if former is not None and number > former:
-            return "The most voted for must come first."
+            return gettext("The most voted for must come first.")
         codes.add(choice)
         former = number
     return None

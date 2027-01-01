@@ -1,0 +1,102 @@
+# French translation.
+msgid ""
+msgstr ""
+"Report-Msgid-Bugs-To: \n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;\n"
+
+#: admin.py apps.py
+msgid "Infrastructures"
+msgstr "Infrastructures"
+
+#: models.py
+msgid "code"
+msgstr "code"
+
+#: models.py
+msgid "name"
+msgstr "nom"
+
+#: models.py
+msgid "description"
+msgstr "description"
+
+#: models.py
+msgid "is line"
+msgstr "est une ligne"
+
+#: models.py
+msgid "unit"
+msgstr "unité"
+
+#: models.py
+msgid "position"
+msgstr "position"
+
+#: models.py
+msgid "kind"
+msgstr "type"
+
+#: models.py
+msgid "kinds"
+msgstr "types"
+
+#: models.py
+msgid "category"
+msgstr "catégorie"
+
+#: models.py
+msgid "categories"
+msgstr "catégories"
+
+#: models.py
+msgid "source"
+msgstr "source"
+
+#: models.py
+msgid "place"
+msgstr "lieu"
+
+#: models.py
+msgid "owner"
+msgstr "propriétaire"
+
+#: models.py
+msgid "size"
+msgstr "taille"
+
+#: models.py
+msgid "rank"
+msgstr "rang"
+
+#: models.py
+msgid "shape"
+msgstr "forme"
+
+#: models.py
+msgid "seen on"
+msgstr "vu le"
+
+#: models.py
+msgid "evidence"
+msgstr "preuve"
+
+#: models.py
+msgid "infrastructure"
+msgstr "infrastructure"
+
+#: models.py
+msgid "infrastructures"
+msgstr "infrastructures"
+
+#: models.py
+#, python-format
+msgid "The shape must be a %(values)s, not a %(geom_type)s."
+msgstr "La forme doit être de type %(values)s, et non %(geom_type)s."
+
+#: models.py
+msgid "Infrastructures of this kind have no size."
+msgstr "Les infrastructures de ce type n’ont pas de taille."

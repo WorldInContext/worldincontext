@@ -1,4 +1,5 @@
 from django.db import models
+from django.utils.translation import gettext_lazy as _
 from django_temporal_core.audit import AuditedModel
 
 from worldincontext.themes import LINES, OTHER_LINE
@@ -12,40 +13,48 @@ class Topic(AuditedModel):
     come.
     """
 
-    code = models.CharField(max_length=150, unique=True)
-    name = models.CharField(max_length=200)
+    code = models.CharField(_("code"), max_length=150, unique=True)
+    name = models.CharField(_("name"), max_length=200)
     sector = models.CharField(
-        max_length=100, help_text="Title of a group of topics, such as: Santé."
+        _("sector"), max_length=100, help_text=_("Title of a group of topics, such as: Health.")
     )
     line = models.CharField(
+        _("line"),
         max_length=20,
         choices=[(line.code, line.name) for line in LINES],
         default=OTHER_LINE,
-        help_text="Where readers find it in the application.",
+        help_text=_("Where readers find it in the application."),
     )
     position = models.PositiveIntegerField(
-        "order", default=9000, help_text="The sectors follow the order of their first topic."
+        _("order"), default=9000, help_text=_("The sectors follow the order of their first topic.")
     )
     is_computed = models.BooleanField(
+        _("is computed"),
         default=False,
         editable=False,
         db_comment="False for a topic that an administrator announced and that nothing covers.",
     )
-    is_published = models.BooleanField("published", default=True)
+    is_published = models.BooleanField(_("published"), default=True)
     is_expected = models.BooleanField(
-        "expected everywhere",
+        _("expected everywhere"),
         default=True,
-        help_text="Untick it if many countries never have it, such as volcanoes: it is then left "
-        "out of the progress of the others.",
+        help_text=_(
+            "Untick it if many countries never have it, such as volcanoes: it is then left "
+            "out of the progress of the others."
+        ),
     )
     recent_days = models.PositiveIntegerField(
-        "recent for (days)",
+        _("recent for (days)"),
         null=True,
         blank=True,
-        help_text="Data that ends earlier than this is shown as old. Empty if it never gets old.",
+        help_text=_(
+            "Data that ends earlier than this is shown as old. Empty if it never gets old."
+        ),
     )
 
     class Meta:
+        verbose_name = _("topic")
+        verbose_name_plural = _("topics")
         ordering = ["position", "code"]
 
     def __str__(self):

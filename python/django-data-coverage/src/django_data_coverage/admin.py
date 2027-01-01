@@ -1,5 +1,6 @@
 from django.contrib import admin
 from django.urls import reverse
+from django.utils.translation import gettext_lazy as _
 from django_boosted import AdminBoostModel, admin_boost_link
 
 from .models import CoverageGap, CoveragePolicy, CoverageRecord, Dataset, SourceRule, Stage
@@ -15,7 +16,7 @@ class DatasetAdmin(AdminBoostModel):
     def get_readonly_fields(self, request, obj=None):
         return [*(["code"] if obj else []), "computed_at", *AUDIT]
 
-    @admin_boost_link("Coverage", permission="django_data_coverage.view_coveragerecord")
+    @admin_boost_link(_("Coverage"), permission="django_data_coverage.view_coveragerecord")
     def coverage_link(self, request, obj):
         url = reverse(
             "admin:django_data_coverage_coveragerecord_changelist",
@@ -51,9 +52,9 @@ class SourceRuleAdmin(AdminBoostModel):
     autocomplete_fields = ["dataset"]
     readonly_fields = AUDIT
 
-    @admin.display(description="subject", ordering="subject_key")
+    @admin.display(description=_("subject"), ordering="subject_key")
     def subject(self, obj):
-        return f"{obj.subject_kind} {obj.subject_key}" if obj.subject_key else "All"
+        return f"{obj.subject_kind} {obj.subject_key}" if obj.subject_key else _("All")
 
 
 @admin.register(CoverageRecord)
@@ -79,7 +80,7 @@ class CoverageRecordAdmin(AdminBoostModel):
 
     _COLORS = {Stage.PUBLISHED: "success", Stage.VALIDATED: "info", Stage.INTEGRATED: "info"}
 
-    @admin.display(description="stage", ordering="stage")
+    @admin.display(description=_("stage"), ordering="stage")
     def stage_label(self, obj):
         return self.format_label(obj.get_stage_display(), self._COLORS.get(obj.stage, "default"))
 

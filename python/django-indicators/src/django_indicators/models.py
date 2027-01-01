@@ -5,6 +5,7 @@ from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
 from django.db.models import Q
+from django.utils.translation import gettext_lazy as _
 from django_temporal_core import ImmutableHistoryError, OnePerPeriod
 from django_temporal_core.audit import AuditedModel
 from django_temporal_core.models import Source, VersionedRecord
@@ -14,11 +15,13 @@ from .fields import DecimalsField, ExactDecimalField
 
 
 class Unit(AuditedModel):
-    code = models.CharField(max_length=100, unique=True)
-    name = models.CharField(max_length=200)
-    symbol = models.CharField(max_length=20, blank=True)
+    code = models.CharField(_("code"), max_length=100, unique=True)
+    name = models.CharField(_("name"), max_length=200)
+    symbol = models.CharField(_("symbol"), max_length=20, blank=True)
 
     class Meta:
+        verbose_name = _("unit")
+        verbose_name_plural = _("units")
         ordering = ["code"]
 
     def __str__(self):
@@ -28,10 +31,12 @@ class Unit(AuditedModel):
 class Dimension(AuditedModel):
     """An axis along which an indicator can be broken down, such as sex or age group."""
 
-    code = models.CharField(max_length=100, unique=True)
-    name = models.CharField(max_length=200)
+    code = models.CharField(_("code"), max_length=100, unique=True)
+    name = models.CharField(_("name"), max_length=200)
 
     class Meta:
+        verbose_name = _("dimension")
+        verbose_name_plural = _("dimensions")
         ordering = ["code"]
 
     def __str__(self):
@@ -39,11 +44,15 @@ class Dimension(AuditedModel):
 
 
 class DimensionValue(AuditedModel):
-    dimension = models.ForeignKey(Dimension, on_delete=models.PROTECT, related_name="values")
-    code = models.CharField(max_length=100)
-    name = models.CharField(max_length=200)
+    dimension = models.ForeignKey(
+        Dimension, verbose_name=_("dimension"), on_delete=models.PROTECT, related_name="values"
+    )
+    code = models.CharField(_("code"), max_length=100)
+    name = models.CharField(_("name"), max_length=200)
 
     class Meta:
+        verbose_name = _("dimension value")
+        verbose_name_plural = _("dimension values")
         ordering = ["dimension", "code"]
         constraints = [
             models.UniqueConstraint(
@@ -58,12 +67,16 @@ class DimensionValue(AuditedModel):
 class IndicatorDefinition(AuditedModel):
     """What is measured. How it is measured belongs to ``MethodVersion``."""
 
-    code = models.CharField(max_length=100, unique=True)
-    name = models.CharField(max_length=200)
-    definition = models.TextField(blank=True)
-    dimensions = models.ManyToManyField(Dimension, blank=True, related_name="indicators")
+    code = models.CharField(_("code"), max_length=100, unique=True)
+    name = models.CharField(_("name"), max_length=200)
+    definition = models.TextField(_("definition"), blank=True)
+    dimensions = models.ManyToManyField(
+        Dimension, verbose_name=_("dimensions"), blank=True, related_name="indicators"
+    )
 
     class Meta:
+        verbose_name = _("indicator definition")
+        verbose_name_plural = _("indicator definitions")
         ordering = ["code"]
 
     def __str__(self):
@@ -73,12 +86,14 @@ class IndicatorDefinition(AuditedModel):
 class MethodVersion(AuditedModel):
     """One version of a way of measuring. A new version is a new row."""
 
-    code = models.CharField(max_length=100)
-    version = models.CharField(max_length=50)
-    description = models.TextField(blank=True)
-    url = models.URLField(max_length=500, blank=True)
+    code = models.CharField(_("code"), max_length=100)
+    version = models.CharField(_("version"), max_length=50)
+    description = models.TextField(_("description"), blank=True)
+    url = models.URLField(_("url"), max_length=500, blank=True)
 
     class Meta:
+        verbose_name = _("method version")
+        verbose_name_plural = _("method versions")
         ordering = ["code", "version"]
         constraints = [
             models.UniqueConstraint(
@@ -97,15 +112,23 @@ class Subject(AuditedModel):
     package never resolves it, so it depends on none of those applications.
     """
 
-    kind = models.CharField(max_length=100, db_comment="Type of thing, such as territory.")
+    kind = models.CharField(
+        _("kind"), max_length=100, db_comment="Type of thing, such as territory."
+    )
     key = models.CharField(
-        max_length=200, db_comment="Stable identifier in the application that owns the subject."
+        _("key"),
+        max_length=200,
+        db_comment="Stable identifier in the application that owns the subject.",
     )
     label = models.CharField(
-        max_length=200, db_comment="Display help for the back office, not an authoritative name."
+        _("label"),
+        max_length=200,
+        db_comment="Display help for the back office, not an authoritative name.",
     )
 
     class Meta:
+        verbose_name = _("subject")
+        verbose_name_plural = _("subjects")
         ordering = ["kind", "label"]
         constraints = [
             models.UniqueConstraint(fields=["kind", "key"], name="%(app_label)s_%(class)s_unique")
@@ -123,29 +146,42 @@ class Series(AuditedModel):
     """
 
     indicator = models.ForeignKey(
-        IndicatorDefinition, on_delete=models.PROTECT, related_name="series"
+        IndicatorDefinition,
+        verbose_name=_("indicator"),
+        on_delete=models.PROTECT,
+        related_name="series",
     )
-    subject = models.ForeignKey(Subject, on_delete=models.PROTECT, related_name="series")
-    source = models.ForeignKey(Source, on_delete=models.PROTECT, related_name="series")
-    unit = models.ForeignKey(Unit, on_delete=models.PROTECT, related_name="series")
+    subject = models.ForeignKey(
+        Subject, verbose_name=_("subject"), on_delete=models.PROTECT, related_name="series"
+    )
+    source = models.ForeignKey(
+        Source, verbose_name=_("source"), on_delete=models.PROTECT, related_name="series"
+    )
+    unit = models.ForeignKey(
+        Unit, verbose_name=_("unit"), on_delete=models.PROTECT, related_name="series"
+    )
     population = models.CharField(
+        _("population"),
         max_length=300,
         blank=True,
         db_comment="Statistical population covered, as stated by the source; empty if not stated.",
     )
     dimensions = models.JSONField(
+        _("dimensions"),
         default=dict,
         blank=True,
         db_comment="Dimension code to value code; {} is the total, without breakdown.",
     )
     dimensions_key = models.CharField(
+        _("dimensions key"),
         max_length=64,
         editable=False,
         db_comment="SHA-256 of the dimensions, since not every database can index JSON.",
     )
 
     class Meta:
-        verbose_name_plural = "series"
+        verbose_name = _("series")
+        verbose_name_plural = _("series")
         ordering = ["indicator", "subject", "id"]
         constraints = [
             models.UniqueConstraint(
@@ -178,7 +214,7 @@ class Series(AuditedModel):
     def clean(self):
         super().clean()
         if not isinstance(self.dimensions, dict):
-            raise ValidationError({"dimensions": "Must map dimension codes to value codes."})
+            raise ValidationError({"dimensions": _("Must map dimension codes to value codes.")})
         canonical = json.dumps(self.dimensions, sort_keys=True, separators=(",", ":"))
         self.dimensions_key = hashlib.sha256(canonical.encode()).hexdigest()
         if self.indicator_id is None:
@@ -188,23 +224,28 @@ class Series(AuditedModel):
                 dimension__indicators=self.indicator_id, dimension__code=dimension, code=str(value)
             ).exists():
                 raise ValidationError(
-                    {"dimensions": f"{dimension}={value} is not declared for this indicator."}
+                    {
+                        "dimensions": _(
+                            "%(dimension)s=%(value)s is not declared for this indicator."
+                        )
+                        % {"dimension": dimension, "value": value}
+                    }
                 )
 
 
 class ObservationStatus(models.TextChoices):
     """How to read a figure or, for the last four, why there is none."""
 
-    REPORTED = "reported"
-    PROVISIONAL = "provisional"
-    ESTIMATED = "estimated"
-    FORECAST = "forecast"
+    REPORTED = "reported", _("Reported")
+    PROVISIONAL = "provisional", _("Provisional")
+    ESTIMATED = "estimated", _("Estimated")
+    FORECAST = "forecast", _("Forecast")
     #: The source leaves the figure empty without saying why.
-    MISSING = "missing"
-    NOT_APPLICABLE = "not_applicable"
-    NOT_COLLECTED = "not_collected"
+    MISSING = "missing", _("Missing")
+    NOT_APPLICABLE = "not_applicable", _("Not Applicable")
+    NOT_COLLECTED = "not_collected", _("Not Collected")
     #: The figure exists but is withheld, for instance for confidentiality.
-    SUPPRESSED = "suppressed"
+    SUPPRESSED = "suppressed", _("Suppressed")
 
 
 _WITH_VALUE = [
@@ -223,8 +264,11 @@ class Observation(VersionedRecord):
     observation.
     """
 
-    series = models.ForeignKey(Series, on_delete=models.PROTECT, related_name="observations")
+    series = models.ForeignKey(
+        Series, verbose_name=_("series"), on_delete=models.PROTECT, related_name="observations"
+    )
     value = ExactDecimalField(
+        _("value"),
         max_digits=38,
         decimal_places=12,
         null=True,
@@ -232,9 +276,12 @@ class Observation(VersionedRecord):
         db_comment="NULL exactly when the status says there is no figure.",
     )
     value_decimals = DecimalsField(
-        of="value", db_comment="Decimals of the value as published: 2 for 0.10."
+        _("value decimals"),
+        of="value",
+        db_comment="Decimals of the value as published: 2 for 0.10.",
     )
     status = models.CharField(
+        _("status"),
         max_length=16,
         choices=ObservationStatus,
         default=ObservationStatus.REPORTED,
@@ -242,6 +289,7 @@ class Observation(VersionedRecord):
     )
     method = models.ForeignKey(
         MethodVersion,
+        verbose_name=_("method"),
         null=True,
         blank=True,
         on_delete=models.PROTECT,
@@ -250,6 +298,8 @@ class Observation(VersionedRecord):
     )
 
     class Meta(VersionedRecord.Meta):
+        verbose_name = _("observation")
+        verbose_name_plural = _("observations")
         constraints = [
             *VersionedRecord.Meta.constraints,
             models.CheckConstraint(
@@ -280,10 +330,10 @@ class Observation(VersionedRecord):
 class Scale(models.TextChoices):
     """How the figures of an indicator are put into classes, each with its colour."""
 
-    QUANTILES = scales.QUANTILES, "As many figures in each class"
-    EQUAL = scales.EQUAL, "Classes of the same width"
-    GROWING = scales.GROWING, "Each class wider than the one before, for figures above 0"
-    MANUAL = "manual", "The limits typed below"
+    QUANTILES = scales.QUANTILES, _("As many figures in each class")
+    EQUAL = scales.EQUAL, _("Classes of the same width")
+    GROWING = scales.GROWING, _("Each class wider than the one before, for figures above 0")
+    MANUAL = "manual", _("The limits typed below")
 
 
 #: Written like this by save(), whatever the database.
@@ -298,76 +348,94 @@ class IndicatorDisplay(AuditedModel):
     """
 
     indicator = models.OneToOneField(
-        IndicatorDefinition, on_delete=models.CASCADE, related_name="display"
+        IndicatorDefinition,
+        verbose_name=_("indicator"),
+        on_delete=models.CASCADE,
+        related_name="display",
     )
     is_published = models.BooleanField(
-        "published", default=False, help_text="Readers see the indicator and its figures."
+        _("published"), default=False, help_text=_("Readers see the indicator and its figures.")
     )
     position = models.PositiveSmallIntegerField(
-        "order", default=100, help_text="The smallest comes first, and is shown at the start."
+        _("order"), default=100, help_text=_("The smallest comes first, and is shown at the start.")
     )
     label = models.CharField(
-        max_length=200, blank=True, help_text="Name for the readers. Empty for the usual name."
+        _("label"),
+        max_length=200,
+        blank=True,
+        help_text=_("Name for the readers. Empty for the usual name."),
     )
     theme = models.CharField(
+        _("theme"),
         max_length=100,
         blank=True,
         db_default="",
-        help_text="Readers find the indicators of a theme together. The themes follow the order "
-        "of their first indicator.",
+        help_text=_(
+            "Readers find the indicators of a theme together. The themes follow the order "
+            "of their first indicator."
+        ),
     )
     unit = models.ForeignKey(
         Unit,
+        verbose_name=_("unit"),
         on_delete=models.PROTECT,
         related_name="+",
-        help_text="Only the figures in this unit are compared on a map. Its symbol, or else its "
-        "name, is written after them.",
+        help_text=_(
+            "Only the figures in this unit are compared on a map. Its symbol, or else its "
+            "name, is written after them."
+        ),
     )
     decimals = models.PositiveSmallIntegerField(
+        _("decimals"),
         null=True,
         blank=True,
         validators=[MaxValueValidator(12)],
-        help_text="Most decimals to show. Empty to show the figures as they were published.",
+        help_text=_("Most decimals to show. Empty to show the figures as they were published."),
     )
-    scale = models.CharField(max_length=16, choices=Scale, default=Scale.QUANTILES)
+    scale = models.CharField(_("scale"), max_length=16, choices=Scale, default=Scale.QUANTILES)
     classes = models.PositiveSmallIntegerField(
-        "number of colours",
+        _("number of colours"),
         default=6,
         validators=[MinValueValidator(2), MaxValueValidator(9)],
-        help_text="Not used with typed limits.",
+        help_text=_("Not used with typed limits."),
     )
     limits = models.CharField(
+        _("limits"),
         max_length=300,
         blank=True,
-        help_text="Where each colour starts after the first one, such as: 50 60 70.5. "
-        "Computed from the figures, unless the scale says that they are typed.",
+        help_text=_(
+            "Where each colour starts after the first one, such as: 50 60 70.5. "
+            "Computed from the figures, unless the scale says that they are typed."
+        ),
         db_comment="Increasing numbers separated by spaces; a class includes its limit.",
     )
     color = models.CharField(
-        "colour",
+        _("colour"),
         max_length=7,
         blank=True,
         validators=[_is_color],
-        help_text="Colour of the highest figures, such as #2E9E5B. Empty for that of the theme.",
+        help_text=_("Colour of the highest figures, such as #2E9E5B. Empty for that of the theme."),
     )
     low_color = models.CharField(
-        "colour of the lowest figures",
+        _("colour of the lowest figures"),
         max_length=7,
         blank=True,
         validators=[_is_color],
-        help_text="For figures with two sides, such as a growth. They meet at 0.",
+        help_text=_("For figures with two sides, such as a growth. They meet at 0."),
     )
     keeps_last = models.BooleanField(
-        "keeps the last figure",
+        _("keeps the last figure"),
         default=True,
         db_default=True,
-        help_text="A map still shows the last known figure of a subject after its data ends. "
-        "Untick it for what goes up and down quickly, such as an epidemic.",
+        help_text=_(
+            "A map still shows the last known figure of a subject after its data ends. "
+            "Untick it for what goes up and down quickly, such as an epidemic."
+        ),
     )
 
     class Meta:
-        verbose_name = "display"
-        verbose_name_plural = "display"
+        verbose_name = _("display")
+        verbose_name_plural = _("display")
         ordering = ["position", "indicator"]
 
     def __str__(self):
@@ -383,7 +451,7 @@ class IndicatorDisplay(AuditedModel):
             limits = []
         if not 1 <= len(limits) <= 8:
             raise ValidationError(
-                {"limits": "Type 1 to 8 increasing numbers, separated by spaces: 50 60 70.5"}
+                {"limits": _("Type 1 to 8 increasing numbers, separated by spaces: 50 60 70.5")}
             )
 
     def save(self, *args, **kwargs):
@@ -418,31 +486,42 @@ class SeriesComparison(AuditedModel):
     """
 
     class Outcome(models.TextChoices):
-        AGREEMENT = "agreement"
-        GAP = "gap"
+        AGREEMENT = "agreement", _("Agreement")
+        GAP = "gap", _("Gap")
         #: The two series do not measure the same thing, or never at the same time.
-        NOT_COMPARABLE = "not_comparable"
+        NOT_COMPARABLE = "not_comparable", _("Not Comparable")
 
-    reference = models.ForeignKey(Series, on_delete=models.CASCADE, related_name="comparisons")
-    other = models.ForeignKey(Series, on_delete=models.CASCADE, related_name="+")
-    outcome = models.CharField(max_length=16, choices=Outcome)
-    detail = models.TextField(blank=True, db_comment="The gaps, or why nothing was compared.")
-    compared = models.PositiveIntegerField(
-        default=0, db_comment="Periods for which both series have a figure."
+    reference = models.ForeignKey(
+        Series, verbose_name=_("reference"), on_delete=models.CASCADE, related_name="comparisons"
     )
-    gaps = models.PositiveIntegerField(default=0, db_comment="Periods beyond the tolerance.")
+    other = models.ForeignKey(
+        Series, verbose_name=_("other"), on_delete=models.CASCADE, related_name="+"
+    )
+    outcome = models.CharField(_("outcome"), max_length=16, choices=Outcome)
+    detail = models.TextField(
+        _("detail"), blank=True, db_comment="The gaps, or why nothing was compared."
+    )
+    compared = models.PositiveIntegerField(
+        _("compared"), default=0, db_comment="Periods for which both series have a figure."
+    )
+    gaps = models.PositiveIntegerField(
+        _("gaps"), default=0, db_comment="Periods beyond the tolerance."
+    )
     largest_gap = models.DecimalField(
+        _("largest gap"),
         max_digits=30,
         decimal_places=6,
         null=True,
         db_comment="Largest difference, as a share of the reference; NULL if nothing compared.",
     )
     is_reviewed = models.BooleanField(
-        default=False, db_comment="Whether someone looked at this result."
+        _("is reviewed"), default=False, db_comment="Whether someone looked at this result."
     )
-    note = models.TextField(blank=True, help_text="What the review concluded.")
+    note = models.TextField(_("note"), blank=True, help_text=_("What the review concluded."))
 
     class Meta:
+        verbose_name = _("series comparison")
+        verbose_name_plural = _("series comparisons")
         ordering = ["reference", "other"]
         constraints = [
             models.UniqueConstraint(
