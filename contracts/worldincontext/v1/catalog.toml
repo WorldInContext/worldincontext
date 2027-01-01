@@ -1167,6 +1167,29 @@ ends = "text"
 django_parliament_interest = ["declaration_id", "position", "kind", "organization", "activity", "starts", "ends"]
 
 [[query]]
+id = "person"
+version = 1
+sql = "person.sql"
+parameters = [
+    { name = "scheme", type = "text" },
+    { name = "code", type = "text" },
+]
+order_by = ["place"]
+max_rows = 1
+timeout_ms = 2000
+output = { name = "text", place = "integer" }
+[query.reads]
+django_parliament_participant = ["id", "scheme", "code", "name"]
+django_parliament_vote = ["ballot_id", "participant_id"]
+django_parliament_ballot = ["id", "source_id", "known_to"]
+django_parliament_declaration = ["participant_id", "source_id"]
+django_mandates_identifierscheme = ["id", "key"]
+django_mandates_personcode = ["person_id", "scheme_id", "code"]
+django_mandates_person = ["id", "name", "same_as_id"]
+django_mandates_term = ["person_id", "source_id", "known_to"]
+django_temporal_core_source = ["id", "is_published"]
+
+[[query]]
 id = "person_career"
 version = 1
 sql = "person_career.sql"

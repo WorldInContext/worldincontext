@@ -247,6 +247,7 @@ class WorldAddress {
 /// The windows that have an address, as [WorldAddress.window] and as the name of their route.
 abstract final class WindowAddress {
   static String ballot(String id) => 'ballot:$id';
+  static String person(String scheme, String code) => 'person:$scheme/$code';
   static String text(String chamber, String code) => 'text:$chamber/$code';
 
   /// A company or an institution.

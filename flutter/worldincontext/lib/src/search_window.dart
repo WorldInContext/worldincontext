@@ -54,20 +54,15 @@ void _openResult(
       Navigator.pop(context);
     case 'person':
       final cut = result.key.indexOf('/');
-      final person = KnownPerson(
-        scheme: result.key.substring(0, cut),
-        code: result.key.substring(cut + 1),
-        name: result.name,
-      );
-      showModal<void>(
+      openPerson(
         context,
-        title: person.name,
-        maxWidth: 720,
-        builder: (_) => PersonPolitics(
-          api: world.politics,
-          person: person,
-          day: world.today,
+        world.politics,
+        KnownPerson(
+          scheme: result.key.substring(0, cut),
+          code: result.key.substring(cut + 1),
+          name: result.name,
         ),
+        world.today,
       );
     case 'law':
       openWindow(context, world.politics, 'text:${result.key}', world.today);

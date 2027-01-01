@@ -68,6 +68,21 @@ class PoliticsApi {
       );
 
   /// The roles that had started on [day], the main ones first. Empty if none is known.
+  /// The name of someone from a code. Null if nobody is known by it.
+  Future<Person?> person(String scheme, String code) async {
+    try {
+      return await _client.get([
+        'v1',
+        'people',
+        scheme,
+        code,
+      ], decode: KnownPerson.fromJson);
+    } on ApiErrorResponse catch (error) {
+      if (error.code == 'person_not_found') return null;
+      rethrow;
+    }
+  }
+
   Future<List<CareerRole>> career(Person person, {required DateTime day}) =>
       _client.get(
         ['v1', 'people', person.scheme, person.code, 'career'],
@@ -116,6 +131,11 @@ class KnownPerson implements Person {
     required this.code,
     required this.name,
   });
+
+  KnownPerson.fromJson(Json json)
+    : scheme = json['scheme']! as String,
+      code = json['code']! as String,
+      name = json['name']! as String;
 
   @override
   final String scheme, code, name;

@@ -156,6 +156,7 @@ class FakeClient implements ApiClient {
       _ when path[1] == 'elections' && path.length > 2 => 'election-result',
       _ when path.contains('places') => 'works-town',
       _ when path.contains('texts') => 'text',
+      _ when path[1] == 'people' && path.length == 4 => 'person',
       _
           when path.length == 3 &&
               (path[1] == 'companies' || path[1] == 'institutions') =>
@@ -181,9 +182,9 @@ class FakeClient implements ApiClient {
     await hold[day]?.future;
     if (failure case final failure?) throw failure;
     if (missing.contains(kind)) {
-      throw const ApiErrorResponse(
+      throw ApiErrorResponse(
         status: 404,
-        code: 'result_not_found',
+        code: kind == 'person' ? 'person_not_found' : 'result_not_found',
         message: '',
       );
     }
@@ -1652,7 +1653,28 @@ void main() {
       await open(tester, map2020);
       expect(find.text('Texte de loi'), findsNothing);
 
-      for (final wrong in ['ballot:', 'text:an', 'other:1', 'ballot']) {
+      // An address has the code of a person: the API says the name.
+      await open(tester, '$map2020&window=person:demo/0');
+      expect(client.requests, contains('person'));
+      expect(find.text('Ada'), findsOneWidget);
+      expect(find.text('Toute la carrière'), findsOneWidget);
+      expect(history.last, '$map2020&window=person:demo/0');
+      client.missing.add('person');
+      await open(tester, map2020);
+      await open(tester, '$map2020&window=person:demo/nobody');
+      expect(
+        find.text('Aucune source ne nomme cette personne.'),
+        findsOneWidget,
+      );
+      await open(tester, map2020);
+
+      for (final wrong in [
+        'ballot:',
+        'text:an',
+        'person:demo/',
+        'other:1',
+        'ballot',
+      ]) {
         await open(tester, '$map2020&window=$wrong');
         expect(history.last, map2020);
       }
