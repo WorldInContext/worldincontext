@@ -1470,6 +1470,7 @@
   "seeOnMap": "See on the map",
   "tiesFailed": "The links could not be loaded.",
   "companyFailed": "This page could not be loaded.",
+  "seeRecord": "See the record",
   "builtUnknown": "Date of construction or origin unknown",
   "shownFromProtection": "The map shows it from its protection onwards. It already existed before.",
   "uncertainThatDay": "Date uncertain on that day",

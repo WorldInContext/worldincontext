@@ -416,6 +416,7 @@
   "seeOnMap": "Voir sur la carte",
   "tiesFailed": "Les liens n’ont pas pu être chargés.",
   "companyFailed": "Cette fiche n’a pas pu être chargée.",
+  "seeRecord": "Voir la notice",
   "builtUnknown": "Date de construction ou d’origine inconnue",
   "shownFromProtection": "La carte le montre à partir de sa protection. Il existait déjà avant.",
   "uncertainThatDay": "Date incertaine ce jour-là",
