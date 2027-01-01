@@ -6,53 +6,40 @@ import '../config.dart';
 import '../format.dart';
 import '../parts.dart';
 import 'works_controller.dart';
+import '../languages.dart';
 
 /// How each nature is written.
-class WorkTexts {
-  const WorkTexts._({
-    required this.choice,
-    required this.title,
-    required this.one,
-    required this.many,
-    required this.none,
-    required this.holder,
-    required this.holders,
+extension WorkTexts on WorkNature {
+  String get title => switch (this) {
+    WorkNature.works => texts.works,
+    WorkNature.purchases => texts.purchases,
+    WorkNature.grants => texts.grants,
+  };
+
+  /// What is counted, in several words.
+  String get many => switch (this) {
+    WorkNature.works => texts.worksMany,
+    WorkNature.purchases => texts.purchasesMany,
+    WorkNature.grants => texts.grantsMany,
+  };
+
+  String get none => switch (this) {
+    WorkNature.works => texts.worksNone,
+    WorkNature.purchases => texts.purchasesNone,
+    WorkNature.grants => texts.grantsNone,
+  };
+
+  String count(int count) => counted(count, switch (this) {
+    WorkNature.works => texts.worksCount,
+    WorkNature.purchases => texts.purchasesCount,
+    WorkNature.grants => texts.grantsCount,
   });
 
-  final String choice, title, one, many, none;
-
-  /// Who receives the money.
-  final String holder, holders;
-
-  static WorkTexts of(WorkNature nature) => switch (nature) {
-    WorkNature.works => const WorkTexts._(
-      choice: 'Travaux',
-      title: 'Travaux publics',
-      one: 'projet',
-      many: 'projets',
-      none: 'Aucun travail',
-      holder: 'Entreprise',
-      holders: 'Entreprises',
-    ),
-    WorkNature.purchases => const WorkTexts._(
-      choice: 'Achats',
-      title: 'Achats publics',
-      one: 'marché',
-      many: 'marchés',
-      none: 'Aucun marché',
-      holder: 'Entreprise',
-      holders: 'Entreprises',
-    ),
-    WorkNature.grants => const WorkTexts._(
-      choice: 'Subventions',
-      title: 'Subventions',
-      one: 'versement',
-      many: 'versements',
-      none: 'Aucune subvention',
-      holder: 'Association',
-      holders: 'Associations',
-    ),
-  };
+  String withoutPlace(int count) => counted(count, switch (this) {
+    WorkNature.works => texts.worksWithoutPlace,
+    WorkNature.purchases => texts.purchasesWithoutPlace,
+    WorkNature.grants => texts.grantsWithoutPlace,
+  });
 }
 
 /// The works of the place that is open, or the search and the list of places.
@@ -98,21 +85,21 @@ class _PlacesPanelState extends State<_PlacesPanel> {
   Widget build(BuildContext context) {
     final works = widget.works;
     return Panel(
-      title: '${WorkTexts.of(works.nature).title} au ${formatDay(works.day)}',
+      title: texts.titleOn(works.nature.title, formatDay(works.day)),
       scrollable: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 12,
         children: [
           InputField(
-            label: 'Chercher dans les titres',
+            label: texts.searchTitles,
             hint: workSearches[works.nature]!.first.search.split(',').first,
-            help: 'Une virgule sépare deux mots au choix.',
+            help: texts.searchTitlesHelp,
             value: _search,
             onChanged: (text) => setState(() => _search = text ?? ''),
             onSubmitted: _find,
             suffix: ActionButton(
-              label: 'Chercher',
+              label: texts.searchButton,
               icon: Icons.search,
               iconOnly: true,
               variant: Variant.plain,
@@ -121,7 +108,7 @@ class _PlacesPanelState extends State<_PlacesPanel> {
           ),
           _Choices(
             choices: [
-              (label: 'Tout', value: ''),
+              (label: texts.everything, value: ''),
               for (final (:label, :search) in workSearches[works.nature]!)
                 (label: label, value: search),
             ],
@@ -140,9 +127,9 @@ class _PlacesPanelState extends State<_PlacesPanel> {
   }
 
   List<Widget> _found(WorkPlaces found) {
-    final texts = WorkTexts.of(widget.works.nature);
+    final nature = widget.works.nature;
     if (found.sources.isEmpty) {
-      return [Empty('${texts.none} dans les données.')];
+      return [Empty(texts.noneInData(nature.none))];
     }
     final places = [...found.places];
     if (places.length > SearchList.most) {
@@ -154,18 +141,17 @@ class _PlacesPanelState extends State<_PlacesPanel> {
     }
     return [
       if (found.count == 0)
-        Empty('${texts.none} à cette date.')
+        Empty(texts.noneOnDay(nature.none))
       else ...[
         Text(
-          '${formatCount(found.count, texts.one, texts.many)} dans '
-          '${formatCount(found.places.length, 'lieu', 'lieux')}',
+          texts.worksInPlaces(
+            nature.count(found.count),
+            counted(found.places.length, texts.placesCount),
+          ),
           style: bold,
         ),
         if (found.withoutPlace > 0)
-          Text(
-            '${formatCount(found.withoutPlace, '${texts.one} n’a', '${texts.many} n’ont')} '
-            'pas de lieu dans la source.',
-          ),
+          Text(nature.withoutPlace(found.withoutPlace)),
       ],
       // The days of each source are said only when they explain a hole.
       if (found.count == 0)
@@ -173,12 +159,9 @@ class _PlacesPanelState extends State<_PlacesPanel> {
           if (_nearest(source) case final day?)
             Notice(
               icon: Icons.event_busy,
-              message:
-                  '${source.publisher} : données '
-                  '${source.firstDay == null ? '' : 'du ${formatDay(source.firstDay!)} '}'
-                  '${source.lastDay == null ? 'sans date de fin' : 'au ${formatDay(source.lastDay!)}'}.',
+              message: _covered(source),
               action: ActionButton(
-                label: 'Aller en ${day.year}',
+                label: texts.goToYear(day.year),
                 size: ControlSize.small,
                 variant: Variant.outlined,
                 onPressed: () => widget.onDay(day),
@@ -191,9 +174,10 @@ class _PlacesPanelState extends State<_PlacesPanel> {
           textOf: formatPlace,
           row: (place) => ListRow(
             label: formatPlace(place),
-            detail:
-                '${placeLevelLabel(place.level)}, code ${place.code}'
-                '${place.point == null ? '. Pas de repère sur la carte.' : ''}',
+            detail: [
+              texts.codeIs(placeLevelLabel(place.level), place.code),
+              if (place.point == null) texts.noMarkSentence,
+            ].join('. '),
             leading: Icon(
               place.point == null
                   ? Icons.location_off_outlined
@@ -202,15 +186,28 @@ class _PlacesPanelState extends State<_PlacesPanel> {
             trailing: Tag(formatNumber('${place.works}')),
             onTap: () => widget.works.openPlace(place),
           ),
-          label: 'Trouver un lieu',
-          empty: 'Aucun lieu de ce nom.',
-          cut: (count) =>
-              '${SearchList.most} lieux affichés sur ${formatNumber('$count')}, '
-              'ceux qui ont le plus de ${texts.many}.',
+          label: texts.findPlace,
+          empty: texts.noPlaceNamed,
+          cut: (count) => texts.placesCut(
+            SearchList.most,
+            formatNumber('$count'),
+            nature.many,
+          ),
         ),
       for (final source in found.sources) SourceCard(source),
     ];
   }
+
+  /// The days that [source] covers. It has one of them, or nothing would explain the hole.
+  String _covered(Source source) => switch ((source.firstDay, source.lastDay)) {
+    (final first?, final last?) => texts.dataFromTo(
+      source.publisher,
+      formatDay(first),
+      formatDay(last),
+    ),
+    (final first?, null) => texts.dataFrom(source.publisher, formatDay(first)),
+    (_, final last) => texts.dataTo(source.publisher, formatDay(last!)),
+  };
 
   /// The day of [source] closest to the one shown. Null if it covers it.
   DateTime? _nearest(Source source) {
@@ -246,18 +243,19 @@ class _PlacePanelState extends State<_PlacePanel> {
       title: formatPlace(place),
       scrollable: true,
       actions: [
-        IconAction(Icons.close, 'Revenir à la liste', onPressed: works.close),
+        IconAction(Icons.close, texts.backToList, onPressed: works.close),
       ],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 12,
         children: [
           Text(
-            '${placeLevelLabel(place.level)}, code ${place.code}, '
-            'au ${formatDay(works.day)}',
+            texts.placeOnDay(
+              texts.codeIs(placeLevelLabel(place.level), place.code),
+              formatDay(works.day),
+            ),
           ),
-          if (works.search.isNotEmpty)
-            Text('Seulement les titres avec : ${works.search}'),
+          if (works.search.isNotEmpty) Text(texts.onlyTitlesWith(works.search)),
           if (found.error case final error?)
             Failure(error: error, onRetry: works.retry)
           else if (found.value case final found?)
@@ -271,43 +269,40 @@ class _PlacePanelState extends State<_PlacePanel> {
 
   List<Widget> _cards(PlaceWorks found) {
     final _PlacePanel(:works, :place) = widget;
-    final texts = WorkTexts.of(works.nature);
+    final nature = works.nature;
     if (found.works.isEmpty) {
-      return [Empty('${texts.none} à cette date.')];
+      return [Empty(texts.noneOnDay(nature.none))];
     }
     final codes = {for (final work in found.works) work.source};
     return [
       if (place.level != 'address')
-        const Notice(
-          icon: Icons.info_outline,
-          message: 'La source ne donne pas l’endroit exact, seulement ce lieu.',
-        ),
+        Notice(icon: Icons.info_outline, message: texts.placeIsRough),
       if (works.nature != WorkNature.grants && found.works.length > 1)
         Notice(
           icon: Icons.info_outline,
           message: works.nature == WorkNature.works
-              ? 'Deux lignes peuvent décrire les mêmes travaux, par exemple deux tranches : '
-                    'ne les additionnez pas.'
-              : 'Deux lignes peuvent décrire le même marché, par exemple deux lots : '
-                    'ne les additionnez pas.',
+              ? texts.worksOverlap
+              : texts.purchasesOverlap,
         ),
       for (final work in found.works.take(_shown))
         _WorkCard(work, found.amountKinds, works.nature),
       if (found.works.length > _shown) ...[
         Text(
-          '$_shown ${texts.many} affichés sur ${formatNumber('${found.total}')}. '
-          'Cherchez un mot dans la liste des lieux pour en voir moins.',
+          texts.worksCut(_shown, nature.many, formatNumber('${found.total}')),
         ),
         ActionButton(
-          label: 'Afficher la suite',
+          label: texts.showMore,
           variant: Variant.outlined,
           onPressed: () => setState(() => _shown += _step),
         ),
       ],
       if (found.works.length <= _shown && found.total > found.works.length)
         Text(
-          'Les ${formatNumber('${found.works.length}')} montants les plus élevés sur '
-          '${formatNumber('${found.total}')} ${texts.many}.',
+          texts.worksHighest(
+            formatNumber('${found.works.length}'),
+            formatNumber('${found.total}'),
+            nature.many,
+          ),
         ),
       for (final source in works.places.value?.sources ?? const <Source>[])
         if (codes.contains(source.code)) SourceCard(source),
@@ -356,7 +351,6 @@ class _WorkCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final amounts = {for (final amount in work.amounts) amount.kind: amount};
-    final texts = WorkTexts.of(nature);
     final isGrant = nature == WorkNature.grants;
     final hasCost = kinds.any(
       (kind) => kind.isCost && amounts.containsKey(kind.code),
@@ -367,8 +361,7 @@ class _WorkCard extends StatelessWidget {
         spacing: 6,
         children: [
           Text(work.title, style: bold),
-          if (!hasCost && !isGrant)
-            const Tag('Coût non communiqué', tone: Tone.warning),
+          if (!hasCost && !isGrant) Tag(texts.costUnknown, tone: Tone.warning),
           for (final kind in kinds)
             if (amounts[kind.code] case final amount?)
               Tooltip(
@@ -377,7 +370,7 @@ class _WorkCard extends StatelessWidget {
                   spacing: 8,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Text('${kind.name} :'),
+                    Text(texts.labelled(kind.name, '').trimRight()),
                     Text(
                       formatAmount(amount),
                       style: kind.isCost || isGrant
@@ -391,18 +384,18 @@ class _WorkCard extends StatelessWidget {
                 ),
               ),
           if (work.owner.isNotEmpty)
-            Muted(
-              isGrant ? 'Payeur : ${work.owner}' : 'Porté par ${work.owner}',
-            ),
+            Muted(isGrant ? texts.payer(work.owner) : texts.ledBy(work.owner)),
           if (work.contractors.isNotEmpty)
             Muted(
-              '${work.contractors.length > 1 ? texts.holders : texts.holder} : '
-              '${work.contractors.map(contractorLabel).join(', ')}',
+              (isGrant ? texts.associations : texts.contractors)(
+                work.contractors.length,
+                work.contractors.map(contractorLabel).join(', '),
+              ),
             ),
-          if (work.program.isNotEmpty) Muted('Programme : ${work.program}'),
-          Muted('Période : ${formatPeriod(work.period)}'),
+          if (work.program.isNotEmpty) Muted(texts.programme(work.program)),
+          Muted(texts.periodIs(formatPeriod(work.period))),
           if (!work.period.certain)
-            const Tag('Période incertaine à cette date', tone: Tone.warning),
+            Tag(texts.periodUncertain, tone: Tone.warning),
         ],
       ),
     );
