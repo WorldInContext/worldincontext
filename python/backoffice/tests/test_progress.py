@@ -229,6 +229,7 @@ def test_it_runs_at_the_end_of_every_batch(world):
     assert list(batch.runs.order_by("pk").values_list("pipeline__code", flat=True)) == [
         "missing-data",
         "progress",
+        "search",
     ]
 
 

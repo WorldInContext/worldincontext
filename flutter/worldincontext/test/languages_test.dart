@@ -9,9 +9,11 @@ Map<String, Object?> textsOf(Language language) =>
     jsonDecode(File('lib/src/l10n/app_${language.code}.arb').readAsStringSync())
         as Map<String, Object?>;
 
-/// The names between braces, such as `service` in `Continue with {service}`.
+/// The names between braces, such as `service` in `Continue with {service}`. Not the choices of a
+/// text, such as `city{City}`.
 Set<String?> placeholders(Object? text) => {
-  for (final match in RegExp(r'\{(\w+)[,}]').allMatches('$text')) match[1],
+  for (final match in RegExp(r'(?<!\w)\{(\w+)[,}]').allMatches('$text'))
+    match[1],
 };
 
 void main() {
