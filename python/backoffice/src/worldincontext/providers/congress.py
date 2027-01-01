@@ -25,7 +25,7 @@ from django_parliament.loading import (
 from django_parliament.models import Ballot, Position
 from providerkit import Fallback
 
-from . import yeas_and_nays
+from . import us_senate_copies
 from .congress_bills import HOUSE, SENATE, find_text
 from .files import download_all, download_text
 from .former import opened
@@ -256,8 +256,12 @@ class SenateProvider(_CongressProvider):
 
     def find_fallback(self, service_name, dataset, path):
         with opened(latest_file(self)) as former:
-            day = yeas_and_nays.copy_senate(self.congress, path, former, latest=_LATEST)
-        return day and Fallback(path, origin=yeas_and_nays.SITE, day=day)
+            origin = us_senate_copies.YEAS_AND_NAYS
+            day = us_senate_copies.copy_yeas_and_nays(self.congress, path, former, latest=_LATEST)
+            if day is None:
+                origin = us_senate_copies.VOTEVIEW
+                day = us_senate_copies.copy_voteview(self.congress, path, former)
+        return day and Fallback(path, origin=origin, day=day)
 
     def _list(self, session, year):
         edition = f"{self.congress}_{session}"

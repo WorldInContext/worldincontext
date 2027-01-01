@@ -7,11 +7,11 @@ from datetime import date
 
 import pytest
 from data_bridge import DownloadError
-from django.core.management import CommandError, call_command
+from django.core.management import call_command
 from django_data_bridge.models import Issue, Run
 from django_parliament.models import Ballot, Legislature, Participant, Text, Vote
 
-from worldincontext.providers import congress, congress_bills, files, yeas_and_nays
+from worldincontext.providers import congress, congress_bills, files, us_senate_copies
 
 MEMBERS = """<MemberData><members><member><member-info><bioguideID>A000001</bioguideID>
 <official-name>Ann B. Example</official-name></member-info></member></members></MemberData>"""
@@ -290,7 +290,7 @@ def test_a_copy_replaces_the_senate_when_it_refuses(sites, world_loaded, monkeyp
         path.write_text(pages[asked[-1]])
 
     monkeypatch.setattr(files, "download", download)
-    monkeypatch.setattr(yeas_and_nays, "download", download)
+    monkeypatch.setattr(us_senate_copies, "download", download)
     provider.find_fallback("fetch", provider.describe(), copy)
     assert list(provider.read(copy)) == list(provider.read(official))  # With the same identifiers.
 
@@ -305,6 +305,34 @@ def test_a_copy_replaces_the_senate_when_it_refuses(sites, world_loaded, monkeyp
     call_command("run_pipeline", "us-senate-119")
     assert "s119-1-0001.json" not in asked
 
-    # The copy only has one Congress.
-    with pytest.raises(CommandError, match="refused"):
-        call_command("run_pipeline", "us-senate-118")
+
+def test_another_copy_has_the_former_congresses(monkeypatch, tmp_path):
+    pages = {
+        "votes.json": json.dumps({"votes": [COPIED_VOTE]}),
+        "legislators-historical.yaml": "[]",
+        "legislators-current.yaml": SENATORS,
+        "S118_members.csv": "chamber,icpsr,bioguide_id\nPresident,9,\nSenate,1,E000001\n"
+        "Senate,2,S000002\n",
+        "S118_votes.csv": "rollnumber,icpsr,cast_code\n7,9,1\n7,1,6\n7,2,1\n8,1,9\n8,2,0\n",
+        "S118_rollcalls.csv": "rollnumber,session,clerk_rollnumber,date,bill_number,vote_question,"
+        "vote_desc,majority_requirement,vote_result,yea_count,nay_count\n"
+        "7,2,1,2024-01-09,SJRES3,On the Joint Resolution,An example.,1/2,"
+        "Joint Resolution Passed,1,1\n"
+        "8,2,2,2024-01-10,,On the Motion,,1/2,Motion Agreed to,0,0\n",
+    }
+    monkeypatch.setattr(
+        us_senate_copies,
+        "download",
+        lambda url, path: path.write_text(pages[url.rpartition("/")[2]]),
+    )
+    monkeypatch.setattr(congress, "latest_file", lambda provider: None)
+    provider, path = congress.SenateProvider(118), tmp_path / "data"
+    found = provider.find_fallback("fetch", provider.describe(), path)
+    assert (found.origin, found.day) == ("voteview.com", date(2024, 1, 10))
+    first, second = list(provider.read(path))[-2:]
+    assert (first.code, first.text, first.outcome) == ("118-2-1", "118-sjres-3", "adopted")
+    assert first.title == "On the Joint Resolution · An example."
+    # The President did not vote, and a senator had another party then.
+    votes = {(vote.person.code, vote.position, vote.group) for vote in first.votes}
+    assert votes == {("S001", "against", "118-D"), ("S002", "for", "118-D")}
+    assert (second.title, second.text, len(second.votes)) == ("On the Motion", "", 1)
