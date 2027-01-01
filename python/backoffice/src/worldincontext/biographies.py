@@ -29,7 +29,7 @@ class People(Pipeline):
     keep_files = 1
     authority: str
     #: What the source tells, each with its own rule: ``person``, ``step`` or ``creation``.
-    tells = ("person", "step")
+    tells: tuple[str, ...] = ("person", "step")
     #: For those where the source comes after every other one.
     last: tuple[str, ...] = ()
 
