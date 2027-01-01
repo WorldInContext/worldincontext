@@ -5,6 +5,8 @@ from dataclasses import dataclass, field
 ROADS, RAILWAYS, PORTS, AIRPORTS, POWER_PLANTS, CABLES, STATIONS = (
     "roads", "railways", "ports", "airports", "power-plants", "submarine-cables", "stations",
 )  # fmt: skip
+#: What people visit. They are not networks, but they are places with figures all the same.
+MUSEUMS, PARKS = "museums", "national-parks"
 
 
 @dataclass(frozen=True)
@@ -103,6 +105,32 @@ KINDS = {
                 "disused": "Hors service",
             },
             is_line=True,
+        ),
+        InfrastructureKind(
+            MUSEUMS,
+            "Musées",
+            "Les musées, et combien de personnes les visitent. Seuls ceux de France sont là pour "
+            "l'instant.",
+            70,
+            {
+                "large": "Plus de 200 000 visites par an",
+                "medium": "De 20 000 à 200 000 visites par an",
+                "small": "Moins de 20 000 visites par an",
+                "unknown": "Visites non connues",
+            },
+        ),
+        InfrastructureKind(
+            PARKS,
+            "Parcs nationaux",
+            "Les parcs et les lieux de mémoire que gère un État. Seuls ceux des États-Unis sont "
+            "là pour l'instant.",
+            75,
+            {
+                "park": "Parc national",
+                "monument": "Monument national",
+                "history": "Lieu d'histoire ou de mémoire",
+                "other": "Autre site : rivage, rivière, zone de loisirs…",
+            },
         ),
     )
 }

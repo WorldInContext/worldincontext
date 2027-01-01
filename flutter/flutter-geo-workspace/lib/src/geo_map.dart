@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_workspace_kit/flutter_workspace_kit.dart';
 import 'package:latlong2/latlong.dart';
@@ -138,7 +140,9 @@ class _GeoMapState extends State<GeoMap> {
   ].where((feature) => feature.enabled).firstOrNull;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(builder: _build);
+
+  Widget _build(BuildContext context, BoxConstraints box) {
     final style = MapStyle.of(context);
     final spacing = ThemeTokens.of(context).spacing;
     // The features that stand out are drawn last, so their outline is whole.
@@ -168,7 +172,8 @@ class _GeoMapState extends State<GeoMap> {
                 mapController: _controller,
                 options: MapOptions(
                   initialCameraFit: _everything,
-                  minZoom: 1,
+                  // The constraint below refuses a world that is smaller than the map.
+                  minZoom: max(1, log((box.maxHeight + 1) / 256) / ln2),
                   maxZoom: 12,
                   backgroundColor: style.water,
                   backgroundGridOptions: null, // the grid below has a scale

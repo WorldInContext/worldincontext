@@ -1358,6 +1358,201 @@
         ]
       }
     },
+    "/v1/biographies": {
+      "get": {
+        "tags": [
+          "people"
+        ],
+        "summary": "The best known people of a day, or of every time, in the world or in a territory.",
+        "description": "Someone without a known place is only in the list of the world. An empty area does not mean that\nnobody known lived there.",
+        "operationId": "people",
+        "parameters": [
+          {
+            "name": "at",
+            "in": "query",
+            "description": "Day to show. It also chooses the borders of `territory_id`.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "1905-06-01"
+          },
+          {
+            "name": "domain",
+            "in": "query",
+            "description": "`code` of one of the `domains`. The first one if it is left out.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "sciences"
+          },
+          {
+            "name": "perspective",
+            "in": "query",
+            "description": "Key of the viewpoint on borders: it draws the territory of `territory_id`.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "reference"
+          },
+          {
+            "name": "territory_id",
+            "in": "query",
+            "description": "Only the people of this territory, as it was on that day. The whole world without it.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "place",
+            "in": "query",
+            "description": "Which place of their life to use.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "`life`: where they were last known to be on that day, or any place of their life when `period`\nis `all`. `birth`: where they were born.",
+              "enum": [
+                "life",
+                "birth"
+              ]
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "description": "Which people to give.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "`day`: those who were alive on that day. `all`: those of every time.",
+              "enum": [
+                "day",
+                "all"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Number of people, from 1 to 10,000.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1000,
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KnownPeople"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_parameter`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`unknown_domain` or `unknown_perspective`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/v1/biographies/{code}": {
+      "get": {
+        "tags": [
+          "people"
+        ],
+        "summary": "A known person: their studies, their work, their awards, and where.",
+        "operationId": "person",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "description": "`code` of a person of `/v1/biographies`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`unknown_person`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/v1/chambers": {
       "get": {
         "tags": [
@@ -7486,6 +7681,53 @@
           }
         }
       },
+      "KnownPeople": {
+        "type": "object",
+        "description": "The known people of a domain, the best known first.",
+        "required": [
+          "at",
+          "domain",
+          "domains",
+          "total",
+          "people",
+          "sources"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date"
+          },
+          "domain": {
+            "type": "string",
+            "description": "`code` of the domain that is given. Empty if there is none."
+          },
+          "domains": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PeopleDomain"
+            },
+            "description": "Every domain that has people, whatever the day, in the order to show them."
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Personality"
+            }
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CitedSource"
+            },
+            "description": "Always show them: some licences require it."
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "description": "KnownPeople found. If it is more than the list, tell the user."
+          }
+        }
+      },
       "KnownTopic": {
         "type": "object",
         "required": [
@@ -7645,6 +7887,60 @@
               "null"
             ],
             "format": "date"
+          }
+        }
+      },
+      "LifeStep": {
+        "type": "object",
+        "required": [
+          "kind",
+          "title",
+          "detail",
+          "location",
+          "period",
+          "url",
+          "source"
+        ],
+        "properties": {
+          "detail": {
+            "type": "string",
+            "description": "Such as a diploma. Often empty."
+          },
+          "kind": {
+            "type": "string",
+            "description": "`birth`, `study`, `work`, `residence`, `award` or `death`.",
+            "example": "study"
+          },
+          "location": {
+            "type": "string",
+            "description": "The town, by its name of today. Empty if it is not known."
+          },
+          "period": {
+            "$ref": "#/components/schemas/Bounds",
+            "description": "An `unknown` start is a step without a date, and an `unknown` end does not mean that it\nstill goes on."
+          },
+          "point": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "number",
+              "format": "double"
+            },
+            "description": "Longitude and latitude of the mark to draw. Null if there is nothing to draw."
+          },
+          "source": {
+            "type": "string",
+            "description": "`code` of the source."
+          },
+          "title": {
+            "type": "string",
+            "description": "The school, the employer or the award. Empty if only the place is known."
+          },
+          "url": {
+            "type": "string",
+            "description": "Its page in the source. Empty if there is none."
           }
         }
       },
@@ -8400,6 +8696,28 @@
           }
         ]
       },
+      "PeopleDomain": {
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "description"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "sciences"
+          },
+          "description": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "description": "In French.",
+            "example": "Scientifiques"
+          }
+        }
+      },
       "Period": {
         "type": "object",
         "description": "Reference period of a figure, period of works or term of office: `from` is included, `to` is not.",
@@ -8438,6 +8756,73 @@
           },
           "scheme": {
             "type": "string"
+          }
+        }
+      },
+      "PersonDetail": {
+        "type": "object",
+        "description": "A person, and the steps of their life.",
+        "required": [
+          "code",
+          "name",
+          "description",
+          "domains",
+          "born",
+          "died",
+          "period",
+          "url",
+          "source",
+          "steps",
+          "sources"
+        ],
+        "properties": {
+          "born": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "died": {
+            "type": "string"
+          },
+          "domains": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Codes of the domains."
+          },
+          "name": {
+            "type": "string"
+          },
+          "period": {
+            "$ref": "#/components/schemas/Bounds",
+            "description": "From the birth to the death."
+          },
+          "source": {
+            "type": "string",
+            "description": "`code` of the source that describes the person: the one to trust first."
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CitedSource"
+            },
+            "description": "Those of the person and of the steps. Always show them: some licences require it."
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LifeStep"
+            },
+            "description": "In the order of their start. Those that nobody dates come last: show them apart."
+          },
+          "url": {
+            "type": "string",
+            "description": "Its page in the source. Empty if there is none."
           }
         }
       },
@@ -8519,6 +8904,68 @@
             "items": {
               "$ref": "#/components/schemas/PersonVote"
             }
+          }
+        }
+      },
+      "Personality": {
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "description",
+          "born",
+          "died",
+          "place_kind",
+          "location",
+          "certainly_valid"
+        ],
+        "properties": {
+          "born": {
+            "type": "string",
+            "description": "In words. Empty if it is not known.",
+            "example": "1867"
+          },
+          "certainly_valid": {
+            "type": "boolean",
+            "description": "False when the person was only possibly alive on that day."
+          },
+          "code": {
+            "type": "string",
+            "description": "See `/v1/biographies/{code}`.",
+            "example": "Q7186"
+          },
+          "description": {
+            "type": "string",
+            "description": "In a few words. Empty if it is not known.",
+            "example": "physicienne et chimiste polono-française"
+          },
+          "died": {
+            "type": "string",
+            "description": "In words. Empty for someone alive, or if it is not known.",
+            "example": "1934"
+          },
+          "location": {
+            "type": "string",
+            "description": "The town, by its name of today. Empty if it is not known."
+          },
+          "name": {
+            "type": "string"
+          },
+          "place_kind": {
+            "type": "string",
+            "description": "What happened at `point`: `birth`, `study`, `work`, `residence` or `death`. Empty if no place\nis known. It never says the nationality.",
+            "example": "work"
+          },
+          "point": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "number",
+              "format": "double"
+            },
+            "description": "Longitude and latitude of the mark to draw. Null if there is nothing to draw."
           }
         }
       },

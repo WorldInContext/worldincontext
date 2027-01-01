@@ -21,6 +21,7 @@ PYTHON = Path(__file__).resolve().parents[1]
 sys.path += [
     str(PYTHON / name / "example")
     for name in (
+        "django-biographies",
         "django-elections",
         "django-events",
         "django-geography-core",
@@ -39,6 +40,7 @@ INSTALLED_APPS = [
     "django.contrib.postgres",  # the index of worldincontext.search
     "django_temporal_core",
     "django_geography_core",
+    "django_biographies",
     "django_heritage",
     "django_indicators",
     "django_events",

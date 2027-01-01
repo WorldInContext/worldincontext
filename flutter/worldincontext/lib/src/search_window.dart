@@ -65,7 +65,13 @@ void _openResult(
         world.today,
       );
     case 'law':
-      openWindow(context, world.politics, 'text:${result.key}', world.today);
+      openWindow(
+        context,
+        world.politics,
+        world.people,
+        'text:${result.key}',
+        world.today,
+      );
     case 'company' || 'institution':
       openOrganization(context, world, switch (result.kind) {
         'company' => OrganizationKind.companies,

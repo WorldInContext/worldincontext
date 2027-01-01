@@ -4,6 +4,8 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../address.dart';
+import '../culture/people_api.dart';
+import '../culture/people_panel.dart';
 import '../format.dart';
 import '../freshness.dart';
 import 'laws_view.dart';
@@ -271,6 +273,7 @@ void openPerson(
 void _openPersonOf(
   BuildContext context,
   PoliticsApi api,
+  PeopleApi people,
   String scheme,
   String code,
   DateTime day,
@@ -281,30 +284,50 @@ void _openPersonOf(
   maxWidth: 720,
   headerActions: const [ShareButton(iconOnly: true)],
   builder: (_) => PoliticsLoader(
-    load: () => api.person(scheme, code),
-    builder: (_, person) => person == null
-        ? const Empty('Aucune source ne nomme cette personne.')
-        : Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 8,
-            children: [
-              Text(
-                person.name,
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              PersonPolitics(api: api, person: person, day: day),
-            ],
-          ),
+    load: () async {
+      final person = await api.person(scheme, code);
+      // Someone can be known for something else than politics.
+      final life = person == null && scheme == 'wikidata'
+          ? await people.find(code)
+          : null;
+      return (person, life);
+    },
+    builder: (_, found) => switch (found) {
+      (final person?, _) => _Named(
+        person.name,
+        child: PersonPolitics(api: api, person: person, day: day),
+      ),
+      (_, final life?) => _Named(life.name, child: LifeView(life)),
+      _ => const Empty('Aucune source ne nomme cette personne.'),
+    },
   ),
 );
+
+class _Named extends StatelessWidget {
+  const _Named(this.name, {required this.child});
+
+  final String name;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: 8,
+    children: [
+      Text(
+        name,
+        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+      ),
+      child,
+    ],
+  );
+}
 
 /// Opens the window of an address. Nothing if this version does not know it.
 void openWindow(
   BuildContext context,
   PoliticsApi api,
+  PeopleApi people,
   String window,
   DateTime day,
 ) {
@@ -326,6 +349,7 @@ void openWindow(
       _openPersonOf(
         context,
         api,
+        people,
         key.substring(0, slash),
         key.substring(slash + 1),
         day,

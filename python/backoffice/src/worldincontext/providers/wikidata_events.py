@@ -9,8 +9,9 @@ from itertools import batched
 
 from data_bridge import Fact, Rejection
 from django_events.loading import EventFact
-from django_temporal_core import PartialDate, Precision, TemporalRange, julian_to_gregorian
+from django_temporal_core import PartialDate, Precision, TemporalRange
 
+from .wikidata_dates import JULIAN, in_julian
 from .wikidata_query import LANGUAGES, WikidataQueryProvider, values_of
 
 WAR, REVOLUTION, TREATY, FIGHT = "war", "revolution", "treaty", "fight"
@@ -39,7 +40,6 @@ _TOO_LARGE = frozenset(
 )
 #: Without an end, an older war is one whose end is missing, not one that goes on.
 _CAN_GO_ON_SINCE = 1945
-_JULIAN = "http://www.wikidata.org/entity/Q1985786"
 #: Participants written in a remark: a world war has more than fifty.
 _LISTED = 12
 
@@ -153,7 +153,7 @@ class WikidataEventsProvider(WikidataQueryProvider):
         ):
             events[row["item"]]["dates"].setdefault(row["property"], []).append(
                 # The service gives Gregorian days, even for a date written in the Julian calendar.
-                [row["time"], row["precision"], row["calendar"] in (_JULIAN, "Q1985786")]
+                [row["time"], row["precision"], row["calendar"] in JULIAN]
             )
         claims = " ".join(
             f"(wdt:{name} '{name}')"
@@ -299,7 +299,7 @@ def _after(first, last):
 
 def _julian(dates):
     days = [
-        _in_julian(date.fromisoformat(text[:10]))
+        in_julian(date.fromisoformat(text[:10]))
         for text, precision, julian in dates
         if julian and precision == "11"
     ]
@@ -307,18 +307,3 @@ def _julian(dates):
         written = " au ".join(dict.fromkeys(days))
         start = "du" if len(set(days)) > 1 else "le"
         yield f"Dans le calendrier julien, alors en usage : {start} {written}."
-
-
-def _in_julian(day):
-    """`25 octobre 1415` for 3 November 1415 of the Gregorian calendar."""
-    for late in range(-2, 14):  # Days between the two calendars, from the year 1 to 2099.
-        written = day - timedelta(days=late)
-        if julian_to_gregorian(written.year, written.month, written.day) == day:
-            number = "1er" if written.day == 1 else written.day
-            return f"{number} {_MONTHS[written.month - 1]} {written.year}"
-    return ""  # A 29 February that only the Julian calendar has.
-
-
-_MONTHS = (
-    "janvier février mars avril mai juin juillet août septembre octobre novembre décembre"
-).split()

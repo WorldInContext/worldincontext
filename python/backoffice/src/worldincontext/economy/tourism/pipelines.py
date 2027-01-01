@@ -1,6 +1,8 @@
-"""Tourism: what the visitors spend in a country, and the nights they spend in its regions.
+"""Tourism: how many visitors come, what they spend, where they sleep and what they visit.
 
-The number of visitors of each country needs no code: see ``configured/catalogue``.
+The number of visitors of every country needs no code: see ``configured/catalogue``. Here are the
+administrations that publish their own. The places that they visit are infrastructures: see
+``networks/infrastructures``.
 
 The administration of a country comes first, then a neutral source such as Eurostat. To add a
 country, write a provider that yields ``FigureRecord``, then a pipeline here with
@@ -11,9 +13,14 @@ from functools import partial
 
 from django_data_coverage.models import Authority, Role
 
+from worldincontext.configured.catalogue import get_descriptions
+from worldincontext.figures.places import PlaceFigures
 from worldincontext.figures.statistics import CountryStatistic, DivisionStatistic, Statistic
 from worldincontext.providers.eurostat_regions import EurostatNightsProvider
+from worldincontext.providers.french_museums import FrenchMuseumVisitsProvider
+from worldincontext.providers.ine_tourism import IneArrivalsProvider
 from worldincontext.providers.insee_tourism import CAMPSITES, HOTELS, InseeNightsProvider
+from worldincontext.providers.national_park_service import ParkVisitsProvider
 from worldincontext.providers.world_bank import WorldBankTravelProvider
 from worldincontext.territories import ISO
 from worldincontext.themes import TOURISM
@@ -21,6 +28,7 @@ from worldincontext.themes import TOURISM
 _PER_RESIDENT = ("nights-per-resident", "nuits par habitant", "")
 
 _Tourism = partial(Statistic, theme=TOURISM)
+ARRIVALS = Statistic.from_description(get_descriptions()["world-bank-tourist-arrivals"])
 SPENDING = _Tourism(
     "tourist-spending",
     "Dépenses des visiteurs étrangers",
@@ -62,6 +70,26 @@ CAMPSITE_NIGHTS = _Tourism(
     decimals=1,
 )
 
+_VISITS = ("visit", "visites", "")
+MUSEUM_VISITS = _Tourism(
+    "museum-visits",
+    "Visites des musées",
+    "Entrées de l'année dans les « musées de France », payantes ou gratuites. Une personne qui "
+    "vient deux fois compte deux fois. Un musée fermé pour travaux, ou qui n'a pas répondu, manque "
+    "dans le total de son département et de sa région.",
+    _VISITS,
+    "50000 200000 500000 1000000 3000000 10000000",
+    175,
+)
+PARK_VISITS = _Tourism(
+    "park-visits",
+    "Visites des parcs nationaux",
+    "Entrées de l'année pour le loisir. Une personne qui vient deux fois compte deux fois. Sur "
+    "une route ou une place ouverte à tous, le nombre est une estimation.",
+    _VISITS,
+    "50000 200000 500000 1000000 3000000 10000000",
+    176,
+)
 
 # The world: the balance of payments
 
@@ -163,3 +191,52 @@ class GermanyDivisionsCampsiteNights(GermanyDivisionsNights):
     name = "Nuits au camping des Länder d'Allemagne (Eurostat)"
     statistic = CAMPSITE_NIGHTS
     provider = EurostatNightsProvider(CAMPSITES, counted="Campings, toute l'année", in_germany=True)
+
+
+# Spain: INE
+
+
+class SpainArrivals(CountryStatistic):
+    code = "ine-tourist-arrivals"
+    name = "Touristes venus de l'étranger en Espagne (INE)"
+    statistic = ARRIVALS
+    provider = IneArrivalsProvider()
+    authority = Authority.OFFICIAL
+    official_for = (("ESP", ISO),)
+    page = IneArrivalsProvider.site_url
+
+
+# The places that people visit
+
+
+class PlaceVisits(PlaceFigures):
+    authority = Authority.OFFICIAL
+
+    @property
+    def page(self):
+        return self.provider.site_url
+
+
+class EachMuseumVisits(PlaceVisits):
+    code = "french-museum-visits-each"
+    name = "Visites de chaque musée de France (ministère de la Culture)"
+    statistic = MUSEUM_VISITS
+    places = "french-museums"
+    provider = FrenchMuseumVisitsProvider(by_museum=True)
+
+
+class DivisionMuseumVisits(DivisionStatistic):
+    code = "french-museum-visits"
+    name = "Visites des musées des régions et départements de France (ministère de la Culture)"
+    statistic = MUSEUM_VISITS
+    needs = ("ign-france-divisions",)
+    provider = FrenchMuseumVisitsProvider(by_museum=False)
+    page = FrenchMuseumVisitsProvider.site_url
+
+
+class EachParkVisits(PlaceVisits):
+    code = "nps-park-visits-each"
+    name = "Visites de chaque parc national des États-Unis (National Park Service)"
+    statistic = PARK_VISITS
+    places = "nps-parks"
+    provider = ParkVisitsProvider()

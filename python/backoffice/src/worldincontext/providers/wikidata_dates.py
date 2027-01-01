@@ -1,11 +1,16 @@
 """The dates of Wikidata, that can be a day, a century, or long before the year 1."""
 
 import re
-from datetime import date
+from datetime import date, timedelta
 
-from django_temporal_core import PartialDate
+from django_temporal_core import PartialDate, julian_to_gregorian
 
 _MILLENNIUM, _CENTURY, _DECADE, _YEAR, _MONTH, _DAY = range(6, 12)
+#: The Julian calendar, in the answers of the service.
+JULIAN = ("http://www.wikidata.org/entity/Q1985786", "Q1985786")
+_MONTHS = (
+    "janvier février mars avril mai juin juillet août septembre octobre novembre décembre"
+).split()
 _ROMAN = ((10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I"))
 
 
@@ -49,6 +54,16 @@ def in_words(time: str, precision: str) -> str:
     if unit == _MILLENNIUM:
         return f"{_ordinal((year - 1) // 1000 + 1)} millénaire{before}"
     return f"vers {year:,}{before}".replace(",", " ")
+
+
+def in_julian(day):
+    """`25 octobre 1415` for 3 November 1415 of the Gregorian calendar."""
+    for late in range(-2, 14):  # Days between the two calendars, from the year 1 to 2099.
+        written = day - timedelta(days=late)
+        if julian_to_gregorian(written.year, written.month, written.day) == day:
+            number = "1er" if written.day == 1 else written.day
+            return f"{number} {_MONTHS[written.month - 1]} {written.year}"
+    return ""  # A 29 February that only the Julian calendar has.
 
 
 def _parts(time):
