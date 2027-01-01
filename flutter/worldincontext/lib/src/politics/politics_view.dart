@@ -8,6 +8,7 @@ import '../culture/people_api.dart';
 import '../culture/people_panel.dart';
 import '../format.dart';
 import '../freshness.dart';
+import '../languages.dart';
 import 'laws_view.dart';
 import '../parts.dart';
 import '../sharing.dart';
@@ -43,10 +44,10 @@ class _PoliticsLoaderState<T> extends State<PoliticsLoader<T>> {
     future: _answer,
     builder: (context, answer) {
       if (answer.connectionState != ConnectionState.done) {
-        return const Center(
+        return Center(
           child: Padding(
             padding: EdgeInsets.all(24),
-            child: CircularProgressIndicator(semanticsLabel: 'Chargement'),
+            child: CircularProgressIndicator(semanticsLabel: texts.loading),
           ),
         );
       }
@@ -56,7 +57,7 @@ class _PoliticsLoaderState<T> extends State<PoliticsLoader<T>> {
       }
       if (answer.hasError) {
         return RetryNotice(
-          message: 'Ces données politiques n’ont pas pu être chargées.',
+          message: texts.politicsFailed,
           onRetry: () => setState(() => _answer = widget.load()),
         );
       }
@@ -124,7 +125,7 @@ class _ChamberCard extends StatelessWidget {
   Widget _sitting(BuildContext context, Sitting sitting) => ListRow(
     label: sitting.title.isEmpty ? _kind(sitting.kind) : sitting.title,
     detail:
-        '${DateFormat(sitting.timeKnown ? 'EEEE d MMMM, HH:mm' : 'EEEE d MMMM', 'fr').format(sitting.startsAt.toLocal())}'
+        '${DateFormat(sitting.timeKnown ? 'EEEE d MMMM, HH:mm' : 'EEEE d MMMM', language.code).format(sitting.startsAt.toLocal())}'
         ' · ${_status(sitting.status)}',
     trailing: const Icon(Icons.chevron_right),
     onTap: () => showModal<void>(
@@ -158,19 +159,19 @@ class _ChamberCard extends StatelessWidget {
             for (final ballot in ballots) ballot.source,
           ], topic: ballotsTopic),
           if (sittings.isNotEmpty) ...[
-            const Text('Séances à partir de cette date', style: bold),
+            Text(texts.sittingsFrom, style: bold),
             if (sittings.any((sitting) => sitting.timeKnown))
-              const Text('Heures de votre appareil.'),
+              Text(texts.yourTime),
             for (final sitting in sittings)
               if (sitting.kind == 'plenary') _sitting(context, sitting),
             if (others.isNotEmpty)
               ListRow(
-                label: 'Commissions et autres réunions',
-                detail: '${others.length} à cette période',
+                label: texts.otherMeetings,
+                detail: texts.inThisPeriod(others.length),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => showModal<void>(
                   context,
-                  title: 'Commissions et autres réunions',
+                  title: texts.otherMeetings,
                   maxWidth: 720,
                   builder: (context) => Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -187,23 +188,23 @@ class _ChamberCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   ballotsOn == null
-                      ? 'Aucun scrutin connu à cette date'
-                      : 'Scrutins du ${formatDay(ballotsOn)}',
+                      ? texts.ballotsNone
+                      : texts.ballotsOn(formatDay(ballotsOn)),
                   style: bold,
                 ),
               ),
               step(
-                'Scrutins précédents',
+                texts.ballotsPrevious,
                 Icons.chevron_left,
                 chamber.previousBallotsOn,
               ),
               step(
-                'Scrutins suivants',
+                texts.ballotsNext,
                 Icons.chevron_right,
                 chamber.nextBallotsOn,
               ),
               step(
-                'Derniers scrutins',
+                texts.ballotsLast,
                 Icons.last_page,
                 chamber.nextBallotsOn == null ? null : lastDay,
               ),
@@ -237,7 +238,7 @@ void openBallot(
 }) => showModal<void>(
   context,
   name: WindowAddress.ballot(id),
-  title: number == null ? 'Scrutin' : 'Scrutin n° $number',
+  title: number == null ? texts.ballot : texts.ballotNumber(number),
   maxWidth: 720,
   headerActions: const [ShareButton(iconOnly: true)],
   builder: (_) => PoliticsLoader(
@@ -280,7 +281,7 @@ void _openPersonOf(
 ) => showModal<void>(
   context,
   name: WindowAddress.person(scheme, code),
-  title: 'Personne',
+  title: texts.person,
   maxWidth: 720,
   headerActions: const [ShareButton(iconOnly: true)],
   builder: (_) => PoliticsLoader(
@@ -298,7 +299,7 @@ void _openPersonOf(
         child: PersonPolitics(api: api, person: person, day: day),
       ),
       (_, final life?) => _Named(life.name, child: LifeView(life)),
-      _ => const Empty('Aucune source ne nomme cette personne.'),
+      _ => Empty(texts.personUnknown),
     },
   ),
 );
@@ -392,20 +393,19 @@ class BallotView extends StatelessWidget {
           final code?,
         ))
           ListRow(
-            label: 'Le texte voté',
-            detail: 'Son résumé, son parcours et ses autres scrutins',
+            label: texts.votedText,
+            detail: texts.votedTextDetail,
             leading: const Icon(Icons.article_outlined),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => openText(context, api, chamber, code, day),
           ),
-        if (ballot.required case final votes?)
-          Text('Voix nécessaires pour adopter : $votes'),
+        if (ballot.required case final votes?) Text(texts.votesNeeded(votes)),
         if (ballot.detail != 'full')
           Notice(
             icon: Icons.info_outline,
             message: ballot.detail == 'dissenters'
-                ? 'La source ne liste que les personnes qui n’ont pas suivi leur groupe.'
-                : 'La source ne publie pas le vote de chaque personne.',
+                ? texts.ballotDissenters
+                : texts.ballotNoNames,
           ),
         for (final group in ballot.groups)
           _GroupTile(
@@ -419,7 +419,9 @@ class BallotView extends StatelessWidget {
         for (final vote in ballot.votes)
           if (!ballot.groups.any((group) => group.code == vote.group))
             _PersonRow(vote: vote, onTap: () => _open(context, vote)),
-        Text('Source : ${ballot.publisher}. Licence : ${ballot.license}'),
+        Text(
+          '${texts.sourceIs(ballot.publisher)}. ${texts.license(ballot.license)}',
+        ),
         FreshnessNote(ballot.summary.source, topic: ballotsTopic),
         SourceLink(ballot.url),
       ],
@@ -454,14 +456,15 @@ class PersonPolitics extends StatelessWidget {
         load: () => api.declaration(person, day: day),
         absent: 'declaration_not_found',
         builder: (context, declaration) => ListRow(
-          label: 'Intérêts déclarés',
-          detail:
-              '${declaration.interests.length} · déclaration du '
-              '${formatDay(declaration.filedOn)}',
+          label: texts.interests,
+          detail: texts.interestsDetail(
+            declaration.interests.length,
+            formatDay(declaration.filedOn),
+          ),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => showModal<void>(
             context,
-            title: 'Intérêts déclarés, ${person.name}',
+            title: texts.interestsOf(person.name),
             maxWidth: 720,
             builder: (_) => _DeclarationView(declaration),
           ),
@@ -480,16 +483,11 @@ class PersonPolitics extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 8,
             children: [
-              Text('Derniers votes jusqu’au ${formatDay(day)}.'),
+              Text(texts.lastVotesUntil(formatDay(day))),
               ...freshnessNotes([
                 for (final vote in votes) vote.source,
               ], topic: ballotsTopic),
-              const Notice(
-                icon: Icons.info_outline,
-                message:
-                    'Un scrutin absent de cette liste ne dit pas pourquoi : la personne '
-                    'pouvait être excusée, en mission ou en commission.',
-              ),
+              Notice(icon: Icons.info_outline, message: texts.voteMissingWhy),
               for (final vote in votes)
                 ListRow(
                   label: vote.title,
@@ -534,24 +532,23 @@ class _CareerSummary extends StatelessWidget {
       spacing: 8,
       children: [
         if (held.isNotEmpty) ...[
-          Text('Fonctions au ${formatDay(day)}', style: bold),
+          Text(texts.titleOn(texts.offices, formatDay(day)), style: bold),
           for (final role in held) _RoleRow(role),
         ],
         if (studies.isNotEmpty) ...[
-          const Text('Études', style: bold),
+          Text(texts.studies, style: bold),
           for (final study in studies) _StudyRow(study),
         ],
         ListRow(
-          label: 'Toute la carrière',
+          label: texts.career,
           detail: [
-            formatCount(roles.length - studies.length, 'fonction', 'fonctions'),
-            if (studies.isNotEmpty)
-              formatCount(studies.length, 'étude', 'études'),
+            counted(roles.length - studies.length, texts.officesCount),
+            if (studies.isNotEmpty) counted(studies.length, texts.studiesCount),
           ].join(' · '),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => showModal<void>(
             context,
-            title: 'Carrière, ${person.name}',
+            title: texts.careerOf(person.name),
             maxWidth: 720,
             builder: (_) => _CareerView(roles),
           ),
@@ -575,9 +572,9 @@ class _CareerView extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 8,
       children: [
-        for (final (title, isMain) in const [
-          ('Fonctions principales', true),
-          ('Commissions, groupes et autres fonctions', false),
+        for (final (title, isMain) in [
+          (texts.mainOffices, true),
+          (texts.otherOffices, false),
         ])
           if (roles
                   .where((role) => role.isMain == isMain && !role.isStudy)
@@ -587,13 +584,13 @@ class _CareerView extends StatelessWidget {
             for (final role in some) _RoleRow(role),
           ],
         if (studies.isNotEmpty) ...[
-          Text('Études (${studies.length})', style: bold),
+          Text('${texts.studies} (${studies.length})', style: bold),
           for (final study in studies) _StudyRow(study),
         ],
         const Divider(),
         for (final source in sources.values) ...[
-          Text('Source : ${source.name}', style: bold),
-          if (source.license.isNotEmpty) Text('Licence : ${source.license}'),
+          Text(texts.sourceIs(source.name), style: bold),
+          if (source.license.isNotEmpty) Text(texts.license(source.license)),
           FreshnessNote(source.code),
           SourceLink(source.url),
         ],
@@ -616,7 +613,7 @@ class _StudyRow extends StatelessWidget {
     ];
     return ListRow(
       label: study.organization.isEmpty
-          ? 'École non précisée'
+          ? texts.schoolUnknown
           : sentence(study.organization),
       detail: details.isEmpty ? null : details.join(' · '),
     );
@@ -639,8 +636,8 @@ class _RoleRow extends StatelessWidget {
     ) = role;
     return ListRow(
       label: switch (title) {
-        '' when role.role == 'member' => 'Membre',
-        '' => 'Fonction non précisée',
+        '' when role.role == 'member' => texts.member,
+        '' => texts.officeUnknown,
         _ => title,
       },
       detail: [
@@ -652,20 +649,32 @@ class _RoleRow extends StatelessWidget {
         if (constituency.isNotEmpty)
           constituencyNumber.isEmpty
               ? constituency
-              : '$constituency, ${constituencyNumber == '1' ? '1re' : '${constituencyNumber}e'} circonscription',
+              : texts.constituency(constituency, constituencyNumber),
         formatSpan(role.from, role.to),
       ].join(' · '),
     );
   }
 }
 
-const interestKinds = {
-  'employment': 'Activités professionnelles des cinq années précédentes',
-  'consulting': 'Activités de conseil',
-  'leadership': 'Participation à des organes dirigeants',
-  'shareholding': 'Participations financières',
-  'volunteering': 'Fonctions bénévoles',
-  'office': 'Mandats électifs',
+/// In the order of the page.
+const _interestKinds = [
+  'employment',
+  'consulting',
+  'leadership',
+  'shareholding',
+  'volunteering',
+  'office',
+];
+
+/// Null for a kind that this version does not know.
+String? interestLabel(String kind) => switch (kind) {
+  'employment' => texts.interestEmployment,
+  'consulting' => texts.interestConsulting,
+  'leadership' => texts.interestLeadership,
+  'shareholding' => texts.interestShareholding,
+  'volunteering' => texts.interestVolunteering,
+  'office' => texts.interestOffice,
+  _ => null,
 };
 
 class _DeclarationView extends StatelessWidget {
@@ -683,31 +692,26 @@ class _DeclarationView extends StatelessWidget {
         Text(
           [
             if (declaration.role.isNotEmpty) declaration.role,
-            'déposée le ${formatDay(declaration.filedOn)}',
-            if (publishedOn != null) 'publiée le ${formatDay(publishedOn)}',
+            texts.filedOn(formatDay(declaration.filedOn)),
+            if (publishedOn != null) texts.publishedOn(formatDay(publishedOn)),
           ].join(' · '),
         ),
-        const Notice(
-          icon: Icons.info_outline,
-          message:
-              'Ce sont les mots de la personne qui déclare. Avoir un intérêt '
-              'dans un domaine ne prouve pas qu’il a pesé sur un vote.',
-        ),
-        if (interests.isEmpty) const Text('Aucun intérêt déclaré.'),
+        Notice(icon: Icons.info_outline, message: texts.interestsNote),
+        if (interests.isEmpty) Text(texts.interestsNone),
         // A kind that this version does not know comes last, and is not hidden.
         for (final kind in {
-          ...interestKinds.keys,
+          ..._interestKinds,
           for (final one in interests) one.kind,
         })
           if (interests.where((one) => one.kind == kind).toList()
               case final some when some.isNotEmpty) ...[
-            Text(interestKinds[kind] ?? 'Autres intérêts', style: bold),
+            Text(interestLabel(kind) ?? texts.otherInterests, style: bold),
             for (final interest in some) _interest(interest),
           ],
         const Divider(),
-        Text('Source : ${declaration.publisher}', style: bold),
+        Text(texts.sourceIs(declaration.publisher), style: bold),
         if (declaration.license.isNotEmpty)
-          Text('Licence : ${declaration.license}'),
+          Text(texts.license(declaration.license)),
         FreshnessNote(declaration.source, topic: 'declarations'),
         SourceLink(declaration.url),
       ],
@@ -718,9 +722,10 @@ class _DeclarationView extends StatelessWidget {
     final Interest(:organization, :activity, :starts, :ends) = interest;
     final period = switch ((_month(starts), _month(ends))) {
       ('', '') => '',
-      (final start, '') => 'depuis $start',
-      ('', final end) => 'jusqu’à $end',
-      (final start, final end) => 'de $start à $end',
+      (final start, '') => texts.termSince(start),
+      ('', final end) => texts.untilTime(end),
+      (final start, final end) =>
+        '${texts.termFrom(start)} ${texts.termTo(end)}',
     };
     return ListRow(
       label: organization.isEmpty ? activity : organization,
@@ -798,7 +803,7 @@ class _PersonRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final notes = [
-      if (vote.byProxy) 'Par délégation',
+      if (vote.byProxy) texts.byProxy,
       if (vote.intended.isNotEmpty) _intended(vote.intended),
     ];
     return ListRow(
@@ -838,13 +843,13 @@ class _SittingViewState extends State<_SittingView> {
       children: [
         if (sitting.title.isNotEmpty) Text(sitting.title),
         if (sitting.agenda.isNotEmpty) ...[
-          const Text('Ordre du jour', style: bold),
+          Text(texts.agenda, style: bold),
           for (final item in sitting.agenda) Text('• $item'),
         ],
         if (sitting.hasReport)
-          const Text('Compte rendu', style: bold)
+          Text(texts.report, style: bold)
         else
-          const Text('Le compte rendu n’est pas encore publié ou importé.'),
+          Text(texts.reportNone),
         FreshnessNote(sitting.source, topic: 'debates'),
         if (sitting.hasReport)
           for (final after in _parts)
@@ -862,7 +867,7 @@ class _SittingViewState extends State<_SittingView> {
                   ],
                   if (report.next case final next? when after == _parts.last)
                     ActionButton(
-                      label: 'Lire la suite',
+                      label: texts.readOn,
                       variant: Variant.tonal,
                       onPressed: () => setState(() => _parts.add(next)),
                     ),
@@ -888,9 +893,9 @@ class OutcomeTag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => switch (outcome) {
-    'adopted' => const Tag('Adopté', tone: Tone.success),
-    'rejected' => const Tag('Rejeté', tone: Tone.danger),
-    _ => const Tag('Résultat inconnu'),
+    'adopted' => Tag(texts.adopted, tone: Tone.success),
+    'rejected' => Tag(texts.rejected, tone: Tone.danger),
+    _ => Tag(texts.resultUnknown),
   };
 }
 
@@ -905,35 +910,34 @@ class _Position extends StatelessWidget {
 }
 
 String positionLabel(String position) => switch (position) {
-  'for' => 'Pour',
-  'against' => 'Contre',
-  'abstention' => 'Abstention',
-  'not_voting' => 'Non-votant',
+  'for' => texts.voteFor,
+  'against' => texts.voteAgainst,
+  'abstention' => texts.voteAbstention,
+  'not_voting' => texts.voteNone,
   _ => position,
 };
 
 String _intended(String position) =>
-    'A déclaré ensuite avoir voulu voter : ${positionLabel(position).toLowerCase()}';
+    texts.intended(positionLabel(position).toLowerCase());
 
 String tallyLabel(Tally tally) {
   final counts = [
-    if (tally.votesFor case final count?) '$count pour',
-    if (tally.against case final count?) '$count contre',
-    if (tally.abstentions case final count?)
-      count > 1 ? '$count abstentions' : '$count abstention',
+    if (tally.votesFor case final count?) texts.someFor('$count'),
+    if (tally.against case final count?) texts.someAgainst('$count'),
+    if (tally.abstentions case final count?) counted(count, texts.abstentions),
   ];
-  return counts.isEmpty ? 'Décompte non publié' : counts.join(' · ');
+  return counts.isEmpty ? texts.tallyUnknown : counts.join(' · ');
 }
 
 String _kind(String kind) => switch (kind) {
-  'plenary' => 'Séance publique',
-  'committee' => 'Commission',
-  _ => 'Réunion',
+  'plenary' => texts.sittingPlenary,
+  'committee' => texts.sittingCommittee,
+  _ => texts.sittingOther,
 };
 
 String _status(String status) => switch (status) {
-  'planned' => 'Prévue',
-  'confirmed' => 'Confirmée',
-  'cancelled' => 'Annulée',
+  'planned' => texts.sittingPlanned,
+  'confirmed' => texts.sittingConfirmed,
+  'cancelled' => texts.sittingCancelled,
   _ => status,
 };

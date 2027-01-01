@@ -10,6 +10,7 @@ import '../loaded.dart';
 import '../parts.dart';
 import 'politics_api.dart';
 import 'politics_view.dart';
+import '../languages.dart';
 
 /// Who was in charge that day. Nothing at all when no source knows.
 List<Widget> governmentSection(
@@ -21,8 +22,8 @@ List<Widget> governmentSection(
   if (government.error case ApiException()) {
     return [
       RetryNotice(
-        title: 'Dirigeants non chargés',
-        message: 'La liste des dirigeants n’a pas pu être lue.',
+        title: texts.leadersFailedTitle,
+        message: texts.leadersFailed,
         onRetry: onRetry,
       ),
     ];
@@ -72,24 +73,24 @@ class _OfficeCardState extends State<_OfficeCard> {
         children: [
           Text(name, style: bold),
           if (!isShared && holders.length > 1)
-            const Notice(
-              icon: Icons.info_outline,
-              message:
-                  'Plusieurs personnes sont possibles à cette date : les sources '
-                  'diffèrent, ou la date du changement n’est pas connue au jour près.',
-            ),
+            Notice(icon: Icons.info_outline, message: texts.leadersSeveral),
           for (final holder in shown)
             _HolderRow(holder, api: widget.api, day: widget.day),
           if (holders.length > _few)
             ActionButton(
-              label: _all ? 'Réduire' : 'Afficher les ${holders.length}',
+              label: _all ? texts.showLess : texts.showAll(holders.length),
               variant: Variant.plain,
               size: ControlSize.small,
               onPressed: () => setState(() => _all = !_all),
             ),
           Text(
-            '${sources.length > 1 ? 'Sources' : 'Source'} : '
-            '${[for (final source in sources) '${source.name} (${authorityLabel(source.authority).toLowerCase()})'].join(' ; ')}',
+            texts.sourcesAre(
+              sources.length,
+              [
+                for (final source in sources)
+                  '${source.name} (${authorityLabel(source.authority).toLowerCase()})',
+              ].join(texts.semicolon),
+            ),
             style: mutedStyle(context),
           ),
           ...freshnessNotes([for (final source in sources) source.code]),
@@ -125,7 +126,7 @@ class _HolderRow extends StatelessWidget {
       detail: [
         ...titles,
         formatTerm(reference.period),
-        if (!certain) 'date incertaine',
+        if (!certain) texts.uncertainDate,
       ].join(' · '),
       trailing: switch (holder.career) {
         _? => const Icon(Icons.chevron_right),
@@ -149,7 +150,7 @@ class _HolderRow extends StatelessWidget {
         day,
         more: [
           const Divider(),
-          Text('Source du mandat : ${source.name}', style: bold),
+          Text(texts.officeSource(source.name), style: bold),
           FreshnessNote(source.code),
           SourceLink(page),
         ],

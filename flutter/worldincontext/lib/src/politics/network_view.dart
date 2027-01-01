@@ -10,6 +10,7 @@ import 'network_layout.dart';
 import '../parts.dart';
 import 'politics_api.dart';
 import 'politics_view.dart';
+import '../languages.dart';
 
 /// The width under which the drawing leaves its place to a list.
 const _wide = 840.0;
@@ -93,13 +94,13 @@ List<NetworkNode> _around(NetworkPart part, NetworkNode node) => switch (node) {
   final NetworkGroup group => part.groups[group] ?? const [],
 };
 
-/// A few words for the buttons. [interestKinds] has the whole names.
-const _kinds = {
-  'shareholding': 'Participations',
-  'employment': 'Activités',
-  'consulting': 'Conseil',
-  'leadership': 'Direction',
-  'volunteering': 'Bénévolat',
+/// A few words for the buttons. [interestLabel] has the whole names.
+Map<String, String> get _kinds => {
+  'shareholding': texts.kindShareholding,
+  'employment': texts.kindEmployment,
+  'consulting': texts.kindConsulting,
+  'leadership': texts.kindLeadership,
+  'volunteering': texts.kindVolunteering,
 };
 
 class _Choices extends StatelessWidget {
@@ -126,7 +127,7 @@ class _Choices extends StatelessWidget {
           ),
       if (network.kinds.length > 1)
         ShownButton(
-          label: 'Tous les intérêts',
+          label: texts.allInterests,
           shown: network.kind == null,
           onPressed: () => network.chooseKind(null),
         ),
@@ -159,14 +160,13 @@ class _Groups extends StatelessWidget {
 String _countOf(NetworkPart part, NetworkNode node) => switch (node) {
   NetworkOrganization(:final people) => _people(people.length),
   final NetworkGroup group => _people(part.groups[group]?.length ?? 0),
-  final NetworkPerson person => formatCount(
+  final NetworkPerson person => counted(
     part.shared[person]?.length ?? 0,
-    'lien',
-    'liens',
+    texts.linksCount,
   ),
 };
 
-String _people(int count) => formatCount(count, 'personne', 'personnes');
+String _people(int count) => counted(count, texts.people);
 
 /// Whole, so that a name is measured as it is drawn.
 TextStyle _nameStyle(BuildContext context) =>
@@ -562,14 +562,14 @@ class _NetworkPanel extends StatelessWidget {
     return Panel(
       // Starts each thing at the top.
       key: ValueKey(open),
-      title: open?.name ?? 'Réseau au ${formatDay(network.day)}',
+      title: open?.name ?? texts.titleOn(texts.network, formatDay(network.day)),
       scrollable: true,
       actions: [
         if (open != null) ...[
-          IconAction(Icons.arrow_back, 'Retour', onPressed: network.back),
+          IconAction(Icons.arrow_back, texts.back, onPressed: network.back),
           IconAction(
             Icons.hub_outlined,
-            'Tout le réseau',
+            texts.wholeNetwork,
             onPressed: network.lookAtAll,
           ),
         ],
@@ -593,12 +593,9 @@ class _NetworkPanel extends StatelessWidget {
                 api: api,
                 drawn: drawn,
               ),
-            const Notice(
+            Notice(
               icon: Icons.info_outline,
-              message:
-                  'Ce sont les mots de la personne qui déclare. Avoir un '
-                  'intérêt dans une société ne prouve pas qu’il a pesé sur un '
-                  'vote.',
+              message: texts.networkInterestsNote,
             ),
             _Sources(loaded.value!),
           ],
@@ -634,9 +631,7 @@ class _OverviewState extends State<_Overview> {
   Widget build(BuildContext context) {
     final _Overview(:network, :part, :drawn) = widget;
     if (part.organizations.isEmpty) {
-      return const Empty(
-        'Aucune organisation n’est déclarée par deux personnes à cette date.',
-      );
+      return Empty(texts.networkNone);
     }
     final search = foldText(_search.trim());
     final found = <NetworkNode>[
@@ -648,25 +643,30 @@ class _OverviewState extends State<_Overview> {
       spacing: 8,
       children: [
         Text(
-          '${formatCount(part.organizations.length, 'organisation déclarée', 'organisations déclarées')} '
-          'par plusieurs des ${_people(part.shared.length)} de ce réseau.'
-          '${drawn ? ' Le dessin montre les plus déclarées, et qui les relie.' : ''}',
+          [
+            counted(
+              part.organizations.length,
+              (count, number) => texts.networkSummary(
+                count,
+                number,
+                _people(part.shared.length),
+              ),
+            ),
+            if (drawn) texts.networkDrawn,
+          ].join(' '),
         ),
         InputField(
-          label: 'Rechercher',
-          hint: 'Organisation, personne ou groupe',
+          label: texts.search,
+          hint: texts.networkSearch,
           value: _search,
           onChanged: (text) => setState(() => _search = text ?? ''),
         ),
-        if (found.isEmpty) const Text('Rien de ce nom dans ce réseau.'),
+        if (found.isEmpty) Text(texts.networkNobody),
         for (final node in found.take(_rows))
           _Row(part: part, node: node, onOpen: network.lookAt),
-        if (found.length > _rows)
-          Text(
-            'Et ${found.length - _rows} de plus : cherchez-les par leur nom.',
-          ),
+        if (found.length > _rows) Text(texts.networkMore(found.length - _rows)),
         if (!drawn && search.isEmpty) ...[
-          const Text('Groupes', style: bold),
+          Text(texts.groups, style: bold),
           _Groups(part: part, network: network),
         ],
       ],
@@ -719,7 +719,8 @@ class _Opened extends StatelessWidget {
     NetworkPerson person,
   ) => {
     for (final link in organization.links)
-      if (link.person == person) interestKinds[link.kind] ?? 'Autre intérêt',
+      if (link.person == person)
+        interestLabel(link.kind) ?? texts.otherInterest,
   }.join(' · ');
 
   @override
@@ -730,11 +731,12 @@ class _Opened extends StatelessWidget {
       spacing: 8,
       children: [
         Text(switch (open) {
-          NetworkOrganization(:final people) =>
-            '${_people(people.length)} déclarent cette organisation.',
+          NetworkOrganization(:final people) => counted(
+            people.length,
+            texts.declareOrganization,
+          ),
           NetworkPerson(:final chamberName) => chamberName,
-          NetworkGroup() =>
-            '${formatCount(around.length, 'membre', 'membres')} dans ce réseau.',
+          NetworkGroup() => counted(around.length, texts.membersInNetwork),
         }),
         if (!drawn) _Tree(centre: open, around: around, onOpen: network.lookAt),
         if (drawn)
@@ -758,7 +760,7 @@ class _Opened extends StatelessWidget {
                 )
                     when network.kind == null =>
                   _kindsOf(organization, person),
-                (_, NetworkGroup()) => 'Groupe à son dernier vote',
+                (_, NetworkGroup()) => texts.groupAtLastVote,
                 _ => null,
               },
             ),
@@ -844,17 +846,19 @@ class _Sources extends StatelessWidget {
     children: [
       const Divider(),
       Text(
-        '${formatCount(network.declared, 'déclaration lue', 'déclarations lues')} : '
-        'celles des personnes qui ont voté depuis le '
-        '${formatDay(network.since)}.',
+        counted(
+          network.declared,
+          (count, number) => texts.networkDeclarations(
+            count,
+            number,
+            formatDay(network.since),
+          ),
+        ),
       ),
-      const Text(
-        'Une organisation n’est reconnue que par son nom : deux orthographes '
-        'peuvent en faire deux, et deux homonymes une seule.',
-      ),
+      Text(texts.networkNames),
       for (final source in network.sources) ...[
-        Text('Source : ${source.publisher}', style: bold),
-        if (source.license.isNotEmpty) Text('Licence : ${source.license}'),
+        Text(texts.sourceIs(source.publisher), style: bold),
+        if (source.license.isNotEmpty) Text(texts.license(source.license)),
         FreshnessNote(source.code, topic: 'declarations'),
         SourceLink(source.url),
       ],

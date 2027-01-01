@@ -1771,5 +1771,693 @@
         "type": "int"
       }
     }
+  },
+  "elections": "Elections",
+  "leaveTerritory": "Close this territory",
+  "previousMap": "Back to the previous map",
+  "electionsUnpublished": "No election is published.",
+  "electionsNone": "No election known before this date on this map.",
+  "quoted": "“{text}”",
+  "@quoted": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "seeOnMap": "See on the map",
+  "allElections": "All elections",
+  "electionNoResult": "No result known here for this election.",
+  "seeOthers": "See the {count} others",
+  "@seeOthers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "registered": "Registered voters",
+  "voters": "People who voted",
+  "blankVotes": "Blank votes",
+  "spoiledVotes": "Spoiled votes",
+  "blankAndSpoiled": "Blank and spoiled",
+  "votes": "Votes",
+  "validVotes": "Valid votes",
+  "aheadIsNotElected": "Coming first does not mean being elected.",
+  "votesCount": "{count, plural, one{{number} vote} other{{number} votes}}",
+  "@votesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "lastElections": "Latest elections",
+  "turnout": "turnout {share}",
+  "@turnout": {
+    "placeholders": {
+      "share": {
+        "type": "String"
+      }
+    }
+  },
+  "namesAnd": " and ",
+  "tied": "{names} tied",
+  "@tied": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "ahead": "{name} ahead",
+  "@ahead": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "aheadWith": "{name} ahead with {share}",
+  "@aheadWith": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "share": {
+        "type": "String"
+      }
+    }
+  },
+  "lastLaws": "Latest laws",
+  "seeLaws": "See the laws",
+  "movingTexts": "Bills under consideration",
+  "seeTexts": "See the bills",
+  "latestOf": "The {count} most recent",
+  "@latestOf": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "signedOn": "signed on {day}",
+  "@signedOn": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "inForceOn": "in force from {day}",
+  "@inForceOn": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "lawText": "Text of a law",
+  "lawNoSummary": "The source publishes no summary of this text.",
+  "lawSummary": "What the official summary says",
+  "readText": "Read the text",
+  "lawNoDate": "The source does not say when this law comes into force.",
+  "lawSteps": "Its progress",
+  "lawBallots": "Its votes ({count})",
+  "@lawBallots": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pageOf": "Page: {name}",
+  "@pageOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "afterShownDay": "after the date shown",
+  "lawNumber": "Law no. {number}",
+  "@lawNumber": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "lawPending": "Under consideration",
+  "law": "Law",
+  "adopted": "Adopted",
+  "rejected": "Rejected",
+  "withdrawn": "Withdrawn",
+  "lapsed": "Lapsed",
+  "leadersFailedTitle": "Leaders not loaded",
+  "leadersFailed": "The list of leaders could not be read.",
+  "leadersSeveral": "Several people are possible on this date: the sources differ, or the exact day of the change is not known.",
+  "sourcesAre": "{count, plural, one{Source: {names}} other{Sources: {names}}}",
+  "@sourcesAre": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "semicolon": "; ",
+  "officeSource": "Source for the office: {name}",
+  "@officeSource": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "politicsFailed": "This political data could not be loaded.",
+  "sittingsFrom": "Sittings from this date onwards",
+  "yourTime": "Times of your device.",
+  "otherMeetings": "Committees and other meetings",
+  "inThisPeriod": "{count} in this period",
+  "@inThisPeriod": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ballotsNone": "No vote known on this date",
+  "ballotsOn": "Votes on {day}",
+  "@ballotsOn": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "ballotsPrevious": "Previous votes",
+  "ballotsNext": "Next votes",
+  "ballotsLast": "Latest votes",
+  "ballot": "Vote",
+  "ballotNumber": "Vote no. {number}",
+  "@ballotNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "person": "Person",
+  "personUnknown": "No source names this person.",
+  "votedText": "The text voted on",
+  "votedTextDetail": "Its summary, its progress and its other votes",
+  "votesNeeded": "Votes needed to adopt: {count}",
+  "@votesNeeded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ballotDissenters": "The source only lists the people who did not follow their group.",
+  "ballotNoNames": "The source does not publish how each person voted.",
+  "interests": "Declared interests",
+  "interestsDetail": "{count} · declaration of {day}",
+  "@interestsDetail": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "interestsOf": "Declared interests, {name}",
+  "@interestsOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "lastVotesUntil": "Latest votes up to {day}.",
+  "@lastVotesUntil": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "voteMissingWhy": "A vote missing from this list does not say why: the person could be excused, on a mission or in a committee.",
+  "offices": "Offices",
+  "studies": "Studies",
+  "career": "Whole career",
+  "careerOf": "Career, {name}",
+  "@careerOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "officesCount": "{count, plural, one{{number} office} other{{number} offices}}",
+  "@officesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "studiesCount": "{count, plural, one{{number} course of study} other{{number} courses of study}}",
+  "@studiesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "mainOffices": "Main offices",
+  "otherOffices": "Committees, groups and other offices",
+  "schoolUnknown": "School not given",
+  "member": "Member",
+  "officeUnknown": "Office not given",
+  "constituency": "{place}, constituency {number}",
+  "@constituency": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "interestEmployment": "Professional activities of the five previous years",
+  "interestConsulting": "Consulting activities",
+  "interestLeadership": "Positions in governing bodies",
+  "interestShareholding": "Financial holdings",
+  "interestVolunteering": "Voluntary positions",
+  "interestOffice": "Elected offices",
+  "otherInterests": "Other interests",
+  "otherInterest": "Other interest",
+  "filedOn": "filed on {day}",
+  "@filedOn": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "publishedOn": "published on {day}",
+  "@publishedOn": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "interestsNote": "These are the words of the person who declares. Having an interest in a field does not prove that it influenced a vote.",
+  "interestsNone": "No interest declared.",
+  "untilTime": "until {time}",
+  "@untilTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "byProxy": "By proxy",
+  "agenda": "Agenda",
+  "report": "Report",
+  "reportNone": "The report is not published or imported yet.",
+  "readOn": "Read on",
+  "resultUnknown": "Result unknown",
+  "voteFor": "For",
+  "voteAgainst": "Against",
+  "voteAbstention": "Abstention",
+  "voteNone": "Did not vote",
+  "intended": "Said afterwards that they meant to vote: {position}",
+  "@intended": {
+    "placeholders": {
+      "position": {
+        "type": "String"
+      }
+    }
+  },
+  "someFor": "{votes} for",
+  "@someFor": {
+    "placeholders": {
+      "votes": {
+        "type": "String"
+      }
+    }
+  },
+  "someAgainst": "{votes} against",
+  "@someAgainst": {
+    "placeholders": {
+      "votes": {
+        "type": "String"
+      }
+    }
+  },
+  "abstentions": "{count, plural, one{{number} abstention} other{{number} abstentions}}",
+  "@abstentions": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "tallyUnknown": "Count not published",
+  "sittingPlenary": "Public sitting",
+  "sittingCommittee": "Committee",
+  "sittingOther": "Meeting",
+  "sittingPlanned": "Planned",
+  "sittingConfirmed": "Confirmed",
+  "sittingCancelled": "Cancelled",
+  "ballots": "Votes",
+  "byVote": "By vote",
+  "byGroup": "By group",
+  "previousDay": "Previous day",
+  "nextDay": "Next day",
+  "ballotsNoneSentence": "No vote known on this date.",
+  "allDetails": "All the details",
+  "ballotNoVotes": "The source does not publish the votes of each person here.",
+  "hemicycle": "Hemicycle",
+  "room": "Chamber",
+  "roomDissenters": "The source only names the people who did not follow their group. The other seats have no name.",
+  "roomTotalDiffers": "The official total and the list of names differ slightly in the source.",
+  "roomOnlyFor": "Only the votes for are counted here. An empty seat therefore does not mean that the person was against.",
+  "roomEmptySeat": "An empty seat does not say why: the person could be excused, on a mission or in a committee.",
+  "roomGrey": "In grey, the groups whose colour is not given by the source.",
+  "roomUnknown": "The shape of the chamber is not known: the seats are drawn in a half circle.",
+  "roomLeftToRight": "The groups are placed as in the chamber, from left to right. This is not the exact seat of each person.",
+  "roomAsPlaced": "The groups are placed as in the chamber. This is not the exact seat of each person.",
+  "roomBySize": "The source does not say where the groups sit: they are placed from the largest to the smallest.",
+  "forAgainst": "for – against",
+  "forNeeded": "votes for / votes needed",
+  "votesForLabel": "votes for",
+  "roomDrawn": "{room} with {seats} seats. {tally}. “All the details” gives the same votes.",
+  "@roomDrawn": {
+    "placeholders": {
+      "room": {
+        "type": "String"
+      },
+      "seats": {
+        "type": "int"
+      },
+      "tally": {
+        "type": "String"
+      }
+    }
+  },
+  "noVoteRecorded": "No vote recorded",
+  "personUnnamed": "A person whose name is not published",
+  "memberOfGroup": "A member of the group",
+  "notInBallot": "Not in the list of this vote.",
+  "touchSeat": "Touch a seat",
+  "touchSeatWhy": "to see who sits there, and follow this person from one vote to the next.",
+  "votesAndInterests": "Votes and interests of {name}",
+  "@votesAndInterests": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "noVotes": "No vote",
+  "kindShareholding": "Holdings",
+  "kindEmployment": "Activities",
+  "kindConsulting": "Consulting",
+  "kindLeadership": "Governing bodies",
+  "kindVolunteering": "Voluntary",
+  "allInterests": "All interests",
+  "linksCount": "{count, plural, one{{number} link} other{{number} links}}",
+  "@linksCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "network": "Network",
+  "back": "Back",
+  "wholeNetwork": "The whole network",
+  "networkInterestsNote": "These are the words of the person who declares. Having an interest in a company does not prove that it influenced a vote.",
+  "networkNone": "No organisation is declared by two people on this date.",
+  "networkSummary": "{count, plural, one{{number} organisation declared by several of the {people} in this network.} other{{number} organisations declared by several of the {people} in this network.}}",
+  "@networkSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      },
+      "people": {
+        "type": "String"
+      }
+    }
+  },
+  "networkDrawn": "The drawing shows the most declared ones, and who links them.",
+  "networkSearch": "Organisation, person or group",
+  "networkNobody": "Nothing with this name in this network.",
+  "networkMore": "And {count} more: search for them by name.",
+  "@networkMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "groups": "Groups",
+  "declareOrganization": "{count, plural, one{{number} person declares this organisation.} other{{number} people declare this organisation.}}",
+  "@declareOrganization": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "membersInNetwork": "{count, plural, one{{number} member in this network.} other{{number} members in this network.}}",
+  "@membersInNetwork": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "groupAtLastVote": "Group at their latest vote",
+  "networkDeclarations": "{count, plural, one{{number} declaration read: those of the people who have voted since {day}.} other{{number} declarations read: those of the people who have voted since {day}.}}",
+  "@networkDeclarations": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "networkNames": "An organisation is only recognised by its name: two spellings can make two of it, and two with the same name only one.",
+  "frontNone": "No vote or event known around {day}.",
+  "@frontNone": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "alsoThatDay": "Also on this date",
+  "inTheWorld": "Around the world",
+  "newsOfWeek": "The news of the week",
+  "howItCame": "How it came to this",
+  "censuresOfMonth": "The motions of no confidence of the last month.",
+  "sameTextVotes": "The votes on the same text, found by its title. Some may be missing.",
+  "alsoThisWeek": "Also this week",
+  "votesFrom": "Votes: {sources}.",
+  "@votesFrom": {
+    "placeholders": {
+      "sources": {
+        "type": "String"
+      }
+    }
+  },
+  "eventsFrom": "Events: {sources}.",
+  "@eventsFrom": {
+    "placeholders": {
+      "sources": {
+        "type": "String"
+      }
+    }
+  },
+  "newsFrom": "News: {sources}.",
+  "@newsFrom": {
+    "placeholders": {
+      "sources": {
+        "type": "String"
+      }
+    }
+  },
+  "leadRule": "The vote put forward is chosen by a rule: a motion of no confidence, then a formal vote set in advance, then the text on which the most people voted.",
+  "inFigures": "{name} in figures",
+  "@inFigures": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "figureIn": "{name}, in {unit}, {period}",
+  "@figureIn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      },
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "itsRank": "Its rank in the world",
+  "whoChanged": "Who changed their vote?",
+  "votedTwice": "{count, plural, one{{number} person voted on {first} and on {last}.} other{{number} people voted on {first} and on {last}.}}",
+  "@votedTwice": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      },
+      "first": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "votedSame": "They all made the same choice.",
+  "votedOther": "{same} made the same choice, {moved} another one.",
+  "@votedOther": {
+    "placeholders": {
+      "same": {
+        "type": "String"
+      },
+      "moved": {
+        "type": "String"
+      }
+    }
+  },
+  "voteMove": "{was, select, for{From for} against{From against} other{From abstention}} {became, select, for{to for} against{to against} other{to abstention}}",
+  "@voteMove": {
+    "placeholders": {
+      "was": {
+        "type": "String"
+      },
+      "became": {
+        "type": "String"
+      }
+    }
+  },
+  "headlineAdopted": "Adopted: {subject}",
+  "@headlineAdopted": {
+    "placeholders": {
+      "subject": {
+        "type": "String"
+      }
+    }
+  },
+  "headlineRejected": "Rejected: {subject}",
+  "@headlineRejected": {
+    "placeholders": {
+      "subject": {
+        "type": "String"
+      }
+    }
+  },
+  "censureVotes": "{votes} for the motion of no confidence.",
+  "@censureVotes": {
+    "placeholders": {
+      "votes": {
+        "type": "String"
+      }
+    }
+  },
+  "censureVotesNeeded": "{votes} for the motion of no confidence, {required} were needed.",
+  "@censureVotesNeeded": {
+    "placeholders": {
+      "votes": {
+        "type": "String"
+      },
+      "required": {
+        "type": "String"
+      }
+    }
+  },
+  "tallyUnknownSentence": "The count is not published.",
+  "leadOfFor": "The lead of the votes for went from {before} to {now} since {day}.",
+  "@leadOfFor": {
+    "placeholders": {
+      "before": {
+        "type": "String"
+      },
+      "now": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "seeSeats": "See the vote seat by seat",
+  "worldThatDay": "Around the world, on that day",
+  "worldThatWeek": "Around the world, that week",
+  "worldOngoing": "Around the world, under way",
+  "adoption": "Adopted",
+  "rejection": "Rejected",
+  "vote": "Vote",
+  "votesOfNeeded": "{votes} of the {required} votes needed",
+  "@votesOfNeeded": {
+    "placeholders": {
+      "votes": {
+        "type": "int"
+      },
+      "required": {
+        "type": "int"
+      }
+    }
   }
 }
