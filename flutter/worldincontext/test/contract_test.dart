@@ -99,6 +99,7 @@ void main() {
     ('votes', 'PersonVotes'),
     ('declaration', 'Declaration'),
     ('career', 'Career'),
+    ('person', 'Person'),
     ('network', 'Network'),
     ('chambers', 'Chambers'),
     ('race', 'Race'),
@@ -180,6 +181,7 @@ void main() {
       'chamber',
       'code',
     });
+    expect(required('/v1/people/{scheme}/{code}'), {'scheme', 'code'});
     expect(required('/v1/people/{scheme}/{code}/career'), {
       'scheme',
       'code',

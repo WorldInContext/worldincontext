@@ -142,20 +142,16 @@ class _HolderRow extends StatelessWidget {
 
   /// The page of the person, then the source that the line opens for the others.
   void _open(BuildContext context, Person person, Source source, String page) =>
-      showModal<void>(
+      openPerson(
         context,
-        title: person.name,
-        maxWidth: 720,
-        builder: (_) => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 8,
-          children: [
-            PersonPolitics(api: api, person: person, day: day),
-            const Divider(),
-            Text('Source du mandat : ${source.name}', style: bold),
-            FreshnessNote(source.code),
-            SourceLink(page),
-          ],
-        ),
+        api,
+        person,
+        day,
+        more: [
+          const Divider(),
+          Text('Source du mandat : ${source.name}', style: bold),
+          FreshnessNote(source.code),
+          SourceLink(page),
+        ],
       );
 }

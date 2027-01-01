@@ -624,16 +624,8 @@ class _Who extends StatelessWidget {
                   label: 'Votes et intérêts de ${followed.name}',
                   variant: Variant.outlined,
                   size: ControlSize.small,
-                  onPressed: () => showModal<void>(
-                    context,
-                    title: followed.name,
-                    maxWidth: 720,
-                    builder: (_) => PersonPolitics(
-                      api: api,
-                      person: followed,
-                      day: hemicycle.day,
-                    ),
-                  ),
+                  onPressed: () =>
+                      openPerson(context, api, followed, hemicycle.day),
                 ),
                 ActionButton(
                   label: 'Ne plus suivre',

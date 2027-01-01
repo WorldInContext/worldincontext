@@ -70,12 +70,12 @@ Chaque vue a son adresse, après le `#` : la page, puis ce qu'elle montre. L'ouv
 | `#/hemicycle?day=2023-03-20&chamber=<code>&ballot=<scrutin>` | Un scrutin, siège par siège |
 | `#/network?chamber=<code>&kind=<sorte>` | Le réseau des intérêts déclarés |
 | `#/front?day=2023-03-20` | La une d'un jour |
-| `…&window=ballot:<scrutin>` ou `…&window=text:<chambre>/<texte>` | Le détail d'un scrutin ou d'une loi, au-dessus de n'importe quelle page |
+| `…&window=ballot:<scrutin>` ou `…&window=text:<chambre>/<texte>` ou `…&window=person:<registre>/<code>` | Le détail d'un scrutin ou d'une loi, ou la fiche d'une personne, au-dessus de n'importe quelle page |
 
 - Une adresse n'a que des codes de l'API et des mots jamais traduits : elle doit garder son sens dans une autre langue et dans les versions suivantes.
 - Ce qu'une adresse ne dit pas reste comme c'est, ou comme au départ. Ce que personne ne connaît est ignoré.
 - **Copier le lien** copie l'adresse de la vue. Une application de bureau ou mobile ne connaît pas celle du site : donnez-la avec `--dart-define=APP_URL=https://…`, sinon le bouton n'apparaît pas. Un lien s'ouvre toujours dans le navigateur.
-- N'ont pas d'adresse : la fiche d'une personne, une séance, le lien choisi dans une fiche, et la place et le zoom de la carte.
+- N'ont pas d'adresse : une séance, le lien choisi dans une fiche, et la place et le zoom de la carte.
 - Les liens reçus par e-mail (`#sign_in=…`) n'ont pas de `/` : ils ne se confondent jamais avec une vue.
 
 ## Dates

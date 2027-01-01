@@ -881,6 +881,17 @@ async fn a_territory_leads_to_ballots_votes_and_debates() {
     assert_eq!(declared["interests"][0]["organization"], "Demo Water Ltd");
     assert_eq!(declared["interests"][0]["starts"], "2018-05");
 
+    // A code is enough to find the name again.
+    let (status, person) = get(&app, "/v1/people/demo/0").await;
+    assert_eq!(status, 200, "{person}");
+    assert_eq!(person["code"], "0");
+    assert_eq!(person["name"], "Ada");
+    let (_, leader) = get(&app, "/v1/people/wikidata/Q2124").await;
+    assert_eq!(leader["name"], "Valéry Giscard d'Estaing");
+    let (status, nobody) = get(&app, "/v1/people/demo/nobody").await;
+    assert_eq!(status, 404);
+    assert_eq!(nobody["error"]["code"], "person_not_found");
+
     // The main roles first, and what a second source repeats only once.
     let career = "/v1/people/demo/0/career?at";
     let (status, body) = get(&app, &format!("{career}=2020-06-01")).await;
@@ -1119,6 +1130,8 @@ async fn a_source_that_is_not_published_is_never_shown() {
     let parliament = format!("/v1/territories/{id}/parliament?at=2020-06-01");
     let (_, body) = get(&app, &parliament).await;
     assert_eq!(body["chambers"][0]["ballots_on"], Value::Null, "{body}");
+    let (status, _) = get(&app, "/v1/people/demo/1").await;
+    assert_eq!(status, 404);
 }
 
 #[tokio::test]
