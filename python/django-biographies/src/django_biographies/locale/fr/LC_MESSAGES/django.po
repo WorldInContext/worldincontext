@@ -1,0 +1,125 @@
+# French translation.
+msgid ""
+msgstr ""
+"Report-Msgid-Bugs-To: \n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;\n"
+
+#: apps.py
+msgid "Biographies"
+msgstr "Biographies"
+
+#: models.py
+msgid "code"
+msgstr "code"
+
+#: models.py
+msgid "name"
+msgstr "nom"
+
+#: models.py
+msgid "description"
+msgstr "description"
+
+#: models.py
+msgid "position"
+msgstr "position"
+
+#: models.py
+msgid "domain"
+msgstr "domaine"
+
+#: models.py
+msgid "domains"
+msgstr "domaines"
+
+#: models.py
+msgid "source"
+msgstr "source"
+
+#: models.py
+msgid "born"
+msgstr "naissance"
+
+#: models.py
+msgid "died"
+msgstr "décès"
+
+#: models.py
+msgid "renown"
+msgstr "notoriété"
+
+#: models.py
+msgid "url"
+msgstr "adresse"
+
+#: models.py
+msgid "person"
+msgstr "personne"
+
+#: models.py
+msgid "people"
+msgstr "personnes"
+
+#: models.py
+msgid "Give a list of codes of domains, at least one."
+msgstr "Donnez une liste de codes de domaines, au moins un."
+
+#: models.py
+msgid "Birth"
+msgstr "Naissance"
+
+#: models.py
+msgid "Study"
+msgstr "Études"
+
+#: models.py
+msgid "Work"
+msgstr "Travail"
+
+#: models.py
+msgid "Residence"
+msgstr "Résidence"
+
+#: models.py
+msgid "Award"
+msgstr "Récompense"
+
+#: models.py
+msgid "Death"
+msgstr "Décès"
+
+#: models.py
+msgid "kind"
+msgstr "type"
+
+#: models.py
+msgid "title"
+msgstr "titre"
+
+#: models.py
+msgid "detail"
+msgstr "détail"
+
+#: models.py
+msgid "location"
+msgstr "lieu"
+
+#: models.py
+msgid "latitude"
+msgstr "latitude"
+
+#: models.py
+msgid "longitude"
+msgstr "longitude"
+
+#: models.py
+msgid "step"
+msgstr "étape"
+
+#: models.py
+msgid "steps"
+msgstr "étapes"
