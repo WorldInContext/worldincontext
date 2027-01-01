@@ -26,7 +26,7 @@ def test_facts_recorded_with_long_digests_are_still_known():
     executor.recorder.record_unapplied(APP, "0005_shorter_digests")
 
     executor = MigrationExecutor(connection)
-    executor.migrate(executor.loader.graph.leaf_nodes())
+    executor.migrate([(APP, "0005_shorter_digests")])
 
     fact = RecordedFact.objects.get(key_digest=UUID("ab" * 16))
     assert (fact.key, fact.fingerprint) == ("bolt", UUID("cd" * 16))
