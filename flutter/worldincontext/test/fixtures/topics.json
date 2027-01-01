@@ -694,6 +694,13 @@
       "is_known": true
     },
     {
+      "code": "creations:arts",
+      "name": "Œuvres",
+      "sector": "Découvertes et œuvres",
+      "line": "culture",
+      "is_known": true
+    },
+    {
       "code": "people:music",
       "name": "Musiciens",
       "sector": "Personnalités",

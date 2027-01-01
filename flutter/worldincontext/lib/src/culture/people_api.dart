@@ -142,6 +142,7 @@ class PersonDetail {
       died = json['died']! as String,
       url = json['url']! as String,
       steps = readList(json['steps'], LifeStep.fromJson),
+      creations = readList(json['creations'], PersonCreation.fromJson),
       sources = readList(json['sources'], Source.fromJson);
 
   final String name;
@@ -153,7 +154,23 @@ class PersonDetail {
   /// In the order of their start. Those that nobody dates come last.
   final List<LifeStep> steps;
 
+  /// In the order of their dates. Those that nobody dates come last.
+  final List<PersonCreation> creations;
+
   final List<Source> sources;
+}
+
+/// A discovery or a work of someone.
+class PersonCreation {
+  PersonCreation.fromJson(Json json)
+    : name = json['name']! as String,
+      description = json['description']! as String,
+      domain = json['domain']! as String,
+      made = json['made']! as String,
+      url = json['url']! as String;
+
+  /// [domain] is the code of a domain. The rest is empty if it is not known.
+  final String name, description, domain, made, url;
 }
 
 class LifeStep {

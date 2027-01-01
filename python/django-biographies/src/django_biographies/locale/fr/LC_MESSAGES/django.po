@@ -123,3 +123,43 @@ msgstr "étape"
 #: models.py
 msgid "steps"
 msgstr "étapes"
+
+#: models.py
+msgid "Made there"
+msgstr "Fait là"
+
+#: models.py
+msgid "Stands there"
+msgstr "Se trouve là"
+
+#: models.py
+msgid "Kept there"
+msgstr "Conservé là"
+
+#: models.py
+msgid "Only the country"
+msgstr "Seulement le pays"
+
+#: models.py
+msgid "authors"
+msgstr "auteurs"
+
+#: models.py
+msgid "movement"
+msgstr "mouvement"
+
+#: models.py
+msgid "made"
+msgstr "date, en mots"
+
+#: models.py
+msgid "kind of place"
+msgstr "genre de lieu"
+
+#: models.py
+msgid "discovery or work"
+msgstr "découverte ou œuvre"
+
+#: models.py
+msgid "discoveries and works"
+msgstr "découvertes et œuvres"

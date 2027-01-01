@@ -1,0 +1,88 @@
+{
+  "at": "2020-01-01",
+  "domain": "arts",
+  "domains": [
+    {
+      "code": "sciences",
+      "name": "Sciences",
+      "description": "Un domaine d'exemple."
+    },
+    {
+      "code": "arts",
+      "name": "Arts",
+      "description": ""
+    }
+  ],
+  "total": 3,
+  "creations": [
+    {
+      "code": "C4",
+      "name": "Carnet sans date",
+      "description": "",
+      "authors": [
+        {
+          "code": "P1",
+          "name": "Ada Exemple"
+        }
+      ],
+      "movement": "",
+      "made": "",
+      "place_kind": "",
+      "location": "",
+      "point": null,
+      "url": "",
+      "certainly_valid": false
+    },
+    {
+      "code": "C3",
+      "name": "Statue antique",
+      "description": "",
+      "authors": [],
+      "movement": "",
+      "made": "IIe siècle av. J.-C.",
+      "place_kind": "site",
+      "location": "Ville-Exemple",
+      "point": [
+        2.5,
+        46.5
+      ],
+      "url": "",
+      "certainly_valid": true
+    },
+    {
+      "code": "C2",
+      "name": "Portrait inventé",
+      "description": "",
+      "authors": [
+        {
+          "code": "P1",
+          "name": "Ada Exemple"
+        },
+        {
+          "code": "P8",
+          "name": "Un inconnu"
+        }
+      ],
+      "movement": "exemplisme",
+      "made": "1950",
+      "place_kind": "kept",
+      "location": "Ville-Exemple",
+      "point": [
+        12.5,
+        51.5
+      ],
+      "url": "",
+      "certainly_valid": true
+    }
+  ],
+  "sources": [
+    {
+      "code": "sample-biographies",
+      "name": "Dictionnaire d'exemple",
+      "publisher": "Académie d'exemple",
+      "url": "",
+      "license": "CC0 1.0",
+      "note": "Personnes inventées."
+    }
+  ]
+}

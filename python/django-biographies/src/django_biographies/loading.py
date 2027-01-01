@@ -10,7 +10,7 @@ from decimal import Decimal
 from django_temporal_core import TemporalRange
 from django_temporal_core.loading import VersionLoader
 
-from .models import Domain, Person, Step
+from .models import Creation, Domain, Person, Step
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -43,11 +43,35 @@ class StepFact:
     url: str = ""
 
 
+@dataclass(frozen=True, kw_only=True)
+class CreationFact:
+    """A discovery or a work."""
+
+    code: str
+    name: str
+    domain: str
+    #: The moment when it was made.
+    valid: TemporalRange
+    description: str = ""
+    #: The code and the name of each one.
+    authors: tuple[tuple[str, str], ...] = ()
+    movement: str = ""
+    made: str = ""
+    #: See ``PlaceKind``.
+    place_kind: str = ""
+    location: str = ""
+    latitude: Decimal | None = None
+    longitude: Decimal | None = None
+    url: str = ""
+    # Like the one of a person.
+    renown: int = field(default=0, metadata={"fingerprint": False})
+
+
 class BiographyLoader(VersionLoader):
-    """Writes the people and the steps of the source whose code is ``source``."""
+    """Writes the people, the steps and the creations of the source whose code is ``source``."""
 
     #: By the word that starts a target.
-    models = {"person": Person, "step": Step}
+    models = {"person": Person, "step": Step, "creation": Creation}
 
     def prepare(self, facts):
         self.domains = set(Domain.objects.values_list("code", flat=True))
@@ -55,6 +79,11 @@ class BiographyLoader(VersionLoader):
     def version(self, fact):
         if isinstance(fact, StepFact):
             return Step(source_id=self.source_id, **vars(fact))
+        if isinstance(fact, CreationFact):
+            if fact.domain not in self.domains:
+                raise ValueError(f"Unknown domain: {fact.domain or 'none'}.")
+            authors = [{"code": code, "name": name} for code, name in fact.authors]
+            return Creation(source_id=self.source_id, **vars(fact) | {"authors": authors})
         if not fact.domains or set(fact.domains) - self.domains:
             raise ValueError(f"Unknown domains: {', '.join(fact.domains) or 'none'}.")
         return Person(source_id=self.source_id, **vars(fact) | {"domains": list(fact.domains)})

@@ -14,7 +14,7 @@ from django_biographies.models import Person
 
 CONTRACT = Path(__file__).parents[3] / "contracts" / "biographies" / f"v{SCHEMA_CONTRACT_VERSION}"
 #: The types of the parameters, which a server guesses from the driver otherwise.
-TYPES = {"person": ("text",), "steps": ("text",)}
+TYPES = {"person": ("text",), "steps": ("text",), "creations": ("text",)}
 pytestmark = pytest.mark.django_db
 on_postgresql = pytest.mark.skipif(
     connection.vendor != "postgresql", reason="Written for PostgreSQL."
@@ -48,10 +48,14 @@ def test_a_person_the_steps_and_the_sources():
     assert steps["study"]["valid_from_precision"] == "unknown"
     assert {row["code"] for row in query("domains")} == {"sciences", "arts"}
     assert [row["code"] for row in query("sources")] == ["sample-biographies"]
+    assert {row["code"] for row in query("creations", "P1")} == {"C1", "C2", "C4"}
+    assert {row["code"] for row in query("creation_domains")} == {"sciences", "arts"}
+    assert [row["code"] for row in query("creation_sources")] == ["sample-biographies"]
 
     Source.objects.update(is_published=False)
     assert query("person", "P1") == query("steps", "P1") == query("domains") == []
-    assert query("sources") == []
+    assert query("sources") == query("creation_sources") == query("creation_domains") == []
+    assert query("creations", "P1") == []
 
 
 def test_the_demonstration_can_run_twice(capsys):

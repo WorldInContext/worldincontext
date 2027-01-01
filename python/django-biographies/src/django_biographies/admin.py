@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django_temporal_core.admin import ReferenceAdmin, StateFilter, VersionedAdmin
 
-from .models import Domain, Person, Step
+from .models import Creation, Domain, Person, Step
 
 
 @admin.register(Domain)
@@ -29,4 +29,15 @@ class StepAdmin(VersionedAdmin):
     search_fields = ["person", "title", "location"]
     autocomplete_fields = ["source"]
     ordering = ["person", "-pk"]
+    revisions = ["correct", "retract"]
+
+
+@admin.register(Creation)
+class CreationAdmin(VersionedAdmin):
+    list_display = ["name", "description", "domain", "made", "location", "source", "state"]
+    list_filter = [StateFilter, "domain", "source"]
+    list_select_related = ["source"]
+    search_fields = ["name", "description", "code"]
+    autocomplete_fields = ["source"]
+    ordering = ["-renown", "-pk"]
     revisions = ["correct", "retract"]

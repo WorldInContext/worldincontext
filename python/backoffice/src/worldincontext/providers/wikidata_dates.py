@@ -3,7 +3,7 @@
 import re
 from datetime import date, timedelta
 
-from django_temporal_core import PartialDate, julian_to_gregorian
+from django_temporal_core import PartialDate, Precision, TemporalRange, julian_to_gregorian
 
 _MILLENNIUM, _CENTURY, _DECADE, _YEAR, _MONTH, _DAY = range(6, 12)
 #: The Julian calendar, in the answers of the service.
@@ -11,6 +11,7 @@ JULIAN = ("http://www.wikidata.org/entity/Q1985786", "Q1985786")
 _MONTHS = (
     "janvier février mars avril mai juin juillet août septembre octobre novembre décembre"
 ).split()
+_ONE_DAY = timedelta(days=1)
 _ROMAN = ((10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I"))
 
 
@@ -56,6 +57,60 @@ def in_words(time: str, precision: str) -> str:
     return f"vers {year:,}{before}".replace(",", " ")
 
 
+def oldest(dates):
+    """The first of them. A decade or a century says nothing more than a year that is in it."""
+    clear = [
+        given
+        for given in dates
+        if not any(_is_within(other, given) for other in dates if int(other[1]) > int(given[1]))
+    ]
+    dates = clear or dates
+    return min(dates, key=lambda given: (given[0], -int(given[1])))
+
+
+def oldest_in_words(dates):
+    try:
+        return in_words(*oldest(dates)[:2]) if dates else ""
+    except ValueError:
+        return ""
+
+
+def oldest_moment(dates):
+    """The first of these dates. None if there is none, or if it is not known."""
+    if not dates:
+        return None
+    given = oldest(dates)
+    try:
+        return moment(*given[:2])
+    except ValueError:
+        return None
+
+
+def is_ancient(dates):
+    return bool(dates) and oldest(dates)[0].startswith("-")
+
+
+def usual_day(dates):
+    """The day that the history books give, when it is one of the Julian calendar."""
+    if not dates:
+        return ""
+    time, precision, is_julian = oldest(dates)
+    if not is_julian or precision != "11" or time.startswith("-"):
+        return ""
+    day = in_julian(date.fromisoformat(time[:10]))
+    return day and f"{day} dans le calendrier julien"
+
+
+def instant(when):
+    if when is None:
+        return TemporalRange(PartialDate.unknown(), PartialDate.unknown())
+    if when.precision == Precision.DAY:
+        return TemporalRange(when, PartialDate.day(when.latest + _ONE_DAY))
+    return TemporalRange(
+        when, PartialDate.between(when.earliest + _ONE_DAY, when.latest + _ONE_DAY)
+    )
+
+
 def in_julian(day):
     """`25 octobre 1415` for 3 November 1415 of the Gregorian calendar."""
     for late in range(-2, 14):  # Days between the two calendars, from the year 1 to 2099.
@@ -64,6 +119,17 @@ def in_julian(day):
             number = "1er" if written.day == 1 else written.day
             return f"{number} {_MONTHS[written.month - 1]} {written.year}"
     return ""  # A 29 February that only the Julian calendar has.
+
+
+def _is_within(date, vague):
+    """Whether a date is in this decade or this century."""
+    try:
+        (year, *_), (start, *_) = _parts(date[0]), _parts(vague[0])
+    except ValueError:
+        return False
+    if vague[1] == "8":
+        return year // 10 == start // 10
+    return vague[1] == "7" and _hundreds(year) == _hundreds(start)
 
 
 def _parts(time):

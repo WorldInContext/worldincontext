@@ -4,6 +4,9 @@ import 'package:flutter_geo_workspace/flutter_geo_workspace.dart';
 import 'api.dart';
 import 'culture/heritage_controller.dart';
 import 'culture/heritage_panel.dart';
+import 'culture/creations_api.dart';
+import 'culture/creations_controller.dart';
+import 'culture/creations_panel.dart';
 import 'culture/people_api.dart';
 import 'culture/people_controller.dart';
 import 'culture/people_panel.dart';
@@ -140,6 +143,16 @@ Layer? layerOf(
   'heritage' => HeritageLayer(
     topic,
     HeritageController(api.heritage, day, topic.key),
+  ),
+  'creations' => CreationsLayer(
+    topic,
+    CreationsController(
+      api.creations,
+      api.people,
+      day,
+      domain: topic.key,
+      perspective: perspective,
+    ),
   ),
   'people' => PeopleLayer(
     topic,
@@ -433,6 +446,72 @@ class PeopleLayer extends Layer {
   @override
   Widget panel({required ValueChanged<DateTime> onDay}) =>
       PeoplePanel(people: controller, title: topic.name);
+}
+
+/// The known discoveries or works.
+class CreationsLayer extends Layer {
+  CreationsLayer(super.topic, this.controller);
+
+  @override
+  final CreationsController controller;
+
+  @override
+  bool get loading => controller.creations.loading;
+
+  @override
+  void goTo(DateTime day) => controller.goTo(day);
+
+  @override
+  KnownCreations? get _answer => controller.creations.value;
+
+  @override
+  Iterable<MapMark> _marks() => [
+    for (final creation in _answer!.creations)
+      if (creation.point case final point?)
+        _mark(id: creation.code, label: creation.name, point: point),
+  ];
+
+  @override
+  String? get openId => controller.open?.code;
+
+  @override
+  void open(String id) => _open(
+    _answer?.creations.where((creation) => creation.code == id),
+    controller.openCreation,
+  );
+
+  @override
+  void close() => controller.close();
+
+  @override
+  String? get filter =>
+      controller.made == Made.past ? null : controller.made.name;
+
+  @override
+  set filter(String? filter) =>
+      controller.choose(Made.values.asNameMap()[filter] ?? Made.past);
+
+  @override
+  String get counted => 'découvertes ou œuvres';
+
+  @override
+  Iterable<Credit> get credits => [
+    for (final source in _answer?.sources ?? const <Source>[])
+      (text: source.name, source: source.code),
+  ];
+
+  @override
+  bool get byTerritory => true;
+
+  @override
+  Territory? get territory => controller.territory;
+
+  @override
+  void lookIn(Territory? territory) => controller.lookIn(territory);
+
+  @override
+  Widget panel({required ValueChanged<DateTime> onDay}) =>
+      CreationsPanel(creations: controller, title: topic.name);
 }
 
 class InfrastructuresLayer extends Layer {

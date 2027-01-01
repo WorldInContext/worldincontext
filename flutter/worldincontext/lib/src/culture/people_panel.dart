@@ -199,6 +199,7 @@ class LifeView extends StatelessWidget {
     spacing: 12,
     children: [
       ..._steps(),
+      if (known.creations.isNotEmpty) _Creations(known.creations),
       if (known.url.isNotEmpty)
         Align(
           alignment: Alignment.centerLeft,
@@ -234,6 +235,50 @@ class LifeView extends StatelessWidget {
           ),
     ];
   }
+}
+
+class _Creations extends StatelessWidget {
+  const _Creations(this.creations);
+
+  final List<PersonCreation> creations;
+
+  @override
+  Widget build(BuildContext context) => Surface(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 8,
+      children: [
+        Semantics(
+          header: true,
+          child: const Text('Ses découvertes et ses œuvres', style: bold),
+        ),
+        for (final one in creations)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 10,
+            children: [
+              ExcludeSemantics(
+                child: Icon(AppIcons.ofPeople(one.domain), size: 20),
+              ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(one.name),
+                    if ([
+                          if (one.made.isNotEmpty) one.made,
+                          if (one.description.isNotEmpty) one.description,
+                        ]
+                        case final told when told.isNotEmpty)
+                      Muted(told.join(' · '), size: 13),
+                  ],
+                ),
+              ),
+            ],
+          ),
+      ],
+    ),
+  );
 }
 
 class _StepRow extends StatelessWidget {

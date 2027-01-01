@@ -6,8 +6,8 @@ from django.core.exceptions import ValidationError
 from django_temporal_core import PartialDate, TemporalRange
 from django_temporal_core.models import Source
 
-from django_biographies.loading import BiographyLoader, PersonFact, StepFact
-from django_biographies.models import Domain, Person, Step
+from django_biographies.loading import BiographyLoader, CreationFact, PersonFact, StepFact
+from django_biographies.models import Creation, Domain, Person, Step
 
 pytestmark = pytest.mark.django_db
 LIFE = TemporalRange(PartialDate.year(1900), PartialDate.year(1980))
@@ -86,3 +86,15 @@ def test_a_person_has_known_domains():
         ada.domains = wrong
         with pytest.raises(ValidationError, match="domains"):
             ada.full_clean()
+
+
+def test_a_creation_has_authors_that_nobody_describes():
+    known = {"code": "C1", "name": "Law", "valid": UNDATED, "authors": (("P9", "Someone"),)}
+    good, bad = CreationFact(domain="sciences", **known), CreationFact(domain="sorcery", **known)
+    targets, failures = load(created={"c": good, "x": bad})
+    assert set(failures) == {"x"} and "sorcery" in failures["x"]
+    creation = Creation.objects.get()
+    creation.full_clean()
+    assert creation.authors == [{"code": "P9", "name": "Someone"}]
+    load(targets, withdrawn=["c"])
+    assert not Creation.objects.current().exists()
