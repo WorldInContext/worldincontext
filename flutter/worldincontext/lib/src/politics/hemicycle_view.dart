@@ -4,11 +4,13 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter_workspace_kit/flutter_workspace_kit.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../address.dart';
 import '../format.dart';
 import '../freshness.dart';
 import 'hemicycle_controller.dart';
 import 'hemicycle_seats.dart';
 import '../parts.dart';
+import '../sharing.dart';
 import 'politics_api.dart';
 import 'politics_view.dart';
 
@@ -264,7 +266,9 @@ class _BallotSeatsState extends State<_BallotSeats> {
                 title: summary.number == null
                     ? 'Scrutin'
                     : 'Scrutin n° ${summary.number}',
+                name: WindowAddress.ballot(summary.id),
                 maxWidth: 720,
+                headerActions: const [ShareButton(iconOnly: true)],
                 builder: (_) =>
                     BallotView(api: api, ballot: ballot, day: hemicycle.day),
               ),

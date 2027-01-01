@@ -1,10 +1,12 @@
 import 'package:flutter_workspace_kit/flutter_workspace_kit.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../address.dart';
 import '../format.dart';
 import '../freshness.dart';
 import '../icons.dart';
 import '../parts.dart';
+import '../sharing.dart';
 import 'politics_api.dart';
 import 'politics_view.dart';
 
@@ -114,8 +116,10 @@ void openText(
   DateTime day,
 ) => showModal<void>(
   context,
+  name: WindowAddress.text(chamber, code),
   title: 'Texte de loi',
   maxWidth: 720,
+  headerActions: const [ShareButton(iconOnly: true)],
   builder: (_) => PoliticsLoader(
     load: () => api.text(chamber, code),
     builder: (_, text) => TextView(api: api, text: text, day: day),

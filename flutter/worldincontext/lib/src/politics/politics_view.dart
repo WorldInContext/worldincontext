@@ -3,10 +3,12 @@ import 'package:flutter_workspace_kit/flutter_workspace_kit.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../address.dart';
 import '../format.dart';
 import '../freshness.dart';
 import 'laws_view.dart';
 import '../parts.dart';
+import '../sharing.dart';
 import 'politics_api.dart';
 
 /// The code of the topic of the ballots, in what is known of a source.
@@ -232,13 +234,39 @@ void openBallot(
   int? number,
 }) => showModal<void>(
   context,
+  name: WindowAddress.ballot(id),
   title: number == null ? 'Scrutin' : 'Scrutin n° $number',
   maxWidth: 720,
+  headerActions: const [ShareButton(iconOnly: true)],
   builder: (_) => PoliticsLoader(
     load: () => api.ballot(id),
     builder: (_, ballot) => BallotView(api: api, ballot: ballot, day: day),
   ),
 );
+
+/// Opens the window of an address. Nothing if this version does not know it.
+void openWindow(
+  BuildContext context,
+  PoliticsApi api,
+  String window,
+  DateTime day,
+) {
+  final cut = window.indexOf(':');
+  final key = window.substring(cut + 1);
+  final slash = key.indexOf('/');
+  switch (cut < 0 ? '' : window.substring(0, cut)) {
+    case 'ballot' when key.isNotEmpty:
+      openBallot(context, api, key, day);
+    case 'text' when slash > 0 && slash < key.length - 1:
+      openText(
+        context,
+        api,
+        key.substring(0, slash),
+        key.substring(slash + 1),
+        day,
+      );
+  }
+}
 
 /// What is known of a ballot, down to the vote of each person.
 class BallotView extends StatelessWidget {

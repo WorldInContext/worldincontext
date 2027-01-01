@@ -6,24 +6,30 @@ import 'package:material_ui/material_ui.dart';
 
 import 'email_form.dart';
 import 'freshness.dart';
+import 'languages.dart';
 import 'link_screen.dart';
 import 'login_screen.dart';
 import 'provider_sign_in.dart';
 import 'second_factor.dart';
+import 'views.dart';
 import 'world_controller.dart';
 import 'world_screen.dart';
 
-class WorldApp extends StatelessWidget {
+class WorldApp extends StatefulWidget {
   const WorldApp({
     super.key,
     required this.themes,
+    required this.languages,
     required this.session,
     required this.world,
     this.providers,
     this.link,
+    this.view,
+    this.site,
   });
 
   final ThemeController themes;
+  final LanguageController languages;
   final ApiSession session;
   final WorldController world;
 
@@ -33,33 +39,78 @@ class WorldApp extends StatelessWidget {
   /// The link received by e-mail that opened the application.
   final EmailLink? link;
 
+  /// What to open, in place of what the address of the browser says.
+  final Uri? view;
+
+  /// The address of the web version. Null if it is not known: nothing can be shared.
+  final Uri? site;
+
+  @override
+  State<WorldApp> createState() => _WorldAppState();
+}
+
+class _WorldAppState extends State<WorldApp> {
+  ThemeController get themes => widget.themes;
+  LanguageController get languages => widget.languages;
+  WorldController get world => widget.world;
+
+  late final _provider = ViewProvider(
+    widget.view ??
+        Uri.tryParse(
+          WidgetsBinding.instance.platformDispatcher.defaultRouteName,
+        ) ??
+        Uri(path: '/'),
+  );
+  late final _views = ViewDelegate(
+    world: world,
+    provider: _provider,
+    site: widget.site,
+    child: _Entrance(
+      themes: themes,
+      session: widget.session,
+      world: world,
+      providers: widget.providers,
+      link: widget.link,
+    ),
+  );
+  final _back = RootBackButtonDispatcher();
+
+  @override
+  void dispose() {
+    _views.dispose();
+    _provider.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: themes,
-    builder: (context, screen) => MaterialApp(
+    listenable: Listenable.merge([themes, languages]),
+    builder: (context, _) => MaterialApp.router(
+      routerDelegate: _views,
+      routeInformationParser: const ViewParser(),
+      routeInformationProvider: _provider,
+      backButtonDispatcher: _back,
       title: 'WorldInContext',
       debugShowCheckedModeBanner: false,
-      locale: const Locale('fr'),
-      supportedLocales: const [Locale('fr')],
+      locale: language.locale,
+      supportedLocales: [for (final one in languages.offered) one.locale],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: themes.theme.data(Brightness.light),
       darkTheme: themes.theme.data(Brightness.dark),
       themeMode: themes.mode,
       // Above the windows, that are not inside the screen that opens them.
-      builder: (context, child) => ValueListenableBuilder(
-        valueListenable: world.freshness,
-        builder: (context, sources, child) =>
-            FreshnessScope(sources: sources, today: world.today, child: child!),
-        child: child,
+      builder: (context, child) => LanguageScope(
+        languages: languages,
+        child: ValueListenableBuilder(
+          valueListenable: world.freshness,
+          builder: (context, sources, child) => FreshnessScope(
+            sources: sources,
+            today: world.today,
+            child: child!,
+          ),
+          child: child,
+        ),
       ),
-      home: screen,
-    ),
-    child: _Entrance(
-      themes: themes,
-      session: session,
-      world: world,
-      providers: providers,
-      link: link,
     ),
   );
 }
@@ -92,6 +143,9 @@ class _EntranceState extends State<_Entrance> {
   bool _hasEmails = false;
   bool _hasSecondFactor = false;
 
+  /// The language of the names on the screen.
+  Language _named = language;
+
   @override
   void initState() {
     super.initState();
@@ -121,12 +175,23 @@ class _EntranceState extends State<_Entrance> {
         unawaited(widget.world.start());
         unawaited(_ask());
       case SessionStatus.signInNeeded || SessionStatus.expired:
+        final view = widget.world.address;
         // Closes the windows that are open over the map.
         Navigator.of(context).popUntil((route) => route.isFirst);
         widget.world.clear();
+        // The user did not choose to leave, and comes back to the same view.
+        if (status == SessionStatus.expired) widget.world.show(view);
       case SessionStatus.anonymous || SessionStatus.codeNeeded:
     }
     setState(() {});
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    LanguageScope.of(context);
+    if (_named != language) widget.world.translate();
+    _named = language;
   }
 
   @override
@@ -135,8 +200,12 @@ class _EntranceState extends State<_Entrance> {
     super.dispose();
   }
 
+  /// Another language makes every screen again: nothing keeps a text of the one before.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      KeyedSubtree(key: ValueKey(language), child: _screen());
+
+  Widget _screen() {
     final session = widget.session;
     final isSignedIn = session.status == SessionStatus.signedIn;
     final link = _link;

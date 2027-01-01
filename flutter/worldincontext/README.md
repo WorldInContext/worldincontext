@@ -36,7 +36,7 @@ Si l'API envoie des e-mails, l'application propose aussi un lien de connexion, u
 Le bouton en forme de bouclier active la double authentification du compte : un QR code à scanner, puis des codes de secours à garder. Un code est ensuite demandé à chaque connexion.
 
 - **Windows, macOS, Linux, Android et iOS :** la session est gardée dans le trousseau du système. Sans trousseau, elle dure jusqu'à la fermeture de l'application.
-- **Web :** la session reste en mémoire, donc recharger la page demande de se reconnecter. Un navigateur n'a pas d'endroit à l'abri des scripts, et deux onglets qui partagent un jeton fermeraient la session.
+- **Web :** la session reste en mémoire, donc recharger la page demande de se reconnecter. La vue revient après la connexion. Un navigateur n'a pas d'endroit à l'abri des scripts, et deux onglets qui partagent un jeton fermeraient la session.
 
 En ligne, `API_URL` doit être une adresse HTTPS : le mot de passe y transite.
 
@@ -54,6 +54,29 @@ L'application s'ouvre par huit lignes, à gauche ou en haut d'un petit écran : 
 - Certains sujets ouvrent une page, comme les votes au parlement, d'autres se lisent dans la fiche de chaque pays.
 
 L'API donne les sujets, leurs thèmes et leur ligne avec `/v1/topics`, d'après [`themes.py`](../../python/backoffice/src/worldincontext/themes.py). Le nom, l'icône, la couleur et le premier sujet de chaque ligne sont dans [`lines.dart`](lib/src/lines.dart). Pour mettre un nouveau genre de sujet sur la carte, écrivez sa couche dans [`layers.dart`](lib/src/layers.dart).
+
+## Adresses
+
+Chaque vue a son adresse, après le `#` : la page, puis ce qu'elle montre. L'ouvrir, recharger la page ou revenir en arrière rend la même vue. Le format est dans [`address.dart`](lib/src/address.dart).
+
+| Adresse | Vue |
+|---|---|
+| `#/map?day=1914-08-01&place=<territoire>` | La fiche d'un territoire à une date |
+| `#/map?color=indicator:<code>&layers=event:war,companies` | Une carte, avec ses couleurs et ses sujets |
+| `#/map?layers=companies&subject=companies&mark=<société>` | Un repère ouvert dans la liste de son sujet |
+| `#/map?within=<territoire>:<point de vue>` | Les parties d'un territoire |
+| `#/race?indicator=<code>&year=1990&country=<territoire>` | Une course |
+| `#/progress?country=<territoire>` | L'avancement d'un pays |
+| `#/hemicycle?day=2023-03-20&chamber=<code>&ballot=<scrutin>` | Un scrutin, siège par siège |
+| `#/network?chamber=<code>&kind=<sorte>` | Le réseau des intérêts déclarés |
+| `#/front?day=2023-03-20` | La une d'un jour |
+| `…&window=ballot:<scrutin>` ou `…&window=text:<chambre>/<texte>` | Le détail d'un scrutin ou d'une loi, au-dessus de n'importe quelle page |
+
+- Une adresse n'a que des codes de l'API et des mots jamais traduits : elle doit garder son sens dans une autre langue et dans les versions suivantes.
+- Ce qu'une adresse ne dit pas reste comme c'est, ou comme au départ. Ce que personne ne connaît est ignoré.
+- **Copier le lien** copie l'adresse de la vue. Une application de bureau ou mobile ne connaît pas celle du site : donnez-la avec `--dart-define=APP_URL=https://…`, sinon le bouton n'apparaît pas. Un lien s'ouvre toujours dans le navigateur.
+- N'ont pas d'adresse : la fiche d'une personne, une séance, le lien choisi dans une fiche, et la place et le zoom de la carte.
+- Les liens reçus par e-mail (`#sign_in=…`) n'ont pas de `/` : ils ne se confondent jamais avec une vue.
 
 ## Dates
 
@@ -135,7 +158,7 @@ La fiche d'un pays montre ce qui le lie aux autres à la date choisie : ses alli
 
 ## Noms et sources
 
-Un territoire sans nom en français garde son nom dans une autre langue, l'anglais de préférence, avec la mention « Nom en anglais ». La carte cite toujours les sources de ses frontières, car certaines licences l'exigent, comme CC BY 4.0 pour Cliopatria. Le bouton d'information donne la citation entière et son lien.
+Un territoire sans nom dans la langue choisie garde son nom dans une autre langue, l'anglais de préférence, avec la mention « Nom en anglais ». La carte cite toujours les sources de ses frontières, car certaines licences l'exigent, comme CC BY 4.0 pour Cliopatria. Le bouton d'information donne la citation entière et son lien.
 
 ## Drapeaux et blasons
 
@@ -197,6 +220,15 @@ Le bouton **Apparence** choisit clair, sombre ou système, un thème, les deux c
 
 Pour ajouter un thème, complétez la liste `themes` de [`config.dart`](lib/src/config.dart) : aucun écran n'est à modifier. Voir [`flutter-workspace-kit`](../flutter-workspace-kit/#créer-un-thème).
 
+## Langues
+
+L'anglais n'est pas encore proposé, car il manque des écrans. Pour l'essayer, ajoutez `--dart-define=ENGLISH=true` : un bouton choisit alors la langue. L'anglais est la langue par défaut : l'application s'ouvre dans la langue du système si elle est proposée, sinon en anglais. Le choix est gardé sur l'appareil.
+
+- **Un texte** a le même nom dans [`app_en.arb`](lib/src/l10n/app_en.arb), la référence, et dans [`app_fr.arb`](lib/src/l10n/app_fr.arb). Le code le lit avec `texts.signOut`. `flutter pub get` écrit les classes, qui ne sont pas dans le dépôt ; après un changement, `flutter gen-l10n` les récrit.
+- **Une constante** ne peut pas contenir un texte : il ne changerait pas de langue.
+- **Une autre langue** demande un fichier `.arb` et une ligne dans [`languages.dart`](lib/src/languages.dart).
+- **Les noms** des territoires sont demandés à l'API dans la langue choisie.
+
 ## Icônes et logo
 
 Les icônes propres à l'application sont dans [`icons.dart`](lib/src/icons.dart), avec les noms des thèmes et des repères. Elles suivent les couleurs du thème, comme celles de Material. Un thème d'indicateurs ou de liens reçoit la sienne d'après son nom français, dans `AppIcons.ofTheme` ; renommé dans l'administration, il s'affiche sans icône. Voir [`design`](../../design/) pour en ajouter une ou changer le logo.
@@ -214,7 +246,7 @@ flutter test
 - Pas de date avant notre ère : l'API ne les enregistre pas encore.
 - Les contours de démonstration sont dessinés à la main.
 - Le curseur connaît le début et la fin des frontières, pas les trous éventuels entre les deux.
-- L'interface est en français. Le nom d'un indicateur est celui saisi dans l'administration, dans une seule langue.
+- L'interface n'est traduite qu'en partie, voir [Langues](#langues). Le nom d'un indicateur est celui saisi dans l'administration, dans une seule langue.
 - La liste des indicateurs est lue à l'ouverture : rechargez l'application après une publication.
 - Les paquets ne sont pas signés pour les magasins d'applications.
 
