@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart';
 import 'format.dart';
+import 'freshness.dart';
 import 'layers.dart';
 import 'lines.dart';
 import 'links_api.dart';
@@ -509,6 +510,7 @@ class _AboutMap extends StatelessWidget {
               if (source.license.isNotEmpty) source.license,
             ].join(', '),
           ),
+          FreshnessNote(source.code, topic: indicator?.topic),
           SourceLink(source.url),
         ],
         if (sources.isNotEmpty)

@@ -1976,6 +1976,50 @@ async fn the_progress_says_what_is_known_of_each_country() {
     assert!(minutes["read_at"].is_string());
     assert_eq!(minutes["copied_on"], "2026-12-01");
 
+    // The same, for what is shown anywhere else. A source that was never read is not there.
+    let (status, body) = get(&app, "/v1/freshness").await;
+    assert_eq!(status, 200, "{body}");
+    let [minutes] = &body["sources"].as_array().unwrap()[..] else {
+        panic!("{body}");
+    };
+    assert_eq!(minutes["code"], "demo-minutes");
+    assert_eq!(minutes["copied_on"], "2026-12-01");
+    assert_eq!(minutes["is_late"], true);
+    let laws = topic(minutes, "laws").unwrap();
+    assert_eq!(
+        (&laws["name"], &laws["last_day"]),
+        (&json!("Lois"), &json!("2020-03-15"))
+    );
+    // The source of what an answer lists is found there.
+    let (_, listed) = get(
+        &app,
+        &format!("/v1/territories/{id}/parliament?at=2020-03-20"),
+    )
+    .await;
+    let chambers = listed["chambers"].as_array().unwrap();
+    assert!(
+        chambers
+            .iter()
+            .flat_map(|one| one["ballots"].as_array().unwrap())
+            .any(|ballot| ballot["source"] == "demo-minutes"),
+        "{listed}"
+    );
+    // A source that is about nothing still says that it comes from a copy.
+    for sql in ["INSERT INTO django_data_bridge_pipelinestate
+             (code, name, published_at, copied_on, signature, created_at, updated_at)
+         VALUES ('lonely', 'Alone', now(), '2026-12-02', '', now(), now()),
+                ('never-read', '', NULL, NULL, '', now(), now())"]
+    {
+        database.execute(sql).await.unwrap();
+    }
+    let (_, body) = get(&app, "/v1/freshness").await;
+    let sources = body["sources"].as_array().unwrap();
+    assert_eq!(sources.len(), 2, "{body}");
+    assert_eq!(sources[1]["code"], "lonely");
+    assert_eq!(sources[1]["name"], "Alone");
+    assert_eq!(sources[1]["copied_on"], "2026-12-02");
+    assert_eq!(sources[1]["topics"], json!([]));
+
     let (_, nothing) = get(
         &app,
         "/v1/territories/00000000-0000-0000-0000-000000000000/progress",

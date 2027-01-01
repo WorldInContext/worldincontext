@@ -1,11 +1,13 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_api_sdk/flutter_api_sdk.dart';
 
 import 'api.dart';
 import 'lines.dart';
 import 'layers.dart';
 import 'config.dart';
+import 'freshness.dart';
 import 'politics/elections_api.dart';
 import 'politics/elections_controller.dart';
 import 'history/events_controller.dart';
@@ -558,6 +560,12 @@ class WorldController extends LoadingController {
     open(territory);
   }
 
+  /// How fresh each source is, by code. Nothing is said of it while it is not known.
+  ///
+  /// It is apart, for what is above the screen: this controller notifies while that is built.
+  final freshness = ValueNotifier<Map<String, Freshness>>(const {});
+  final _freshness = Loaded<Map<String, Freshness>>();
+
   void _loadTopics() => load(
     topics,
     (_) => _api.topics(),
@@ -580,6 +588,12 @@ class WorldController extends LoadingController {
   /// Loads what can be chosen, then the map. Also used to try again.
   Future<void> start() {
     if (topics.value == null) _loadTopics();
+    load(
+      _freshness,
+      (_) => _api.freshness(),
+      keep: true,
+      then: () => freshness.value = _freshness.value ?? const {},
+    );
     final started = load(_choices, (_) async {
       final perspectives = _api.perspectives();
       final indicators = _api.indicators();
@@ -852,6 +866,7 @@ class WorldController extends LoadingController {
   @override
   void dispose() {
     _clearLayers();
+    freshness.dispose();
     for (final part in _parts) {
       part.dispose();
     }

@@ -30,6 +30,10 @@
           "type": "date",
           "null": true
         },
+        "name": {
+          "type": "varchar(200)",
+          "null": false
+        },
         "published_at": {
           "type": "timestamp with time zone",
           "null": true

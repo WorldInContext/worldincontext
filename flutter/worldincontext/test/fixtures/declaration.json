@@ -3,6 +3,7 @@
   "filed_on": "2020-02-01",
   "published_on": "2020-02-20",
   "url": "https://example.org/declarations/1",
+  "source": "demo-minutes",
   "source_name": "Invented minutes",
   "source_publisher": "Demonstration",
   "source_license": "",

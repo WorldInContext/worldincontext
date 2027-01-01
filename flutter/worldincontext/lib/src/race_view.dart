@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'api.dart';
 import 'format.dart';
+import 'freshness.dart';
 import 'icons.dart';
 import 'parts.dart';
 import 'race.dart';
@@ -817,6 +818,7 @@ class _Notes extends StatelessWidget {
                 'Source : ${source.publisher}, ${source.name}. '
                 '${licenseLabel(source.license)}.',
               ),
+              FreshnessNote(source.code, topic: indicator.topic),
               SourceLink(source.url),
             ],
           ),

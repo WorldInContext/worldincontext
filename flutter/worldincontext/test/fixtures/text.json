@@ -8,6 +8,7 @@
     "law_number": "2020-1",
     "summary": "It pays for a new bridge.\nThe rest does not change.",
     "document_url": "https://example.org/texts/1/last",
+    "source": "demo-minutes",
     "source_name": "Invented minutes",
     "source_publisher": "Demonstration",
     "source_license": "",

@@ -746,11 +746,12 @@ outcome = "text"
 votes_for = "integer"
 votes_against = "integer"
 abstentions = "integer"
+source = "text"
 [query.reads]
 django_parliament_ballot = ["record_id", "number", "title", "outcome", "votes_for", "votes_against", "abstentions", "legislature_id", "valid_from_earliest", "known_to", "source_id"]
 django_parliament_legislature = ["id", "chamber_id"]
 django_parliament_chamber = ["id", "code"]
-django_temporal_core_source = ["id", "is_published"]
+django_temporal_core_source = ["id", "code", "is_published"]
 
 [[query]]
 id = "parliament_ballot"
@@ -819,11 +820,12 @@ kind = "text"
 law_number = "text"
 enacted_on = "date"
 in_force_on = "date"
+source = "text"
 [query.reads]
 django_parliament_textstep = ["text_id", "happened_on", "kind", "source_id"]
 django_parliament_text = ["id", "chamber_id", "code", "title", "kind", "law_number", "same_as_id", "source_id"]
 django_parliament_chamber = ["id", "code", "place_kind", "place_key"]
-django_temporal_core_source = ["id", "is_published"]
+django_temporal_core_source = ["id", "code", "is_published"]
 
 [[query]]
 id = "parliament_moving_texts"
@@ -847,11 +849,12 @@ kind = "text"
 moved_on = "date"
 step = "text"
 body = "text"
+source = "text"
 [query.reads]
 django_parliament_textstep = ["text_id", "position", "happened_on", "kind", "title", "body", "source_id"]
 django_parliament_text = ["id", "chamber_id", "code", "title", "kind", "status", "same_as_id", "source_id"]
 django_parliament_chamber = ["id", "code", "place_kind", "place_key"]
-django_temporal_core_source = ["id", "is_published"]
+django_temporal_core_source = ["id", "code", "is_published"]
 
 [[query]]
 id = "parliament_text"
@@ -875,13 +878,14 @@ status = "text"
 law_number = "text"
 summary = "text"
 document_url = "text"
+source = "text"
 source_name = "text"
 source_publisher = "text"
 source_license = "text"
 [query.reads]
 django_parliament_text = ["id", "chamber_id", "source_id", "code", "title", "kind", "status", "law_number", "summary", "document_url", "same_as_id"]
 django_parliament_chamber = ["id", "code", "name"]
-django_temporal_core_source = ["id", "name", "publisher", "license", "is_published"]
+django_temporal_core_source = ["id", "code", "name", "publisher", "license", "is_published"]
 
 [[query]]
 id = "parliament_text_pages"
@@ -1026,12 +1030,13 @@ position = "text"
 by_proxy = "boolean"
 intended = "text"
 reason = "text"
+source = "text"
 [query.reads]
 django_parliament_vote = ["ballot_id", "participant_id", "group_id", "position", "by_proxy", "intended", "reason"]
 django_parliament_ballot = ["id", "record_id", "known_to", "valid_from_earliest", "number", "title", "outcome", "source_id"]
 django_parliament_participant = ["id", "scheme", "code", "name"]
 django_parliament_group = ["id", "name"]
-django_temporal_core_source = ["id", "is_published"]
+django_temporal_core_source = ["id", "code", "is_published"]
 
 [[query]]
 id = "parliament_sittings"
@@ -1056,11 +1061,12 @@ status = "text"
 room = "text"
 url = "text"
 has_report = "boolean"
+source = "text"
 [query.reads]
 django_parliament_sitting = ["id", "code", "kind", "title", "starts_at", "time_known", "ends_at", "status", "room", "url", "chamber_id", "source_id"]
 django_parliament_chamber = ["id", "code"]
 django_parliament_speech = ["sitting_id"]
-django_temporal_core_source = ["id", "is_published"]
+django_temporal_core_source = ["id", "code", "is_published"]
 
 [[query]]
 id = "parliament_agenda"
@@ -1131,13 +1137,14 @@ role = "text"
 filed_on = "date"
 published_on = "date"
 url = "text"
+source = "text"
 source_name = "text"
 source_publisher = "text"
 source_license = "text"
 [query.reads]
 django_parliament_declaration = ["id", "participant_id", "source_id", "role", "filed_on", "published_on", "url"]
 django_parliament_participant = ["id", "scheme", "code"]
-django_temporal_core_source = ["id", "name", "publisher", "license", "is_published"]
+django_temporal_core_source = ["id", "code", "name", "publisher", "license", "is_published"]
 
 [[query]]
 id = "parliament_interests"
@@ -1229,6 +1236,7 @@ chamber = "text"
 chamber_name = "text"
 group_name = "text"
 group_color = "text"
+source = "text"
 source_name = "text"
 source_publisher = "text"
 source_url = "text"
@@ -1240,7 +1248,7 @@ django_parliament_vote = ["ballot_id", "participant_id", "group_id"]
 django_parliament_declaration = ["id", "participant_id", "source_id", "filed_on", "published_on"]
 django_parliament_participant = ["id", "scheme", "code", "name"]
 django_parliament_chamber = ["id", "code", "name"]
-django_temporal_core_source = ["id", "name", "publisher", "url", "license", "is_published"]
+django_temporal_core_source = ["id", "code", "name", "publisher", "url", "license", "is_published"]
 django_parliament_group = ["id", "name", "color"]
 
 [[query]]
@@ -2291,6 +2299,29 @@ progress_topic = ["id", "code", "is_published"]
 progress_entry = ["topic_id", "source_id"]
 progress_topicsource = ["id", "code", "name", "publisher", "url", "license", "refresh_days"]
 django_data_bridge_pipelinestate = ["code", "published_at", "copied_on"]
+
+[[query]]
+id = "freshness"
+version = 1
+sql = "freshness.sql"
+parameters = [{ name = "at", type = "timestamp" }]
+order_by = ["source", "topic"]
+max_rows = 20000
+timeout_ms = 5000
+[query.output]
+source = "text"
+name = "text"
+read_at = "timestamp"
+copied_on = "date"
+is_late = "boolean"
+topic = "text"
+topic_name = "text"
+last_day = "date"
+[query.reads]
+django_data_bridge_pipelinestate = ["code", "name", "published_at", "copied_on"]
+progress_topicsource = ["id", "code", "refresh_days"]
+progress_entry = ["topic_id", "source_id", "last_day"]
+progress_topic = ["id", "code", "name", "is_published"]
 
 [[query]]
 id = "progress_countries"

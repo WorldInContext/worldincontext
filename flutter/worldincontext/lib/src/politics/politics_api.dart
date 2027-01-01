@@ -177,6 +177,7 @@ class Front {
       sources = readList(
         json['sources'],
         (source) => (
+          code: source['code']! as String,
           publisher: source['publisher']! as String,
           license: source['license']! as String,
         ),
@@ -188,7 +189,7 @@ class Front {
   /// The other ballots of the week, the last ones first.
   final List<FrontBallot> others;
 
-  final List<({String publisher, String license})> sources;
+  final List<({String code, String publisher, String license})> sources;
 }
 
 /// The main ballot, and how it came to it.
@@ -278,9 +279,14 @@ class BallotSummary {
       number = json['number'] as int?,
       title = json['title']! as String,
       outcome = json['outcome']! as String,
+      source = json['source']! as String,
       tally = Tally.fromJson(json);
 
   final String id, title, outcome;
+
+  /// Its code.
+  final String source;
+
   final int? number;
   final Tally tally;
 }
@@ -294,9 +300,10 @@ class Sitting {
       timeKnown = json['time_known']! as bool,
       status = json['status']! as String,
       hasReport = json['has_report']! as bool,
+      source = json['source']! as String,
       agenda = readList(json['agenda'], (item) => item['title']! as String);
 
-  final String code, kind, title, status;
+  final String code, kind, title, status, source;
   final DateTime startsAt;
 
   /// If false, only the day of [startsAt] means something.
@@ -357,10 +364,11 @@ class Law {
       code = json['code']! as String,
       title = json['title']! as String,
       number = json['law_number']! as String,
+      source = json['source']! as String,
       enactedOn = readDay(json['enacted_on'])!,
       inForceOn = readDay(json['in_force_on']);
 
-  final String chamber, code, title, number;
+  final String chamber, code, title, number, source;
   final DateTime enactedOn;
 
   /// Null if the source does not say.
@@ -374,9 +382,10 @@ class MovingText {
       title = json['title']! as String,
       movedOn = readDay(json['moved_on'])!,
       step = json['step']! as String,
+      source = json['source']! as String,
       body = json['body']! as String;
 
-  final String chamber, code, title, step, body;
+  final String chamber, code, title, step, body, source;
   final DateTime movedOn;
 }
 
@@ -390,6 +399,7 @@ class LawText {
       summary = json['summary']! as String,
       documentUrl = json['document_url']! as String,
       publisher = json['source_publisher']! as String,
+      source = json['source']! as String,
       license = json['source_license']! as String,
       pages = readList(
         json['pages'],
@@ -402,7 +412,7 @@ class LawText {
       ballots = readList(json['ballots'], TextBallot.fromJson);
 
   final String title, kind, status, number, summary, documentUrl;
-  final String publisher, license;
+  final String source, publisher, license;
   final List<({String chamberName, String url})> pages;
   final List<TextStep> steps;
 
@@ -492,10 +502,11 @@ class Declaration {
       publishedOn = readDay(json['published_on']),
       url = json['url']! as String,
       publisher = json['source_publisher']! as String,
+      source = json['source']! as String,
       license = json['source_license']! as String,
       interests = readList(json['interests'], Interest.fromJson);
 
-  final String role, url, publisher, license;
+  final String role, url, source, publisher, license;
   final DateTime filedOn;
   final DateTime? publishedOn;
   final List<Interest> interests;
@@ -559,12 +570,13 @@ class PersonVote {
     : heldOn = readDay(json['held_on'])!,
       title = json['title']! as String,
       outcome = json['outcome']! as String,
+      source = json['source']! as String,
       group = json['group_name'] as String?,
       position = json['position']! as String,
       intended = json['intended']! as String;
 
   final DateTime heldOn;
-  final String title, outcome, position, intended;
+  final String title, outcome, position, intended, source;
   final String? group;
 }
 
@@ -621,6 +633,7 @@ class Network {
           publisher: item['publisher']! as String,
           license: item['license']! as String,
           url: item['url']! as String,
+          code: item['code']! as String,
         ),
       ),
     );
@@ -634,7 +647,8 @@ class Network {
 
   final List<NetworkPerson> people;
   final List<NetworkOrganization> organizations;
-  final List<({String publisher, String license, String url})> sources;
+  final List<({String publisher, String license, String url, String code})>
+  sources;
 }
 
 /// Something that the network can be looked at from.

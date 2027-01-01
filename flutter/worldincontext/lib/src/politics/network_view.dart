@@ -4,6 +4,7 @@ import 'package:flutter_workspace_kit/flutter_workspace_kit.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../format.dart';
+import '../freshness.dart';
 import 'network_controller.dart';
 import 'network_layout.dart';
 import '../parts.dart';
@@ -854,6 +855,7 @@ class _Sources extends StatelessWidget {
       for (final source in network.sources) ...[
         Text('Source : ${source.publisher}', style: bold),
         if (source.license.isNotEmpty) Text('Licence : ${source.license}'),
+        FreshnessNote(source.code, topic: 'declarations'),
         SourceLink(source.url),
       ],
     ],

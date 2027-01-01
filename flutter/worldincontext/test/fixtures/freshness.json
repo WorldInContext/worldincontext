@@ -1,0 +1,23 @@
+{
+  "sources": [
+    {
+      "code": "demo-minutes",
+      "name": "Procès-verbaux (fictif)",
+      "read_at": "2026-12-30T10:00:00Z",
+      "copied_on": "2026-12-20",
+      "is_late": false,
+      "topics": [
+        {
+          "code": "ballots",
+          "name": "Votes au parlement",
+          "last_day": "2020-03-12"
+        },
+        {
+          "code": "laws",
+          "name": "Lois",
+          "last_day": "2020-03-15"
+        }
+      ]
+    }
+  ]
+}

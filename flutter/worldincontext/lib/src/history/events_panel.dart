@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../api.dart';
 import 'events_controller.dart';
 import '../format.dart';
+import '../freshness.dart';
 import '../icons.dart';
 import '../loaded.dart';
 import '../parts.dart';
@@ -203,6 +204,9 @@ class _Zones extends StatelessWidget {
           'Source : ${[for (final source in events.zones.value!.used) '${source.publisher} (${source.license})'].join(' ; ')}',
           style: mutedStyle(context),
         ),
+        ...freshnessNotes([
+          for (final source in events.zones.value!.used) source.code,
+        ]),
       ],
     );
   }
@@ -325,6 +329,7 @@ class EventsSection extends StatelessWidget {
           'Source : ${[for (final source in found.used) '${source.publisher} (${source.license})'].join(' ; ')}',
           style: mutedStyle(context),
         ),
+        ...freshnessNotes([for (final source in found.used) source.code]),
       ],
     );
   }

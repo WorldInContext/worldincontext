@@ -4,9 +4,13 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../format.dart';
+import '../freshness.dart';
 import 'laws_view.dart';
 import '../parts.dart';
 import 'politics_api.dart';
+
+/// The code of the topic of the ballots, in what is known of a source.
+const ballotsTopic = 'ballots';
 
 /// Shows what [load] gives, and lets the user try again.
 class PoliticsLoader<T> extends StatefulWidget {
@@ -146,6 +150,9 @@ class _ChamberCard extends StatelessWidget {
         children: [
           Text(chamber.name, style: bold),
           if (chamber.legislature case final legislature?) Text(legislature),
+          ...freshnessNotes([
+            for (final ballot in ballots) ballot.source,
+          ], topic: ballotsTopic),
           if (sittings.isNotEmpty) ...[
             const Text('Séances à partir de cette date', style: bold),
             if (sittings.any((sitting) => sitting.timeKnown))
@@ -296,6 +303,7 @@ class BallotView extends StatelessWidget {
           if (!ballot.groups.any((group) => group.code == vote.group))
             _PersonRow(vote: vote, onTap: () => _open(context, vote)),
         Text('Source : ${ballot.publisher}. Licence : ${ballot.license}'),
+        FreshnessNote(ballot.summary.source, topic: ballotsTopic),
         SourceLink(ballot.url),
       ],
     );
@@ -360,6 +368,9 @@ class PersonPolitics extends StatelessWidget {
             spacing: 8,
             children: [
               Text('Derniers votes jusqu’au ${formatDay(day)}.'),
+              ...freshnessNotes([
+                for (final vote in votes) vote.source,
+              ], topic: ballotsTopic),
               const Notice(
                 icon: Icons.info_outline,
                 message:
@@ -470,6 +481,7 @@ class _CareerView extends StatelessWidget {
         for (final source in sources.values) ...[
           Text('Source : ${source.name}', style: bold),
           if (source.license.isNotEmpty) Text('Licence : ${source.license}'),
+          FreshnessNote(source.code),
           SourceLink(source.url),
         ],
       ],
@@ -583,6 +595,7 @@ class _DeclarationView extends StatelessWidget {
         Text('Source : ${declaration.publisher}', style: bold),
         if (declaration.license.isNotEmpty)
           Text('Licence : ${declaration.license}'),
+        FreshnessNote(declaration.source, topic: 'declarations'),
         SourceLink(declaration.url),
       ],
     );
@@ -719,6 +732,7 @@ class _SittingViewState extends State<_SittingView> {
           const Text('Compte rendu', style: bold)
         else
           const Text('Le compte rendu n’est pas encore publié ou importé.'),
+        FreshnessNote(sitting.source, topic: 'debates'),
         if (sitting.hasReport)
           for (final after in _parts)
             PoliticsLoader(

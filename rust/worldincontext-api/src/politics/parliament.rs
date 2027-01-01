@@ -100,6 +100,8 @@ struct BallotSummary {
     votes_for: Option<i64>,
     votes_against: Option<i64>,
     abstentions: Option<i64>,
+    /// Code of the source: see `/v1/freshness`.
+    source: String,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -123,6 +125,8 @@ struct Sitting {
     url: String,
     /// Whether `/v1/chambers/{chamber}/sittings/{sitting}/report` has something to read.
     has_report: bool,
+    /// Code of the source: see `/v1/freshness`.
+    source: String,
     agenda: Vec<AgendaItem>,
 }
 
@@ -138,6 +142,7 @@ struct SittingRow {
     room: String,
     url: String,
     has_report: bool,
+    source: String,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -384,6 +389,7 @@ async fn sittings(
             room: row.room,
             url: row.url,
             has_report: row.has_report,
+            source: row.source,
             agenda: mine
                 .into_iter()
                 .map(|item| AgendaItem {
@@ -556,6 +562,8 @@ struct PersonVote {
     by_proxy: bool,
     intended: String,
     reason: String,
+    /// Code of the source: see `/v1/freshness`.
+    source: String,
 }
 
 /// What a person voted, the last ballot first.
@@ -613,6 +621,8 @@ pub struct Declaration {
     published_on: Option<Date>,
     /// The original document. Can be empty.
     url: String,
+    /// Code of the source: see `/v1/freshness`.
+    source: String,
     source_name: String,
     source_publisher: String,
     source_license: String,
@@ -626,6 +636,7 @@ struct DeclarationRow {
     filed_on: Date,
     published_on: Option<Date>,
     url: String,
+    source: String,
     source_name: String,
     source_publisher: String,
     source_license: String,
@@ -686,6 +697,7 @@ pub async fn declaration(
         filed_on: row.filed_on,
         published_on: row.published_on,
         url: row.url,
+        source: row.source,
         source_name: row.source_name,
         source_publisher: row.source_publisher,
         source_license: row.source_license,
