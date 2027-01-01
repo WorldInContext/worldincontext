@@ -44,6 +44,7 @@ class _CopyForm(forms.Form):
             if dataset.sha256 and sha256 != dataset.sha256.lower():
                 return f"This is another file: expected SHA-256 {dataset.sha256}, found {sha256}."
             try:
+                provider.check(dataset, path)
                 # The first record is enough to refuse a page of the site saved by mistake.
                 if next(iter(provider.read(path)), None) is None:
                     return "There is nothing in this file."

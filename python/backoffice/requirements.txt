@@ -14,7 +14,7 @@
 -e ../python-data-bridge
 -e ../django-data-bridge
 django-organizationatlas>=0.6.0
-providerkit>=1.1.9,<2
+providerkit>=1.1.11,<2
 django-providerkit>=1.1.9,<2
 defusedxml>=0.7.1
 openpyxl>=3.1

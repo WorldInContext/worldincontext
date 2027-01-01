@@ -173,7 +173,7 @@ def test_a_senator_is_recognised_by_name_and_birth_date_and_never_by_name_alone(
     assert not registers.recognise([*listed, senator("44444D", "Élise", "Le Témoin")])
 
     def fetch(provider, dataset, path):
-        path.touch()
+        path.write_text("any")
         return "1"
 
     monkeypatch.setattr(SenatPersonsProvider, "fetch", fetch)
