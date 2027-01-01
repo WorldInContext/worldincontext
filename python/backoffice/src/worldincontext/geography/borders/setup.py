@@ -87,8 +87,11 @@ PERSPECTIVES = {
         "d'Alsace depuis 2021. Les départements qu'elles recouvrent existent toujours.",
     ),
 }
+#: The Wikidata items of towns and regions: see ``items.py``.
+PLACE_ITEM = "wikidata-place"
 CODE_SCHEMES = {
     "wikidata": "Wikidata",
+    PLACE_ITEM: "Wikidata (communes et régions)",
     "iso-3166-1-alpha-3": "ISO 3166-1 alpha-3",
     "insee-region": "Insee, Code officiel géographique, régions",
     "insee-departement": "Insee, Code officiel géographique, départements",

@@ -3,8 +3,8 @@
 -- $2 date: day of validity. A country can have had another item under a former regime.
 -- A historical atlas sometimes gives a related item, such as a king or a war. So a code of the past
 -- is only used if a second source gives it, or if Wikidata named the territory with it: see
--- WikidataNames in python/backoffice. Towns and regions have no such code, but their emblems say
--- which item bears them.
+-- WikidataNames in python/backoffice. Towns and regions have a scheme of their own. Without a
+-- code, the page of an emblem says which item bears it.
 WITH item AS (
     SELECT
         known.code,
@@ -16,7 +16,8 @@ WITH item AS (
         ) AS certain,
         known.source, known.valid_from_earliest, known.valid_to_latest
     FROM geography_territorycode AS known
-    JOIN geography_codescheme AS scheme ON scheme.id = known.scheme_id AND scheme.key = 'wikidata'
+    JOIN geography_codescheme AS scheme
+      ON scheme.id = known.scheme_id AND scheme.key IN ('wikidata', 'wikidata-place')
     WHERE known.territory_id = $1 AND known.known_to IS NULL
 ),
 found AS (

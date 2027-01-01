@@ -1111,6 +1111,12 @@ async fn a_territory_has_the_item_of_the_day() {
     database.execute(AssertSqlSafe(confirmed)).await.unwrap();
     assert_eq!(item("1942-01-01").await, "Q69829");
 
+    // The items of the towns and regions have a scheme of their own.
+    let sql = "DELETE FROM geography_territorycode WHERE code = 'Q69829';
+               UPDATE geography_codescheme SET key = 'wikidata-place' WHERE key = 'wikidata'";
+    database.execute(sql).await.unwrap();
+    assert_eq!(item("2020-06-01").await, "Q142");
+
     let (status, _) = get(&app, &format!("/v1/territories/{id}/wikidata?at=x")).await;
     assert_eq!(status, 400);
 }

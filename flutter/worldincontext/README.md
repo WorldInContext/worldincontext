@@ -175,7 +175,7 @@ Une fiche dont l'identifiant Wikidata (QID) est connu a deux boutons : **Wikipé
 
 - **Wikidata** ouvre `https://www.wikidata.org/wiki/QID`, la même adresse dans toutes les langues.
 - **Wikipédia** passe par `Special:GoToLinkedPage` : Wikidata ouvre l'article dans la langue de l'application, sinon en anglais, puis dans d'autres langues. Aucune adresse d'article n'est enregistrée. S'il n'y a d'article dans aucune de ces langues, Wikidata le dit.
-- Une région ou une ville n'a pas de QID dans la base : il vient de la page de son drapeau ou de son blason. Sans emblème, il n'y a pas de bouton.
+- Le QID d'une région ou d'une commune vient de l'import `wikidata-items`. Sans lui, c'est celui de la page de son drapeau ou de son blason.
 
 Pour une nouvelle fiche, ajoutez `ItemLinks(qid)` : il n'affiche rien si ce n'est pas un QID.
 
