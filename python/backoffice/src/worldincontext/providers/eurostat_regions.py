@@ -1,6 +1,8 @@
 """The figures that Eurostat gives for whole countries and for the parts of Germany."""
 
 import csv
+import io
+import zipfile
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -12,6 +14,7 @@ from worldincontext.figures.records import FigureRecord
 from worldincontext.territories import ISO
 
 from .eurostat import COUNTRIES
+from .files import download_all
 
 _API = "https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data"
 _AGS = "de-ags"
@@ -28,6 +31,8 @@ _NOWHERE = "DEZZZ"
 #: Each letter of a flag: a break in the series or another definition leave the figure final.
 _STATUSES = {"p": "provisional", "e": "estimated", "u": "estimated"}
 _KNOWN_FLAGS = set("bdpeu")
+#: The files of ``EurostatNightsProvider``. The second one has the name of its dataset.
+_NIGHTS, _RESIDENTS = "nights", "demo_r_pjanaggr3"
 
 
 class EurostatAreasProvider(DataProvider):
@@ -52,23 +57,22 @@ class EurostatAreasProvider(DataProvider):
         return super().describe()
 
     def read(self, path):
+        with path.open(encoding="utf-8-sig", newline="") as file:
+            yield from self._read_rows(_rows(file))
+
+    def _read_rows(self, rows):
         with _GERMAN_CODES.open(encoding="utf-8", newline="") as file:
             german = {row["nuts"]: (_AGS, row["ags"], row["name"]) for row in csv.DictReader(file)}
-        with path.open(encoding="utf-8-sig", newline="") as file:
-            rows = csv.DictReader(file)
-            # An extraction that takes too long is answered with a message in XML.
-            if "OBS_FLAG" not in (rows.fieldnames or ()):
-                raise ValueError("The answer of Eurostat is not a table: ask again later.")
-            for row in rows:
-                area = row["geo"]
-                if not row["OBS_VALUE"] or area == _NOWHERE:
-                    continue
-                if self.in_germany:
-                    # The administrative regions between a Land and its districts are on no map.
-                    if area.startswith("DE") and len(area) in (3, 5):
-                        yield self._read_row(row, german)
-                elif len(area) == 2 and area not in ("EA", "EU"):
-                    yield self._read_row(row, {area: (ISO, _COUNTRIES.get(area), area)})
+        for row in rows:
+            area = row["geo"]
+            if not row["OBS_VALUE"] or area == _NOWHERE:
+                continue
+            if self.in_germany:
+                # The administrative regions between a Land and its districts are on no map.
+                if area.startswith("DE") and len(area) in (3, 5):
+                    yield self._read_row(row, german)
+            elif len(area) == 2 and area not in ("EA", "EU"):
+                yield self._read_row(row, {area: (ISO, _COUNTRIES.get(area), area)})
 
     def _read_row(self, row, codes):
         area, year = row["geo"], row["TIME_PERIOD"]
@@ -96,6 +100,14 @@ class EurostatAreasProvider(DataProvider):
             return Rejection(key, f"Unreadable figure: {error!r}")
 
 
+def _rows(file):
+    rows = csv.DictReader(file)
+    # An extraction that takes too long is answered with a message in XML.
+    if "OBS_FLAG" not in (rows.fieldnames or ()):
+        raise ValueError("The answer of Eurostat is not a table: ask again later.")
+    return rows
+
+
 class EurostatCrimeProvider(EurostatAreasProvider):
     """The crimes recorded by the police, sorted in the same way in every country."""
 
@@ -118,3 +130,52 @@ class EurostatUnemploymentProvider(EurostatAreasProvider):
     site_url = "https://ec.europa.eu/eurostat/databrowser/view/lfst_r_lfu3rt/default/table"
     table = "lfst_r_lfu3rt"
     rows = "A.TOTAL.T.Y15-74.PC."
+
+
+class EurostatNightsProvider(EurostatAreasProvider):
+    """The nights spent in hotels or on campsites, for each resident.
+
+    Eurostat only divides the nights of all the accommodations together: this uses its own
+    population for the same area and year.
+    """
+
+    name = "eurostat_nights"
+    display_name = "Eurostat, nights spent at tourist accommodation establishments"
+    citation = (
+        "Eurostat, Nights spent at tourist accommodation establishments, tour_occ_nin2, and "
+        "Population on 1 January, demo_r_pjanaggr3"
+    )
+    site_url = "https://ec.europa.eu/eurostat/databrowser/view/tour_occ_nin2/default/table"
+    table = "tour_occ_nin2"
+
+    def __init__(self, activity, **options):
+        """``activity`` is a code of the European classification of activities (NACE)."""
+        super().__init__(**options)
+        self.rows = f"A.TOTAL.NR.{activity}."
+
+    def fetch(self, dataset, path, **query):
+        residents = f"{_API}/{_RESIDENTS}/A.NR.T.TOTAL.?format=SDMX-CSV"
+        return download_all({_NIGHTS: dataset.url, _RESIDENTS: residents}, path, compress=True)
+
+    def read(self, path):
+        with zipfile.ZipFile(path) as archive:
+            residents = {
+                (row["geo"], row["TIME_PERIOD"]): Decimal(row["OBS_VALUE"])
+                for row in _rows(_open(archive, _RESIDENTS))
+                if row["OBS_VALUE"]
+            }
+            # Without its population, such as that of a former region, an area has no figure.
+            yield from self._read_rows(
+                row | {"OBS_VALUE": str(per_resident(row["OBS_VALUE"], people))}
+                for row in _rows(_open(archive, _NIGHTS))
+                if row["OBS_VALUE"] and (people := residents.get((row["geo"], row["TIME_PERIOD"])))
+            )
+
+
+def _open(archive, name):
+    return io.TextIOWrapper(archive.open(name), "utf-8-sig", newline="")
+
+
+def per_resident(nights, residents):
+    """Two decimals: campsites can have less than a night for ten residents."""
+    return (Decimal(nights) / residents).quantize(Decimal("0.01"))

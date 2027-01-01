@@ -189,15 +189,32 @@ class _CompanyPanel extends StatelessWidget {
           if (facts.error case final error?)
             Failure(error: error, onRetry: companies.retry)
           else if (facts.value case final facts?)
-            ..._history(facts)
+            CompanyHistory(facts: facts, kind: companies.kind)
           else
             const Waiting(),
         ],
       ),
     );
   }
+}
 
-  List<Widget> _history(List<CompanyFact> facts) {
+/// Everything that is known of a company, whatever the day.
+class CompanyHistory extends StatelessWidget {
+  const CompanyHistory({
+    super.key,
+    required this.facts,
+    required this.kind,
+    this.showsName = false,
+  });
+
+  final List<CompanyFact> facts;
+  final OrganizationKind kind;
+
+  /// When nothing above says which company it is.
+  final bool showsName;
+
+  @override
+  Widget build(BuildContext context) {
     final kinds = <String, List<CompanyFact>>{};
     final sources = <String, Source>{};
     for (final fact in facts) {
@@ -209,19 +226,26 @@ class _CompanyPanel extends StatelessWidget {
       ...companyFactKinds.where(kinds.containsKey),
       ...kinds.keys.where((kind) => !companyFactKinds.contains(kind)),
     ];
-    return [
-      const Text('Toute l’histoire connue, du plus récent au plus ancien.'),
-      for (final kind in order)
-        _FactsCard(
-          kind,
-          kinds[kind]!,
-          title: kind == 'activity'
-              ? OrganizationTexts.of(companies.kind).activity
-              : companyFactLabel(kind),
-        ),
-      for (final source in sources.values)
-        SourceCard(source, showsAuthority: true),
-    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 12,
+      children: [
+        if (showsName)
+          if (kinds['name']?.first case final name?)
+            Text(formatCompanyFact(name), style: bold),
+        const Text('Toute l’histoire connue, du plus récent au plus ancien.'),
+        for (final one in order)
+          _FactsCard(
+            one,
+            kinds[one]!,
+            title: one == 'activity'
+                ? OrganizationTexts.of(kind).activity
+                : companyFactLabel(one),
+          ),
+        for (final source in sources.values)
+          SourceCard(source, showsAuthority: true),
+      ],
+    );
   }
 }
 

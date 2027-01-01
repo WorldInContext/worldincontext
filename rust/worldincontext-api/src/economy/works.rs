@@ -340,8 +340,9 @@ fn wanted(search: Option<&str>) -> Result<Option<String>, ApiError> {
     Ok(Some(words.join(",")))
 }
 
-/// Same result as `django_public_works.text.searchable`, which prepared the titles.
-fn searchable(text: &str) -> String {
+/// Same result as `django_public_works.text.searchable`, which prepared the titles and the names
+/// that can be searched.
+pub fn searchable(text: &str) -> String {
     let plain: String = text
         .to_lowercase()
         .nfkd()

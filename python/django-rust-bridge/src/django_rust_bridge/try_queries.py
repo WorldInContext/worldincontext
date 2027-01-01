@@ -2,6 +2,7 @@
 
 from django import forms
 from django.conf import settings
+from django.utils.translation import gettext_lazy as _
 from django_boosted import admin_boost_global_view
 
 from .queries import ManifestError, manager_queries
@@ -36,7 +37,7 @@ def build_form(query, data):
 
 @admin_boost_global_view(
     "form",
-    "Try the queries of the API",
+    _("Try the queries of the API"),
     template_name="django_rust_bridge/try_queries.html",
     permission=is_allowed,
 )

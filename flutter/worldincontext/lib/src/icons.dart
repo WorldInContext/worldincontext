@@ -72,6 +72,7 @@ abstract final class AppIcons {
     'aide' => publicMoney,
     'fortunes' => fortune,
     'transports et reseaux' => Icons.route,
+    'tourisme' || 'voyages' => Icons.luggage_outlined,
     'medias' => news,
     _ => null,
   };

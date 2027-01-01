@@ -124,6 +124,41 @@ void main() {
     expect(cursor(), isNot(SystemMouseCursors.click));
   });
 
+  testWidgets('a small island is only drawn once zoomed in', (tester) async {
+    int drawn() => tester
+        .widget<PolygonLayer<MapFeature>>(find.byType(PolygonLayer<MapFeature>))
+        .polygons
+        .length;
+    final shapes = [square(-60, -30, 60), square(0, 0, 0.1)];
+    await show(
+      tester,
+      GeoMap(
+        features: [
+          MapFeature(
+            id: 'mainland',
+            label: 'Mainland',
+            shape: GeoShape(
+              polygons: [for (final shape in shapes) ...shape.polygons],
+            ),
+          ),
+          // All of it is small: it stays.
+          MapFeature(id: 'island', label: 'Island', shape: shapes.last),
+        ],
+        onSelected: (_) {},
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(drawn(), 2);
+    for (var zoom = 0; zoom < 8; zoom++) {
+      await tester.tap(find.bySemanticsLabel('Zoom in'));
+      await tester.pumpAndSettle();
+    }
+    expect(drawn(), 3);
+    await tester.tap(find.bySemanticsLabel('Show everything'));
+    await tester.pumpAndSettle();
+    expect(drawn(), 2);
+  });
+
   testWidgets('the view goes to the first features, then stays', (
     tester,
   ) async {

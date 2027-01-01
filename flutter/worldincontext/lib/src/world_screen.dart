@@ -13,6 +13,7 @@ import 'politics/hemicycle_view.dart';
 import 'politics/network_view.dart';
 import 'progress_view.dart';
 import 'race_view.dart';
+import 'search_window.dart';
 import 'sharing.dart';
 import 'side_panel.dart';
 import 'world_controller.dart';
@@ -51,6 +52,7 @@ class WorldScreen extends StatelessWidget {
               onSignOut: onSignOut,
               onEmail: onEmail,
               onSecondFactor: onSecondFactor,
+              onSearch: () => openSearch(context, world),
               views: [
                 ShownButton(
                   label: texts.viewMap,
@@ -188,11 +190,15 @@ class AppHeader extends StatelessWidget {
     this.onSignOut,
     this.onEmail,
     this.onSecondFactor,
+    this.onSearch,
     this.views = const [],
   });
 
   final ThemeController themes;
   final VoidCallback? onSignOut, onEmail, onSecondFactor;
+
+  /// Opens the general search. Null before the user can see anything.
+  final VoidCallback? onSearch;
 
   /// The ways to look at the data. On a phone, they take the place of the title.
   final List<ShownButton> views;
@@ -235,6 +241,15 @@ class AppHeader extends StatelessWidget {
             ),
           ),
         ],
+        if (onSearch != null)
+          ActionButton(
+            label: texts.search,
+            icon: Icons.search,
+            iconOnly: phone,
+            variant: Variant.outlined,
+            tone: Tone.neutral,
+            onPressed: onSearch,
+          ),
         if (views.isNotEmpty)
           ShareButton(iconOnly: phone, variant: Variant.outlined),
         ActionButton(

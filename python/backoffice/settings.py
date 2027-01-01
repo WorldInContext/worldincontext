@@ -37,6 +37,7 @@ sys.path += [
 INSTALLED_APPS = [
     *INSTALLED_APPS,
     "django.contrib.gis",
+    "django.contrib.postgres",  # the index of worldincontext.search
     "django_temporal_core",
     "django_geography_core",
     "django_biographies",
@@ -69,6 +70,7 @@ INSTALLED_APPS = [
     "worldincontext.configured",
     "worldincontext.mail",
     "worldincontext.progress",
+    "worldincontext.search",
     "django_tasks_db",
     "worldincontext",
 ]

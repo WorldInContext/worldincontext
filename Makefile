@@ -2,6 +2,7 @@
 #
 # Python : dans un environnement virtuel, avec GDAL et le PostgreSQL de python/dev/README.md,
 #   (cd python/backoffice && pip install -r requirements.txt -r ../dev/requirements.txt -c constraints.txt)
+#   et gettext, pour les traductions.
 # Rust : voir rust/README.md, puis `cargo install cargo-deny`. Flutter : voir flutter/README.md.
 #
 # `make -k` continue après un échec, et `make -j 4` lance plusieurs contrôles à la fois.
@@ -18,6 +19,7 @@ PIP_AUDIT = $(PYTHON) -m pip_audit --skip-editable --progress-spinner off --igno
 help:
 	@echo "make test     tests; or test-python, test-rust, test-flutter, test-python/<package>"
 	@echo "make audit    quality, types and security; or audit-python, audit-rust, audit-flutter"
+	@echo "make messages texts of the admin to translate, and their translations (needs gettext)"
 	@echo "make lock     newest versions of the Python dependencies, in constraints.txt (needs uv)"
 	@echo "make report   complexity and dead code of the Python code; never fails"
 
@@ -44,6 +46,7 @@ audit-python:
 	cd python/backoffice && $(PYTHON) -m ruff check .. && $(PYTHON) -m ruff format --check ..
 	cd python && $(PYTHON) -m mypy --ignore-missing-imports --exclude migrations/ */src
 	cd python && $(PYTHON) -m bandit -q -r */src -x '*/migrations/*' -ll -ii
+	cd python && $(PYTHON) dev/messages.py --check
 	$(PIP_AUDIT)
 
 audit-rust:
@@ -54,6 +57,10 @@ audit-rust:
 audit-flutter:
 	cd flutter && dart format --output=none --set-exit-if-changed .
 	cd flutter && flutter analyze
+
+.PHONY: messages
+messages:
+	cd python && $(PYTHON) dev/messages.py
 
 # The packages of this repository are left out: pip refuses constraints on editable ones.
 LOCAL := $(patsubst python/%/pyproject.toml,--no-emit-package %,$(filter-out python/backoffice/%,$(wildcard python/*/pyproject.toml)))

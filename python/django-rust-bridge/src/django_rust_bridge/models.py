@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.db import models
+from django.utils.translation import gettext_lazy as _
 
 
 class Session(models.Model):
@@ -9,10 +10,14 @@ class Session(models.Model):
     password does it too.
     """
 
-    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, verbose_name=_("user"), on_delete=models.CASCADE, related_name="+"
+    )
     # Tokens are random: their SHA-256 is enough to recognise them, and cannot be used instead.
     access_hash = models.CharField(
-        max_length=64, unique=True, db_comment="SHA-256 of the current access token."
+        max_length=64,
+        unique=True,
+        db_comment="SHA-256 of the current access token.",
     )
     access_expires_at = models.DateTimeField()
     family_hash = models.CharField(
@@ -21,20 +26,24 @@ class Session(models.Model):
         db_comment="SHA-256 of the part shared by all the refresh tokens of this session.",
     )
     refresh_hash = models.CharField(
-        max_length=64, db_comment="SHA-256 of the part that changes at each refresh."
+        max_length=64,
+        db_comment="SHA-256 of the part that changes at each refresh.",
     )
     password_fingerprint = models.CharField(
         max_length=64,
         db_comment="SHA-256 of the stored password at sign-in: the session ends if it changes.",
     )
-    created_at = models.DateTimeField()
-    refreshed_at = models.DateTimeField()
+    created_at = models.DateTimeField(_("created at"))
+    refreshed_at = models.DateTimeField(_("refreshed at"))
     expires_at = models.DateTimeField(
+        _("expires at"),
         db_index=True,
         db_comment="Pushed back at each refresh. Expired rows are deleted at sign-in.",
     )
 
     class Meta:
+        verbose_name = _("session")
+        verbose_name_plural = _("sessions")
         ordering = ["-refreshed_at"]
 
     def __str__(self):
@@ -48,27 +57,32 @@ class EmailLink(models.Model):
     """
 
     class Kind(models.TextChoices):
-        SIGN_IN = "sign_in"
-        RESET_PASSWORD = "reset_password"  # nosec B105
-        VERIFY_EMAIL = "verify_email"
+        SIGN_IN = "sign_in", _("Sign In")
+        RESET_PASSWORD = "reset_password", _("Reset Password")  # nosec B105
+        VERIFY_EMAIL = "verify_email", _("Verify Email")
 
-    kind = models.CharField(max_length=20, choices=Kind)
-    email = models.EmailField(db_index=True)
+    kind = models.CharField(_("kind"), max_length=20, choices=Kind)
+    email = models.EmailField(_("email"), db_index=True)
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
+        verbose_name=_("user"),
         on_delete=models.CASCADE,
         related_name="+",
         null=True,
         db_comment="Who wants to add this address. Empty for the other kinds.",
     )
     token_hash = models.CharField(max_length=64, unique=True, db_comment="SHA-256 of the token.")
-    created_at = models.DateTimeField()
+    created_at = models.DateTimeField(_("created at"))
     expires_at = models.DateTimeField(
-        db_index=True, db_comment="Expired rows are deleted when another link is sent."
+        _("expires at"),
+        db_index=True,
+        db_comment="Expired rows are deleted when another link is sent.",
     )
-    used_at = models.DateTimeField(null=True)
+    used_at = models.DateTimeField(_("used at"), null=True)
 
     class Meta:
+        verbose_name = _("email link")
+        verbose_name_plural = _("email links")
         ordering = ["-created_at"]
 
     def __str__(self):
@@ -107,13 +121,19 @@ class Preferences(models.Model):
     """
 
     user = models.OneToOneField(
-        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="preferences"
+        settings.AUTH_USER_MODEL,
+        verbose_name=_("user"),
+        on_delete=models.CASCADE,
+        related_name="preferences",
     )
-    appearance = models.JSONField(db_comment="Theme, light or dark, colours and shapes.")
-    updated_at = models.DateTimeField()
+    appearance = models.JSONField(
+        _("appearance"), db_comment="Theme, light or dark, colours and shapes."
+    )
+    updated_at = models.DateTimeField(_("updated at"))
 
     class Meta:
-        verbose_name_plural = "preferences"
+        verbose_name = _("preferences")
+        verbose_name_plural = _("preferences")
 
     def __str__(self):
         return str(self.user)

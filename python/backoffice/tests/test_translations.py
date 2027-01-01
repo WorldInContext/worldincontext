@@ -1,0 +1,50 @@
+"""The admin in English, which is the default, and in French."""
+
+import pytest
+from django.contrib import admin
+from django.urls import reverse
+from django.utils import translation
+
+
+def _index(client, **headers):
+    return client.get(reverse("admin:index"), headers=headers)
+
+
+@pytest.mark.parametrize(
+    "asked, expected",
+    [(None, "en"), ("de-DE,de", "en"), ("en-GB,en", "en"), ("fr-FR,fr;q=0.9,en;q=0.8", "fr")],
+)
+def test_the_browser_chooses_and_english_is_the_default(admin_client, asked, expected):
+    response = _index(admin_client, **({"accept-language": asked} if asked else {}))
+    assert response.headers["Content-Language"] == expected
+    assert ("Imports de données" in response.text) == (expected == "fr")
+    assert ("Data imports" in response.text) == (expected == "en")
+
+
+def test_the_choice_of_the_language_comes_before_that_of_the_browser(admin_client):
+    page = _index(admin_client, **{"accept-language": "fr"})
+    assert '<button type="submit" lang="en"' in page.text
+    back = reverse("admin:index")
+    answer = admin_client.post(reverse("set_language"), {"language": "en", "next": back})
+    assert (answer.status_code, answer.url) == (302, back)
+    page = _index(admin_client, **{"accept-language": "fr"})
+    assert page.headers["Content-Language"] == "en"
+    assert '<button type="submit" lang="fr"' in page.text
+
+
+@pytest.mark.parametrize("language", ["en", "fr"])
+def test_every_list_and_form_opens(admin_client, rf, admin_user, language):
+    request = rf.get("/")
+    request.user = admin_user
+    for model, model_admin in admin.site._registry.items():
+        if not model.__module__.startswith(("django_data_bridge", "django_rust_bridge")):
+            continue
+        name = f"admin:{model._meta.app_label}_{model._meta.model_name}"
+        pages = ["changelist", *(["add"] if model_admin.has_add_permission(request) else [])]
+        for page in pages:
+            answer = admin_client.get(
+                reverse(f"{name}_{page}"), headers={"accept-language": language}
+            )
+            assert answer.status_code == 200, (name, page)
+            with translation.override(language):
+                assert str(model._meta.verbose_name_plural).lower() in answer.text.lower()

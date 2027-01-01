@@ -2844,6 +2844,55 @@
           "null": false
         }
       }
+    },
+    "search_entry": {
+      "model": "search.Entry",
+      "columns": {
+        "detail": {
+          "type": "varchar(500)",
+          "null": false
+        },
+        "first_day": {
+          "type": "date",
+          "null": true
+        },
+        "id": {
+          "type": "bigint",
+          "null": false
+        },
+        "key": {
+          "type": "varchar(350)",
+          "null": false
+        },
+        "kind": {
+          "type": "varchar(30)",
+          "null": false
+        },
+        "last_day": {
+          "type": "date",
+          "null": true
+        },
+        "name": {
+          "type": "varchar(500)",
+          "null": false
+        },
+        "nature": {
+          "type": "varchar(100)",
+          "null": false
+        },
+        "spellings": {
+          "type": "text",
+          "null": false
+        },
+        "translations": {
+          "type": "jsonb",
+          "null": false
+        },
+        "weight": {
+          "type": "smallint",
+          "null": false
+        }
+      }
     }
   },
   "auth": {

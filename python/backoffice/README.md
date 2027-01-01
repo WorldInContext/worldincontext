@@ -224,6 +224,10 @@ Un pays est retrouvé par son code ISO 3166-1 alpha-3, ou par sa fiche Wikidata 
 
 Après chaque import, `progress` compte ce qui est enregistré pour chaque pays, sujet par sujet, et jusqu'à quelle date. Tout le monde le voit dans l'application. Un nouveau domaine s'y ajoute avec un module `topics.py` : voir [`progress`](src/worldincontext/progress/README.md).
 
+## La recherche
+
+Après chaque import, `search` relève tous les noms que l'application peut trouver, dans une seule table. Un nouveau type de résultat s'y ajoute avec un module `search.py` : voir [`search`](src/worldincontext/search/README.md).
+
 ## Le climat
 
 Température, pluie, humidité, vent, chaleur, gel et sécheresse depuis 1950, projections du climat et montée de la mer : voir [`climate`](src/worldincontext/nature/climate/README.md).
@@ -256,7 +260,7 @@ Passagers et marchandises des aéroports et des ports d'Europe, voyageurs des ga
 
 ## La société, les ressources et l'environnement
 
-Soixante-douze indicateurs par pays, dont l'espérance de vie, sont livrés sans code, dans [`configured/catalogue`](src/worldincontext/configured/catalogue/) :
+Soixante-treize indicateurs par pays, dont l'espérance de vie, sont livrés sans code, dans [`configured/catalogue`](src/worldincontext/configured/catalogue/) :
 
 | Thème | Indicateurs |
 |---|---|
@@ -270,6 +274,7 @@ Soixante-douze indicateurs par pays, dont l'espérance de vie, sont livrés sans
 | Énergie et mines | énergie consommée par habitant, électricité consommée par habitant, accès à l'électricité, électricité renouvelable, électricité nucléaire, électricité du charbon, du gaz et du pétrole, dépendance énergétique, revenus des mines, revenus du pétrole |
 | Agriculture et eau | terres agricoles, place de l'agriculture dans l'économie, rendement des céréales, production de céréales, eau douce disponible par habitant, pression sur l'eau douce, accès à l'eau potable, accès à des toilettes |
 | Environnement | CO₂ émis par habitant, CO₂ émis par le pays, gaz à effet de serre par habitant, particules fines dans l'air, forêts, espaces protégés |
+| Tourisme | touristes venus de l'étranger |
 | Transports et réseaux | qualité des infrastructures de transport, longueur des voies ferrées, voyages en train, passagers aériens, trafic des ports de conteneurs, Internet fixe à haut débit |
 
 `python manage.py add_catalogue` les ajoute à une base, prêts à importer avec les autres. Docker le fait à chaque démarrage. Une source déjà là n'est jamais modifiée ; `add_catalogue --replace world-bank-literacy` la reprend du catalogue, par exemple si son adresse a changé.
@@ -304,6 +309,23 @@ Pour en ajouter une à la même source, copiez une entrée de `indicators` : ses
 - **Codes allemands.** `providers/german_nuts.csv` relie les codes européens aux codes officiels, d'après le BKG (VG250, 2026).
 
 Pour ajouter une source, écrivez un fournisseur qui donne des `FigureRecord` avec un taux, puis un import dans `society/safety/pipelines.py`.
+
+### Le tourisme
+
+| Import | Source | Conditions | Contenu |
+|---|---|---|---|
+| `world-bank-tourist-arrivals` | [Banque mondiale](https://data.worldbank.org/indicator/ST.INT.ARVL), d'après l'ONU Tourisme | CC BY 4.0 | Touristes venus de l'étranger, par pays, de 1995 à 2020 |
+| `world-bank-tourist-spending`, `-spending-gdp` | [Banque mondiale](https://data.worldbank.org/indicator/BX.GSR.TRVL.ZS), d'après la balance des paiements du FMI | CC BY 4.0 | Dépenses des visiteurs étrangers, en dollars et en part du PIB, jusqu'à 2025 |
+| `insee-hotel-nights`, `-divisions`, `insee-campsite-nights-divisions` | [Insee](https://catalogue-donnees.insee.fr/fr/catalogue/recherche/DS_TOUR_FREQ), par l'API Melodi | Sans compte ni clé ; Licence Ouverte 2.0 | Nuits à l'hôtel depuis 2011 et au camping depuis 2019 : régions et départements de France |
+| `eurostat-hotel-nights`, `eurostat-campsite-nights`, et `-germany` | [Eurostat, tour_occ_nin2](https://ec.europa.eu/eurostat/databrowser/view/tour_occ_nin2/default/table) | CC BY 4.0 | Une trentaine de pays d'Europe depuis 1990, Länder d'Allemagne |
+
+- **Le pays d'abord.** L'administration d'un pays passe avant une source neutre, comme Eurostat ou la Banque mondiale, qui complète le reste. Destatis demande un compte pour son API : les Länder viennent donc d'Eurostat.
+- **Par habitant.** Les nuits sont divisées par les habitants du lieu, avec la population de la même source : un département se compare ainsi à un pays.
+- **Arrivées arrêtées en 2020.** La Banque mondiale n'actualise plus cette série. Les dépenses, elles, sont à jour.
+- **Campings.** L'Insee ne les interroge que d'avril à septembre, et pas outre-mer. Eurostat compte toute l'année : le chiffre de la France vient de là.
+- **Ce qui manque.** Les logements loués entre particuliers ne sont pas comptés, ni les nuits chez des proches.
+
+Pour ajouter un pays, voir `economy/tourism/pipelines.py`.
 
 ### Les langues
 
@@ -653,7 +675,7 @@ Les domaines sont rangés dans les huit grandes lignes de l'application :
 | Réseaux | `networks` | `infrastructures`, `transport` |
 | Culture et médias | `culture` | `heritage`, `people` |
 
-Ce qui sert à plusieurs lignes reste à côté : `figures`, `territories`, `links`, `configured`, `progress`, `gaps`, `validation` et `providers`.
+Ce qui sert à plusieurs lignes reste à côté : `figures`, `territories`, `links`, `configured`, `progress`, `search`, `gaps`, `validation` et `providers`.
 
 **Un domaine n'importe pas un autre domaine**, sauf les frontières, qui portent toute la carte. Ce que plusieurs partagent va dans un module neutre :
 

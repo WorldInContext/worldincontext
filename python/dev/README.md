@@ -36,6 +36,18 @@ La géographie est propre au produit et n'utilise que PostGIS. GeoDjango a aussi
 
 Dans `example/settings.py`, ajoutez `django.contrib.gis` aux applications et utilisez `postgres("ma_bibliotheque", engine="django.contrib.gis.db.backends.postgis")` au lieu de `databases()`. Dans le workflow de CI, ajoutez `postgis: true`.
 
+## Traduire l'administration
+
+Les textes du code sont en anglais, la langue par défaut. L'administration s'affiche dans la langue du navigateur si elle est traduite, sinon en anglais. Un lien en haut de chaque page change de langue, et ce choix est gardé un an.
+
+Chaque bibliothèque porte ses traductions dans `src/<module>/locale/`, avec [gettext](https://docs.djangoproject.com/fr/6.0/topics/i18n/translation/) (`sudo apt install gettext` ou `brew install gettext`) :
+
+1. Dans le code, entourez les textes de `_()`, avec `from django.utils.translation import gettext_lazy as _`. Dans un gabarit, utilisez `{% translate %}`.
+2. À la racine du dépôt, lancez `make messages` : les nouveaux textes arrivent dans les fichiers `django.po`.
+3. Remplissez-les, puis relancez `make messages`, qui produit les fichiers `django.mo` lus par Django. Ajoutez les deux au commit.
+
+`make audit-python` échoue si une traduction manque ou n'est plus à jour. Pour commencer à traduire une bibliothèque, créez d'abord son dossier `locale/fr`. Django réunit les traductions de toutes les applications : un même texte anglais n'a qu'une traduction, celle de la première dans `INSTALLED_APPS`.
+
 ## Ajouter une bibliothèque
 
 1. Copiez `manage.py` depuis `django-temporal-core`, sans le modifier.

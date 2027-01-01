@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import 'api.dart';
 import 'json.dart';
 
 /// What takes the whole screen. The names are those of the addresses.
@@ -208,13 +209,17 @@ class WorldAddress {
   );
 
   /// Whether the button of the browser that goes back must come back to [before]. Otherwise this
-  /// address takes its place: years that follow each other, and what only completes it.
+  /// address takes its place: years that follow each other, a text that is typed, and what only
+  /// completes it.
   bool isStepFrom(WorldAddress before) {
     if (page != before.page) return true;
     final (old, now) = (before._query, _query);
     return {...old.keys, ...now.keys}.any(
       (name) =>
           old[name] != now[name] &&
+          !(name == 'window' &&
+              WindowAddress.isSearch(old[name]) &&
+              WindowAddress.isSearch(now[name])) &&
           !_moving.contains(name) &&
           !(_completed.contains(name) &&
               (old[name] == null || now[name] == null)),
@@ -244,6 +249,37 @@ abstract final class WindowAddress {
   static String ballot(String id) => 'ballot:$id';
   static String person(String scheme, String code) => 'person:$scheme/$code';
   static String text(String chamber, String code) => 'text:$chamber/$code';
+
+  /// A company or an institution.
+  static String organization(OrganizationKind kind, String id) =>
+      '${_organizations[kind]}:$id';
+
+  static const _organizations = {
+    OrganizationKind.companies: 'company',
+    OrganizationKind.institutions: 'institution',
+  };
+
+  static ({OrganizationKind kind, String id})? readOrganization(String window) {
+    for (final MapEntry(key: kind, value: name) in _organizations.entries) {
+      final id = window.startsWith('$name:')
+          ? window.substring(name.length + 1)
+          : '';
+      if (id.isNotEmpty) return (kind: kind, id: id);
+    }
+    return null;
+  }
+
+  /// The name of the route of the general search. What is typed is only in its address.
+  static const searchRoute = 'search';
+
+  static String search(String text) => '$searchRoute:$text';
+
+  static bool isSearch(String? window) =>
+      window != null && window.startsWith('$searchRoute:');
+
+  /// What is looked for. Null if [window] is not the search.
+  static String? readSearch(String window) =>
+      isSearch(window) ? window.substring(searchRoute.length + 1) : null;
 }
 
 /// Null for anything that is not a day, such as February 31st.

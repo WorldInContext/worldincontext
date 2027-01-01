@@ -22,6 +22,8 @@ import 'politics/network_controller.dart';
 import 'politics/politics_api.dart';
 import 'progress_controller.dart';
 import 'race_controller.dart';
+import 'search_api.dart';
+import 'search_controller.dart';
 
 /// A territory whose divisions are on the map, drawn by this perspective.
 typedef EnteredTerritory = ({String id, Names names, String perspective});
@@ -76,6 +78,12 @@ class WorldController extends LoadingController {
   /// What ties the territory that is open to the others.
   late final links = LinksController(_api.links);
 
+  /// The general search, above any page.
+  late final search = FindController(
+    _api.search,
+    () => (day: day, perspective: _perspective?.key),
+  );
+
   late final _parts = <LoadingController>[
     events,
     elections,
@@ -85,6 +93,7 @@ class WorldController extends LoadingController {
     progress,
     front,
     links,
+    search,
   ];
 
   void showMap() {
@@ -1029,6 +1038,32 @@ class WorldController extends LoadingController {
     _wanted = address;
     if (_choices.value != null) _restore();
     notify();
+  }
+
+  /// Everything the sources say of a company, whatever the map shows.
+  Future<List<CompanyFact>> company(
+    String id, {
+    required OrganizationKind kind,
+  }) => _api.company(id, kind: kind);
+
+  /// Opens a territory that was found, on the map of a day when it can be seen. The colour and the
+  /// subjects stay.
+  void openFound(SearchResult result) {
+    final map = result.map;
+    if (map == null) return;
+    showMap();
+    final now = address;
+    show(
+      WorldAddress(
+        day: result.day,
+        borders: map.perspective,
+        entered: map.entered,
+        color: now.color,
+        election: now.election,
+        layers: now.layers,
+        place: result.key,
+      ),
+    );
   }
 
   void _restore() {

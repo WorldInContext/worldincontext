@@ -18,6 +18,8 @@ void main() {
       '/network?chamber=an&kind=all&node=organization:A%2BB',
       '/front?day=2023-03-20&window=ballot:an/16/1',
       '/map?window=text:an/PJL-1',
+      '/race?window=search:saint-%C3%A9ti',
+      '/map?window=company:1',
     ]) {
       expect(read(address).toString(), address);
     }
@@ -57,5 +59,8 @@ void main() {
     expect(isStep('/map?place=france', '/map'), isTrue);
     expect(isStep('/map', '/map?window=ballot:1'), isTrue);
     expect(isStep('/map', '/race'), isTrue);
+    expect(isStep('/map', '/map?window=search:'), isTrue);
+    expect(isStep('/map?window=search:a', '/map?window=search:ab'), isFalse);
+    expect(isStep('/map?window=search:a', '/map?window=text:a/b'), isTrue);
   });
 }

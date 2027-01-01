@@ -32,6 +32,8 @@ jobs:
           python-version: "3.13"
       - run: pip install -r requirements.txt -r ../dev/requirements.txt -c constraints.txt
         working-directory: python/backoffice
+      - name: Install gettext, which checks the translations
+        run: sudo apt-get update && sudo apt-get install --yes gettext
       - run: make audit-python
       - name: Report (never fails)
         if: always()
