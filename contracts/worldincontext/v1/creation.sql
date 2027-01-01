@@ -1,6 +1,6 @@
 -- A discovery or a work, with its authors. One row at most.
 -- $1 text: its code.
--- When several sources describe it, the best placed one is used, with the same rule as people.sql.
+-- When several sources describe it, the best placed one is used, by the rules of the creations.
 WITH ranked AS (
     SELECT
         source.id,
@@ -18,7 +18,7 @@ WITH ranked AS (
     LEFT JOIN django_data_coverage_sourcerule AS rule
       ON rule.dataset_id = dataset.id
      AND rule.domain = 'biographies'
-     AND rule.subject_kind = 'person'
+     AND rule.subject_kind = 'creation'
      AND rule.subject_key = ''
     WHERE source.is_published
 )

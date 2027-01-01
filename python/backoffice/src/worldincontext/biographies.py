@@ -26,12 +26,15 @@ _DOMAINS = (
 _TRUST = [Authority.OFFICIAL, Authority.INTERNATIONAL, Authority.COMMUNITY]
 
 
-def best_told(model):
-    """The published ``Person`` or ``Creation`` of each code, by the source to trust first."""
+def best_told(model, kind):
+    """The published ``Person`` or ``Creation`` of each code, by the source to trust first.
+
+    ``kind`` is the one of its rules: `person` or `creation`.
+    """
     rules = {
         code: (position is None, position or 0, _TRUST.index(trust) if trust in _TRUST else 3)
         for code, position, trust in SourceRule.objects.filter(
-            domain=COVERAGE, subject_kind="person", subject_key=""
+            domain=COVERAGE, subject_kind=kind, subject_key=""
         ).values_list("dataset__code", "position", "authority")
     }
 

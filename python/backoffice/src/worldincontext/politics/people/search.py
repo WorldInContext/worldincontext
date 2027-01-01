@@ -114,7 +114,7 @@ def _told(life):
 
 
 def collect(reference):
-    offices, lives = _offices(), best_told(Biography)
+    offices, lives = _offices(), best_told(Biography, PERSON)
     with connection.cursor() as cursor:
         cursor.execute(_IDENTITIES, {"wikidata": _WIKIDATA})
         rows = cursor.fetchall()
@@ -142,6 +142,8 @@ def collect(reference):
         if chamber is None and held is None and root is None and life is None:
             continue  # Nothing would open.
         names = [row[2] for row in known]
+        if life and scheme == _WIKIDATA:
+            name = life.name  # Several sources can name them: not all write the whole name.
         role = " · ".join(filter(None, (held[1] if held else "", chamber or "")))
         weight = _OTHER
         if held:

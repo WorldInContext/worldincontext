@@ -12,7 +12,7 @@ _AUTHORS = 2
 
 
 def collect(reference):
-    for code, creation in best_told(Creation).items():
+    for code, creation in best_told(Creation, "creation").items():
         names = [author["name"] for author in creation.authors[:_AUTHORS]]
         who = ", ".join(names) or creation.description
         yield Found(

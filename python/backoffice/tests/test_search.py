@@ -7,6 +7,7 @@ import pytest
 from django.core.management import call_command
 from django_biographies.models import Person as Biography
 from django_data_bridge.engine import create_batch, execute, next_run
+from django_data_coverage.models import Dataset, SourceRule
 from django_geography_core.models import (
     GeometryVersion,
     Perspective,
@@ -165,6 +166,23 @@ def test_the_widely_known_are_found_once_even_if_they_led(world):
     assert ada.detail == "physicienne et peintre · 1900 – 1985"
     work = Entry.objects.get(kind="creation", key="C4")
     assert (work.name, work.nature, work.detail) == ("Carnet sans date", "arts", "Ada Exemple")
+
+    # A second source, less trusted, only gives a part of the name: it is still a way to find her.
+    other = Source.objects.create(code="a-library", name="Library", publisher="Library")
+    Biography.objects.create(
+        source=other, code="P1", name="Adela", domains=["arts"], valid=since(1900)
+    )
+    for code, trust in (("a-library", "community"), ("sample-biographies", "official")):
+        SourceRule.objects.create(
+            dataset=Dataset.objects.create(code=code, name=code),
+            domain="biographies",
+            subject_kind="person",
+            authority=trust,
+        )
+    run()
+    ada = Entry.objects.get(key="wikidata/P1")
+    assert ada.name == "Ada Exemple"
+    assert "|adela|" in ada.spellings
 
     # Only a shared code says that it is the same person, never the name.
     source = Source.objects.get(code="sample-biographies")
