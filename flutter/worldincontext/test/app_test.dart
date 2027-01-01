@@ -1441,6 +1441,12 @@ void main() {
           ..reveal('public-works');
         world.focus!.filter = 'école & route';
       });
+      await keep(() {
+        world
+          ..add(world.topicOf('people:arts')!)
+          ..reveal('people:arts');
+        world.focus!.filter = 'all-birth';
+      });
       await keep(() => world.reveal('companies'));
       await keep(() {
         final layer = world.focus! as CompaniesLayer;

@@ -4,6 +4,7 @@ import 'package:flutter_geo_workspace/flutter_geo_workspace.dart';
 import 'api.dart';
 import 'culture/heritage_controller.dart';
 import 'culture/heritage_panel.dart';
+import 'culture/people_api.dart';
 import 'culture/people_controller.dart';
 import 'culture/people_panel.dart';
 import 'economy/companies_controller.dart';
@@ -379,10 +380,31 @@ class PeopleLayer extends Layer {
   void open(String id) {
     // A place of the life that is open: its steps are already in the panel.
     if (id.startsWith(_place)) return;
-    final person = controller.people.value?.people
-        .where((person) => person.code == id)
-        .firstOrNull;
-    if (person != null) controller.openPerson(person);
+    _open(
+      controller.people.value?.people.where((person) => person.code == id),
+      controller.openPerson,
+    );
+  }
+
+  @override
+  void close() => controller.close();
+
+  @override
+  String? get filter {
+    final chosen = [
+      if (controller.lives != Lives.day) controller.lives.name,
+      if (controller.place != LifePlace.life) controller.place.name,
+    ];
+    return chosen.isEmpty ? null : chosen.join('-');
+  }
+
+  @override
+  set filter(String? filter) {
+    final chosen = filter?.split('-') ?? const [];
+    controller.choose(
+      lives: Lives.values.asNameMap()[chosen.firstOrNull] ?? Lives.day,
+      place: LifePlace.values.asNameMap()[chosen.lastOrNull] ?? LifePlace.life,
+    );
   }
 
   @override

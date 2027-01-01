@@ -55,6 +55,7 @@ class PeopleController extends LoadingController {
   }
 
   void choose({LifePlace? place, Lives? lives}) {
+    if ((place ?? _place) == _place && (lives ?? _lives) == _lives) return;
     _place = place ?? _place;
     _lives = lives ?? _lives;
     _load();
