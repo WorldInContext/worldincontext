@@ -13,7 +13,7 @@ python manage.py run_pipeline artic-essentials
 |---|---|---|---|
 | `joconde-works` | [Base Joconde](https://www.data.gouv.fr/datasets/collections-des-musees-de-france-base-joconde), ministère de la Culture | Licence Ouverte 2.0 | Officielle |
 | `met-highlights` | [Metropolitan Museum of Art](https://metmuseum.github.io/) | CC0 | Officielle |
-| `artic-essentials` | [Art Institute of Chicago](https://api.artic.edu/docs/) | CC0 | Officielle |
+| `artic-essentials` | [Art Institute of Chicago](https://api.artic.edu/docs/#data-dumps), fichier complet | CC0 | Officielle |
 | `wikidata-creations` | [Wikidata](https://www.wikidata.org/) | CC0 | Collaborative : passe après les autres |
 
 Aucun compte, aucune clé, aucun coût. Chaque import repasse tous les 30 jours. L'ordre des sources est le même que pour les personnes.
@@ -30,3 +30,4 @@ Aucun compte, aucune clé, aucun coût. Chaque import repasse tous les 30 jours.
 - **Même œuvre, plusieurs sources.** Une œuvre d'un musée qui a une fiche Wikidata en porte le code : elle n'apparaît qu'une fois, avec la date et la salle données par le musée. Les autres ont le numéro du musée, avec le titre et la description en anglais.
 - **Œuvres sans auteur connu.** Les musées en gardent beaucoup, surtout hors d'Europe. Un auteur sans fiche Wikidata est cité dans la description.
 - **Droits.** Le texte `description` de l'Art Institute est sous CC-BY, et n'est pas utilisé.
+- **Chicago.** L'import lit le fichier complet que l'Art Institute refait chaque semaine pour ceux qui veulent beaucoup d'œuvres. Son API est prévue pour les pages d'un site et peut exiger un navigateur. Le fichier, de 125 Mo, est lu au passage et n'est pas gardé.

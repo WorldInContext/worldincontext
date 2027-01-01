@@ -1,16 +1,19 @@
 """The works of the museums, from small answers of each one and of Wikidata."""
 
 import io
+import json
+import tarfile
 
 import pytest
 import requests
+from data_bridge import DownloadError
 from django.core.management import call_command
 from django_biographies.models import Creation
 from django_data_coverage.models import SourceRule
 
-from worldincontext.providers import art_institute, museum_works
+from worldincontext.providers import museum_works
 from worldincontext.providers.joconde import _made
-from worldincontext.providers.museum_works import MuseumWorksProvider, years
+from worldincontext.providers.museum_works import MuseumWorksProvider, answer, years
 
 MET = {
     "title": "Madame X", "objectName": "Painting", "culture": "American", "country": "",
@@ -55,6 +58,25 @@ LABELS = {
 }  # fmt: skip
 
 
+def _archive():
+    """The file of Chicago, with a work that it does not put forward."""
+    other = {"artist_ids": [7], "artist_titles": ["Aj Maxam"], "gallery_title": None}
+    files = {
+        "agents/7": {"id": 7},
+        "artworks/111628": CHICAGO | {"id": 111628, "is_boosted": True},
+        "artworks/5": CHICAGO | other | {"id": 5, "is_boosted": True},
+        "artworks/6": CHICAGO | {"id": 6, "is_boosted": False},
+    }
+    content = io.BytesIO()
+    with tarfile.open(fileobj=content, mode="w:bz2") as archive:
+        for name, one in files.items():
+            text = json.dumps(one).encode()
+            member = tarfile.TarInfo(f"artic-api-data/json/{name}.json")
+            member.size = len(text)
+            archive.addfile(member, io.BytesIO(text))
+    return content.getvalue()
+
+
 class Session(requests.Session):
     """The Met refuses the first time, and has lost a work."""
 
@@ -74,11 +96,8 @@ class Session(requests.Session):
                 return response
             return self._json(response, MET if url.endswith("/1") else BOWL)
         if "artic" in url:
-            number = 111628 if params["page"] == 1 else 5
-            work = CHICAGO | {"id": number}
-            if number == 5:
-                work |= {"artist_ids": [7], "artist_titles": ["Aj Maxam"], "gallery_title": None}
-            return self._json(response, {"pagination": {"total_pages": 2}, "data": [work]})
+            response.raw = _Raw(_archive())
+            return response
         response.raw = _Raw((MUSEUMS if "museofile" in url else JOCONDE).encode("utf-8-sig"))
         return response
 
@@ -122,7 +141,6 @@ def load(db, monkeypatch):
         "_labels",
         lambda self, session, items: {one: LABELS[one] for one in items if one in LABELS},
     )
-    monkeypatch.setattr(art_institute.time, "sleep", lambda seconds: None)
     return lambda code: call_command("run_pipeline", code)
 
 
@@ -153,6 +171,7 @@ def test_the_works_of_chicago_are_linked_to_their_artists(load):
     assert work.authors == [{"code": "Q203401", "name": "Edward Hopper"}]
     assert work.description == "Oil on canvas. United States"
     assert work.location == "salle 262, Art Institute of Chicago, Chicago"
+    assert Creation.objects.count() == 2
     other = Creation.objects.get(code="artic-5")
     assert (other.authors, other.location) == ([], "Art Institute of Chicago, Chicago")
     assert other.description.startswith("Aj Maxam. ")
@@ -204,3 +223,20 @@ def test_a_period_gives_years(year, period, words, start):
     )
     assert made == words
     assert (str(valid.start.earliest) if valid.start.earliest else None) == start
+
+
+def test_a_page_that_checks_the_browser_is_not_a_limit():
+    class Guarded(requests.Session):
+        asked = 0
+
+        def get(self, url, params=None, timeout=None):
+            self.asked += 1
+            response = requests.Response()
+            response.status_code = 403
+            response.headers["cf-mitigated"] = "challenge"
+            return response
+
+    session = Guarded()
+    with pytest.raises(DownloadError, match="only answers to browsers"):
+        answer(session, "https://museum.test/1")
+    assert session.asked == 1

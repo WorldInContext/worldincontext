@@ -214,14 +214,26 @@ def answer(session, url, **params):
             max_wait=300,
             default_wait=30,
             # The Met refuses in this way for a short time.
-            limited=lambda response: response.status_code in {403, 429},
+            limited=lambda response: (
+                response.status_code in {403, 429} and not _wants_a_browser(response)
+            ),
         )
+        if _wants_a_browser(response):
+            raise DownloadError(
+                f"{url}: the site only answers to browsers ({response.status_code}). "
+                "Waiting changes nothing: use another access that it gives to programs."
+            )
         if response.status_code == 404:
             return None
         response.raise_for_status()
         return response.json()
     except (requests.RequestException, RateLimitError, ValueError) as error:
         raise DownloadError(f"{url}: {error}") from error
+
+
+def _wants_a_browser(response):
+    """Whether a page that checks the browser came in place of the answer."""
+    return response.headers.get("cf-mitigated") == "challenge"
 
 
 def years(first, last, text=""):
