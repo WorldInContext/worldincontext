@@ -1429,6 +1429,69 @@ async fn known_people_are_where_they_were_that_day() {
 }
 
 #[tokio::test]
+async fn known_creations_are_there_once_they_are_made() {
+    let (app, mut database) = start("creations").await;
+    let list = async |query: &str| {
+        let uri = format!("/v1/creations?perspective=demo&{query}");
+        let (status, body) = get(&app, &uri).await;
+        assert_eq!(status, 200, "{body}");
+        let creations = body["creations"].as_array().unwrap().iter();
+        let names: Vec<_> = creations.map(|one| one["code"].clone()).collect();
+        (names, body)
+    };
+    let (found, body) = list("at=1940-06-01").await;
+    assert_eq!(found, ["C1"]);
+    assert_eq!(body["creations"][0]["authors"][0]["name"], "Ada Exemple");
+    assert_eq!(body["domain"], "sciences");
+    // The best known first. What is older than the map is always there.
+    assert_eq!(list("at=1940-06-01&domain=arts").await.0, ["C3"]);
+    assert_eq!(list("at=1955-06-01&domain=arts").await.0, ["C3", "C2"]);
+    assert_eq!(
+        list("at=1955-06-01&domain=arts&period=decade").await.0,
+        ["C2"]
+    );
+    assert!(
+        list("at=1970-06-01&domain=arts&period=decade")
+            .await
+            .0
+            .is_empty()
+    );
+    assert_eq!(
+        list("at=1940-06-01&domain=arts&period=all").await.0,
+        ["C4", "C3", "C2"]
+    );
+
+    let france = territory(&app, "1980-06-01", "France").await;
+    let inside = format!("at=1980-06-01&domain=arts&territory_id={france}&period=all");
+    let (found, body) = list(&inside).await;
+    assert_eq!(found, ["C3"]);
+    assert_eq!(body["creations"][0]["place_kind"], "site");
+
+    // On the page of their author, in the order of their dates.
+    let (_, body) = get(&app, "/v1/biographies/P1").await;
+    let creations = body["creations"].as_array().unwrap().iter();
+    let codes: Vec<_> = creations.map(|one| &one["code"]).collect();
+    assert_eq!(codes, ["C1", "C2", "C4"]);
+
+    let (status, body) = get(
+        &app,
+        "/v1/creations?at=1980-06-01&perspective=demo&domain=x",
+    )
+    .await;
+    assert_eq!(
+        (status, &body["error"]["code"]),
+        (404, &json!("unknown_domain"))
+    );
+
+    database
+        .execute("UPDATE django_temporal_core_source SET is_published = false")
+        .await
+        .unwrap();
+    let (found, body) = list("at=1980-06-01").await;
+    assert!(found.is_empty() && body["domains"] == json!([]));
+}
+
+#[tokio::test]
 async fn heritage_is_listed_by_kind_then_described() {
     let (app, mut database) = start("heritage").await;
     let (status, body) = get(&app, "/v1/heritage?at=1990-06-01").await;

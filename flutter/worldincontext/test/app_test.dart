@@ -2908,6 +2908,38 @@ void main() {
     });
   });
 
+  group('the known creations', () {
+    testWidgets('are asked by domain and time, and open', (tester) async {
+      await start(tester);
+      await showTopic(tester, 'Œuvres');
+      expect(client.requests.last, 'creations 2020-01-01 arts past');
+      expect(find.text('3 résultats'), findsOneWidget);
+      // Nobody says where the notebook is.
+      final layer = world.layerFor('creations:arts')!;
+      expect(layer.marks, hasLength(2));
+
+      await tester.tap(find.text('Faites avant cette date'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Des dix dernières années').last);
+      await tester.pumpAndSettle();
+      expect(client.requests.last, 'creations 2020-01-01 arts decade');
+      expect(layer.filter, 'decade');
+
+      layer.open('C2');
+      await tester.pumpAndSettle();
+      expect(find.text('Mouvement : exemplisme'), findsOneWidget);
+      expect(
+        find.text('Conservé aujourd’hui à : Ville-Exemple'),
+        findsOneWidget,
+      );
+      await tester.tap(find.widgetWithText(ListRow, 'Ada Exemple'));
+      await tester.pumpAndSettle();
+      expect(client.requests.last, 'biography');
+      expect(find.text('Son parcours'), findsOneWidget);
+      expect(find.text('Ses découvertes et ses œuvres'), findsOneWidget);
+    });
+  });
+
   test('an invention has no number of deaths', () {
     final events = fixture('events');
     final plague = (events['events']! as List<Object?>).first! as Json;

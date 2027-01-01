@@ -125,6 +125,7 @@ void main() {
     ('site', 'SiteDetail'),
     ('biographies', 'KnownPeople'),
     ('biography', 'PersonDetail'),
+    ('creations', 'KnownCreations'),
     ('events', 'Events'),
     ('history', 'Events'),
     ('conflict-zones', 'ConflictZones'),
@@ -164,6 +165,7 @@ void main() {
     expect(required('/v1/heritage/{id}'), {'id', 'at'});
     expect(required('/v1/biographies'), {'at', 'perspective'});
     expect(required('/v1/biographies/{code}'), {'code'});
+    expect(required('/v1/creations'), {'at', 'perspective'});
     expect(required('/v1/search'), {'text', 'at', 'language'});
     expect(required('/v1/map'), {'at', 'perspective', 'language'});
     expect(required('/v1/timeline'), {'perspective'});

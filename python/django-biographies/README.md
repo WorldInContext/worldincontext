@@ -51,9 +51,11 @@ Step.objects.create(
 
 `Step.person` est le code de la personne, pas une clé étrangère : une autre source peut ajouter des étapes à quelqu'un qu'elle ne décrit pas.
 
+`Creation` enregistre une découverte ou une œuvre : ses auteurs, sa date et son lieu. `place_kind` dit ce qu'est ce lieu : là où elle a été faite (`made`), là où elle se trouve (`site`), le musée qui la garde (`kept`) ou seulement son pays d'origine (`country`). Ses auteurs peuvent manquer parmi les personnes.
+
 ## Importer une source
 
-`BiographyLoader("dictionary")` est une destination pour [`django-data-bridge`](../django-data-bridge/), sans en dépendre : il enregistre des `PersonFact` et des `StepFact`, révise ceux qui changent et retire ceux qui disparaissent. Une correction faite à la main n'est jamais écrasée.
+`BiographyLoader("dictionary")` est une destination pour [`django-data-bridge`](../django-data-bridge/), sans en dépendre : il enregistre des `PersonFact`, des `StepFact` et des `CreationFact`, révise ceux qui changent et retire ceux qui disparaissent. Une correction faite à la main n'est jamais écrasée.
 
 ## Lire depuis un autre langage
 

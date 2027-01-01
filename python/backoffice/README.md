@@ -689,12 +689,13 @@ Les domaines sont rangés dans les huit grandes lignes de l'application :
 | Société | `society` | `population`, `health`, `safety` |
 | Nature | `nature` | `climate`, `floods` |
 | Réseaux | `networks` | `infrastructures`, `transport` |
-| Culture et médias | `culture` | `heritage`, `people` |
+| Culture et médias | `culture` | `heritage`, `people`, `creations` |
 
-Ce qui sert à plusieurs lignes reste à côté : `figures`, `territories`, `links`, `configured`, `progress`, `search`, `gaps`, `validation` et `providers`.
+Ce qui sert à plusieurs lignes reste à côté : `figures`, `biographies`, `territories`, `links`, `configured`, `progress`, `search`, `gaps`, `validation` et `providers`.
 
 **Un domaine n'importe pas un autre domaine**, sauf les frontières, qui portent toute la carte. Ce que plusieurs partagent va dans un module neutre :
 
+- `biographies` : ce qu'ont en commun les imports de personnes et de leurs œuvres ;
 - `figures` : un chiffre, son import (`FigurePipeline`, `DivisionFigures`, `CityFigures`) et un indicateur décrit dans le code (`Statistic`) ;
 - `sources` : déclarer la source d'un import (`declare_source`), dans la table commune à tous les sujets ;
 - `territories` : retrouver un territoire par son code ;

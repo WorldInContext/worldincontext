@@ -6,7 +6,7 @@ from decimal import Decimal
 from django_temporal_core import PartialDate, TemporalRange
 from django_temporal_core.models import Source
 
-from django_biographies.models import Domain, Person, Step, StepKind
+from django_biographies.models import Creation, Domain, Person, PlaceKind, Step, StepKind
 
 
 def load_biographies():
@@ -50,4 +50,19 @@ def load_biographies():
         Step.objects.create(
             source=source, person=person, kind=kind, title=title, valid=valid,
             location="Ville-Exemple" if place else "", **place,
+        )  # fmt: skip
+    ada = [{"code": "P1", "name": "Ada Exemple"}]
+    for code, name, domain, authors, made, valid, place in [
+        ("C1", "Loi d'Exemple", "sciences", ada, "1935", TemporalRange(
+            PartialDate.year(1935), PartialDate.year(1936)), {"place_kind": PlaceKind.MADE} | here),
+        ("C2", "Portrait inventé", "arts", [*ada, {"code": "P8", "name": "Un inconnu"}], "1950",
+            TemporalRange(date(1950, 3, 1), date(1950, 3, 2)),
+            {"place_kind": PlaceKind.KEPT, "movement": "exemplisme"} | there),
+        ("C3", "Statue antique", "arts", [], "IIe siècle av. J.-C.", TemporalRange(
+            PartialDate.open(), date(1, 1, 1)), {"place_kind": PlaceKind.SITE} | here),
+        ("C4", "Carnet sans date", "arts", ada, "", TemporalRange(unknown, unknown), {}),
+    ]:  # fmt: skip
+        Creation.objects.create(
+            source=source, code=code, name=name, domain=domain, authors=authors, made=made,
+            valid=valid, location="Ville-Exemple" if place else "", renown=ord(code[1]), **place,
         )  # fmt: skip
