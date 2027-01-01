@@ -6,6 +6,7 @@
       "read_at": "2026-12-30T10:00:00Z",
       "copied_on": "2026-12-20",
       "is_late": false,
+      "citations": [],
       "topics": [
         {
           "code": "ballots",

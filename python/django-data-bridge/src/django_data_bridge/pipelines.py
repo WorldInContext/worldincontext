@@ -75,6 +75,9 @@ class Pipeline:
     keep_files: int | None = None
     #: A run that lasts longer is considered lost, because its worker was killed or restarted.
     max_duration: timedelta = timedelta(minutes=30)
+    #: How long it must have been failing, late or replaced by a copy before someone is told: see
+    #: ``DATA_BRIDGE_ALERTS``. None to never tell.
+    alert_after: timedelta | None = timedelta(days=3)
     #: Refuse a run that would withdraw more than this share of the facts. A source that
     #: suddenly loses half of its content is more often broken than right.
     max_withdrawn_share: float = 0.1

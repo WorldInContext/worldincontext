@@ -13,6 +13,7 @@ class Freshness {
       readAt = DateTime.parse(json['read_at']! as String).toLocal(),
       copiedOn = readDay(json['copied_on']),
       isLate = json['is_late']! as bool,
+      citations = readStrings(json['citations']),
       topics = readList(
         json['topics'],
         (topic) => (
@@ -32,6 +33,9 @@ class Freshness {
 
   /// Whether it should already have been read again.
   final bool isLate;
+
+  /// The texts that credit it, where its code is not given.
+  final List<String> citations;
 
   /// What it is about. The last day is null if the data has no end, or no date.
   final List<({String code, String name, DateTime? lastDay})> topics;
@@ -131,6 +135,27 @@ class FreshnessNote extends StatelessWidget {
           const Tag('En retard', icon: Icons.schedule, tone: Tone.warning),
         Muted(isNamed ? '${freshness.name} : $text' : text),
       ],
+    );
+  }
+}
+
+/// The [FreshnessNote] of what is only known by the text that credits its source, such as borders
+/// and points. Several sources can have the same text: each one is then named.
+class CitationFreshness extends StatelessWidget {
+  const CitationFreshness(this.citation, {super.key});
+
+  final String citation;
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = context.dependOnInheritedWidgetOfExactType<FreshnessScope>();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 4,
+      children: freshnessNotes([
+        for (final source in scope?.sources.values ?? const <Freshness>[])
+          if (source.citations.contains(citation)) source.code,
+      ]),
     );
   }
 }

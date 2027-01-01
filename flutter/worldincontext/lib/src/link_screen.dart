@@ -4,6 +4,7 @@ import 'package:flutter_workspace_kit/flutter_workspace_kit.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'entrance_page.dart';
+import 'languages.dart';
 import 'login_screen.dart';
 
 /// What a link received by e-mail does.
@@ -30,7 +31,7 @@ class LinkScreen extends StatefulWidget {
 }
 
 class _LinkScreenState extends State<LinkScreen> {
-  final _form = FormController(requiredMessage: 'Ce champ est obligatoire.');
+  final _form = FormController(requiredMessage: texts.requiredField);
   bool _sending = false;
   bool _isOver = false;
   String? _error;
@@ -76,12 +77,9 @@ class _LinkScreenState extends State<LinkScreen> {
   @override
   Widget build(BuildContext context) {
     final (title, action) = switch (_kind) {
-      LinkKind.signIn => ('Connexion', 'Me connecter'),
-      LinkKind.resetPassword => ('Nouveau mot de passe', 'Enregistrer'),
-      LinkKind.verifyEmail => (
-        'Adresse e-mail',
-        'Relier cette adresse à mon compte',
-      ),
+      LinkKind.signIn => (texts.signInTitle, texts.linkSignIn),
+      LinkKind.resetPassword => (texts.newPassword, texts.save),
+      LinkKind.verifyEmail => (texts.email, texts.linkEmail),
     };
     return EntrancePage(
       themes: widget.themes,
@@ -90,11 +88,8 @@ class _LinkScreenState extends State<LinkScreen> {
       children: [
         if (_error case final error?) ErrorNotice(error),
         if (_isOver)
-          const Notice(
-            message:
-                'Votre adresse est reliée à votre compte. Elle permet '
-                'maintenant de vous connecter et de changer un mot de passe '
-                'oublié.',
+          Notice(
+            message: texts.emailLinked,
             icon: Icons.check,
             tone: Tone.success,
           )
@@ -102,24 +97,21 @@ class _LinkScreenState extends State<LinkScreen> {
           if (_kind == LinkKind.resetPassword) ...[
             AccessField(
               'password',
-              'Nouveau mot de passe',
+              texts.newPassword,
               autofill: AutofillHints.newPassword,
               autofocus: true,
               onSubmitted: _use,
             ),
-            const Text(
-              'Au moins 8 caractères, et pas seulement des chiffres. Vos '
-              'autres appareils seront déconnectés.',
-            ),
+            Text(texts.passwordRuleAndDevices),
           ],
           ActionButton(
-            label: _sending ? 'Un instant…' : action,
+            label: _sending ? texts.oneMoment : action,
             size: ControlSize.large,
             onPressed: _sending ? null : _use,
           ),
         ],
         ActionButton(
-          label: _isOver ? 'Continuer' : 'Ne pas utiliser ce lien',
+          label: _isOver ? texts.continueOn : texts.ignoreLink,
           variant: _isOver ? Variant.filled : Variant.plain,
           onPressed: _sending ? null : widget.onDone,
         ),

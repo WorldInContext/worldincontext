@@ -1,0 +1,21 @@
+{% autoescape off %}Bonjour,
+{% if failing %}
+Ces imports échouent. Les dernières données valides restent affichées.
+{% for one in failing %}
+- {{ one.state.name }}{% if one.is_new %} (nouveau){% endif %}, depuis le {{ one.since|date:"d/m/Y" }}{% if one.cause == "unavailable" %} : le site ne répond pas{% elif one.cause == "refused" %} : le site refuse l'accès{% endif %}.{% if one.reason %}
+  {{ one.reason }}{% endif %}{% endfor %}
+{% endif %}{% if copies %}
+Ces sources ne répondent pas. Une copie les remplace.
+{% for one in copies %}
+- {{ one.state.name }}{% if one.is_new %} (nouveau){% endif %}, depuis le {{ one.since|date:"d/m/Y" }} : copie du {{ one.state.copied_on|date:"d/m/Y" }}.{% if one.reason %}
+  {{ one.reason }}{% endif %}{% endfor %}
+{% endif %}{% if late %}
+Ces sources ne sont plus actualisées. Le service « worker », qui exécute les imports, est sans doute arrêté.
+{% for one in late %}
+- {{ one.state.name }}{% if one.is_new %} (nouveau){% endif %}, à actualiser depuis le {{ one.since|date:"d/m/Y" }}.{% endfor %}
+{% endif %}{% if recovered %}
+Ces sources remarchent :
+{% for state in recovered %}
+- {{ state.name }}{% endfor %}
+{% endif %}
+Les sources en panne sont redemandées automatiquement. Pour ne plus être prévenu de l'une d'elles, désactivez son import dans l'administration.{% endautoescape %}

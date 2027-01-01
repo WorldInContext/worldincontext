@@ -19,16 +19,16 @@ x-backoffice: &backoffice
   networks: [inside]
   volumes: ["media:/app/python/backoffice/media"]
   environment: &backoffice-environment
-    <<: &database
-      PGHOST: db
-      PGUSER: postgres
-      PGPASSWORD: ${POSTGRES_PASSWORD:?run setup.sh first}
-      PGDATABASE: worldincontext
+    PGHOST: db
+    PGUSER: wic_django  # not an administrator of PostgreSQL
+    PGPASSWORD: ${WIC_DJANGO_PASSWORD:?run setup.sh first}
+    PGDATABASE: worldincontext
     SECRET_KEY: ${SECRET_KEY:?run setup.sh first}
     EMAIL_API_SECRET: &email-secret ${EMAIL_API_SECRET:?run setup.sh first}
     APP_URL: https://${DOMAIN:?run setup.sh first}/
     EMAIL_PROVIDER: ${EMAIL_PROVIDER:-smtp}
     EMAIL_SENDER: ${EMAIL_SENDER:?run setup.sh first}
+    ALERT_EMAIL: ${ALERT_EMAIL:-}
     SMTP_HOST: ${SMTP_HOST:-mail}
     SMTP_PORT: ${SMTP_PORT:-25}
     SMTP_SECURITY: ${SMTP_SECURITY:-none}
@@ -40,6 +40,16 @@ x-backoffice: &backoffice
     DATA_BRIDGE_DIP_API_KEY: ${DATA_BRIDGE_DIP_API_KEY:-}
     DATA_BRIDGE_DOWNLOADS_AHEAD: ${DATA_BRIDGE_DOWNLOADS_AHEAD:-4}
     DATA_BRIDGE_SEJM_USER_AGENT: ${DATA_BRIDGE_SEJM_USER_AGENT:-}
+
+x-database: &database
+  build: database
+  networks: [inside]
+  environment: &database-environment
+    <<: &database-administrator
+      PGHOST: db
+      PGUSER: postgres
+      PGPASSWORD: ${POSTGRES_PASSWORD:?run setup.sh first}
+    WIC_DJANGO_PASSWORD: ${WIC_DJANGO_PASSWORD}
 
 services:
   # Asks for the certificate by itself, and renews it.
@@ -92,6 +102,17 @@ services:
     build:
       context: ..
       dockerfile: db.Dockerfile
+    # setup.sh chooses the two sizes for the memory of the server.
+    command: >-
+      postgres
+      -c shared_buffers=${DB_SHARED_BUFFERS:-1GB}
+      -c effective_cache_size=${DB_CACHE_SIZE:-3GB}
+      -c maintenance_work_mem=256MB
+      -c work_mem=16MB
+      -c max_wal_size=4GB
+      -c random_page_cost=1.1
+    shm_size: 1gb  # the 64 MB of Docker are not enough for the parallel queries
+    stop_grace_period: 1m
     networks: [inside]
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
@@ -101,13 +122,20 @@ services:
       interval: 2s
       retries: 30
 
+  # Creates the account of Django and its database, then stops.
+  database:
+    <<: *database
+    command: create
+    depends_on:
+      db: {condition: service_healthy}
+
   # Creates or updates the tables, then stops.
   migrate:
     <<: *backoffice
     restart: "no"
     command: sh -c "python manage.py migrate && python manage.py move_organizations && python manage.py add_catalogue"
     depends_on:
-      db: {condition: service_healthy}
+      database: {condition: service_completed_successfully}
 
   # Gives the API its two database accounts, then stops.
   api-access:
@@ -116,7 +144,8 @@ services:
       target: access
     networks: [inside]
     environment:
-      <<: *database
+      <<: *database-administrator
+      PGDATABASE: worldincontext
       WIC_API_PASSWORD: ${WIC_API_PASSWORD}
       WIC_AUTH_PASSWORD: ${WIC_AUTH_PASSWORD}
     depends_on:
@@ -159,7 +188,36 @@ services:
   scheduler:
     <<: *backoffice
     command: python manage.py refresh_pipelines --every 5
+    networks: [inside, mail]  # it says itself when a source stays broken
     depends_on: *migrated
+
+  # Backs up every night. Without BACKUP_REPOSITORY, only on this server.
+  backup:
+    <<: [*service, *database]
+    init: true
+    command: daily
+    environment:
+      <<: *database-environment
+      BACKUP_TIME: ${BACKUP_TIME:-03:00}
+      BACKUP_PING_URL: ${BACKUP_PING_URL:-}
+      RESTIC_REPOSITORY: ${BACKUP_REPOSITORY:-/backups}
+      RESTIC_PASSWORD: ${BACKUP_PASSWORD:?run setup.sh first}
+      RESTIC_HOST: worldincontext
+      RESTIC_CACHE_DIR: /cache
+      AWS_ACCESS_KEY_ID: ${BACKUP_ACCESS_KEY:-}
+      AWS_SECRET_ACCESS_KEY: ${BACKUP_SECRET_KEY:-}
+    volumes:
+      - backups:/backups
+      - backup-cache:/cache
+      - media:/files/media
+      - mail-keys:/files/mail-keys
+      - ./.env:/files/env:ro
+    depends_on: *migrated
+    healthcheck:
+      test: ["CMD-SHELL", "find /tmp/last-success -mmin -1560 | grep -q ."]  # 26 hours
+      interval: 1m
+      start_period: 10s
+      start_interval: 1s
 
   # Delivers the e-mails itself. Only the services of its network may send.
   mail:
@@ -178,6 +236,8 @@ networks:
   mail:
 
 volumes:
+  backup-cache:
+  backups:
   caddy:
   db:
   mail-keys:

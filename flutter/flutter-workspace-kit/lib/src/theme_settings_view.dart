@@ -16,10 +16,14 @@ class ThemeSettingsLabels {
     this.radius = 'Corners',
     this.borderWidth = 'Borders',
     this.reset = 'Forget my changes',
+    this.themes = const {},
   });
 
   final String system, light, dark, primary, secondary, radius, borderWidth;
   final String reset;
+
+  /// By identifier, in place of the label of the theme.
+  final Map<String, String> themes;
 }
 
 /// Everything a user can change in the look of the application.
@@ -79,7 +83,7 @@ class ThemeSettingsView extends StatelessWidget {
                 Semantics(
                   selected: choice.id == controller.base.id,
                   child: ActionButton(
-                    label: choice.label,
+                    label: labels.themes[choice.id] ?? choice.label,
                     variant: choice.id == controller.base.id
                         ? Variant.filled
                         : Variant.outlined,

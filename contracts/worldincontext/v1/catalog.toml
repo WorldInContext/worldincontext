@@ -2314,11 +2314,16 @@ name = "text"
 read_at = "timestamp"
 copied_on = "date"
 is_late = "boolean"
+citations = "text[]"
 topic = "text"
 topic_name = "text"
 last_day = "date"
 [query.reads]
-django_data_bridge_pipelinestate = ["code", "name", "published_at", "copied_on"]
+django_data_bridge_pipelinestate = ["id", "code", "name", "published_at", "copied_on"]
+django_data_bridge_run = ["pipeline_id", "snapshot_id"]
+django_data_bridge_snapshot = ["id", "citation"]
+django_data_bridge_recordedfact = ["pipeline_id", "key_digest", "target"]
+django_temporal_core_place = ["id", "scheme", "code"]
 progress_topicsource = ["id", "code", "refresh_days"]
 progress_entry = ["topic_id", "source_id", "last_day"]
 progress_topic = ["id", "code", "name", "is_published"]

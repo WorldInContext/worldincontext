@@ -23,7 +23,7 @@ def test_facts_recorded_with_long_digests_are_still_known():
     model.objects.create(
         pipeline=state, run=run, key="bolt", key_digest="ab" * 32, fingerprint="cd" * 32
     )
-    for name in ("0005_shorter_digests", "0006_retry_reason", "0007_lighter_facts"):
+    for name in ("0005_shorter_digests", "0006_retry_reason", "0008_lighter_facts"):
         executor.recorder.record_unapplied(APP, name)
 
     executor = MigrationExecutor(connection)
@@ -44,9 +44,9 @@ def test_lighter_facts_keep_all_that_an_import_compares():
     facts = list(RecordedFact.objects.order_by("key").values())
 
     try:
-        MigrationExecutor(connection).migrate([(APP, "0006_retry_reason")])
+        MigrationExecutor(connection).migrate([(APP, "0007_alerts")])
         executor = MigrationExecutor(connection)
-        former = executor.loader.project_state([(APP, "0006_retry_reason")]).apps
+        former = executor.loader.project_state([(APP, "0007_alerts")]).apps
         model = former.get_model(APP, "RecordedFact")
         assert list(model.objects.order_by("key").values(*facts[0])) == facts
         assert model.objects.values("id").distinct().count() == 2

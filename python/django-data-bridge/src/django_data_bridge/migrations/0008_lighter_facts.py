@@ -30,7 +30,7 @@ class Migration(migrations.Migration):
     That also gives back its space at once. Until the end, the database holds both tables.
     """
 
-    dependencies = [("django_data_bridge", "0006_retry_reason")]
+    dependencies = [("django_data_bridge", "0007_alerts")]
 
     operations = [
         migrations.CreateModel(

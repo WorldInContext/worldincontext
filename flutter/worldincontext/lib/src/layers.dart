@@ -16,6 +16,13 @@ import 'loaded.dart';
 import 'networks/infrastructures_controller.dart';
 import 'networks/infrastructures_panel.dart';
 
+/// A text that credits a source, and the code of the source if the answer gives it.
+typedef Credit = ({String text, String? source});
+
+List<Credit> _cited(List<String>? citations) => [
+  for (final text in citations ?? const <String>[]) (text: text, source: null),
+];
+
 /// A subject that is on the map, above the colour of the territories. Several of them can be.
 ///
 /// To add a subject, write its layer here, name it in [layerOf], and say in [Topic.kind] that it
@@ -66,13 +73,20 @@ abstract class Layer {
 
   /// The end of the identifier of the mark that is open. Null if none is.
   String? get openId;
+
+  /// Nothing if it is not in the answer.
   void open(String id);
+  void close();
+
+  /// What keeps only a part of the answer: a search, or a category. Null for all of it.
+  String? get filter => null;
+  set filter(String? filter) {}
 
   /// What the marks count, in several words.
   String get counted;
 
   /// The credits of the marks.
-  Iterable<String> get sources;
+  Iterable<Credit> get credits;
 
   /// Whether a territory of the map keeps only its own, and which one does.
   bool get byTerritory => false;
@@ -83,6 +97,10 @@ abstract class Layer {
   Widget panel({required ValueChanged<DateTime> onDay});
 
   void dispose() => controller.dispose();
+}
+
+void _open<T>(Iterable<T>? found, ValueChanged<T> open) {
+  if (found?.firstOrNull case final one?) open(one);
 }
 
 /// The layer of [topic]. Null if it is not something to put on the map.
@@ -162,15 +180,25 @@ class WorksLayer extends Layer {
   String? get openId => controller.open?.id.toString();
 
   @override
-  void open(String id) => controller.openPlace(
-    _answer!.places.firstWhere((place) => '${place.id}' == id),
+  void open(String id) => _open(
+    _answer?.places.where((place) => '${place.id}' == id),
+    controller.openPlace,
   );
+
+  @override
+  void close() => controller.close();
+
+  @override
+  String? get filter => controller.search.isEmpty ? null : controller.search;
+
+  @override
+  set filter(String? filter) => controller.searchFor(filter ?? '');
 
   @override
   String get counted => WorkTexts.of(controller.nature).many;
 
   @override
-  Iterable<String> get sources => _answer?.pointSources ?? const [];
+  Iterable<Credit> get credits => _cited(_answer?.pointSources);
 
   @override
   Widget panel({required ValueChanged<DateTime> onDay}) =>
@@ -206,16 +234,21 @@ class CompaniesLayer extends Layer {
   String? get openId => controller.open?.id;
 
   @override
-  void open(String id) => controller.openCompany(
-    _answer!.companies.firstWhere((company) => company.id == id),
+  void open(String id) => _open(
+    _answer?.companies.where((company) => company.id == id),
+    controller.openCompany,
   );
+
+  @override
+  void close() => controller.close();
 
   @override
   String get counted => OrganizationTexts.of(controller.kind).many;
 
   @override
-  Iterable<String> get sources => [
-    for (final source in _answer?.sources ?? const <Source>[]) source.name,
+  Iterable<Credit> get credits => [
+    for (final source in _answer?.sources ?? const <Source>[])
+      (text: source.name, source: source.code),
   ];
 
   @override
@@ -258,17 +291,21 @@ class HeritageLayer extends Layer {
   String? get openId => controller.open?.id.toString();
 
   @override
-  void open(String id) => controller.openSite(
-    controller.sites.value!.sites.firstWhere((site) => '${site.id}' == id),
+  void open(String id) => _open(
+    controller.sites.value?.sites.where((site) => '${site.id}' == id),
+    controller.openSite,
   );
+
+  @override
+  void close() => controller.close();
 
   @override
   String get counted => 'sites';
 
   @override
-  Iterable<String> get sources => [
+  Iterable<Credit> get credits => [
     for (final source in controller.sites.value?.sources ?? const <Source>[])
-      source.name,
+      (text: source.name, source: source.code),
   ];
 
   @override
@@ -305,17 +342,27 @@ class InfrastructuresLayer extends Layer {
   String? get openId => controller.open?.id;
 
   @override
-  void open(String id) => controller.openPoint(
-    controller.points.firstWhere((point) => point.id == id),
+  void open(String id) => _open(
+    controller.points.where((point) => point.id == id),
+    controller.openPoint,
   );
+
+  @override
+  void close() => controller.close();
+
+  @override
+  String? get filter => controller.category;
+
+  @override
+  set filter(String? filter) => controller.chooseCategory(filter);
 
   @override
   String get counted => topic.name.toLowerCase();
 
   @override
-  Iterable<String> get sources => [
-    for (final source in controller.found.value?.sources ?? const [])
-      source.publisher as String,
+  Iterable<Credit> get credits => [
+    for (final source in controller.found.value?.sources ?? const <Source>[])
+      (text: source.publisher, source: source.code),
   ];
 
   @override
@@ -390,18 +437,23 @@ class EventsLayer extends Layer {
   String? get openId => controller.place?.id.toString();
 
   @override
-  void open(String id) => controller.lookIn(
-    _events
-        .expand((event) => event.places)
-        .firstWhere((place) => '${place.id}' == id),
+  void open(String id) => _open(
+    controller.events.value == null
+        ? null
+        : _events
+              .expand((event) => event.places)
+              .where((place) => '${place.id}' == id),
+    controller.lookIn,
   );
+
+  @override
+  void close() => controller.lookIn(null);
 
   @override
   String get counted => 'lieux touchés';
 
   @override
-  Iterable<String> get sources =>
-      controller.events.value?.pointSources ?? const [];
+  Iterable<Credit> get credits => _cited(controller.events.value?.pointSources);
 
   @override
   Widget panel({required ValueChanged<DateTime> onDay}) =>

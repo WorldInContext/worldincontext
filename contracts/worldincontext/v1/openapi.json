@@ -6344,9 +6344,17 @@
           "name",
           "read_at",
           "is_late",
+          "citations",
           "topics"
         ],
         "properties": {
+          "citations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The texts that credit it, to find it from an answer that only gives such a text, such as\nthe sources of the borders and of the points. Several sources can have the same one."
+          },
           "code": {
             "type": "string",
             "description": "The one that every other route gives.",

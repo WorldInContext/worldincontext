@@ -75,6 +75,15 @@ abstract class LoadingController extends ChangeNotifier {
     notify();
   }
 
+  /// Asks again for what has names in the language of the application, after it changed.
+  void translate() {}
+
+  /// Asks again for [answer], if it was asked.
+  @protected
+  void askAgain(Loaded<Object?> answer) {
+    if (answer.loading || answer.value != null) answer._askAgain!();
+  }
+
   void cancelAll() {
     for (final answer in _answers) {
       answer.cancel();

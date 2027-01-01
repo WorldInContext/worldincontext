@@ -24,3 +24,11 @@ SQL
 
 give_access wic_api "${WIC_API_PASSWORD:-wic_api}" grants
 give_access wic_auth "${WIC_AUTH_PASSWORD:-wic_auth}" auth-grants sign-up-grants email-grants
+
+# For the queries of the API only. The database is on an SSD, where reading a row by its index costs
+# little more than reading the whole table, and compiling a query often takes longer than running it.
+psql --quiet --set ON_ERROR_STOP=1 --single-transaction <<SQL
+ALTER ROLE wic_api SET random_page_cost = 1.1;
+ALTER ROLE wic_api SET jit = off;
+ALTER ROLE wic_api SET work_mem = '32MB';
+SQL

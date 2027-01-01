@@ -143,6 +143,10 @@ SMTP_PASSWORD=…
 
 Pymissive connaît aussi Brevo (`EMAIL_PROVIDER=brevo` et `BREVO_EMAIL_API_KEY`) et Scaleway (`EMAIL_PROVIDER=scaleway`, `SCALEWAY_SECRET_ACCESS_KEY` et `SCALEWAY_PROJECT_ID`).
 
+### Être prévenu des pannes de sources
+
+Ajoutez votre adresse à `.env` : `ALERT_EMAIL=moi@exemple.org`. Un e-mail part quand une source reste en panne 3 jours. Sans cette ligne, il va aux superutilisateurs, ici `admin@example.com`, qui n'existe pas.
+
 ## Se passer de la connexion
 
 Sur le web, recharger la page déconnecte. Pour l'éviter pendant vos vérifications, écrivez `AUTH=off-in-container` dans un fichier `.env` à la racine, puis relancez la commande de démarrage. Les appels à l'API n'ont alors plus besoin de jeton.
@@ -155,7 +159,7 @@ Sur le web, recharger la page déconnecte. Pour l'éviter pendant vos vérificat
 
 ## Fonctionnement
 
-`migrate` crée la base, ses tables et le compte `admin`. `api-access` crée ensuite deux comptes PostgreSQL pour l'API : `wic_api`, qui lit seulement les colonnes du [manifeste](../contracts/worldincontext/README.md), et `wic_auth`, qui sert à la connexion et à la création de compte. L'application ne parle qu'à l'API.
+`migrate` crée la base, ses tables et le compte `admin`. `api-access` crée ensuite deux comptes PostgreSQL pour l'API : `wic_api`, qui lit seulement les colonnes du [manifeste](../contracts/worldincontext/README.md), et `wic_auth`, qui sert à la connexion et à la création de compte. L'application ne parle qu'à l'API. `wic_api` a aussi ses propres réglages PostgreSQL, adaptés à ses lectures sur un disque SSD : ils passent avant ceux du serveur, et ne changent rien pour les imports.
 
 `emails` reçoit les demandes d'e-mails de l'API. Il n'a pas de port sur votre machine, et refuse tout appel sans le secret `EMAIL_API_SECRET`. `mailer` envoie ensuite les messages.
 
