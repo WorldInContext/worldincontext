@@ -92,6 +92,16 @@ class DataProvider(ProviderBase):
         """
         return download(dataset.url, path, sha256=dataset.sha256)
 
+    def check(self, dataset: Dataset, path: Path) -> None:
+        """Raise ``InvalidFile`` if the file that was fetched cannot be the right one.
+
+        What can be adapted is in ProviderKit: ``source_file_type`` and ``check_source_file()``.
+        """
+        # A provider with its own ``fetch()`` often writes something else than what it asks for.
+        name = dataset.url if type(self).fetch is DataProvider.fetch else ""
+        with path.open("rb") as file:
+            self.check_source_file(file, name)
+
     def find_fallback(self, _service_name: str, *_args: Any, **_kwargs: Any) -> Fallback | None:
         """What replaces the source when ``fetch()`` cannot reach it, or None.
 

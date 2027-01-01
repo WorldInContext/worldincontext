@@ -156,7 +156,30 @@ La liste des imports montre la dernière mise à jour, la prochaine et l'état d
 
 ## Quand la source ne répond pas
 
-Chaque import essaie d'abord la source. Si elle est injoignable (`DownloadError`), il essaie les moyens de repli du provider, puis utilise la copie la plus récente qu'il a, sans jamais remplacer des données par de plus anciennes.
+Chaque import essaie d'abord la source. Si elle est injoignable (`DownloadError`), ou si elle envoie un mauvais fichier, il essaie les moyens de repli du provider, puis utilise la copie la plus récente qu'il a, sans jamais remplacer des données par de plus anciennes.
+
+### Un mauvais fichier
+
+Un site en maintenance envoie souvent une page web à la place du fichier. Deux contrôles évitent de la prendre pour des données :
+
+- **À la réception :** un fichier vide, une page web, ou un fichier d'un autre type que celui annoncé par l'adresse est refusé. Il n'est pas gardé. Pour un provider qui redéfinit `fetch()`, le type n'est vérifié que s'il donne `source_file_type`.
+- **À la lecture :** un fichier que le provider ne peut pas lire jusqu'au bout est gardé, pour comprendre pourquoi, mais ne sert jamais de copie. Une copie illisible ou vide est ignorée, et la précédente est essayée.
+
+Un provider adapte le premier contrôle avec `source_file_type`, par exemple `".zip"`, ou `".html"` s'il attend une page. Pour tout autre cas, il redéfinit `check_source_file()` :
+
+```python
+from data_bridge import DataProvider
+from providerkit import InvalidFile
+
+
+class RatesProvider(DataProvider):
+    def check_source_file(self, file, name=""):
+        super().check_source_file(file, name)
+        if b"EUR" not in file.read(1000):
+            raise InvalidFile("Le fichier ne contient pas l'euro.")
+```
+
+### Déposer une copie
 
 Pour déposer une copie, ouvrez l'import dans l'administration, puis **Add a copy**. Donnez le fichier tel que la source le publie et le jour où il en vient. Il faut la permission `run_pipeline` et celle de modifier un import. Un fichier illisible, vide, ou différent de l'empreinte attendue est refusé. L'import est ensuite lancé.
 
@@ -189,6 +212,7 @@ Une copie n'est pas utilisée si l'adresse de la source a changé depuis son dé
 | Erreur d'une exécution | Cause |
 |---|---|
 | `DownloadError` | Fichier inaccessible, trop gros, ou différent de l'empreinte attendue |
+| `UnreadableFile` | Le provider ne peut pas lire le fichier : il est abîmé, ou la source a changé de format |
 | `TooManyWithdrawals` | La source a perdu trop de faits. Vérifiez-la, puis utilisez **Run and allow withdrawals** ou `--allow-withdrawals` |
 | `TooManyIssues` | Plus de la moitié des faits sont inutilisables |
 

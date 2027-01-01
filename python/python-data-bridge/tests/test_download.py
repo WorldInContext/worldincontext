@@ -203,6 +203,12 @@ def test_a_web_page_is_not_a_file_of_data(server, tmp_path, monkeypatch):
     assert (tmp_path / "file").read_bytes() == page
 
 
+def test_a_file_of_another_type_is_refused(server, tmp_path):
+    with pytest.raises(SourceUnavailable, match=r"not a complete \.zip file"):
+        download(f"{server[0]}data.zip", tmp_path / "file")
+    download(f"{server[0]}data.csv", tmp_path / "file")
+
+
 def test_whoever_listens_hears_how_far_it_is():
     heard = []
     report(1, 2)  # Nobody listens.

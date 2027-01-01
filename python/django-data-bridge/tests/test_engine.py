@@ -1,4 +1,5 @@
 import hashlib
+import tempfile
 import threading
 from datetime import date, timedelta
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -15,10 +16,10 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import CommandError, call_command
 from django.test import override_settings
 from django.urls import reverse
-from providerkit import Fallback
+from providerkit import Fallback, InvalidFile
 
 from django_data_bridge import get_pipelines
-from django_data_bridge.engine import create_run, execute, keep_file, start
+from django_data_bridge.engine import create_run, execute, keep_file, latest_file, start
 from django_data_bridge.models import Issue, PipelineState, RecordedFact, Run, Snapshot
 from django_data_bridge.schedule import freshness
 
@@ -511,3 +512,99 @@ def test_the_counts_are_those_of_all_the_steps(supplier, monkeypatch):
     supplier["text"] = HEADER + text + "bad,-1\nlast,8\n"
     assert counts(run(allow_withdrawals=True)) == (1, 3, 1, 2, 1)
     assert Part.objects.get(reference="part0").withdrawn
+
+
+PAGE = "<!DOCTYPE html><html><head><title>Site en maintenance</title></head></html>"
+
+
+def keep(text, **options):
+    """Keep a file without any check, as the former versions did."""
+    provider = Parts.provider
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "file"
+        path.write_bytes(text if isinstance(text, bytes) else text.encode())
+        sha256 = hashlib.sha256(path.read_bytes()).hexdigest()
+        return keep_file(provider, provider.describe(), path, sha256, **options)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("address", ["p.csv", "export?day=1"])
+def test_a_web_page_is_not_kept_and_a_copy_replaces_it(supplier, monkeypatch, address):
+    url = Parts.provider.describe().url
+    monkeypatch.setenv("DATA_BRIDGE_PARTS_URL", url.replace("p.csv", address))
+    supplier["text"] = PAGE
+    refused = run()
+    assert (refused.status, refused.cause) == ("failed", "unavailable")
+    assert "“Site en maintenance”" in refused.error
+    assert not Snapshot.objects.exists()
+    good = keep(CATALOGUE, copied_on=date(2026, 12, 1))
+    replaced = run()
+    assert counts(replaced) == (3, 0, 0, 0, 0)
+    assert replaced.snapshot == good
+    assert "“Site en maintenance”" in replaced.source_error
+
+
+@pytest.mark.django_db
+def test_the_wrong_files_kept_before_are_left_out(supplier, caplog):
+    good = keep(CATALOGUE, copied_on=date(2026, 12, 1))
+    for day, text in enumerate([PAGE, HEADER, b"reference,price\n\xff,1\n"], 2):
+        keep(text, copied_on=date(2026, 12, day))
+    assert latest_file(Parts.provider).day == date(2026, 12, 4)
+    supplier["text"] = ""
+    replaced = run()
+    assert counts(replaced) == (3, 0, 0, 0, 0)
+    assert replaced.snapshot == good
+    assert caplog.text.count("is left out") == 3
+    Snapshot.objects.filter(copied_on__gt=date(2026, 12, 2)).delete()
+    assert latest_file(Parts.provider) == good
+
+
+@pytest.mark.django_db
+def test_a_file_that_cannot_be_read_is_replaced_by_a_copy(supplier, monkeypatch):
+    read = type(Parts.provider).read
+
+    def stops(self, path):
+        for row in read(self, path):
+            if row["reference"] == "broken":
+                raise ValueError("cut")
+            yield row
+
+    monkeypatch.setattr(type(Parts.provider), "read", stops)
+    supplier["text"] = CATALOGUE + "broken,1\n"
+    failed = run()
+    assert failed.error == "UnreadableFile: This file cannot be read: ValueError: cut"
+    # It stays here, to find out why, but it never replaces the source.
+    assert failed.snapshot.has_file
+    supplier["text"] = ""
+    assert "404" in run().error
+    good = keep(CATALOGUE, copied_on=date(2026, 12, 1))
+    assert run().snapshot == good
+    # An import that already has more recent data keeps it.
+    supplier["text"] = CATALOGUE
+    assert not run().source_error
+    supplier["text"] = CATALOGUE + "broken,2\n"
+    assert run().status == "failed"
+
+
+@pytest.mark.django_db
+def test_a_provider_can_check_its_files_in_its_own_way(supplier, monkeypatch):
+    def check(self, file, name=""):
+        if b"bolt" not in file.read():
+            raise InvalidFile("There is no bolt.")
+
+    monkeypatch.setattr(type(Parts.provider), "check_source_file", check)
+    supplier["text"] = HEADER + "nut,1\n"
+    assert "There is no bolt." in run().error
+    assert not Snapshot.objects.exists()
+    supplier["text"] = CATALOGUE
+    assert counts(run()) == (3, 0, 0, 0, 0)
+
+
+@pytest.mark.django_db
+def test_an_empty_file_is_refused_unless_it_may_be_empty(supplier, monkeypatch, tmp_path):
+    monkeypatch.setattr(
+        type(Parts.provider), "fetch", lambda self, dataset, path: path.write_text("") or "0" * 64
+    )
+    assert "The file is empty." in run().error
+    monkeypatch.setattr(Parts, "may_be_empty", True)
+    assert counts(run()) == (0, 0, 0, 0, 0)

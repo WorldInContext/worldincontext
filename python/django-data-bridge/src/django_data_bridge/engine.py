@@ -14,7 +14,7 @@ from django.core.files import File
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
-from providerkit import Fallback, call_with_fallback
+from providerkit import Fallback, InvalidFile, call_with_fallback
 
 from .ahead import downloads
 from .models import Batch, Issue, PipelineState, RecordedFact, Run, Snapshot, shorten
@@ -35,6 +35,10 @@ class TooManyWithdrawals(Exception):
 
 class TooManyIssues(Exception):
     """So many facts cannot be used that the source or the pipeline is probably wrong."""
+
+
+class UnreadableFile(Exception):
+    """The provider cannot read the file: it is damaged, or the source has changed its format."""
 
 
 def create_run(code, *, allow_withdrawals=False, batch=None, is_requested=True):
@@ -184,16 +188,13 @@ def _step(run, text, reporter):
 
 def _execute(run, pipeline, reporter):
     with tempfile.TemporaryDirectory(prefix="data-bridge-") as folder:
-        dataset, records = None, ()
-        if pipeline.provider is not None:
+        if pipeline.provider is None:
+            _step(run, "Reading", reporter)
+            dataset, facts = None, list(pipeline.facts((), None))
+        else:
             _step(run, "Fetching the file", reporter)
-            path = Path(folder) / "data"
             dataset = pipeline.provider.describe()
-            run.snapshot = _fetch(run, pipeline, dataset, path)
-            run.save(update_fields=["snapshot", "source_error"])
-            records = pipeline.provider.read(path)
-        _step(run, "Reading", reporter)
-        facts = list(pipeline.facts(records, dataset))
+            facts = _load(run, pipeline, dataset, Path(folder) / "data", reporter)
     _step(run, f"Recording what changed among {len(facts)} facts", reporter)
     with downloads.asking(pipeline) if pipeline.asks_while_recording else nullcontext():
         _publish(run, pipeline, dataset, facts)
@@ -209,28 +210,65 @@ def _delete_former_files(current, keep):
         snapshot.save()
 
 
-def _fetch(run, pipeline, dataset, path):
-    """Put the file in ``path`` and return its snapshot, downloading it only if needed.
+def _load(run, pipeline, dataset, path, reporter):
+    """Return the facts of the source and set the snapshot, downloading it only if needed.
 
-    If the source cannot be reached, a copy kept here can take its place: see ``_find_fallback()``.
+    If the source cannot be reached, or sends a file that is not the right one, a copy kept here
+    can take its place: see ``_find_fallback()``.
     """
     provider = pipeline.provider
+
+    def use(snapshot):
+        run.snapshot = snapshot
+        run.save(update_fields=["snapshot", "source_error"])
+        _step(run, "Reading", reporter)
+        return _read(pipeline, dataset, path)
+
+    def ask():
+        sha256 = _download(run, pipeline, dataset, path)
+        _check(pipeline, dataset, path)
+        # Kept before it is read: what took hours to download must survive a mistake in the code.
+        return use(keep_file(provider, dataset, path, sha256))
+
     if dataset.sha256:
         kept = Snapshot.objects.filter(provider=provider.name, sha256=dataset.sha256).first()
         if kept and kept.has_file:
             _write(kept, path)
-            return kept
+            return use(kept)
     outcome = call_with_fallback(
-        lambda: _download(run, pipeline, dataset, path),
+        ask,
         lambda: _find_fallback(run.pipeline, pipeline, dataset, path),
-        provider.unreachable_errors,
+        (*provider.unreachable_errors, InvalidFile, UnreadableFile),
     )
     if outcome.fallback is None:
-        return keep_file(provider, dataset, path, outcome.value)
-    kept, run.source_error = outcome.value, str(outcome.error)
-    logger.warning("%s: a copy of %s is used. %s", run.pipeline.code, kept.day, outcome.error)
-    _write(kept, path)
-    return kept
+        return outcome.value
+    facts, run.snapshot = outcome.value
+    run.source_error = str(outcome.error)
+    run.save(update_fields=["snapshot", "source_error"])
+    logger.warning(
+        "%s: a copy of %s is used. %s", run.pipeline.code, run.snapshot.day, outcome.error
+    )
+    return facts
+
+
+def _read(pipeline, dataset, path):
+    return list(pipeline.facts(_records(pipeline.provider, path), dataset))
+
+
+def _records(provider, path):
+    """The records of a file. Each provider fails in its own way: here, always in the same one."""
+    try:
+        yield from provider.read(path)
+    except Exception as error:
+        raise UnreadableFile(
+            f"This file cannot be read: {type(error).__name__}: {error}"
+        ) from error
+
+
+def _check(pipeline, dataset, path):
+    if pipeline.may_be_empty and not path.stat().st_size:
+        return
+    pipeline.provider.check(dataset, path)
 
 
 def _download(run, pipeline, dataset, path):
@@ -249,30 +287,43 @@ def _download(run, pipeline, dataset, path):
 
 
 def _find_fallback(state, pipeline, dataset, path):
-    """The snapshot that replaces the source, or None to keep what is recorded.
+    """The facts and the snapshot that replace the source, or None to keep what is recorded.
 
     What the provider finds by its own means is kept as a copy, next to those added by hand. The
-    most recent one is used.
+    most recent one that can be read is used.
     """
     provider = pipeline.provider
     path.unlink(missing_ok=True)  # The source may have given a part of it.
     try:
         found = provider.find_fallback("fetch", dataset, path)
-    except provider.unreachable_errors as error:
-        logger.warning("%s: its fallback cannot be reached either. %s", state.code, error)
+        if found is not None:
+            _check(pipeline, dataset, path)
+    except (*provider.unreachable_errors, InvalidFile) as error:
+        logger.warning("%s: its fallback cannot be used either. %s", state.code, error)
         found = None
-    kept = None
+    copies = []
     if found is not None:
         with path.open("rb") as file:
             sha256 = hashlib.file_digest(file, "sha256").hexdigest()
         if not dataset.sha256 or sha256 == dataset.sha256.lower():
             day = found.day or timezone.localdate()
-            kept = keep_file(provider, dataset, path, sha256, copied_on=day)
+            copies = [keep_file(provider, dataset, path, sha256, copied_on=day)]
         else:
             logger.warning("%s: %s is another file.", state.code, found.origin or "its fallback")
     if not dataset.sha256:
-        kept = _find_copy(state, pipeline, dataset)
-    return kept and Fallback(kept, str(kept), kept.day)
+        copies = _find_copies(state, pipeline, dataset)
+    for kept in copies:
+        _write(kept, path)
+        try:
+            _check(pipeline, dataset, path)
+            facts = _read(pipeline, dataset, path)
+        except (InvalidFile, UnreadableFile) as error:
+            logger.warning("%s: the copy of %s is left out. %s", state.code, kept.day, error)
+            continue
+        if facts or pipeline.may_be_empty:
+            return Fallback((facts, kept), str(kept), kept.day)
+        logger.warning("%s: the copy of %s is left out. It is empty.", state.code, kept.day)
+    return None
 
 
 def _write(snapshot, path):
@@ -280,8 +331,8 @@ def _write(snapshot, path):
         shutil.copyfileobj(source, copy)
 
 
-def _find_copy(state, pipeline, dataset):
-    """The latest copy, or None to keep what is recorded.
+def _find_copies(state, pipeline, dataset):
+    """The copies that can replace the source, the latest first.
 
     Never one that is older than what is recorded. One that is already in use is read again: the
     run then says that the data is still that of the copy, and the source is asked again later.
@@ -289,24 +340,34 @@ def _find_copy(state, pipeline, dataset):
     # Another address is often another edition.
     copies = Snapshot.objects.filter(provider=pipeline.provider.name, url=dataset.url)
     if state.published_at is None:
-        return _latest(copies)
+        return _latest_first(copies)
     done = state.runs.filter(status=Run.Status.SUCCEEDED).exclude(snapshot=None)
     current = done.values_list("snapshot", flat=True).first() or 0
     day = state.copied_on or timezone.localdate(state.published_at)
     wanted = Q(copied_on__gt=day) | Q(copied_on=day, pk__gt=current)
     if state.copied_on:
         wanted |= Q(pk=current)
-    return _latest(copies.filter(wanted))
+    return _latest_first(copies.filter(wanted))
 
 
-def _latest(snapshots):
+def _latest_first(snapshots):
     found = sorted(snapshots.exclude(file=""), key=lambda one: (one.day, one.pk), reverse=True)
-    return next((one for one in found if one.has_file), None)
+    return (one for one in found if one.has_file)
 
 
 def latest_file(provider):
-    """The snapshot with the latest file of a provider, or None."""
-    return _latest(Snapshot.objects.filter(provider=provider.name))
+    """The snapshot with the latest file of a provider, or None.
+
+    Files kept before they were checked may be web pages: these are left out.
+    """
+    for snapshot in _latest_first(Snapshot.objects.filter(provider=provider.name)):
+        with snapshot.file.open("rb") as file:
+            try:
+                provider.check_source_file(file)
+            except InvalidFile:
+                continue
+        return snapshot
+    return None
 
 
 def keep_file(provider, dataset, path, sha256, *, copied_on=None):
