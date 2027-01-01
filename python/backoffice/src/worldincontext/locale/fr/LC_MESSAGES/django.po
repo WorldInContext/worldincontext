@@ -242,7 +242,7 @@ msgstr "nature"
 msgid "detail"
 msgstr "détail"
 
-#: search/models.py
+#: search/models.py wording/models.py
 msgid "translations"
 msgstr "traductions"
 
@@ -269,3 +269,27 @@ msgstr "entrée"
 #: search/models.py
 msgid "entries"
 msgstr "entrées"
+
+#: wording/apps.py
+msgid "Translations of the names"
+msgstr "Traductions des noms"
+
+#: wording/models.py
+msgid "language"
+msgstr "langue"
+
+#: wording/models.py
+msgid "French text"
+msgstr "texte français"
+
+#: wording/models.py
+msgid "Exactly as it is in the database."
+msgstr "Exactement comme dans la base."
+
+#: wording/models.py
+msgid "translation"
+msgstr "traduction"
+
+#: wording/models.py
+msgid "changed here"
+msgstr "modifiée ici"

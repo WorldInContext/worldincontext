@@ -5,6 +5,7 @@ from atlas.management.commands.demo import Command as Outlines
 from ballot.data import load_elections
 from chronicle.data import load_events
 from council.data import load as load_council
+from django.core.management import call_command
 from django.core.management.base import BaseCommand
 from django.db import transaction
 from django_data_coverage.models import (
@@ -100,6 +101,7 @@ class Command(BaseCommand):
         load_links(
             [("territory", str(country.pk), country.label) for country in (france, west, east)]
         )
+        call_command("add_translations", stdout=self.stdout)
         record_progress("demo")
         record_search("demo")
         self.stdout.write(f"France: {france.pk}")

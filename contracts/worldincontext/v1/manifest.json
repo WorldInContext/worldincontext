@@ -2893,6 +2893,23 @@
           "null": false
         }
       }
+    },
+    "wording_translation": {
+      "model": "wording.Translation",
+      "columns": {
+        "language": {
+          "type": "varchar(10)",
+          "null": false
+        },
+        "text": {
+          "type": "text",
+          "null": false
+        },
+        "translation": {
+          "type": "text",
+          "null": false
+        }
+      }
     }
   },
   "auth": {

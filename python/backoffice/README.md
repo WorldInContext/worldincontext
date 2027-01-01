@@ -17,6 +17,7 @@ pip install -r requirements.txt -c constraints.txt
 (cd .. && docker compose up -d --wait postgres)
 python manage.py migrate      # crée la base worldincontext et le compte admin / admin
 python manage.py add_catalogue   # ajoute les sources livrées sans code
+python manage.py add_translations   # ajoute les noms en anglais
 python manage.py run_pipeline --all   # charge toutes les sources, dans le bon ordre
 python manage.py runserver    # http://localhost:8000
 python manage.py db_worker    # dans un autre terminal : exécute les imports demandés dans l'administration
@@ -662,6 +663,16 @@ Tout indicateur importé peut s'afficher sur la carte et dans la fiche des pays,
 | Colour, Colour of the lowest figures | Vide pour la couleur du thème. Deux couleurs pour un indicateur qui va des deux côtés de zéro |
 
 La population est publiée dès le départ, et se règle au même endroit. Un territoire sans chiffre reste gris : il n'est jamais montré comme un zéro. `missing-data` liste les trous de chaque indicateur.
+
+## Traduire un nom
+
+Les noms de la base sont en français : indicateurs, définitions, thèmes, unités, sujets, imports, notes des sources… **Translations of the names › Translations** donne, pour chaque texte français, ce que l'application montre en anglais.
+
+- `python manage.py add_translations` met la base à jour avec [`translations/en.json`](src/worldincontext/wording/translations/en.json). Docker le fait à chaque démarrage. Une traduction écrite dans l'administration n'est jamais remplacée.
+- **Nouveau texte dans le code.** Ajoutez sa traduction à `en.json`, même s'il s'écrit pareil : un test échoue sinon.
+- **Texte écrit dans l'administration.** Ajoutez sa traduction au même endroit, avec le texte français exact. Sans elle, l'application le montre en français.
+- **Une autre langue** demande un fichier de plus, comme `de.json`, et la langue dans `LANGUAGES`.
+- **Ce qui reste dans la langue de la source** : les titres des votes, des lois, des événements et des élections, et les références des sources.
 
 ## Ajouter un import
 

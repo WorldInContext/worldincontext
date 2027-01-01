@@ -727,6 +727,13 @@ async fn mistakes_are_explained() {
         body["rows"],
         json!([{"key": "demo", "name": "Demonstration", "description": "", "by_parent": false}])
     );
+
+    // The names of the database in another language.
+    let (_, body) = get(&app, "/v1/queries/translations?language=en").await;
+    let health = json!({"text": "Santé", "translation": "Health"});
+    assert!(body["rows"].as_array().unwrap().contains(&health));
+    let (_, body) = get(&app, "/v1/queries/translations?language=fr").await;
+    assert_eq!(body["rows"], json!([]));
 }
 
 #[tokio::test]

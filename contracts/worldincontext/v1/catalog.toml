@@ -15,6 +15,19 @@ output = { key = "text", name = "text", description = "text", by_parent = "boole
 geography_perspective = ["key", "name", "description", "by_parent"]
 
 [[query]]
+id = "translations"
+version = 1
+sql = "translations.sql"
+exposed = true
+parameters = [{ name = "language", type = "text" }]
+order_by = ["text"]
+max_rows = 10000
+timeout_ms = 2000
+output = { text = "text", translation = "text" }
+[query.reads]
+wording_translation = ["language", "text", "translation"]
+
+[[query]]
 id = "territory_map"
 version = 1
 sql = "../../geography-core/v1/map.sql"
