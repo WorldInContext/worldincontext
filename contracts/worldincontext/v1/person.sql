@@ -4,6 +4,7 @@
 -- Only someone that a source shows: for a vote, a declaration of interests, an office or a career.
 -- The name of the chambers comes first: it is the one beside the votes.
 -- "biography" is the code of the life of this person, if a source ties it to this code.
+-- "wikidata" is the item of this person, whether the life is told or not.
 WITH named AS (
     -- The record of a career that has this code: as its own, or as one that its sources give.
     SELECT coalesce(person.same_as_id, person.id) AS root_id
@@ -28,6 +29,35 @@ record AS (
     FROM named
     JOIN django_organizationatlas_organizationatlasperson AS person
       ON person.id = named.root_id OR person.same_as_id = named.root_id
+),
+item AS (
+    -- The Wikidata items that a source ties to this code.
+    SELECT $2 AS code WHERE $1 = 'wikidata'
+    UNION ALL
+    SELECT other.code
+    FROM django_mandates_personcode AS known
+    JOIN django_mandates_identifierscheme AS scheme
+      ON scheme.id = known.scheme_id AND scheme.key = $1
+    JOIN django_mandates_person AS person ON person.id = known.person_id
+    JOIN django_mandates_person AS same
+      ON same.id = coalesce(person.same_as_id, person.id)
+      OR same.same_as_id = coalesce(person.same_as_id, person.id)
+    JOIN django_mandates_personcode AS other ON other.person_id = same.id
+    JOIN django_mandates_identifierscheme AS wikidata
+      ON wikidata.id = other.scheme_id AND wikidata.key = 'wikidata'
+    WHERE known.code = $2
+    UNION ALL
+    SELECT record.code FROM record WHERE record.source = 'wikidata'
+    UNION ALL
+    SELECT item.value
+    FROM record
+    JOIN django_content_type AS owner
+      ON owner.app_label = 'django_organizationatlas'
+     AND owner.model = 'organizationatlasperson'
+    JOIN django_organizationatlas_organizationatlasdata AS item
+      ON item.content_type_id = owner.id AND item.object_id = record.id
+    JOIN django_organizationatlas_organizationatlasdatatype AS type
+      ON type.id = item.data_type_id AND type.data_type = 'wikidata'
 )
 SELECT
     found.name, found.place,
@@ -37,37 +67,26 @@ SELECT
         JOIN django_temporal_core_source AS source
           ON source.id = life.source_id AND source.is_published
         WHERE life.known_to IS NULL
-          AND life.code IN (
-            SELECT $2 WHERE $1 = 'wikidata'
-            UNION ALL
-            SELECT other.code
-            FROM django_mandates_personcode AS known
-            JOIN django_mandates_identifierscheme AS scheme
-              ON scheme.id = known.scheme_id AND scheme.key = $1
-            JOIN django_mandates_person AS person ON person.id = known.person_id
-            JOIN django_mandates_person AS same
-              ON same.id = coalesce(person.same_as_id, person.id)
-              OR same.same_as_id = coalesce(person.same_as_id, person.id)
-            JOIN django_mandates_personcode AS other ON other.person_id = same.id
-            JOIN django_mandates_identifierscheme AS wikidata
-              ON wikidata.id = other.scheme_id AND wikidata.key = 'wikidata'
-            WHERE known.code = $2
-            UNION ALL
-            SELECT record.code FROM record WHERE record.source = 'wikidata'
-            UNION ALL
-            SELECT item.value
-            FROM record
-            JOIN django_content_type AS owner
-              ON owner.app_label = 'django_organizationatlas'
-             AND owner.model = 'organizationatlasperson'
-            JOIN django_organizationatlas_organizationatlasdata AS item
-              ON item.content_type_id = owner.id AND item.object_id = record.id
-            JOIN django_organizationatlas_organizationatlasdatatype AS type
-              ON type.id = item.data_type_id AND type.data_type = 'wikidata'
-          )
+          AND life.code IN (SELECT item.code FROM item)
         ORDER BY life.code
         LIMIT 1
-    ) AS biography
+    ) AS biography,
+    (
+        SELECT item.code
+        FROM item
+        WHERE item.code ~ '^Q[1-9][0-9]*$'
+        -- The one whose life is told, if there are several.
+        ORDER BY
+            NOT EXISTS (
+                SELECT 1
+                FROM django_biographies_person AS life
+                JOIN django_temporal_core_source AS source
+                  ON source.id = life.source_id AND source.is_published
+                WHERE life.known_to IS NULL AND life.code = item.code
+            ),
+            item.code
+        LIMIT 1
+    ) AS wikidata
 FROM (
     SELECT participant.name, 1 AS place
     FROM django_parliament_participant AS participant

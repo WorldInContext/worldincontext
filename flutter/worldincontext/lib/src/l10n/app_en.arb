@@ -1466,6 +1466,8 @@
   "heritageMany": "sites",
   "heritageFind": "Find a name, a city or a country",
   "heritageNobody": "No site with this name or in this place.",
+  "wikipedia": "Wikipedia",
+  "wikidata": "Wikidata",
   "seeItsPage": "See its page",
   "seeOnMap": "See on the map",
   "tiesFailed": "The links could not be loaded.",

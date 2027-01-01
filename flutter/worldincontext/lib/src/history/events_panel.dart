@@ -255,6 +255,7 @@ class _EventCard extends StatelessWidget {
           if (event.note.isNotEmpty) Muted(texts.eventNote(event.note)),
           if (event.citation.isNotEmpty)
             Muted(texts.eventCitation(event.citation)),
+          ItemLinks(event.wikidata),
         ],
       ),
     );

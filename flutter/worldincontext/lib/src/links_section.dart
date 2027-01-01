@@ -60,6 +60,7 @@ class LinksSection extends StatelessWidget {
             size: ControlSize.small,
             onPressed: links.leaveParty,
           ),
+          ItemLinks(party.key),
         ],
         if (found == null)
           const Waiting()

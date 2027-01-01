@@ -137,7 +137,8 @@ class Personality {
 
 class PersonDetail {
   PersonDetail.fromJson(Json json)
-    : name = json['name']! as String,
+    : code = json['code']! as String,
+      name = json['name']! as String,
       born = json['born']! as String,
       died = json['died']! as String,
       url = json['url']! as String,
@@ -145,6 +146,9 @@ class PersonDetail {
       steps = readList(json['steps'], LifeStep.fromJson),
       creations = readList(json['creations'], PersonCreation.fromJson),
       sources = readList(json['sources'], Source.fromJson);
+
+  /// Its Wikidata item.
+  final String code;
 
   final String name;
   final String born, died;

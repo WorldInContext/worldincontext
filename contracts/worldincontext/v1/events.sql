@@ -110,7 +110,9 @@ SELECT
         AND (event.valid_from_latest IS NULL OR event.valid_from_latest <= $1)
         AND (event.valid_to_earliest IS NULL OR event.valid_to_earliest > $1)
     ) AS certainly_valid,
-    source.code AS source
+    source.code AS source,
+    -- No other source has codes like these.
+    substring(event.code FROM '^Q[1-9][0-9]*$') AS wikidata
 FROM django_events_event AS event
 JOIN django_events_category AS category ON category.id = event.category_id
 JOIN django_temporal_core_source AS source ON source.id = event.source_id

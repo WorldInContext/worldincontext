@@ -2531,6 +2531,19 @@
         }
       }
     },
+    "geography_codescheme": {
+      "model": "geography.CodeScheme",
+      "columns": {
+        "id": {
+          "type": "bigint",
+          "null": false
+        },
+        "key": {
+          "type": "varchar(100)",
+          "null": false
+        }
+      }
+    },
     "geography_emblemimage": {
       "model": "geography.EmblemImage",
       "columns": {
@@ -2672,6 +2685,55 @@
         }
       }
     },
+    "geography_territorycode": {
+      "model": "geography.TerritoryCode",
+      "columns": {
+        "code": {
+          "type": "varchar(100)",
+          "null": false
+        },
+        "known_to": {
+          "type": "timestamp with time zone",
+          "null": true
+        },
+        "scheme_id": {
+          "type": "bigint",
+          "null": false
+        },
+        "source": {
+          "type": "text",
+          "null": false
+        },
+        "territory_id": {
+          "type": "uuid",
+          "null": false
+        },
+        "valid_from_earliest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_from_latest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_from_precision": {
+          "type": "varchar(16)",
+          "null": false
+        },
+        "valid_to_earliest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_to_latest": {
+          "type": "date",
+          "null": true
+        },
+        "valid_to_precision": {
+          "type": "varchar(16)",
+          "null": false
+        }
+      }
+    },
     "geography_territoryemblem": {
       "model": "geography.TerritoryEmblem",
       "columns": {
@@ -2750,6 +2812,10 @@
         },
         "name": {
           "type": "varchar(200)",
+          "null": false
+        },
+        "source": {
+          "type": "text",
           "null": false
         },
         "territory_id": {

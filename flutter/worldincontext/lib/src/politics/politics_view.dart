@@ -327,9 +327,11 @@ class _PersonFile extends StatelessWidget {
     children: [
       PersonPolitics(api: api, person: person, day: day),
       PoliticsLoader(
-        load: () => api.life(person),
-        builder: (_, life) =>
-            life == null ? const SizedBox.shrink() : LifeView(life),
+        load: () => api.besides(person),
+        builder: (_, known) => switch (known.life) {
+          final life? => LifeView(life),
+          null => ItemLinks(known.item),
+        },
       ),
     ],
   );

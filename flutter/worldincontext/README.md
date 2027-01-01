@@ -169,6 +169,16 @@ La fiche d'un pays montre ce qui le lie aux autres à la date choisie : ses alli
 
 Un territoire sans nom dans la langue choisie garde son nom dans une autre langue, l'anglais de préférence, avec la mention « Nom en anglais ». La carte cite toujours les sources de ses frontières, car certaines licences l'exigent, comme CC BY 4.0 pour Cliopatria. Le bouton d'information donne la citation entière et son lien.
 
+## Wikipédia et Wikidata
+
+Une fiche dont l'identifiant Wikidata (QID) est connu a deux boutons : **Wikipédia** et **Wikidata**. C'est le cas des pays, des personnes, des élus, des découvertes, des œuvres, des monuments, des sociétés, des médias et des événements, quand une source donne ce numéro. Le nom seul ne suffit jamais.
+
+- **Wikidata** ouvre `https://www.wikidata.org/wiki/QID`, la même adresse dans toutes les langues.
+- **Wikipédia** passe par `Special:GoToLinkedPage` : Wikidata ouvre l'article dans la langue de l'application, sinon en anglais, puis dans d'autres langues. Aucune adresse d'article n'est enregistrée. S'il n'y a d'article dans aucune de ces langues, Wikidata le dit.
+- Une région ou une ville n'a pas de QID dans la base : il vient de la page de son drapeau ou de son blason. Sans emblème, il n'y a pas de bouton.
+
+Pour une nouvelle fiche, ajoutez `ItemLinks(qid)` : il n'affiche rien si ce n'est pas un QID.
+
 ## Drapeaux et blasons
 
 La fiche d'un territoire commence par le drapeau et le blason de la date choisie, avec l'auteur et la licence de l'image. Un blason n'est jamais appelé drapeau. L'application dit quand un drapeau n'est pas officiel, et quand ses dates sont inconnues : il peut alors être d'une autre époque.

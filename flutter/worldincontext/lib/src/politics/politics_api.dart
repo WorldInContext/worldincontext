@@ -85,12 +85,22 @@ class PoliticsApi {
     }
   }
 
-  /// The life of someone who is known for more than politics. Null if it is not told.
-  Future<PersonDetail?> life(Person person) async {
-    final code = person.scheme == 'wikidata'
-        ? person.code
-        : (await this.person(person.scheme, person.code))?.biography;
-    return code == null ? null : PeopleApi(_client).find(code);
+  /// What is known of someone besides politics: their Wikidata item, and their life if it is told.
+  Future<({String? item, PersonDetail? life})> besides(Person person) async {
+    final Person(:scheme, :code) = person;
+    final known = scheme == 'wikidata'
+        ? (item: code, life: code)
+        : switch (await this.person(scheme, code)) {
+            final found? => (item: found.wikidata, life: found.biography),
+            null => (item: null, life: null),
+          };
+    return (
+      item: known.item,
+      life: switch (known.life) {
+        final code? => await PeopleApi(_client).find(code),
+        null => null,
+      },
+    );
   }
 
   Future<List<CareerRole>> career(Person person, {required DateTime day}) =>
@@ -141,19 +151,24 @@ class KnownPerson implements Person {
     required this.code,
     required this.name,
     this.biography,
+    this.wikidata,
   });
 
   KnownPerson.fromJson(Json json)
     : scheme = json['scheme']! as String,
       code = json['code']! as String,
       name = json['name']! as String,
-      biography = json['biography'] as String?;
+      biography = json['biography'] as String?,
+      wikidata = json['wikidata'] as String?;
 
   @override
   final String scheme, code, name;
 
   /// The code of their life, if a source ties both. See [PeopleApi].
   final String? biography;
+
+  /// Their Wikidata item, if a source ties both.
+  final String? wikidata;
 }
 
 class Chamber {

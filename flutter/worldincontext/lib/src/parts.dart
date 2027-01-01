@@ -108,6 +108,57 @@ class SourceLink extends StatelessWidget {
   }
 }
 
+final _item = RegExp(r'^Q[1-9]\d*$');
+
+/// The address of an item of Wikidata, the same in every language.
+const _wikidata = 'https://www.wikidata.org/wiki/';
+
+/// The languages of the articles to open when there is none in the one of the application.
+const _otherArticles = ['en', 'fr', 'de', 'es', 'it', 'pl', 'pt', 'nl', 'ru'];
+
+/// Opens the page of something in Wikidata, and its article in Wikipedia.
+///
+/// Wikidata finds the article, in the first language that has one: no address is kept here.
+class ItemLinks extends StatelessWidget {
+  const ItemLinks(this.item, {super.key, this.page = '', this.pageLabel});
+
+  /// Its number, such as `Q142`. There are no links to Wikidata if it is anything else.
+  final String? item;
+
+  /// Its page in another source, or empty.
+  final String page;
+  final String? pageLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final item = this.item;
+    final known = item != null && _item.hasMatch(item);
+    final hasPage = webPage(page) != null && !page.startsWith(_wikidata);
+    if (!known && !hasPage) return const SizedBox.shrink();
+    final wikis = {
+      language.code,
+      ..._otherArticles,
+    }.map((code) => '${code}wiki').join(',');
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          if (known) ...[
+            SourceLink(
+              '${_wikidata}Special:GoToLinkedPage/$wikis/$item',
+              label: texts.wikipedia,
+            ),
+            SourceLink('$_wikidata$item', label: texts.wikidata),
+          ],
+          if (hasPage) SourceLink(page, label: pageLabel),
+        ],
+      ),
+    );
+  }
+}
+
 /// The credit that a licence asks for, and what a reader must know of a source.
 class SourceCard extends StatelessWidget {
   const SourceCard(this.source, {super.key, this.showsAuthority = false});
