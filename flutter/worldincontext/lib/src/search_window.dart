@@ -204,7 +204,8 @@ class SearchWindow extends StatelessWidget {
     label: sentence(result.name),
     detail: [
       texts.searchKind(result.kind),
-      if (result.detail.isNotEmpty) result.detail,
+      if (result.detail.isNotEmpty)
+        result.detail.split(' · ').map(named).join(' · '),
       ?switch ((result.firstDay, result.lastDay)) {
         (_, null) => null,
         (null, final last?) => texts.searchUntil('${last.year}'),

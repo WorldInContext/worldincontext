@@ -6,6 +6,7 @@ import 'icons.dart';
 import 'lines.dart';
 import 'parts.dart';
 import 'world_controller.dart';
+import 'languages.dart';
 
 /// The lines of the application: a name opens one alone, and its plus adds it to the map.
 class LinesBar extends StatelessWidget {
@@ -24,7 +25,7 @@ class LinesBar extends StatelessWidget {
     ];
     return Semantics(
       container: true,
-      label: 'Les grandes lignes',
+      label: texts.linesLabel,
       child: vertical
           ? SizedBox(
               width: 200,
@@ -117,8 +118,8 @@ class _LineButton extends StatelessWidget {
           ),
           ActionButton(
             label: onMap
-                ? 'Retirer ${line.title} de la carte'
-                : 'Ajouter ${line.title} à la carte',
+                ? texts.lineRemove(line.title)
+                : texts.lineAdd(line.title),
             icon: onMap ? Icons.check : Icons.add,
             iconOnly: true,
             variant: Variant.plain,
@@ -163,7 +164,7 @@ class _LinePanelState extends State<LinePanel> {
       actions: [
         IconAction(
           Icons.close,
-          'Voir les territoires',
+          texts.seeTerritories,
           onPressed: () => world.openMenu(null),
         ),
       ],
@@ -179,7 +180,7 @@ class _LinePanelState extends State<LinePanel> {
             Padding(
               padding: const EdgeInsets.all(8),
               child: InputField(
-                label: 'Trouver un sujet dans toutes les lignes',
+                label: texts.findTopic,
                 value: _search,
                 onChanged: (text) => setState(() => _search = text ?? ''),
               ),
@@ -201,7 +202,7 @@ class _LinePanelState extends State<LinePanel> {
         if (foldText('${topic.name} ${topic.sector}').contains(search)) topic,
     ];
     return [
-      if (found.isEmpty) const Empty('Aucun sujet de ce nom.'),
+      if (found.isEmpty) Empty(texts.topicNone),
       for (final line in Line.values)
         if (found.where((topic) => topic.line == line).toList() case final own
             when own.isNotEmpty) ...[
@@ -218,7 +219,7 @@ class _LinePanelState extends State<LinePanel> {
     final sectors = bySector(
       world.offered.where((topic) => topic.line == line),
     );
-    if (sectors.isEmpty) return const [Empty('Aucun sujet pour l’instant.')];
+    if (sectors.isEmpty) return [Empty(texts.topicsNoneYet)];
     return [
       for (final MapEntry(key: sector, value: topics) in sectors.entries)
         if (_open[sector] ?? sectors.length == 1 || topics.any(world.isActive)
@@ -228,7 +229,7 @@ class _LinePanelState extends State<LinePanel> {
               expanded: open,
               child: ListRow(
                 label: sector,
-                detail: formatCount(topics.length, 'sujet', 'sujets'),
+                detail: counted(topics.length, texts.topicsCount),
                 leading: Icon(
                   AppIcons.ofSector(sector) ?? line.icon,
                   color: line.ink(context),
@@ -263,12 +264,12 @@ class _TopicRow extends StatelessWidget {
       label: topic.name,
       detail: topic.isKnown || topic.family == 'borders'
           ? topic.kind.label
-          : 'Pas encore de données',
+          : texts.topicNoData,
       leading: Icon(topic.icon),
       selected: active,
       trailing: active
           ? ActionButton(
-              label: 'Détailler ${topic.name}',
+              label: texts.topicDetail(topic.name),
               icon: Icons.format_list_bulleted,
               iconOnly: true,
               size: ControlSize.small,

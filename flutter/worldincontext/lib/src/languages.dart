@@ -26,6 +26,41 @@ enum Language {
 var _language = Language.french;
 var _texts = lookupAppTexts(Language.french.locale);
 
+var _names = const <String, String>{};
+var _originals = const <String, String>{};
+
+/// What to show instead of the French texts of the database, such as the name of an indicator. Empty
+/// in French. The classes that read the answers of the API already use it.
+set names(Map<String, String> names) {
+  _names = names;
+  _originals = {
+    for (final MapEntry(key: text, value: name) in names.entries) name: text,
+  };
+}
+
+final _year = RegExp(r'\b\d{4}\b');
+final _sentenceEnd = RegExp(r'(?<=[.!?]) ');
+
+/// A [text] of the database in the language of the application. In French if nobody translated it.
+///
+/// The name of an election is translated whatever its year, and a note that puts several sentences
+/// together is translated one by one, if they all are.
+String named(String text) {
+  if (_names.isEmpty || text.isEmpty) return text;
+  if (_names[text] case final name?) return name;
+  if (_year.stringMatch(text) case final year?) {
+    final name = _names[text.replaceFirst(year, '{year}')];
+    if (name != null) return name.replaceFirst('{year}', year);
+  }
+  final sentences = text.split(_sentenceEnd);
+  if (sentences.length < 2) return text;
+  final translated = [for (final one in sentences) ?_names[one]];
+  return translated.length == sentences.length ? translated.join(' ') : text;
+}
+
+/// The French text that [named] gave this [name] for, which the icons are chosen by.
+String original(String name) => _originals[name] ?? name;
+
 /// The language of the application.
 Language get language => _language;
 
@@ -38,7 +73,7 @@ AppTexts get texts => _texts;
 /// Changes the language of the application.
 class LanguageController extends ChangeNotifier {
   LanguageController({
-    this.offered = const [Language.french],
+    this.offered = Language.values,
     String? saved,
     List<Locale> system = const [],
     this.onChanged,
@@ -76,6 +111,7 @@ class LanguageController extends ChangeNotifier {
   void _use(Language language) {
     _language = language;
     _texts = lookupAppTexts(language.locale);
+    names = const {};
   }
 }
 

@@ -1467,6 +1467,7 @@
   "heritageFind": "Find a name, a city or a country",
   "heritageNobody": "No site with this name or in this place.",
   "seeItsPage": "See its page",
+  "seeRecord": "See the record",
   "builtUnknown": "Date of construction or origin unknown",
   "shownFromProtection": "The map shows it from its protection onwards. It already existed before.",
   "uncertainThatDay": "Date uncertain on that day",
@@ -2459,5 +2460,447 @@
         "type": "int"
       }
     }
-  }
+  },
+  "lineGeography": "Geography",
+  "lineHistory": "History",
+  "linePolitics": "Politics",
+  "lineEconomy": "Economy",
+  "lineSociety": "Society",
+  "lineNature": "Nature",
+  "lineNetworks": "Networks",
+  "lineCulture": "Culture and media",
+  "topicColour": "Colour of the territories",
+  "topicLayer": "Marks or lines",
+  "topicPage": "Separate page",
+  "topicProfile": "In the profile of each country",
+  "linesLabel": "The main lines",
+  "lineRemove": "Remove {line} from the map",
+  "@lineRemove": {
+    "placeholders": {
+      "line": {
+        "type": "String"
+      }
+    }
+  },
+  "lineAdd": "Add {line} to the map",
+  "@lineAdd": {
+    "placeholders": {
+      "line": {
+        "type": "String"
+      }
+    }
+  },
+  "seeTerritories": "See the territories",
+  "findTopic": "Find a topic in every line",
+  "topicNone": "No topic has this name.",
+  "topicsNoneYet": "No topic yet.",
+  "topicsCount": "{count, plural, one{{number} topic} other{{number} topics}}",
+  "@topicsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "topicNoData": "No data yet",
+  "topicDetail": "Details of {topic}",
+  "@topicDetail": {
+    "placeholders": {
+      "topic": {
+        "type": "String"
+      }
+    }
+  },
+  "territories": "Territories",
+  "territoriesNone": "No territory known on this date.",
+  "futureNote": "This date is in the future. The borders are those of today, and the figures are projections or the latest known ones.",
+  "choosePerspective": "Choose a point of view",
+  "perspectiveNone": "No map is published.",
+  "perspectiveNote": "Where the borders are drawn depends on the point of view.",
+  "everyTerritoryHasFigure": "Every territory has a figure.",
+  "territoriesWithoutFigure": "{count, plural, one{{number} territory has no figure on this date.} other{{number} territories have no figure on this date.}}",
+  "@territoriesWithoutFigure": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "rankTerritories": "Rank from highest to lowest",
+  "olderFigure": "Older figure",
+  "leadersKnown": "Leaders known",
+  "flagKnown": "Flag known",
+  "onDay": "On {day}",
+  "@onDay": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "figuresNone": "No figure published on this date.",
+  "otherIndicators": "Other indicators",
+  "ranksNote": "First place goes to the highest figure, which is not always the best. The figures compared can be from different years.",
+  "indicatorsWithoutFigure": "{count, plural, one{{number} other indicator has no figure on this date.} other{{number} other indicators have no figure on this date.}}",
+  "@indicatorsWithoutFigure": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "standingNote": "{standing}, from the highest figure to the lowest.",
+  "@standingNote": {
+    "placeholders": {
+      "standing": {
+        "type": "String"
+      }
+    }
+  },
+  "figureIsOlder": "No figure on this date. The latest known one is older: {period}.",
+  "@figureIsOlder": {
+    "placeholders": {
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "figuresNotOfficial": "No figure from an official source of the country on this date. The reference shown comes from another source.",
+  "figuresDiffer": "These figures come from different series. They do not always measure the same thing: do not add them up.",
+  "publishedValue": "Published value: {value}",
+  "@publishedValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "populationUnknown": "The source does not say what is counted.",
+  "publishedOnDay": "Published on {day}",
+  "@publishedOnDay": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "methodIs": "Method: {method}",
+  "@methodIs": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "resultsFrom": "Results: {names}",
+  "@resultsFrom": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "figuresFrom": "Figures: {names}",
+  "@figuresFrom": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "bordersFrom": "Borders: {names}",
+  "@bordersFrom": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "zonesThatDay": "Fighting on this date, to the month since 1989",
+  "zonesAround": "Fighting less than six months from this date",
+  "circlesCount": "In each circle, the number of {things}. A drawing stands for 1.",
+  "@circlesCount": {
+    "placeholders": {
+      "things": {
+        "type": "String"
+      }
+    }
+  },
+  "circlesMixed": "A circle with several colours brings several topics together. A drawing stands for 1.",
+  "aboutMap": "About the map",
+  "figureNone": "No figure",
+  "electionNoneThen": "No election on this date",
+  "leadingIn": "In the lead: {election}",
+  "@leadingIn": {
+    "placeholders": {
+      "election": {
+        "type": "String"
+      }
+    }
+  },
+  "leadersNone": "No result for the territories of this map",
+  "andOthers": "and {count} others",
+  "@andOthers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tiesCount": "Tie ({count})",
+  "@tiesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "othersOrTies": "Other or tie ({count})",
+  "@othersOrTies": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "resultNone": "No result",
+  "canOpen": "Can be opened",
+  "nothingToOpen": "Nothing to open",
+  "foreignNames": "Names in another language when the English one is missing",
+  "coloursKeep": "The colours keep the same meaning on every date.",
+  "figureSources": "Sources of the figures on this date:",
+  "borderSources": "Sources of the borders on this date:",
+  "markSources": "Sources of the marks “{topic}”:",
+  "@markSources": {
+    "placeholders": {
+      "topic": {
+        "type": "String"
+      }
+    }
+  },
+  "mapLabel": "World map. The list gives the same territories.",
+  "zoomIn": "Zoom in",
+  "zoomOut": "Zoom out",
+  "showWhole": "Show everything",
+  "mapLoading": "Loading the map",
+  "removeTopic": "Remove {topic}",
+  "@removeTopic": {
+    "placeholders": {
+      "topic": {
+        "type": "String"
+      }
+    }
+  },
+  "clearAll": "Clear everything",
+  "flagFailed": "Flag not loaded",
+  "flagFailedNote": "The flag of this territory could not be read.",
+  "flagUnofficial": "Unofficial flag",
+  "flag": "Flag",
+  "armsUnofficial": "Unofficial coat of arms",
+  "arms": "Coat of arms",
+  "emblemUndated": "Unknown dates: it may be from another period.",
+  "authorUnknown": "author not given",
+  "naziSymbol": "Nazi symbol, shown here as a historical document.",
+  "imageBy": "Image: {author}, {license}",
+  "@imageBy": {
+    "placeholders": {
+      "author": {
+        "type": "String"
+      },
+      "license": {
+        "type": "String"
+      }
+    }
+  },
+  "linksFailed": "Links not loaded",
+  "linksFailedNote": "The links with other countries could not be read.",
+  "linksOfCountry": "Links of this country",
+  "backToLinks": "Back to the links of the country",
+  "backTo": "Back to {name}",
+  "@backTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "linksNone": "No link known on this date.",
+  "removeFromMap": "Remove from the map",
+  "titleOfAllTimes": "{title} of all periods",
+  "@titleOfAllTimes": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "insideBordersOf": "Inside its borders of {day}.",
+  "@insideBordersOf": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "peopleChoose": "Choose a territory on the map to see only its people.",
+  "who": "Who",
+  "wherePlaced": "Where to place them",
+  "peopleNoneThen": "No person known on this date.",
+  "peopleNone": "No person known.",
+  "peopleKnown": "{count, plural, one{{number} known person} other{{number} known people}}",
+  "@peopleKnown": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "peopleCut": "Only the {number} best known are shown.",
+  "@peopleCut": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "peopleLimits": "The place does not say the nationality. An empty area does not mean that nobody known lived there.",
+  "findPerson": "Find a name, a profession or a city",
+  "personNone": "Nobody with this name or profession, or in this city.",
+  "peopleSearchCut": "{shown} people shown out of {count}, the best known.",
+  "@peopleSearchCut": {
+    "placeholders": {
+      "shown": {
+        "type": "int"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "bornOn": "born: {day}",
+  "@bornOn": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "diedOn": "died: {day}",
+  "@diedOn": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "stepKind": "{kind, select, birth{Birth} study{Studies} work{Work} residence{Residence} award{Prize or honour} death{Death} other{Step}}",
+  "@stepKind": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "mapShowsLife": "The map shows the places of this life.",
+  "seePersonPage": "See this person’s page",
+  "lifePath": "Life and career",
+  "lifeUndated": "Without a known date",
+  "lifeAwards": "Prizes and honours",
+  "placeLived": "Where they lived",
+  "placeBorn": "Where they were born",
+  "livesDay": "Alive on this date",
+  "livesAll": "Of all periods",
+  "peopleMany": "people",
+  "lifePlacesMany": "places of this life",
+  "madePast": "Made before this date",
+  "madeDecade": "Of the last ten years",
+  "creationsChoose": "Choose a territory on the map to see only what is there.",
+  "period": "Period",
+  "creationsNone": "Nothing known here.",
+  "creationsNoneThen": "Nothing known on this date.",
+  "creationsCount": "{count, plural, one{{number} result} other{{number} results}}",
+  "@creationsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "creationsCut": "Only the {number} best known are shown.",
+  "@creationsCut": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "creationsPlaceNote": "The place can be that of the discovery, the museum that keeps the work today, or only its country of origin: its page says which.",
+  "creationFind": "Find a title, an author or a place",
+  "creationNotFound": "Nothing with this title, by this author or in this place.",
+  "creationsSearchCut": "{shown} results shown out of {count}, the best known.",
+  "@creationsSearchCut": {
+    "placeholders": {
+      "shown": {
+        "type": "int"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "othersCount": "{count, plural, one{{number} other} other{{number} others}}",
+  "@othersCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "creationPlace": "{kind, select, made{Place of creation or discovery} site{Located in} kept{Kept today in} country{Country of origin} other{Place}}",
+  "@creationPlace": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "dateIs": "Date: {date}",
+  "@dateIs": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "movementIs": "Movement: {name}",
+  "@movementIs": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "madeBy": "By",
+  "seeCreationPage": "See its page",
+  "lifeNotTold": "This life is not told here yet.",
+  "creationsOfPerson": "Discoveries and works",
+  "creationsMany": "discoveries or works"
 }

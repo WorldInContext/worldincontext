@@ -423,7 +423,7 @@ class PeopleLayer extends Layer {
 
   @override
   String get counted =>
-      controller.detail.value == null ? 'personnes' : 'lieux de sa vie';
+      controller.detail.value == null ? texts.peopleMany : texts.lifePlacesMany;
 
   @override
   Iterable<Credit> get credits => [
@@ -492,7 +492,7 @@ class CreationsLayer extends Layer {
       controller.choose(Made.values.asNameMap()[filter] ?? Made.past);
 
   @override
-  String get counted => 'découvertes ou œuvres';
+  String get counted => texts.creationsMany;
 
   @override
   Iterable<Credit> get credits => [

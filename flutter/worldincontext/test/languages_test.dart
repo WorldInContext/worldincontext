@@ -17,7 +17,7 @@ Set<String?> placeholders(Object? text) => {
 };
 
 void main() {
-  tearDown(LanguageController.new);
+  tearDown(() => LanguageController(offered: const [Language.french]));
 
   Language first({String? saved, List<Locale> system = const []}) {
     LanguageController(offered: Language.values, saved: saved, system: system);
@@ -33,7 +33,11 @@ void main() {
   });
 
   test('a language that is not offered is never used', () {
-    LanguageController(saved: 'en', system: const [Locale('en')]);
+    LanguageController(
+      offered: const [Language.french],
+      saved: 'en',
+      system: const [Locale('en')],
+    );
     expect(language, Language.french);
   });
 
@@ -48,6 +52,49 @@ void main() {
       ..choose(Language.english);
     expect(texts.signOut, 'Sign out');
     expect(saved, [Language.english]);
+  });
+
+  test('the names of the database are translated, or stay in French', () {
+    LanguageController(offered: const [Language.english]);
+    names = const {
+      'Santé': 'Health',
+      'Élections régionales de {year}': 'Regional elections of {year}',
+      'Une note.': 'A note.',
+      'Une autre ?': 'Another one?',
+    };
+    expect(named('Santé'), 'Health');
+    expect(original('Health'), 'Santé');
+    expect(named('Élections régionales de 2021'), 'Regional elections of 2021');
+    expect(named('Une note. Une autre ?'), 'A note. Another one?');
+    // Half a note in each language would be worse.
+    expect(named('Une note. Une inconnue.'), 'Une note. Une inconnue.');
+    expect(named('Mon thème de 2021'), 'Mon thème de 2021');
+    LanguageController(offered: const [Language.french]);
+    expect(named('Santé'), 'Santé');
+  });
+
+  test('no text is written in the code', () {
+    final accents = RegExp('[àâçéèêëîïôûùœÀÉÊ’]');
+    final strings = RegExp(r"'(?:[^'\\]|\\.)*'");
+    final found = [
+      for (final file in Directory('lib').listSync(recursive: true))
+        if (file is File &&
+            file.path.endsWith('.dart') &&
+            !file.path.contains('l10n') &&
+            // Searches in the titles of the sources.
+            !file.path.endsWith('config.dart'))
+          for (final line in file.readAsLinesSync())
+            if (!line.trimLeft().startsWith('//'))
+              for (final text in strings.allMatches(line))
+                if (accents.hasMatch(text[0]!)) text[0]!,
+    ];
+    // The name of a language, a name of the database, and the dates that it gives in French.
+    final known = RegExp("^'Français'|^'Élections'|années |siècle|millénaire");
+    expect(
+      found.where((text) => !known.hasMatch(text)),
+      isEmpty,
+      reason: 'write it in lib/src/l10n',
+    );
   });
 
   test('every text exists in every language, with the same placeholders', () {

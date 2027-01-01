@@ -3,16 +3,19 @@ import 'package:flutter_geo_workspace/flutter_geo_workspace.dart';
 
 import '../api.dart';
 import '../json.dart';
+import '../languages.dart';
 
 /// When the creations that are given were made.
 enum Made {
-  past('Faites avant cette date'),
-  decade('Des dix dernières années'),
-  all('De toutes les époques');
+  past,
+  decade,
+  all;
 
-  const Made(this.label);
-
-  final String label;
+  String get label => switch (this) {
+    past => texts.madePast,
+    decade => texts.madeDecade,
+    all => texts.livesAll,
+  };
 }
 
 /// The known discoveries and works, with their authors.

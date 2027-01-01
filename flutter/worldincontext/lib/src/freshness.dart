@@ -10,7 +10,7 @@ import 'languages.dart';
 class Freshness {
   Freshness.fromJson(Json json)
     : code = json['code']! as String,
-      name = json['name']! as String,
+      _name = json['name']! as String,
       readAt = DateTime.parse(json['read_at']! as String).toLocal(),
       copiedOn = readDay(json['copied_on']),
       isLate = json['is_late']! as bool,
@@ -24,7 +24,9 @@ class Freshness {
         ),
       );
 
-  final String code, name;
+  final String code;
+  final String _name;
+  String get name => named(_name);
 
   /// The last time that it was read with success.
   final DateTime readAt;
@@ -75,7 +77,7 @@ String? formatLastKnown(
   final about = freshness.topics.where((one) => one.code == topic).toList();
   final known = [
     for (final one in about.isEmpty ? freshness.topics : about)
-      if (one.lastDay case final day?) (name: one.name, day: day),
+      if (one.lastDay case final day?) (name: named(one.name), day: day),
   ]..sort((a, b) => b.day.compareTo(a.day));
   if (known.isEmpty || known.first.day.isAfter(today)) return null;
   final days = {for (final one in known) one.day};

@@ -676,7 +676,8 @@ Les noms de la base sont en français : indicateurs, définitions, thèmes, unit
 - **Nouveau texte dans le code.** Ajoutez sa traduction à `en.json`, même s'il s'écrit pareil : un test échoue sinon.
 - **Texte écrit dans l'administration.** Ajoutez sa traduction au même endroit, avec le texte français exact. Sans elle, l'application le montre en français.
 - **Une autre langue** demande un fichier de plus, comme `de.json`, et la langue dans `LANGUAGES`.
-- **Ce qui reste dans la langue de la source** : les titres des votes, des lois, des événements et des élections, et les références des sources.
+- **Une élection** s'écrit avec `{year}` à la place de son année : la traduction sert alors pour toutes. Une note de plusieurs phrases est traduite phrase par phrase.
+- **Ce qui reste dans la langue de la source** : les titres des votes, des lois et des événements, le nom des partis français et les références des sources.
 
 ## Ajouter un import
 

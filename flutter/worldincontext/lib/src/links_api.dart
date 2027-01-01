@@ -44,9 +44,9 @@ class Links {
 class LinkGroup {
   LinkGroup.fromJson(Json json)
     : kind = json['kind']! as String,
-      theme = json['theme']! as String,
-      name = json['name']! as String,
-      description = json['description']! as String,
+      _theme = json['theme']! as String,
+      _name = json['name']! as String,
+      _description = json['description']! as String,
       isOrigin = json['is_origin']! as bool,
       source = json['source']! as String,
       unit = json['unit']! as String,
@@ -54,7 +54,13 @@ class LinkGroup {
       total = json['total'] as int?,
       links = readList(json['links'], Link.fromJson);
 
-  final String kind, theme, name, description;
+  final String kind;
+  final String _description;
+  String get description => named(_description);
+  final String _name;
+  String get name => named(_name);
+  final String _theme;
+  String get theme => named(_theme);
   final bool isOrigin;
 
   /// Code of the source.

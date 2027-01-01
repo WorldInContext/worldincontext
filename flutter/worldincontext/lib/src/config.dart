@@ -14,9 +14,6 @@ const apiUrl = String.fromEnvironment(
 /// `--dart-define=APP_URL=https://…`. They share nothing without it.
 const appUrl = String.fromEnvironment('APP_URL');
 
-/// Offers English too. Off until every screen is translated: `--dart-define=ENGLISH=true`.
-const hasEnglish = bool.fromEnvironment('ENGLISH');
-
 /// Shortcuts offered when the borders cover them, besides the years with profiles.
 const landmarks = [1, 500, 1000, 1500, 1800, 1900];
 
