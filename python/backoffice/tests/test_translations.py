@@ -27,6 +27,13 @@ OURS = (
 )
 
 
+@pytest.fixture(autouse=True)
+def _english_again():
+    """The language of the last page would stay for the tests that follow."""
+    yield
+    translation.deactivate()
+
+
 def _index(client, **headers):
     return client.get(reverse("admin:index"), headers=headers)
 
