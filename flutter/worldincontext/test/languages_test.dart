@@ -49,19 +49,19 @@ void main() {
   });
 
   test('every text exists in every language, with the same placeholders', () {
-    final french = textsOf(Language.french);
+    final english = textsOf(Language.english);
     for (final language in Language.values) {
       final other = textsOf(language);
-      for (final key in french.keys.where((key) => !key.startsWith('@'))) {
+      for (final key in english.keys.where((key) => !key.startsWith('@'))) {
         expect(other, contains(key), reason: language.code);
         expect(
           placeholders(other[key]),
-          placeholders(french[key]),
+          placeholders(english[key]),
           reason: key,
         );
       }
       expect(
-        other.keys.where((key) => !french.containsKey(key)),
+        other.keys.where((key) => !english.containsKey(key)),
         isEmpty,
         reason: language.code,
       );

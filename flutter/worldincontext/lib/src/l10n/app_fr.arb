@@ -39,13 +39,6 @@
   "backToPassword": "Revenir au mot de passe",
   "haveAccount": "J'ai déjà un compte",
   "continueWith": "Continuer avec {service}",
-  "@continueWith": {
-    "placeholders": {
-      "service": {
-        "type": "String"
-      }
-    }
-  },
   "signInFailed": "La connexion n'a pas abouti.",
   "signInForLink": "Connectez-vous avec votre compte pour confirmer votre adresse e-mail.",
   "sessionOver": "Votre session est terminée. Reconnectez-vous pour continuer.",
@@ -82,21 +75,7 @@
   "errorProvider": "Ce service ne permet pas de se connecter pour le moment.",
   "errorTooManyAttempts": "Trop d'essais. Réessayez plus tard.",
   "errorTooManyAttemptsSeconds": "Trop d'essais. Réessayez dans {count} s.",
-  "@errorTooManyAttemptsSeconds": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "errorTooManyAttemptsMinutes": "Trop d'essais. Réessayez dans {count} min.",
-  "@errorTooManyAttemptsMinutes": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "errorUnreachable": "Le serveur ne répond pas. Vérifiez la connexion, puis réessayez.",
   "errorSignIn": "La connexion n'a pas fonctionné. Réessayez plus tard.",
   "addMyEmail": "Ajouter mon adresse e-mail",
@@ -126,13 +105,6 @@
   "recoveryCodesKeep": "Gardez ces codes de secours en lieu sûr : ils ne seront plus affichés. Chacun remplace une fois votre application, si vous la perdez.",
   "recoveryCodesKept": "J'ai gardé mes codes",
   "recoveryCodesLeft": "{count, plural, =0{Activée. Il ne vous reste aucun code de secours.} =1{Activée. Il vous reste un code de secours.} other{Activée. Il vous reste {count} codes de secours.}}",
-  "@recoveryCodesLeft": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "recoveryCodesRenewAsk": "Les anciens codes de secours ne marcheront plus. Saisissez un code pour confirmer.",
   "secondFactorDeactivateAsk": "Votre mot de passe ou un lien suffira pour vous connecter. Saisissez un code pour confirmer.",
   "recoveryCodesReplace": "Remplacer les codes",

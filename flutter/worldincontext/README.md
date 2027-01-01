@@ -188,9 +188,9 @@ Pour ajouter un thème, complétez la liste `themes` de [`config.dart`](lib/src/
 
 ## Langues
 
-L'anglais n'est pas encore proposé, car il manque des écrans. Pour l'essayer, ajoutez `--dart-define=ENGLISH=true` : un bouton choisit alors la langue. Au départ, c'est celle du système, ou l'anglais si elle n'est pas proposée. Le choix est gardé sur l'appareil.
+L'anglais n'est pas encore proposé, car il manque des écrans. Pour l'essayer, ajoutez `--dart-define=ENGLISH=true` : un bouton choisit alors la langue. L'anglais est la langue par défaut : l'application s'ouvre dans la langue du système si elle est proposée, sinon en anglais. Le choix est gardé sur l'appareil.
 
-- **Un texte** a le même nom dans [`app_fr.arb`](lib/src/l10n/app_fr.arb) et [`app_en.arb`](lib/src/l10n/app_en.arb). Le code le lit avec `texts.signOut`. `flutter pub get` écrit les classes, qui ne sont pas dans le dépôt ; après un changement, `flutter gen-l10n` les récrit.
+- **Un texte** a le même nom dans [`app_en.arb`](lib/src/l10n/app_en.arb), la référence, et dans [`app_fr.arb`](lib/src/l10n/app_fr.arb). Le code le lit avec `texts.signOut`. `flutter pub get` écrit les classes, qui ne sont pas dans le dépôt ; après un changement, `flutter gen-l10n` les récrit.
 - **Une constante** ne peut pas contenir un texte : il ne changerait pas de langue.
 - **Une autre langue** demande un fichier `.arb` et une ligne dans [`languages.dart`](lib/src/languages.dart).
 - **Les noms** des territoires sont demandés à l'API dans la langue choisie.

@@ -39,6 +39,13 @@
   "backToPassword": "Back to the password",
   "haveAccount": "I already have an account",
   "continueWith": "Continue with {service}",
+  "@continueWith": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
   "signInFailed": "The sign-in was not completed.",
   "signInForLink": "Sign in to your account to confirm your email address.",
   "sessionOver": "Your session has ended. Sign in again to continue.",
@@ -75,7 +82,21 @@
   "errorProvider": "This service cannot sign you in at the moment.",
   "errorTooManyAttempts": "Too many attempts. Try again later.",
   "errorTooManyAttemptsSeconds": "Too many attempts. Try again in {count} s.",
+  "@errorTooManyAttemptsSeconds": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "errorTooManyAttemptsMinutes": "Too many attempts. Try again in {count} min.",
+  "@errorTooManyAttemptsMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "errorUnreachable": "The server is not responding. Check your connection, then try again.",
   "errorSignIn": "The sign-in did not work. Try again later.",
   "addMyEmail": "Add my email address",
@@ -105,6 +126,13 @@
   "recoveryCodesKeep": "Keep these recovery codes in a safe place: they will not be shown again. Each one replaces your app once, if you lose it.",
   "recoveryCodesKept": "I have saved my codes",
   "recoveryCodesLeft": "{count, plural, =0{On. You have no recovery codes left.} =1{On. You have one recovery code left.} other{On. You have {count} recovery codes left.}}",
+  "@recoveryCodesLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "recoveryCodesRenewAsk": "The old recovery codes will stop working. Enter a code to confirm.",
   "secondFactorDeactivateAsk": "Your password or a link will be enough to sign in. Enter a code to confirm.",
   "recoveryCodesReplace": "Replace the codes",

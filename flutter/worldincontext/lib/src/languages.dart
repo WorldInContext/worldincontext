@@ -4,10 +4,10 @@ import 'l10n/app_texts.dart';
 
 /// A language of the application. Its texts are in `l10n/app_<code>.arb`.
 enum Language {
-  french('fr', 'Français', Locale('fr')),
-
   /// Of the United Kingdom, for the order of the dates: most of the world puts the day first.
-  english('en', 'English', Locale('en', 'GB'));
+  english('en', 'English', Locale('en', 'GB')),
+
+  french('fr', 'Français', Locale('fr'));
 
   const Language(this.code, this.label, this.locale);
 
@@ -52,8 +52,8 @@ class LanguageController extends ChangeNotifier {
   /// Saves the choice.
   final void Function(Language language)? onChanged;
 
-  /// The language saved, or the first one of the system that is offered. Otherwise English, that
-  /// more people read.
+  /// The language saved, or the first one of the system that is offered. Otherwise English,
+  /// the default language.
   Language _first(String? saved, List<Locale> system) {
     for (final code in [
       saved,
