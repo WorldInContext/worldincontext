@@ -10,4 +10,5 @@
 - `color` d'un repère, pour distinguer plusieurs sujets sur la même carte. Un groupe qui en réunit plusieurs a un anneau de leurs couleurs.
 - Zones translucides au-dessus des éléments, avec `areas`.
 - Lignes au-dessus des éléments, avec `lines` : routes, voies ferrées…
+- Les îles trop petites pour être vues ne sont dessinées qu'en zoomant : la carte du monde suit mieux le doigt.
 - Curseur temporel.

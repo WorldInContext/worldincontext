@@ -8,6 +8,7 @@ import 'feature.dart';
 import 'line.dart';
 import 'map_style.dart';
 import 'mark.dart';
+import 'territory.dart';
 
 /// The texts of a [GeoMap], in the language of the application.
 @immutable
@@ -188,15 +189,20 @@ class _GeoMapState extends State<GeoMap> {
                         Polyline(points: line, color: style.grid),
                     ],
                   ),
-                  PolygonLayer<MapFeature>(
+                  TerritoryLayer(
                     hitNotifier: _polygonHit,
-                    simplificationTolerance: 0.3,
-                    drawLabelsLast: true,
-                    polygons: [
+                    territories: [
                       for (final feature in features)
-                        for (final (index, rings)
-                            in feature.shape.polygons.indexed)
-                          _polygon(style, feature, rings, labelled: index == 0),
+                        [
+                          for (final (index, rings)
+                              in feature.shape.polygons.indexed)
+                            _polygon(
+                              style,
+                              feature,
+                              rings,
+                              labelled: index == 0,
+                            ),
+                        ],
                     ],
                   ),
                   CircleLayer<MapFeature>(
