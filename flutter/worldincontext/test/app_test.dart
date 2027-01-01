@@ -603,6 +603,7 @@ void main() {
       String code, {
       String? copiedOn,
       bool isLate = false,
+      List<String> citations = const [],
       Map<String, String?> days = const {},
     }) => {
       'code': code,
@@ -610,6 +611,7 @@ void main() {
       'read_at': '2026-12-30T10:00:00Z',
       'copied_on': copiedOn,
       'is_late': isLate,
+      'citations': citations,
       'topics': [
         for (final MapEntry(key: topic, value: day) in days.entries)
           {'code': topic, 'name': 'Sujet $topic', 'last_day': day},
@@ -668,6 +670,41 @@ void main() {
       expect(find.text('Source lue le 30 décembre 2026'), findsOneWidget);
       expect(find.text('En retard'), findsOneWidget);
       expect(find.textContaining('Copie du'), findsNothing);
+    });
+
+    testWidgets('is beside the borders and the points, known by their text', (
+      tester,
+    ) async {
+      const points = "Archives d'exemple";
+      client.overrides['freshness'] = {
+        'sources': [
+          source(
+            'atlas',
+            copiedOn: '2026-12-20',
+            citations: [
+              'Old atlas',
+              'Hand-drawn demonstration outline, not a real border',
+            ],
+          ),
+          // Two sources share a text: each one says its name.
+          source('places', citations: [points]),
+          source('towns', citations: [points]),
+          source('other', citations: ['Something else']),
+        ],
+      };
+      await start(tester);
+      await showTopic(tester, 'Épidémie');
+      await tap(tester, find.bySemanticsLabel('À propos de la carte'));
+      expect(find.text('Copie du 20 décembre 2026'), findsOneWidget);
+      expect(find.text('Sources des repères « Épidémie » :'), findsOneWidget);
+      for (final code in ['places', 'towns']) {
+        expect(
+          find.text('Nom de $code : Source lue le 30 décembre 2026'),
+          findsOneWidget,
+        );
+      }
+      expect(find.textContaining('Nom de other'), findsNothing);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('says nothing when it is not known', (tester) async {

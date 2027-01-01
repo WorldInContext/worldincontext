@@ -2019,6 +2019,58 @@ async fn the_progress_says_what_is_known_of_each_country() {
     assert_eq!(sources[1]["name"], "Alone");
     assert_eq!(sources[1]["copied_on"], "2026-12-02");
     assert_eq!(sources[1]["topics"], json!([]));
+    assert_eq!(sources[1]["citations"], json!([]));
+
+    // The borders and the points only give a text. It leads to the sources that it credits, with
+    // the former texts too. One that is shared is for those that give places, if any.
+    for sql in [
+        "INSERT INTO django_data_bridge_pipelinestate
+             (code, name, published_at, signature, created_at, updated_at)
+         VALUES ('names', 'Names', now(), '', now(), now()),
+                ('points', 'Points', now(), '', now(), now())",
+        "INSERT INTO django_data_bridge_snapshot
+             (provider, version, url, sha256, size, file, publisher, license, license_url, citation)
+         SELECT code, '', '', citation, 0, '', '', '', '', citation
+         FROM (VALUES ('lonely', 'Atlas 1'), ('lonely', 'Atlas 2'), ('lonely', ''),
+                      ('names', 'Shared'), ('points', 'Shared')) AS given (code, citation)",
+        // Two runs for each file.
+        "INSERT INTO django_data_bridge_run
+             (pipeline_id, snapshot_id, status, step, allow_withdrawals, is_requested, created,
+              updated, withdrawn, unchanged, set_aside, source_error, error, cause)
+         SELECT state.id, snapshot.id, 'succeeded', '', false, true, 0, 0, 0, 0, 0, '', '', ''
+         FROM django_data_bridge_snapshot AS snapshot
+         JOIN django_data_bridge_pipelinestate AS state ON state.code = snapshot.provider
+         CROSS JOIN generate_series(1, 2)",
+        "INSERT INTO django_data_bridge_recordedfact
+             (pipeline_id, run_id, key, key_digest, fingerprint, target)
+         SELECT run.pipeline_id, max(run.id), 'a', gen_random_uuid(), gen_random_uuid(),
+                CASE state.code
+                    WHEN 'points' THEN (SELECT scheme || '/' || code
+                                        FROM django_temporal_core_place ORDER BY id LIMIT 1)
+                    ELSE 'name:1'
+                END
+         FROM django_data_bridge_run AS run
+         JOIN django_data_bridge_pipelinestate AS state ON state.id = run.pipeline_id
+         GROUP BY run.pipeline_id, state.code",
+    ] {
+        database.execute(sql).await.unwrap();
+    }
+    let (_, body) = get(&app, "/v1/freshness").await;
+    let citations: Vec<_> = body["sources"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| (one["code"].as_str().unwrap(), &one["citations"]))
+        .collect();
+    assert_eq!(
+        citations,
+        [
+            ("demo-minutes", &json!([])),
+            ("lonely", &json!(["Atlas 1", "Atlas 2"])),
+            ("names", &json!([])),
+            ("points", &json!(["Shared"])),
+        ]
+    );
 
     let (_, nothing) = get(
         &app,
