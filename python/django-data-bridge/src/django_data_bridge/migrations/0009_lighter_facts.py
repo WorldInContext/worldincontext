@@ -16,8 +16,8 @@ def _copy(former, current):
         columns = ", ".join(map(quote, _COLUMNS))
         # In the order of the primary key, its index is smaller and the facts of a pipeline are
         # next to each other.
-        schema_editor.execute(
-            f"INSERT INTO {target} ({columns}) SELECT {columns} FROM {source} "
+        schema_editor.execute(  # Only the names of our own tables and columns, quoted.
+            f"INSERT INTO {target} ({columns}) SELECT {columns} FROM {source} "  # nosec B608
             f"ORDER BY {quote('pipeline_id')}, {quote('key_digest')}"
         )
 
