@@ -15,6 +15,7 @@ from worldincontext.networks.infrastructures.kinds import (
     AIRPORTS,
     CABLES,
     KINDS,
+    MONUMENTS,
     MUSEUMS,
     PARKS,
     PORTS,
@@ -24,6 +25,7 @@ from worldincontext.networks.infrastructures.kinds import (
     STATIONS,
 )
 from worldincontext.providers.emodnet_cables import EmodnetCablesProvider
+from worldincontext.providers.french_monuments import NationalMonumentsProvider
 from worldincontext.providers.french_museums import FrenchMuseumsProvider
 from worldincontext.providers.national_park_service import NationalParksProvider
 from worldincontext.providers.natural_earth_transport import (
@@ -33,6 +35,7 @@ from worldincontext.providers.natural_earth_transport import (
 )
 from worldincontext.providers.ourairports import OurAirportsProvider
 from worldincontext.providers.sncf import SncfStationsProvider
+from worldincontext.providers.wikidata_monuments import WikidataMonumentsProvider
 from worldincontext.providers.wri_power_plants import WriPowerPlantsProvider
 from worldincontext.sources import declare_source
 
@@ -170,6 +173,34 @@ class FrenchMuseums(InfrastructurePipeline):
         "n'y sont pas, ni les monuments et les châteaux qui ne sont pas des musées. La source ne "
         "donne pas de date d'ouverture : avant 2025, seuls les musées dont elle connaît la "
         "fréquentation sont montrés."
+    )
+
+
+class NationalMonuments(InfrastructurePipeline):
+    code = "french-national-monuments"
+    name = "Monuments nationaux de France (ministère de la Culture)"
+    kind = MONUMENTS
+    provider = NationalMonumentsProvider()
+    note = (
+        "Les monuments que gère le Centre des monuments nationaux. Leur position vient de "
+        "Wikidata. Pour une cathédrale, seules les visites payantes des tours, du trésor ou du "
+        "cloître sont comptées. Avant 2025, seuls les monuments déjà comptés sont montrés."
+    )
+
+
+class OtherMonuments(InfrastructurePipeline):
+    code = "wikidata-monuments"
+    name = "Autres monuments de France (Wikidata)"
+    kind = MONUMENTS
+    provider = WikidataMonumentsProvider()
+    refresh_every = timedelta(days=30)
+    keep_files = 1
+    note = (
+        "Les monuments décrits par le ministère de la Culture (base Mérimée) dont des bénévoles "
+        "ont noté la fréquentation : tour Eiffel, palais des papes, phares, châteaux du pays "
+        "cathare… Ceux du Centre des monuments nationaux et les « musées de France » viennent "
+        "d'une autre source. Beaucoup de châteaux connus manquent : personne n'a noté leurs "
+        "visites."
     )
 
 

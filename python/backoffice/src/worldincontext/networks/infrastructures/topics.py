@@ -4,6 +4,7 @@ from django_infrastructures.models import Kind
 
 from worldincontext.networks.infrastructures.kinds import (
     CABLES,
+    MONUMENTS,
     MUSEUMS,
     PARKS,
     PORTS,
@@ -15,9 +16,9 @@ from worldincontext.progress.collect import TopicInfo
 from worldincontext.themes import ENERGY, TOURISM, TRANSPORT
 
 #: The sector of each kind. The others are means of transport.
-_SECTORS = {POWER_PLANTS: ENERGY, MUSEUMS: TOURISM, PARKS: TOURISM}
+_SECTORS = {POWER_PLANTS: ENERGY, MUSEUMS: TOURISM, MONUMENTS: TOURISM, PARKS: TOURISM}
 #: A country without a coast has no port, and a small one has no railway.
-_NOT_EVERYWHERE = (PORTS, RAILWAYS, STATIONS, CABLES, MUSEUMS, PARKS)
+_NOT_EVERYWHERE = (PORTS, RAILWAYS, STATIONS, CABLES, MUSEUMS, MONUMENTS, PARKS)
 
 _POINTS = """
     WITH spot AS MATERIALIZED (

@@ -6,7 +6,20 @@ ROADS, RAILWAYS, PORTS, AIRPORTS, POWER_PLANTS, CABLES, STATIONS = (
     "roads", "railways", "ports", "airports", "power-plants", "submarine-cables", "stations",
 )  # fmt: skip
 #: What people visit. They are not networks, but they are places with figures all the same.
-MUSEUMS, PARKS = "museums", "national-parks"
+MUSEUMS, MONUMENTS, PARKS = "museums", "monuments", "national-parks"
+
+_BY_VISITS = {
+    "large": "Plus de 200 000 visites par an",
+    "medium": "De 20 000 à 200 000 visites par an",
+    "small": "Moins de 20 000 visites par an",
+    "unknown": "Visites non connues",
+}
+_SIZES = ((200_000, "large", 1), (20_000, "medium", 2), (1, "small", 3), (0, "unknown", 3))
+
+
+def size_of(visits):
+    """The category and the rank of a museum or a monument, from the visits of its best year."""
+    return next((category, rank) for least, category, rank in _SIZES if visits >= least)
 
 
 @dataclass(frozen=True)
@@ -112,12 +125,15 @@ KINDS = {
             "Les musées, et combien de personnes les visitent. Seuls ceux de France sont là pour "
             "l'instant.",
             70,
-            {
-                "large": "Plus de 200 000 visites par an",
-                "medium": "De 20 000 à 200 000 visites par an",
-                "small": "Moins de 20 000 visites par an",
-                "unknown": "Visites non connues",
-            },
+            _BY_VISITS,
+        ),
+        InfrastructureKind(
+            MONUMENTS,
+            "Monuments et châteaux",
+            "Châteaux, abbayes, phares et autres monuments, et combien de personnes les visitent. "
+            "Seuls ceux de France dont la fréquentation est connue sont là pour l'instant.",
+            72,
+            _BY_VISITS,
         ),
         InfrastructureKind(
             PARKS,
