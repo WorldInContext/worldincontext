@@ -24,6 +24,7 @@ import 'package:worldincontext/src/lines_view.dart';
 import 'package:worldincontext/src/parts.dart';
 import 'package:worldincontext/src/politics/politics_api.dart';
 import 'package:worldincontext/src/race_controller.dart';
+import 'package:worldincontext/src/search_window.dart';
 import 'package:worldincontext/src/world_controller.dart';
 
 typedef Json = Map<String, Object?>;
@@ -167,6 +168,7 @@ class FakeClient implements ApiClient {
       [
         kind,
         day,
+        ?query['text'],
         if (query['nature'] case final nature? when nature != 'works') nature,
         ?query['search'],
         ?query['kind'],
@@ -1345,6 +1347,152 @@ void main() {
     ]);
   });
 
+  /// The field of the general search.
+  final searched = find.descendant(
+    of: find.byType(SearchWindow),
+    matching: find.byType(TextField),
+  );
+
+  Json result(String kind, String key, String name, {Object? map}) => {
+    ...(fixture('search')['results']! as List<Object?>).last! as Json,
+    'kind': kind,
+    'key': key,
+    'name': name,
+    'detail': '',
+    'map': map,
+  };
+
+  /// One result of each kind, and one that this version does not know.
+  final found = {
+    'at': '2020-01-01',
+    'results': [
+      result(
+        'country',
+        '851a7847-a947-4788-828a-e200b9cc543e',
+        'France',
+        map: {'perspective': 'demo', 'entered': <Object?>[]},
+      ),
+      result('company', 'company-1', 'Durand Alimentation'),
+      result('person', 'demo/0', 'Ada'),
+      result('law', 'demo-council/t1', 'Budget 2020'),
+      result('city', 'city-1', 'Atlantide'),
+      result('planet', 'mars', 'Mars'),
+    ],
+    'kinds': [
+      {'kind': 'country', 'total': 1},
+      {'kind': 'company', 'total': 1200},
+      {'kind': 'planet', 'total': 1},
+    ],
+  };
+
+  group('the search', () {
+    setUp(() => client.politics = true);
+
+    Future<void> look(WidgetTester tester, String text) async {
+      await tester.tap(find.bySemanticsLabel('Rechercher'));
+      await tester.pumpAndSettle();
+      await tester.enterText(searched, text);
+      await tester.pumpAndSettle(const Duration(milliseconds: 300));
+    }
+
+    testWidgets('finds every kind of things, with their period', (
+      tester,
+    ) async {
+      for (final kind in ['france', 'government']) {
+        client.overrides['$kind-1990'] = fixture('$kind-1980');
+      }
+      await start(tester);
+      await look(tester, 'd');
+      expect(client.requests, isNot(contains(startsWith('search'))));
+      expect(find.textContaining('Le début d’un nom suffit'), findsOneWidget);
+      await tester.enterText(searched, 'de');
+      await tester.pumpAndSettle(const Duration(milliseconds: 300));
+      expect(find.text('Pays · de 1949 à 1990'), findsNWidgets(2));
+      expect(find.text('Lieu de pouvoir · Nouveau palais, FR'), findsOneWidget);
+
+      // A country that no longer exists opens on a day when it did.
+      await tester.tap(find.widgetWithText(ListRow, 'Allemagne de l\'Est'));
+      await tester.pumpAndSettle();
+      expect(world.day, DateTime.utc(1990, 10, 2));
+      expect(world.openId, '71c8d653-1b5d-48f8-9a68-87cb49c3bfdc');
+      expect(searched, findsNothing);
+    });
+
+    testWidgets('keeps one kind, and ignores those nobody can open', (
+      tester,
+    ) async {
+      client.overrides['search'] = found;
+      await start(tester);
+      await look(tester, 'fra');
+      expect(find.text('Mars'), findsNothing);
+      await tester.tap(find.text('Sociétés (1\u00A0200)'));
+      await tester.pumpAndSettle();
+      expect(client.requests.last, 'search 2020-01-01 fra company');
+      expect(find.textContaining('premiers sont affichés'), findsOneWidget);
+      await tester.tap(find.text('Tout'));
+      await tester.pumpAndSettle();
+      expect(client.requests.last, 'search 2020-01-01 fra');
+      // It is on no map: it cannot be opened.
+      expect(find.text('Ville ou commune · absent des cartes'), findsOneWidget);
+      expect(
+        tester.widget<ListRow>(find.widgetWithText(ListRow, 'Atlantide')).onTap,
+        isNull,
+      );
+    });
+
+    testWidgets('opens a person and a law', (tester) async {
+      client.overrides['search'] = found;
+      await start(tester, size: const Size(390, 844));
+      await look(tester, 'xx');
+      for (final (name, opened) in [
+        ('Ada', 'votes'),
+        ('Budget 2020', 'text'),
+      ]) {
+        final row = find.widgetWithText(ListRow, name);
+        await tester.ensureVisible(row);
+        await tester.tap(row);
+        await tester.pumpAndSettle();
+        expect(client.requests, contains(startsWith(opened)));
+        await tester.tap(find.bySemanticsLabel('Fermer').last);
+        await tester.pumpAndSettle();
+      }
+      expect(searched, findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a country keeps the colour and the subjects of the map', (
+      tester,
+    ) async {
+      client.overrides['search'] = found;
+      await start(tester);
+      await showTopic(tester, 'Monuments');
+      await look(tester, 'fra');
+      // The key that ends the text opens the best one.
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(world.openId, '851a7847-a947-4788-828a-e200b9cc543e');
+      expect(world.layerFor('heritage:monument'), isNotNull);
+    });
+
+    testWidgets('says that nothing has this name, and can be asked again', (
+      tester,
+    ) async {
+      client.overrides['search'] = {
+        'at': '2020-01-01',
+        'results': <Object?>[],
+        'kinds': <Object?>[],
+      };
+      client.missing.add('search');
+      await start(tester);
+      await look(tester, 'zz');
+      expect(find.text('Chargement impossible'), findsOneWidget);
+      client.missing.clear();
+      await tester.tap(find.text('Réessayer'));
+      await tester.pumpAndSettle();
+      expect(find.text('Rien ne porte ce nom.'), findsOneWidget);
+    });
+  });
+
   group('the address', () {
     const france = '851a7847-a947-4788-828a-e200b9cc543e';
     const start2020 = '/map?day=2020-01-01&borders=demo';
@@ -1521,6 +1669,61 @@ void main() {
       expect(find.byType(ThemeSettingsView), findsNothing);
       expect(world.openId, france);
       expect(history, [map2020, '$map2020&place=$france']);
+    });
+
+    testWidgets('keeps what is looked for, and gives it back', (tester) async {
+      client.overrides['search'] = found;
+      await start(tester);
+      await tester.tap(find.text('Rechercher'));
+      await tester.pumpAndSettle();
+      expect(address(), '$map2020&window=search:');
+      for (final text in ['f', 'fr', 'fra']) {
+        await tester.enterText(searched, text);
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      await tester.pumpAndSettle();
+      // A text that is typed is a single step.
+      expect(history, [map2020, '$map2020&window=search:fra']);
+      expect(client.requests.where((one) => one.startsWith('search')), [
+        'search 2020-01-01 fra',
+      ]);
+
+      await tester.tap(find.widgetWithText(ListRow, 'France').last);
+      await tester.pumpAndSettle();
+      expect(world.openId, france);
+      expect(history.length, 3);
+      expect(address(), '$map2020&place=$france');
+
+      await goBack(tester);
+      expect(world.openId, isNull);
+      expect(find.widgetWithText(TextField, 'fra'), findsOneWidget);
+      await goBack(tester);
+      expect(searched, findsNothing);
+      expect(history, [map2020]);
+    });
+
+    testWidgets('opens a search, and what was found above it', (tester) async {
+      client.overrides['search'] = found;
+      await start(tester, view: '/race?window=search:dur');
+      expect(find.widgetWithText(TextField, 'dur'), findsOneWidget);
+      expect(client.requests, contains(startsWith('search')));
+      expect(history.length, 1);
+
+      await tester.tap(find.widgetWithText(ListRow, 'Durand Alimentation'));
+      await tester.pumpAndSettle();
+      expect(address(), endsWith('&window=company:company-1'));
+      expect(find.text('Identifiants'), findsOneWidget);
+      await goBack(tester);
+      expect(find.text('Identifiants'), findsNothing);
+      expect(address(), endsWith('&window=search:dur'));
+
+      await open(tester, '$map2020&window=search:other');
+      expect(find.widgetWithText(TextField, 'other'), findsOneWidget);
+      expect(client.requests.last, endsWith(' other'));
+
+      await open(tester, '$map2020&window=institution:1');
+      expect(searched, findsNothing);
+      expect(find.text('Lieu de pouvoir'), findsOneWidget);
     });
 
     testWidgets('says nothing of what nobody knows', (tester) async {

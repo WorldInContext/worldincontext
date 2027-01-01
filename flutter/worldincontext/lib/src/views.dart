@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'address.dart';
 import 'politics/politics_view.dart';
+import 'search_window.dart';
 import 'world_controller.dart';
 
 class ViewParser extends RouteInformationParser<WorldAddress> {
@@ -89,7 +90,12 @@ class ViewDelegate extends RouterDelegate<WorldAddress>
   Uri? get link => site?.replace(fragment: '${_shown.uri}');
 
   WorldAddress get _current =>
-      world.address.withWindow(_wanted ?? _windows.name);
+      world.address.withWindow(_wanted ?? _addressOf(_windows.name));
+
+  /// The address of a window, from the name of its route.
+  String? _addressOf(String? route) => route == WindowAddress.searchRoute
+      ? WindowAddress.search(world.search.text)
+      : route;
 
   void _follow() {
     if (_isShowing) return;
@@ -118,13 +124,16 @@ class ViewDelegate extends RouterDelegate<WorldAddress>
       provider.addStep();
       return SynchronousFuture(null);
     }
+    final search = WindowAddress.readSearch(address.window ?? '');
+    final window = search == null ? address.window : WindowAddress.searchRoute;
     _isShowing = true;
     navigator?.popUntil(
       (route) =>
           route.isFirst ||
-          address.window != null && route.settings.name == address.window,
+          address.window != null && route.settings.name == window,
     );
-    _wanted = address.window == _windows.name ? null : address.window;
+    _wanted = window == _windows.name ? null : address.window;
+    if (_wanted == null && search != null) world.search.look(search);
     world.show(address);
     _isShowing = false;
     _before = null;
@@ -148,12 +157,25 @@ class ViewDelegate extends RouterDelegate<WorldAddress>
         if (window == null || context == null) return;
         // The observer tells its name: it must not be a new step.
         _isShowing = true;
-        openWindow(context, world.politics, window, world.day);
+        _open(context, window);
         _isShowing = false;
         _wanted = null;
         _follow();
       })
       ..ensureVisualUpdate();
+  }
+
+  void _open(BuildContext context, String window) {
+    if (WindowAddress.readSearch(window) case final text?) {
+      openSearch(context, world, text: text);
+    } else if (WindowAddress.readOrganization(window) case (
+      :final kind,
+      :final id,
+    )) {
+      openOrganization(context, world, kind, id);
+    } else {
+      openWindow(context, world.politics, window, world.day);
+    }
   }
 
   @override
