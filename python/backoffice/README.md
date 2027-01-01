@@ -139,6 +139,8 @@ Pour ajouter un pays, écrivez un fournisseur qui produit ses `BorderRecord` ave
 
 `wikidata-names` passe après les sources mondiales dans un chargement complet, puis tous les 30 jours. Après un import de frontières lancé seul, relancez-le : il ne les suit pas tout seul, car Wikidata peut refuser de répondre. L'import respecte les attentes que demande Wikimedia. Pour un usage régulier, présentez-vous avec `DATA_BRIDGE_WIKIDATA_USER_AGENT`, par exemple `MonSite/1.0 (contact@example.org)` : les clients anonymes sont plus limités.
 
+`wikidata-items` trouve l'identifiant Wikidata (QID) des régions, des départements et des communes, et de leurs équivalents en Allemagne et aux États-Unis, par leur code officiel (Insee, AGS, FIPS), jamais par leur nom. L'application en tire les liens vers Wikidata et Wikipédia. Un code que Wikidata donne à plusieurs fiches est listé dans les problèmes, sans choisir. Ces QID ont leur propre système de codes, `wikidata-place` : les autres imports interrogent Wikidata sur chaque code `wikidata`, et il y a des dizaines de milliers de communes.
+
 [CShapes 2.0](https://icr.ethz.ch/data/cshapes/), plus précis depuis 1886, interdit l'usage commercial : il n'est pas utilisé.
 
 ## Les drapeaux et les blasons

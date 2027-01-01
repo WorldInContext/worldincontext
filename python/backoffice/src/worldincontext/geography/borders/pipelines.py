@@ -40,6 +40,7 @@ from .corrections import CORRECTIONS, OutlineMissing, correct
 from .coverage import DOMAIN, SUBJECT, ensure_rule, publish_borders, recorded_territories
 from .divisions import find_territory, recognize
 from .facts import UnusableShape, border_facts, is_leftover, merge, subtract, unite
+from .items import WikidataItems
 from .names import WikidataNames, names_during
 from .records import KnownTerritory
 from .regimes import follow_states
@@ -67,6 +68,7 @@ __all__ = [
     "UnitedStatesBorders",
     "UnitedStatesDivisions",
     "UnitedStatesPlaces",
+    "WikidataItems",
     "WikidataNames",
 ]
 
