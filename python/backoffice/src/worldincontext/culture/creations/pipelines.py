@@ -13,6 +13,7 @@ class WikidataCreations(People):
     name = "Découvertes et œuvres, avec leurs auteurs (Wikidata)"
     provider = WikidataCreationsProvider()
     authority = Authority.COMMUNITY
+    tells = ("creation",)
     refresh_every = timedelta(days=30)
     note = (
         "Une encyclopédie écrite par des bénévoles. Les œuvres sont celles dont parlent au moins "

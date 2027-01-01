@@ -23,7 +23,7 @@ from .wikidata_places import degrees
 from .wikidata_query import LANGUAGES, WikidataQueryProvider, values_of
 
 #: Number of Wikipedias that must have a page about a person, and about an award.
-_PAGES, _AWARD_PAGES = 50, 20
+PAGES, _AWARD_PAGES = 50, 20
 _BATCH = 250
 #: Nobody is said to be older than this without a date.
 _LONGEST_LIFE = 115
@@ -89,7 +89,7 @@ class WikidataPeopleProvider(WikidataQueryProvider):
                     session,
                     "SELECT ?item ?pages WHERE { ?item wikibase:sitelinks ?pages ."
                     " hint:Prior hint:rangeSafe true ."
-                    f" FILTER(?pages >= {_PAGES}) ?item wdt:P31 wd:Q5 }}",
+                    f" FILTER(?pages >= {PAGES}) ?item wdt:P31 wd:Q5 }}",
                 )
             }
             for batch in batched(sorted(people), _BATCH):

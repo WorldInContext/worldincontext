@@ -28,6 +28,10 @@ class People(Pipeline):
     refresh_every = timedelta(days=30)
     keep_files = 1
     authority: str
+    #: What the source tells, each with its own rule: ``person``, ``step`` or ``creation``.
+    tells = ("person", "step")
+    #: For those where the source comes after every other one.
+    last: tuple[str, ...] = ()
 
     def get_sink(self):
         return BiographyLoader(self.code)
@@ -43,10 +47,11 @@ class People(Pipeline):
         dataset, _ = Dataset.objects.get_or_create(
             code=self.code, defaults={"name": source.name, "source": source.publisher}
         )
-        SourceRule.objects.get_or_create(
-            dataset=dataset,
-            domain=COVERAGE,
-            subject_kind="person",
-            subject_key="",
-            defaults={"authority": self.authority},
-        )
+        for kind in self.tells:
+            SourceRule.objects.get_or_create(
+                dataset=dataset,
+                domain=COVERAGE,
+                subject_kind=kind,
+                subject_key="",
+                defaults={"authority": self.authority, "position": int(kind in self.last)},
+            )

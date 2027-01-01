@@ -61,7 +61,7 @@ class Legend extends StatelessWidget {
       'Frontières : ${borders.isEmpty ? map.perspective.name : borders}',
       for (final layer in layers)
         if (layer.credits.isNotEmpty)
-          '${layer.topic.name} : ${[for (final credit in layer.credits) shortCitation(credit.text)].join(' ; ')}',
+          '${layer.topic.name} : ${{for (final credit in layer.credits) shortCitation(credit.text)}.join(' ; ')}',
     ];
     return LayoutBuilder(
       builder: (context, constraints) {
