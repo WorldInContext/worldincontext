@@ -11,6 +11,7 @@ import 'front_controller.dart';
 import '../parts.dart';
 import '../politics/politics_api.dart';
 import '../politics/politics_view.dart';
+import '../languages.dart';
 
 /// The width under which everything is in one column.
 const _wide = 840.0;
@@ -89,9 +90,7 @@ class FrontView extends StatelessWidget {
     ], front.day);
     final lead = page.lead;
     if (lead == null && main.isEmpty && news.isEmpty) {
-      return Empty(
-        'Aucun vote ni événement connu autour du ${formatDay(front.day)}.',
-      );
+      return Empty(texts.frontNone(formatDay(front.day)));
     }
     final wide = width >= _wide;
     // Without a ballot, what the news tells of that week, or else what was going on.
@@ -104,7 +103,7 @@ class FrontView extends StatelessWidget {
     final world = others.isEmpty
         ? null
         : _Section(
-            title: lead == null ? 'Aussi à cette date' : 'Dans le monde',
+            title: lead == null ? texts.alsoThatDay : texts.inTheWorld,
             children: [
               for (final event in others)
                 _Line(
@@ -117,7 +116,7 @@ class FrontView extends StatelessWidget {
     final told = week.isEmpty
         ? null
         : _Section(
-            title: 'L’actualité de la semaine',
+            title: texts.newsOfWeek,
             children: [
               for (final event in week.take(_mostNews))
                 _Line(
@@ -135,7 +134,7 @@ class FrontView extends StatelessWidget {
       ?told,
       if (lead != null && lead.before.isNotEmpty)
         _Section(
-          title: 'Comment on en est arrivé là',
+          title: texts.howItCame,
           children: [
             for (final ballot in lead.before)
               _BallotLine(
@@ -146,9 +145,8 @@ class FrontView extends StatelessWidget {
               ),
             Text(
               lead.ballot.isCensure
-                  ? 'Les motions de censure du dernier mois.'
-                  : 'Les votes sur le même texte, retrouvés par son titre. Il '
-                        'peut en manquer.',
+                  ? texts.censuresOfMonth
+                  : texts.sameTextVotes,
               style: mutedStyle(context, 13),
             ),
           ],
@@ -156,7 +154,7 @@ class FrontView extends StatelessWidget {
       if (lead?.changes case final changes?) _changes(context, lead!, changes),
       if (page.others.isNotEmpty)
         _Section(
-          title: 'Aussi cette semaine',
+          title: texts.alsoThisWeek,
           children: [
             for (final ballot in page.others)
               _BallotLine(ballot: ballot, named: true, onOpen: onBallot),
@@ -173,7 +171,7 @@ class FrontView extends StatelessWidget {
           children: [
             Text(
               toBeginningOfSentenceCase(
-                '${DateFormat('EEEE', 'fr').format(front.day)} '
+                '${DateFormat('EEEE', language.code).format(front.day)} '
                 '${formatDay(front.day)}',
               ),
               style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
@@ -202,13 +200,17 @@ class FrontView extends StatelessWidget {
         Text(
           [
             if (page.sources.isNotEmpty)
-              'Votes : ${[for (final source in page.sources) source.license.isEmpty ? source.publisher : '${source.publisher} (${source.license})'].join(', ')}.',
-            if (main.isNotEmpty) 'Événements : ${_sources(events, main)}.',
-            if (news.isNotEmpty) 'Actualité : ${_sources(events, news)}.',
-            if (lead != null)
-              'Le vote mis en avant est choisi par une règle : une motion de '
-                  'censure, puis un scrutin solennel, puis le texte qui a réuni '
-                  'le plus de votants.',
+              texts.votesFrom(
+                [
+                  for (final source in page.sources)
+                    source.license.isEmpty
+                        ? source.publisher
+                        : '${source.publisher} (${source.license})',
+                ].join(', '),
+              ),
+            if (main.isNotEmpty) texts.eventsFrom(_sources(events, main)),
+            if (news.isNotEmpty) texts.newsFrom(_sources(events, news)),
+            if (lead != null) texts.leadRule,
           ].join(' '),
           style: mutedStyle(context, 13),
         ),
@@ -236,7 +238,7 @@ class FrontView extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 12,
       children: [
-        Text('${formatNames(profile.names)} en chiffres', style: _heading),
+        Text(texts.inFigures(formatNames(profile.names)), style: _heading),
         for (final (indicator, figure) in known.take(_mostFigures))
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -253,14 +255,17 @@ class FrontView extends StatelessWidget {
                 ),
               ),
               Text(
-                '${indicator.name}, en ${figure.unit.name}, '
-                '${formatPeriod(figure.period)}',
+                texts.figureIn(
+                  indicator.name,
+                  figure.unit.name,
+                  formatPeriod(figure.period),
+                ),
                 style: mutedStyle(context, 13),
               ),
             ],
           ),
         ActionButton(
-          label: 'Son rang dans le monde',
+          label: texts.itsRank,
           icon: Icons.leaderboard_outlined,
           variant: Variant.outlined,
           size: ControlSize.small,
@@ -274,17 +279,31 @@ class FrontView extends StatelessWidget {
     final first = story.before.firstWhere((one) => one.id == changes.since);
     final moved = changes.people - changes.same;
     return _Section(
-      title: 'Qui a changé de vote ?',
+      title: texts.whoChanged,
       children: [
         Text(
-          '${formatCount(changes.people, 'personne a voté', 'personnes ont voté')} '
-          'le ${formatDay(first.day)} et le ${formatDay(story.ballot.day)}. '
-          '${moved == 0 ? 'Toutes ont fait le même choix.' : '${formatNumber('${changes.same}')} ont fait le même choix, ${formatNumber('$moved')} un autre.'}',
+          [
+            counted(
+              changes.people,
+              (count, number) => texts.votedTwice(
+                count,
+                number,
+                formatDay(first.day),
+                formatDay(story.ballot.day),
+              ),
+            ),
+            moved == 0
+                ? texts.votedSame
+                : texts.votedOther(
+                    formatNumber('${changes.same}'),
+                    formatNumber('$moved'),
+                  ),
+          ].join(' '),
         ),
         for (final (:was, :became, :people) in changes.moves)
           Row(
             children: [
-              Expanded(child: Text('${_from(was)} ${_to(became)}')),
+              Expanded(child: Text(texts.voteMove(was, became))),
               Text('$people', style: bold),
             ],
           ),
@@ -293,24 +312,12 @@ class FrontView extends StatelessWidget {
   }
 }
 
-String _from(String position) => switch (position) {
-  'for' => 'De pour',
-  'against' => 'De contre',
-  _ => 'D’abstention',
-};
-
-String _to(String position) => switch (position) {
-  'for' => 'à pour',
-  'against' => 'à contre',
-  _ => 'à abstention',
-};
-
 const _heading = TextStyle(fontSize: 18, fontWeight: FontWeight.w700);
 
-/// `Adoption : proposition de loi relative à…`. The title of the chamber stays in its words.
+/// `Adopted: proposition de loi relative à…`. The title of the chamber stays in its words.
 String formatHeadline(FrontBallot ballot) => switch (ballot.outcome) {
-  'adopted' => 'Adoption : ${ballot.subject}',
-  'rejected' => 'Rejet : ${ballot.subject}',
+  'adopted' => texts.headlineAdopted(ballot.subject),
+  'rejected' => texts.headlineRejected(ballot.subject),
   _ => toBeginningOfSentenceCase(ballot.subject),
 };
 
@@ -322,20 +329,21 @@ String formatStory(Story story) {
   if (isCensure && votesFor != null) {
     sentences.add(
       required == null
-          ? '${formatCount(votesFor, 'voix', 'voix')} pour la censure.'
-          : '${formatCount(votesFor, 'voix', 'voix')} pour la censure, il en '
-                'fallait ${formatNumber('$required')}.',
+          ? texts.censureVotes(counted(votesFor, texts.votesCount))
+          : texts.censureVotesNeeded(
+              counted(votesFor, texts.votesCount),
+              formatNumber('$required'),
+            ),
     );
   } else if (votesFor != null && against != null) {
     final counts = [
-      '${formatCount(votesFor, 'voix', 'voix')} pour',
-      '${formatNumber('$against')} contre',
-      if (abstentions != null)
-        formatCount(abstentions, 'abstention', 'abstentions'),
+      texts.someFor(counted(votesFor, texts.votesCount)),
+      texts.someAgainst(formatNumber('$against')),
+      if (abstentions != null) counted(abstentions, texts.abstentions),
     ];
     sentences.add('${counts.join(', ')}.');
   } else {
-    sentences.add('Le décompte n’est pas publié.');
+    sentences.add(texts.tallyUnknownSentence);
   }
   final first = story.before
       .where((one) => !isCensure && one.chamber == story.ballot.chamber)
@@ -345,8 +353,11 @@ String formatStory(Story story) {
     final (then, now) = (before - facing, votesFor - against);
     if (then > 0 && now > 0 && then != now) {
       sentences.add(
-        'L’avance des pour est passée de ${formatNumber('$then')} à '
-        '${formatNumber('$now')} voix depuis le ${formatDay(first!.day)}.',
+        texts.leadOfFor(
+          formatNumber('$then'),
+          formatNumber('$now'),
+          formatDay(first!.day),
+        ),
       );
     }
   }
@@ -452,7 +463,7 @@ class _BallotStory extends StatelessWidget {
       if (!story.ballot.isCensure && story.ballot.tally.votesFor != null)
         const _Legend(),
       ActionButton(
-        label: 'Voir le vote siège par siège',
+        label: texts.seeSeats,
         icon: Icons.how_to_vote_outlined,
         variant: Variant.tonal,
         onPressed: () => onOpen(story.ballot),
@@ -479,16 +490,16 @@ class _EventStory extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _Headline(
     above: switch (event) {
-      _ when startsOn(event, day) => 'Dans le monde, ce jour-là',
-      _ when event.isNews => 'Dans le monde, cette semaine',
-      _ => 'Dans le monde, en cours',
+      _ when startsOn(event, day) => texts.worldThatDay,
+      _ when event.isNews => texts.worldThatWeek,
+      _ => texts.worldOngoing,
     },
     title: event.title,
     text: '${_eventDetail(event)}.',
     wide: wide,
     children: [
       ActionButton(
-        label: 'Voir sur la carte',
+        label: texts.seeOnMap,
         icon: Icons.public,
         variant: Variant.tonal,
         onPressed: () => onOpen(event),
@@ -558,10 +569,10 @@ class _Legend extends StatelessWidget {
   Widget build(BuildContext context) => Wrap(
     spacing: 16,
     children: [
-      for (final (position, name) in const [
-        ('for', 'Pour'),
-        ('abstention', 'Abstention'),
-        ('against', 'Contre'),
+      for (final (position, name) in [
+        ('for', texts.voteFor),
+        ('abstention', texts.voteAbstention),
+        ('against', texts.voteAgainst),
       ])
         Row(
           mainAxisSize: MainAxisSize.min,
@@ -678,14 +689,16 @@ class _BallotLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final outcome = switch (ballot.outcome) {
-      'adopted' => 'Adoption',
-      'rejected' => 'Rejet',
-      _ => 'Vote',
+      'adopted' => texts.adoption,
+      'rejected' => texts.rejection,
+      _ => texts.vote,
     };
     final votes = ballot.isCensure
         ? switch ((ballot.tally.votesFor, ballot.required)) {
-            (final votes?, final required?) =>
-              '$votes voix sur les $required nécessaires',
+            (final votes?, final required?) => texts.votesOfNeeded(
+              votes,
+              required,
+            ),
             _ => tallyLabel(ballot.tally),
           }
         : tallyLabel(ballot.tally);

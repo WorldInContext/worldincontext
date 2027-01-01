@@ -9,6 +9,7 @@ import '../icons.dart';
 import '../loaded.dart';
 import '../parts.dart';
 import '../world_controller.dart';
+import '../languages.dart';
 
 /// The election of the map: its result in the territory that is open, or in the whole one.
 class ElectionsPanel extends StatefulWidget {
@@ -40,19 +41,15 @@ class _ElectionsPanelState extends State<ElectionsPanel> {
           ? formatNames(world.openNames)
           : world.inside != null
           ? formatNames(world.inside!.names)
-          : 'Élections au ${formatDay(world.day)}',
+          : texts.titleOn(texts.elections, formatDay(world.day)),
       scrollable: true,
       actions: [
         if (open)
-          IconAction(
-            Icons.close,
-            'Fermer ce territoire',
-            onPressed: world.close,
-          )
+          IconAction(Icons.close, texts.leaveTerritory, onPressed: world.close)
         else if (world.inside != null)
           IconAction(
             Icons.arrow_back,
-            'Revenir à la carte précédente',
+            texts.previousMap,
             onPressed: world.leave,
           ),
       ],
@@ -77,7 +74,7 @@ class _ElectionsPanelState extends State<ElectionsPanel> {
   List<Widget> _found(Elections all, ElectionsController elections) {
     final world = widget.world;
     if (all.elections.isEmpty) {
-      return const [Empty('Aucune élection n’est publiée.')];
+      return [Empty(texts.electionsUnpublished)];
     }
     final election = elections.election;
     final others = elections.listed
@@ -85,7 +82,7 @@ class _ElectionsPanelState extends State<ElectionsPanel> {
         .toList();
     return [
       if (election == null)
-        const Empty('Aucune élection connue avant cette date sur cette carte.')
+        Empty(texts.electionsNone)
       else ...[
         Text(
           electionTitle(election.name, election.round),
@@ -94,13 +91,13 @@ class _ElectionsPanelState extends State<ElectionsPanel> {
         Text(formatDay(election.heldOn)),
         if (election.question.isNotEmpty)
           Text(
-            '« ${election.question} »',
+            texts.quoted(election.question),
             style: const TextStyle(fontStyle: FontStyle.italic),
           ),
         for (final division in world.openDivisions)
           ListRow(
             label: division.name,
-            detail: 'Voir sur la carte',
+            detail: texts.seeOnMap,
             leading: const Icon(Icons.account_tree_outlined),
             trailing: Tag(formatNumber('${division.territories}')),
             onTap: () => world.enter(division),
@@ -111,7 +108,7 @@ class _ElectionsPanelState extends State<ElectionsPanel> {
         if (all.sourceOf(election) case final source?) SourceCard(source),
       ],
       const Divider(),
-      const Text('Toutes les élections', style: bold),
+      Text(texts.allElections, style: bold),
       Column(
         children: [
           for (final one in others.take(_rows))
@@ -125,7 +122,7 @@ class _ElectionsPanelState extends State<ElectionsPanel> {
       ),
       if (others.length > _rows)
         ActionButton(
-          label: 'Afficher la suite',
+          label: texts.showMore,
           variant: Variant.outlined,
           onPressed: () => setState(() => _rows += _step),
         ),
@@ -135,7 +132,7 @@ class _ElectionsPanelState extends State<ElectionsPanel> {
   List<Widget> _result(ElectionsController elections) {
     final Loaded(:value, :error) = elections.result;
     if (error case ApiErrorResponse(code: 'result_not_found')) {
-      return const [Empty('Aucun résultat connu ici pour cette élection.')];
+      return [Empty(texts.electionNoResult)];
     }
     if (error != null) {
       return [Failure(error: error, onRetry: elections.retry)];
@@ -165,7 +162,7 @@ class _ElectionsPanelState extends State<ElectionsPanel> {
             _Choice(one, colour: colours[one.code], expressed: expressed),
           if (value.votes.length > shown)
             ActionButton(
-              label: 'Voir les ${value.votes.length - shown} autres',
+              label: texts.seeOthers(value.votes.length - shown),
               variant: Variant.outlined,
               onPressed: () =>
                   setState(() => _whole = elections.election?.code),
@@ -175,23 +172,24 @@ class _ElectionsPanelState extends State<ElectionsPanel> {
       Column(
         children: [
           for (final (label, count, whole) in [
-            ('Inscrits', registered, null),
-            ('Votants', voters, registered),
+            (texts.registered, registered, null),
+            (texts.voters, voters, registered),
             if (value.blank != null && value.spoiled != null) ...[
-              ('Votes blancs', value.blank, voters),
-              ('Votes nuls', value.spoiled, voters),
+              (texts.blankVotes, value.blank, voters),
+              (texts.spoiledVotes, value.spoiled, voters),
             ] else
-              ('Blancs et nuls', unused, voters),
-            (several ? 'Voix' : 'Exprimés', expressed, several ? null : voters),
+              (texts.blankAndSpoiled, unused, voters),
+            (
+              several ? texts.votes : texts.validVotes,
+              expressed,
+              several ? null : voters,
+            ),
           ])
             if (count != null) _Line(label, count, whole),
         ],
       ),
       if (value.votes.length > 2)
-        const Notice(
-          icon: Icons.info_outline,
-          message: 'Arriver en tête ne veut pas dire être élu.',
-        ),
+        Notice(icon: Icons.info_outline, message: texts.aheadIsNotElected),
     ];
   }
 }
@@ -244,7 +242,7 @@ class _Choice extends StatelessWidget {
           [
             // The votes are sometimes given by party.
             if (votes.affiliation != votes.name) ?votes.affiliation,
-            '${formatNumber('${votes.votes}')} voix',
+            counted(votes.votes, texts.votesCount),
           ].join(' · '),
           style: mutedStyle(context),
         ),
@@ -298,8 +296,8 @@ class ElectionsSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text(
-          'Dernières élections',
+        Text(
+          texts.lastElections,
           style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
         ),
         for (final one in value.take(_rows))
@@ -310,7 +308,7 @@ class ElectionsSection extends StatelessWidget {
               ?_first(one.summary),
               if (shareOf(one.summary.voters, one.summary.registered)
                   case final share?)
-                'participation ${formatVoteShare(share)}',
+                texts.turnout(formatVoteShare(share)),
             ].join(' · '),
             leading: const Icon(AppIcons.elections),
             onTap: () => world.openElection(one.election, one.heldOn),
@@ -320,10 +318,12 @@ class ElectionsSection extends StatelessWidget {
   }
 
   String? _first(Summary summary) {
-    final names = summary.leading.map((one) => one.name).join(' et ');
+    final names = summary.leading.map((one) => one.name).join(texts.namesAnd);
     if (names.isEmpty) return null;
-    if (summary.leading.length > 1) return '$names à égalité';
+    if (summary.leading.length > 1) return texts.tied(names);
     final share = shareOf(summary.leading.first.votes, summary.expressed);
-    return '$names en tête${share == null ? '' : ' avec ${formatVoteShare(share)}'}';
+    return share == null
+        ? texts.ahead(names)
+        : texts.aheadWith(names, formatVoteShare(share));
   }
 }

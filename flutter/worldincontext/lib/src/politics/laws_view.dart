@@ -5,6 +5,7 @@ import '../address.dart';
 import '../format.dart';
 import '../freshness.dart';
 import '../icons.dart';
+import '../languages.dart';
 import '../parts.dart';
 import '../sharing.dart';
 import 'politics_api.dart';
@@ -39,14 +40,9 @@ class LawsSection extends StatelessWidget {
           spacing: 8,
           children: [
             if (laws.isNotEmpty)
-              ..._list(context, 'Dernières lois', 'Voir les lois', laws),
+              ..._list(context, texts.lastLaws, texts.seeLaws, laws),
             if (moving.isNotEmpty)
-              ..._list(
-                context,
-                'Textes en cours d’examen',
-                'Voir les textes',
-                moving,
-              ),
+              ..._list(context, texts.movingTexts, texts.seeTexts, moving),
             ...freshnessNotes([
               for (final law in found.laws) law.source,
               for (final text in found.moving) text.source,
@@ -68,7 +64,7 @@ class LawsSection extends StatelessWidget {
     if (rows.length > _few)
       ListRow(
         label: more,
-        detail: 'Les ${rows.length} plus récents',
+        detail: texts.latestOf(rows.length),
         trailing: const Icon(Icons.chevron_right),
         onTap: () => showModal<void>(
           context,
@@ -87,8 +83,8 @@ class LawsSection extends StatelessWidget {
     label: sentence(law.title),
     detail: [
       if (law.number.isNotEmpty) _number(law.number),
-      'signée le ${formatDay(law.enactedOn)}',
-      if (law.inForceOn case final day?) 'appliquée dès le ${formatDay(day)}',
+      texts.signedOn(formatDay(law.enactedOn)),
+      if (law.inForceOn case final day?) texts.inForceOn(formatDay(day)),
     ].join(' · '),
     trailing: const Icon(Icons.chevron_right),
     onTap: () => openText(context, api, law.chamber, law.code, day),
@@ -117,7 +113,7 @@ void openText(
 ) => showModal<void>(
   context,
   name: WindowAddress.text(chamber, code),
-  title: 'Texte de loi',
+  title: texts.lawText,
   maxWidth: 720,
   headerActions: const [ShareButton(iconOnly: true)],
   builder: (_) => PoliticsLoader(
@@ -158,23 +154,19 @@ class TextView extends StatelessWidget {
           ],
         ),
         if (text.summary.isEmpty)
-          const Text('La source ne publie pas de résumé de ce texte.')
+          Text(texts.lawNoSummary)
         else ...[
-          const Text('Ce que dit le résumé officiel', style: bold),
+          Text(texts.lawSummary, style: bold),
           Text(text.summary),
         ],
         if (text.documentUrl.isNotEmpty)
-          SourceLink(text.documentUrl, label: 'Lire le texte'),
+          SourceLink(text.documentUrl, label: texts.readText),
         if (text.status == 'enacted' && !applies)
-          const Notice(
-            icon: Icons.info_outline,
-            message:
-                'La source ne donne pas la date d’application de cette loi.',
-          ),
-        if (text.steps.isNotEmpty) const Text('Son parcours', style: bold),
+          Notice(icon: Icons.info_outline, message: texts.lawNoDate),
+        if (text.steps.isNotEmpty) Text(texts.lawSteps, style: bold),
         for (final step in text.steps) _StepRow(step, after: day),
         if (text.ballots.isNotEmpty)
-          Text('Ses scrutins (${text.ballots.length})', style: bold),
+          Text(texts.lawBallots(text.ballots.length), style: bold),
         for (final ballot in text.ballots)
           ListRow(
             label: ballot.title,
@@ -189,13 +181,13 @@ class TextView extends StatelessWidget {
           ),
         Text(
           [
-            'Source : ${text.publisher}.',
-            if (text.license.isNotEmpty) 'Licence : ${text.license}',
+            '${texts.sourceIs(text.publisher)}.',
+            if (text.license.isNotEmpty) texts.license(text.license),
           ].join(' '),
         ),
         FreshnessNote(text.source, topic: _topic),
         for (final page in text.pages)
-          SourceLink(page.url, label: 'Page : ${page.chamberName}'),
+          SourceLink(page.url, label: texts.pageOf(page.chamberName)),
       ],
     );
   }
@@ -214,7 +206,7 @@ class _StepRow extends StatelessWidget {
     final about = [
       if (step.body.isNotEmpty && !step.title.contains(step.body)) step.body,
       if (step.stage.isNotEmpty) step.stage,
-      if (step.happenedOn.isAfter(after)) 'après la date affichée',
+      if (step.happenedOn.isAfter(after)) texts.afterShownDay,
     ].join(' · ');
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -241,7 +233,7 @@ class _StepRow extends StatelessWidget {
 
 /// Some countries give a number, others a name such as `Public Law 119-27`.
 String _number(String number) =>
-    number.startsWith(RegExp('[0-9]')) ? 'Loi n° $number' : number;
+    number.startsWith(RegExp('[0-9]')) ? texts.lawNumber(number) : number;
 
 IconData _icon(String kind) => switch (kind) {
   'introduced' => Icons.note_add_outlined,
@@ -258,12 +250,12 @@ IconData _icon(String kind) => switch (kind) {
 
 /// Null if the source does not say, or for one published since this version.
 String? _status(String status) => switch (status) {
-  'pending' => 'En cours d’examen',
-  'enacted' => 'Loi',
-  'adopted' => 'Adopté',
-  'rejected' => 'Rejeté',
-  'withdrawn' => 'Retiré',
-  'lapsed' => 'Caduc',
+  'pending' => texts.lawPending,
+  'enacted' => texts.law,
+  'adopted' => texts.adopted,
+  'rejected' => texts.rejected,
+  'withdrawn' => texts.withdrawn,
+  'lapsed' => texts.lapsed,
   _ => null,
 };
 

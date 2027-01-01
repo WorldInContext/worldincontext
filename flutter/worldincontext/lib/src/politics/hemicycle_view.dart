@@ -13,6 +13,7 @@ import '../parts.dart';
 import '../sharing.dart';
 import 'politics_api.dart';
 import 'politics_view.dart';
+import '../languages.dart';
 
 /// The width under which the ballots come below the seats.
 const _wide = 840.0;
@@ -60,7 +61,7 @@ class HemicycleView extends StatelessWidget {
                         stage,
                         if (hemicycle.chamber case final chamber?)
                           Text(
-                            'Scrutins du ${formatDay(chamber.day)}',
+                            texts.ballotsOn(formatDay(chamber.day)),
                             style: bold,
                           ),
                         ballots,
@@ -79,8 +80,8 @@ class HemicycleView extends StatelessWidget {
           padding: const EdgeInsets.all(12),
           child: Panel(
             title: switch (hemicycle.chamber) {
-              null => 'Scrutins',
-              final chamber => 'Scrutins du ${formatDay(chamber.day)}',
+              null => texts.ballots,
+              final chamber => texts.ballotsOn(formatDay(chamber.day)),
             },
             scrollable: true,
             child: ballots,
@@ -107,12 +108,12 @@ class _Choices extends StatelessWidget {
         ),
       const SizedBox(width: 8),
       ShownButton(
-        label: 'Par vote',
+        label: texts.byVote,
         shown: !hemicycle.byGroup,
         onPressed: () => hemicycle.colour(byGroup: false),
       ),
       ShownButton(
-        label: 'Par groupe',
+        label: texts.byGroup,
         shown: hemicycle.byGroup,
         onPressed: () => hemicycle.colour(byGroup: true),
       ),
@@ -147,8 +148,8 @@ class _Ballots extends StatelessWidget {
           spacing: 8,
           runSpacing: 8,
           children: [
-            step('Jour précédent', Icons.chevron_left, chamber.previousDay),
-            step('Jour suivant', Icons.chevron_right, chamber.nextDay),
+            step(texts.previousDay, Icons.chevron_left, chamber.previousDay),
+            step(texts.nextDay, Icons.chevron_right, chamber.nextDay),
           ],
         ),
         for (final ballot in chamber.ballots)
@@ -178,7 +179,7 @@ class _Stage extends StatelessWidget {
       return Failure(error: error, onRetry: hemicycle.retry);
     }
     if (hemicycle.chambers.value != null && hemicycle.chamber == null) {
-      return const Empty('Aucun scrutin connu à cette date.');
+      return Empty(texts.ballotsNoneSentence);
     }
     final ballot = hemicycle.ballot.value;
     if (ballot == null) return const Waiting();
@@ -257,15 +258,16 @@ class _BallotSeatsState extends State<_BallotSeats> {
             Tag(formatDay(ballot.heldOn)),
             Text(tallyLabel(summary.tally)),
             ActionButton(
-              label: 'Tout le détail',
+              label: texts.allDetails,
               icon: Icons.list,
               variant: Variant.tonal,
               size: ControlSize.small,
               onPressed: () => showModal<void>(
                 context,
-                title: summary.number == null
-                    ? 'Scrutin'
-                    : 'Scrutin n° ${summary.number}',
+                title: switch (summary.number) {
+                  null => texts.ballot,
+                  final number => texts.ballotNumber(number),
+                },
                 name: WindowAddress.ballot(summary.id),
                 maxWidth: 720,
                 headerActions: const [ShareButton(iconOnly: true)],
@@ -276,12 +278,14 @@ class _BallotSeatsState extends State<_BallotSeats> {
           ],
         ),
         if (_seats.isEmpty)
-          const Empty('La source ne publie pas les votes de ce scrutin.')
+          Empty(texts.ballotNoVotes)
         else ...[
           _Room(
             seats: _seats,
             plan: _plan,
-            name: layout == RoomLayout.semicircle ? 'Hémicycle' : 'Salle',
+            name: layout == RoomLayout.semicircle
+                ? texts.hemicycle
+                : texts.room,
             byGroup: hemicycle.byGroup,
             tally: summary.tally,
             required: ballot.required,
@@ -301,44 +305,29 @@ class _BallotSeatsState extends State<_BallotSeats> {
             },
           ),
           _Legend(ballot: ballot, seats: _seats, byGroup: hemicycle.byGroup),
-          if (ballot.detail == 'dissenters')
-            const Text(
-              'La source ne nomme que les personnes qui n’ont pas suivi leur '
-              'groupe. Les autres sièges sont sans nom.',
-            ),
+          if (ballot.detail == 'dissenters') Text(texts.roomDissenters),
           if (ballot.detail == 'full' && !_namesMatch(ballot))
-            const Text(
-              'Le total officiel et la liste des noms diffèrent un peu dans la '
-              'source.',
-            ),
+            Text(texts.roomTotalDiffers),
           if (empty)
             Text(
               summary.tally.votesFor != null && summary.tally.against == null
-                  ? 'Seules les voix pour sont comptées dans ce scrutin. Un '
-                        'siège vide ne dit donc pas que la personne était '
-                        'contre.'
-                  : 'Un siège vide ne dit pas pourquoi : la personne pouvait '
-                        'être excusée, en mission ou en commission.',
+                  ? texts.roomOnlyFor
+                  : texts.roomEmptySeat,
             ),
           if (hemicycle.byGroup &&
               ballot.groups.any((group) => group.color == null))
-            const Text(
-              'En gris, les groupes dont la source ne donne pas la couleur.',
-            ),
-          if (layout == null)
-            const Text(
-              'La forme de la salle n’est pas connue : les sièges sont '
-              'dessinés en demi-cercle.',
-            ),
+            Text(texts.roomGrey),
+          if (layout == null) Text(texts.roomUnknown),
           Text(
-            ordered
-                ? 'Les groupes sont rangés comme dans la salle'
-                      '${layout == RoomLayout.semicircle ? ', de gauche à droite' : ''}. '
-                      'Ce n’est pas la place exacte de chaque personne.'
-                : 'La source ne dit pas où siègent les groupes : ils sont '
-                      'rangés du plus grand au plus petit.',
+            !ordered
+                ? texts.roomBySize
+                : layout == RoomLayout.semicircle
+                ? texts.roomLeftToRight
+                : texts.roomAsPlaced,
           ),
-          Text('Source : ${ballot.publisher}. Licence : ${ballot.license}'),
+          Text(
+            '${texts.sourceIs(ballot.publisher)}. ${texts.license(ballot.license)}',
+          ),
           FreshnessNote(ballot.summary.source, topic: ballotsTopic),
         ],
       ],
@@ -420,21 +409,19 @@ class _Room extends StatelessWidget {
       final counts = switch (tally) {
         Tally(:final votesFor?, :final against?) => (
           '$votesFor – $against',
-          'pour – contre',
+          texts.forAgainst,
         ),
         Tally(:final votesFor?) when required != null => (
           '$votesFor / $required',
-          'voix pour / voix nécessaires',
+          texts.forNeeded,
         ),
-        Tally(:final votesFor?) => ('$votesFor', 'voix pour'),
+        Tally(:final votesFor?) => ('$votesFor', texts.votesForLabel),
         _ => null,
       };
       return Center(
         child: Semantics(
           image: true,
-          label:
-              '$name de ${seats.length} sièges. ${tallyLabel(tally)}. '
-              'Tout le détail donne les mêmes votes.',
+          label: texts.roomDrawn(name, seats.length, tallyLabel(tally)),
           excludeSemantics: true,
           child: MouseRegion(
             cursor: SystemMouseCursors.click,
@@ -573,9 +560,8 @@ Color? seatColour(Seat seat, {required bool byGroup}) =>
 /// Of a group whose source gives none: its members must not look like empty seats.
 const _noColour = Color(0xFF8A979E);
 
-String _voteOf(Seat seat) => seat.position.isEmpty
-    ? 'Aucun vote enregistré'
-    : positionLabel(seat.position);
+String _voteOf(Seat seat) =>
+    seat.position.isEmpty ? texts.noVoteRecorded : positionLabel(seat.position);
 
 /// Who sits on the seat that is shown, or how to find out.
 class _Who extends StatelessWidget {
@@ -591,20 +577,11 @@ class _Who extends StatelessWidget {
     final (title, detail) = switch (seat) {
       final seat? => (
         seat.vote?.name ??
-            (seat.group == null
-                ? 'Une personne sans nom publié'
-                : 'Un membre du groupe'),
+            (seat.group == null ? texts.personUnnamed : texts.memberOfGroup),
         [?seat.group?.name, _voteOf(seat)].join(' · '),
       ),
-      null when followed != null => (
-        followed.name,
-        'N’est pas dans la liste de ce scrutin.',
-      ),
-      null => (
-        'Touchez un siège',
-        'pour voir qui y siège, et suivre cette personne d’un scrutin à '
-            'l’autre.',
-      ),
+      null when followed != null => (followed.name, texts.notInBallot),
+      null => (texts.touchSeat, texts.touchSeatWhy),
     };
     return Surface(
       variant: Variant.tonal,
@@ -621,14 +598,14 @@ class _Who extends StatelessWidget {
               runSpacing: 8,
               children: [
                 ActionButton(
-                  label: 'Votes et intérêts de ${followed.name}',
+                  label: texts.votesAndInterests(followed.name),
                   variant: Variant.outlined,
                   size: ControlSize.small,
                   onPressed: () =>
                       openPerson(context, api, followed, hemicycle.day),
                 ),
                 ActionButton(
-                  label: 'Ne plus suivre',
+                  label: texts.unfollow,
                   variant: Variant.plain,
                   tone: Tone.neutral,
                   size: ControlSize.small,
@@ -683,7 +660,7 @@ class _Legend extends StatelessWidget {
         for (final (colour, label, count) in [
           for (final line in lines)
             if (line.$3 > 0) line,
-          if (without > 0) (null, 'Pas de voix', without),
+          if (without > 0) (null, texts.noVotes, without),
         ])
           Row(
             mainAxisSize: MainAxisSize.min,

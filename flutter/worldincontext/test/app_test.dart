@@ -3923,6 +3923,49 @@ void main() {
     }
   });
 
+  testWidgets('the pages of politics follow the language', (tester) async {
+    client.politics = true;
+    await start(tester, languages: [Language.english]);
+    for (final (topic, expected) in [
+      (
+        'Actualité',
+        [
+          'Wednesday 1 January 2020',
+          "Adopted: projet de loi sur l'eau",
+          '1 vote for, 1 against, 1 abstention.',
+          'From against to for',
+          'France in figures',
+        ],
+      ),
+      (
+        'Intérêts déclarés par les élus',
+        ['Network on 1 January 2020', 'Holdings'],
+      ),
+      ('Votes au parlement', ['By group', 'All the details']),
+      ('Élections', ['Elections on 1 January 2020', 'All elections']),
+    ]) {
+      await showTopic(tester, topic);
+      for (final text in expected) {
+        expect(find.text(text), findsWidgets, reason: text);
+      }
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('a law and its ballots follow the language', (tester) async {
+    client.politics = true;
+    await start(tester, languages: [Language.english]);
+    await openFrance(tester);
+    expect(find.text('Bills under consideration'), findsOneWidget);
+    final law = find.textContaining('Law no. 2020-1 · signed on 15 March 2020');
+    await tester.ensureVisible(law);
+    await tester.pumpAndSettle();
+    await tester.tap(law);
+    await tester.pumpAndSettle();
+    expect(find.text('What the official summary says'), findsOneWidget);
+    expect(find.text('Its votes (2)'), findsOneWidget);
+  });
+
   testWidgets('the name of the territory entered is translated too', (
     tester,
   ) async {
