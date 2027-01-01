@@ -6,9 +6,13 @@ import 'api.dart';
 import 'format.dart';
 import 'layers.dart';
 import 'legend.dart';
+import 'loaded.dart';
 import 'parts.dart';
 import 'world_controller.dart';
 import 'languages.dart';
+
+/// What is typed in a window, which nothing else keeps.
+class _Typed extends LoadingController {}
 
 /// The map: the territories in one colour, and above them every subject that was added.
 class MapView extends StatelessWidget {
@@ -18,6 +22,40 @@ class MapView extends StatelessWidget {
 
   /// Chooses the day, under the map.
   final Widget cursor;
+
+  void _openMark(String id) {
+    final cut = id.indexOf('/');
+    final code = id.substring(0, cut);
+    world
+      ..reveal(code)
+      ..layerFor(code)!.open(id.substring(cut + 1));
+  }
+
+  /// Lists what is at a single point, such as the works of a museum.
+  void _openPlace(BuildContext context, List<MapMark> marks) {
+    final typed = _Typed();
+    showModal<void>(
+      context,
+      title: counted(marks.length, texts.samePlaceCount),
+      builder: (context) => SearchList(
+        controller: typed,
+        items: marks,
+        textOf: (mark) => mark.label,
+        row: (mark) => ListRow(
+          label: mark.label,
+          leading: mark.icon == null ? null : Icon(mark.icon),
+          onTap: () {
+            Navigator.pop(context);
+            _openMark(mark.id);
+          },
+        ),
+        label: texts.samePlaceFind,
+        empty: texts.samePlaceNotFound,
+        cut: (count) =>
+            texts.samePlaceCut(SearchList.most, formatNumber('$count')),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -58,13 +96,8 @@ class MapView extends StatelessWidget {
                   final id? => '${focus!.topic.code}/$id',
                   null => null,
                 },
-                onMarkSelected: (id) {
-                  final cut = id.indexOf('/');
-                  final code = id.substring(0, cut);
-                  world
-                    ..reveal(code)
-                    ..layerFor(code)!.open(id.substring(cut + 1));
-                },
+                onMarkSelected: _openMark,
+                onPlaceSelected: (marks) => _openPlace(context, marks),
                 onSelected: (id) => world.touch(
                   territories.firstWhere((territory) => territory.id == id),
                 ),

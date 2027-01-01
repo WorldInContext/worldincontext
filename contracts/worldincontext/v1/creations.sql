@@ -11,6 +11,7 @@
 WITH ranked AS (
     SELECT
         source.id,
+        source.code,
         subject.kind,
         row_number() OVER (
             PARTITION BY subject.kind
@@ -36,7 +37,7 @@ told AS (
     SELECT DISTINCT ON (creation.code)
         creation.code, creation.name, creation.description, creation.domain, creation.authors,
         creation.movement, creation.made, creation.place_kind, creation.location,
-        creation.latitude, creation.longitude, creation.url,
+        creation.latitude, creation.longitude, creation.url, ranked.code AS source,
         creation.valid_from_earliest, creation.valid_from_latest, creation.valid_from_precision,
         -- The sources do not count the same way: only the largest number is used.
         max(creation.renown) OVER (PARTITION BY creation.code) AS fame
@@ -98,7 +99,7 @@ inside AS MATERIALIZED (
 listed AS (
     SELECT
         code, name, description, authors, movement, made, place_kind, location, latitude, longitude,
-        url, certain AS certainly_valid,
+        url, source, certain AS certainly_valid,
         count(*) OVER () AS total,
         row_number() OVER (ORDER BY fame DESC, code) AS place_in_list
     FROM chosen

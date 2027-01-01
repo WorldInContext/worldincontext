@@ -160,7 +160,10 @@ class _CreationPanel extends StatelessWidget {
     ],
     child: CreationView(
       creation: creation,
-      sources: creations.creations.value?.sources ?? const [],
+      sources: [
+        for (final source in creations.creations.value?.sources ?? <Source>[])
+          if (source.code == creation.source) source,
+      ],
       lives: creations.lives,
     ),
   );
