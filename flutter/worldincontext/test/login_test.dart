@@ -186,6 +186,7 @@ void main() {
     ProviderSignIn Function(ApiSession session)? browser,
     Uri? address,
     EmailLink? link,
+    String? view,
   }) async {
     tester.view
       ..physicalSize = size
@@ -212,6 +213,7 @@ void main() {
         world: world,
         providers: providers,
         link: link,
+        view: view == null ? providers?.view : Uri.parse(view),
       ),
     );
     await tester.pumpAndSettle();
@@ -567,6 +569,23 @@ void main() {
       await browser(session).leaveFor(provider, page);
       expect(api.sent, containsPair('redirect_uri', 'http://localhost:8090/'));
     });
+
+    test('the view comes back with the user', () async {
+      final session = ApiSession(
+        ApiClient(
+          Uri.parse('http://localhost'),
+          httpClient: MockClient(api.answer),
+        ),
+      );
+      final provider = (await session.options()).providers.single;
+      const view = '/map?day=1914-08-01';
+      await browser(session)
+          .leaveFor(provider, Uri.parse('http://localhost:8090/#$view'));
+      final state = (jsonDecode(kept!) as Map<String, Object?>)['state'];
+      final back = browser(session);
+      await back.comeBack(Uri.http('localhost:8090', '/', {'state': state}));
+      expect(back.view, Uri.parse(view));
+    });
   });
 
   testWidgets('the session of the last time opens the map', (tester) async {
@@ -575,6 +594,38 @@ void main() {
     await start(tester);
     expect(france, findsOneWidget);
     expect(api.routes.first, '/v1/auth/refresh');
+  });
+
+  group('the view of the address', () {
+    const view = '/map?day=1980-01-01&borders=demo&color=indicator:population';
+
+    testWidgets('opens after signing in, and not after signing out', (
+      tester,
+    ) async {
+      await start(tester, view: view);
+      expect(find.byType(LoginScreen), findsOneWidget);
+      expect(world.address.toString(), view);
+      await signIn(tester, 'right');
+      expect(world.day, DateTime.utc(1980));
+      expect(world.address.toString(), view);
+
+      world.showFront();
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Se déconnecter'));
+      await tester.pumpAndSettle();
+      expect(world.address.toString(), '/');
+    });
+
+    testWidgets('comes back when the session has expired', (tester) async {
+      await start(tester, view: view);
+      await signIn(tester, 'right');
+      api.open = false;
+      world.goTo(DateTime.utc(2020));
+      await tester.pumpAndSettle();
+      expect(find.byType(LoginScreen), findsOneWidget);
+      await signIn(tester, 'right');
+      expect(world.address.toString(), view.replaceFirst('1980', '2020'));
+    });
   });
 
   testWidgets('a session closed by the server goes back to the login', (

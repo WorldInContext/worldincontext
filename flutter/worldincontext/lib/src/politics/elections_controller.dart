@@ -35,6 +35,7 @@ class ElectionsController extends LoadingController {
 
   /// Preferred to the others held before the day of the map. Null for the last one.
   String? _chosen;
+  String? get chosen => _chosen;
 
   Election? _election;
 
@@ -105,8 +106,8 @@ class ElectionsController extends LoadingController {
     notify();
   }
 
-  /// Keeps this one while the map is on its day.
-  void choose(String code) {
+  /// Keeps this one while the map is on its day. Null for the last one of the day.
+  void choose(String? code) {
     _chosen = code;
     _follow();
     notify();

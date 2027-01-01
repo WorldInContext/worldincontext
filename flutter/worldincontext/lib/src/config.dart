@@ -9,6 +9,10 @@ const apiUrl = String.fromEnvironment(
   defaultValue: 'http://127.0.0.1:8080',
 );
 
+/// The address of the web version, for the links that the other versions share:
+/// `--dart-define=APP_URL=https://…`. They share nothing without it.
+const appUrl = String.fromEnvironment('APP_URL');
+
 /// Offers English too. Off until every screen is translated: `--dart-define=ENGLISH=true`.
 const hasEnglish = bool.fromEnvironment('ENGLISH');
 

@@ -48,6 +48,24 @@ class HemicycleController extends LoadingController {
     _wanted = id;
   }
 
+  /// Shows what an address says: the first ballot of the day if it names none.
+  void restore({String? chamber, String? ballot, required bool byGroup}) {
+    final isOpen =
+        _shown &&
+        ballot != null &&
+        ballot == _openId &&
+        (chamber == null || chamber == this.chamber?.code);
+    _byGroup = byGroup;
+    if (chamber != null) _chamberCode = chamber;
+    if (!isOpen) {
+      _wanted = ballot;
+      // Otherwise it waits for the answer.
+      if (_shown && !chambers.loading) _openFirst();
+    }
+    show();
+    notify();
+  }
+
   void show() {
     if (_shown) return;
     _shown = true;

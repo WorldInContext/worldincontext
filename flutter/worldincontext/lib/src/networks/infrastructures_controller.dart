@@ -15,6 +15,7 @@ class InfrastructuresController extends LoadingController {
       (request) => _api.kinds(cancellation: request),
       then: () {
         _kind = kinds.value?.where((kind) => kind.code == code).firstOrNull;
+        _category = _known(_category);
         if (_kind != null) _load();
       },
     );
@@ -66,11 +67,15 @@ class InfrastructuresController extends LoadingController {
   }
 
   void chooseCategory(String? code) {
-    _category = code;
+    _category = _known(code);
     _open = null;
     _filter();
     notify();
   }
+
+  /// An address may name one that is gone. Everything is kept until the kind is there.
+  String? _known(String? category) =>
+      _kind?.categories.containsKey(category) ?? true ? category : null;
 
   void lookIn(Territory? territory) {
     _territory = territory;
