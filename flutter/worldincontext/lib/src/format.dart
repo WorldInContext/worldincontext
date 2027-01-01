@@ -2,10 +2,22 @@ import 'package:intl/intl.dart';
 
 import 'api.dart';
 import 'networks/infrastructures_api.dart';
+import 'languages.dart';
 
-/// `1er janvier 1980`.
-String formatDay(DateTime day) =>
-    '${day.day == 1 ? '1er' : day.day} ${DateFormat('MMMM y', 'fr').format(day)}';
+/// `1 January 1980`.
+String formatDay(DateTime day) {
+  final number = day.day == 1 && language == Language.french
+      ? '1er'
+      : '${day.day}';
+  return '$number ${_month(day)}';
+}
+
+/// `January 1980`.
+String _month(DateTime day) => DateFormat('MMMM y', language.code).format(day);
+
+/// Writes [count] in a text that depends on it, such as `1 death` or `2,000 deaths`.
+String counted(int count, String Function(int count, String number) text) =>
+    text(count, formatNumber('$count'));
 
 /// Groups the digits of a number without converting it, so it stays exact.
 String formatNumber(String number) {
@@ -13,12 +25,12 @@ String formatNumber(String number) {
   if (match == null) return number;
   final whole = match[2]!.replaceAllMapped(
     RegExp(r'\d(?=(\d{3})+$)'),
-    (digit) => '${digit[0]}\u00A0',
+    (digit) => '${digit[0]}${texts.numberGroup}',
   );
   return [
     if (match[1]!.isNotEmpty) '\u2212',
     whole,
-    if (match[3] case final decimals?) ',$decimals',
+    if (match[3] case final decimals?) '${texts.numberDecimal}$decimals',
   ].join();
 }
 
@@ -42,15 +54,18 @@ String roundNumber(String number, int? decimals) {
       : '$sign$whole.${digits.substring(whole.length)}';
 }
 
-/// `67,6 M`, for a place where the exact number does not fit. Small ones stay exact.
+/// `67.6M`, for a place where the exact number does not fit. Small ones stay exact.
 String formatShort(num number) => number.abs() < 10000
     ? formatNumber(_plain(number))
-    : NumberFormat.compact(locale: 'fr').format(number);
+    : NumberFormat.compact(locale: language.code).format(number);
 
-/// `30 770 Md`, `1,46 Md`, `285,7 M`: three digits or more, to compare large figures. Small ones
+/// `30,770 bn`, `1.46 bn`, `286 M`: three digits or more, to compare large figures. Small ones
 /// have at most [decimals].
 String formatLarge(num number, {int? decimals}) {
-  for (final (unit, symbol) in [(1e9, 'Md'), (1e6, 'M')]) {
+  for (final (unit, symbol) in [
+    (1e9, texts.numberBillion),
+    (1e6, texts.numberMillion),
+  ]) {
     final scaled = number / unit;
     if (scaled.abs() < 1) continue;
     final kept = scaled.abs() >= 100
@@ -63,28 +78,37 @@ String formatLarge(num number, {int? decimals}) {
   return formatNumber(roundNumber(_plain(number), decimals));
 }
 
-/// `1er`, `2e`.
-String formatRank(int rank) => rank == 1 ? '1er' : '${rank}e';
+/// `1st`, `2nd`, `11th`.
+String formatRank(int rank) => switch (language) {
+  Language.french => rank == 1 ? '1er' : '${rank}e',
+  Language.english => switch ((rank % 10, rank % 100)) {
+    (1, != 11) => '${rank}st',
+    (2, != 12) => '${rank}nd',
+    (3, != 13) => '${rank}rd',
+    _ => '${rank}th',
+  },
+};
 
 /// Between 0 and 1. Null if one of them is not known, or if [whole] is 0.
 double? shareOf(int? part, int? whole) =>
     part == null || whole == null || whole == 0 ? null : part / whole;
 
-/// `54,67 %`: two decimals, as the results of elections are published.
+/// `54.67%`: two decimals, as the results of elections are published.
 String formatVoteShare(double share) =>
-    '${formatNumber((share * 100).toStringAsFixed(2))}\u00A0%';
+    texts.percent(formatNumber((share * 100).toStringAsFixed(2)));
 
-/// `Présidentielle 2022, 1er tour`.
+/// `Présidentielle 2022, 1st round`.
 String electionTitle(String name, int? round) =>
-    round == null ? name : '$name, ${formatRank(round)} tour';
+    round == null ? name : texts.electionRound(name, formatRank(round));
 
-/// `5e sur 196`, `1er ex æquo sur 213`.
-String formatStanding(Rank rank) =>
-    '${formatRank(rank.rank)}${rank.isTied ? ' ex æquo' : ''} sur ${rank.among}';
+/// `5th of 196`, `joint 1st of 213`.
+String formatStanding(Rank rank) => (rank.isTied
+    ? texts.standingTied
+    : texts.standing)(formatRank(rank.rank), rank.among);
 
 String _plain(num number) => '$number'.replaceFirst(RegExp(r'\.0$'), '');
 
-/// `1er janvier 1980`, `année 1980`, or both ends when they are not that simple.
+/// `1 January 1980`, `year 1980`, or both ends when they are not that simple.
 String formatPeriod(Period period) {
   final Period(:from, :to) = period;
   if (from.precision == 'day' && to.precision == 'day') {
@@ -93,14 +117,14 @@ String formatPeriod(Period period) {
     if (end == start) return formatDay(start);
     if (start == DateTime.utc(start.year) &&
         to.earliest == DateTime.utc(start.year + 1)) {
-      return 'année ${start.year}';
+      return texts.yearOf(start.year);
     }
-    return 'du ${formatDay(start)} au ${formatDay(end)}';
+    return texts.daysBetween(formatDay(start), formatDay(end));
   }
-  return 'début : ${_bound(from)}, fin : ${_bound(to)}';
+  return texts.bounds(_bound(from), _bound(to));
 }
 
-/// `en 1918`, `de 1918 à 1920`, or the days when they are known.
+/// `in 1918`, `from 1918 to 1920`, or the days when they are known.
 String formatEventPeriod(Period period) {
   final Period(:from, :to) = period;
   if (from.precision == 'day' && to.precision == 'day') {
@@ -110,36 +134,38 @@ String formatEventPeriod(Period period) {
   // The end is not included.
   final last = to.latest?.subtract(const Duration(days: 1)).year;
   return switch ((first, last)) {
-    (final first?, final last?) when first == last => 'en $first',
-    (final first?, final last?) => 'de $first à $last',
-    (final first?, null) when to.precision == 'open' => 'depuis $first',
-    (final first?, null) => 'à partir de $first',
-    (null, final last?) => 'jusqu’en $last',
-    (null, null) => 'dates inconnues',
+    (final first?, final last?) when first == last => texts.inYear(first),
+    (final first?, final last?) => texts.yearsBetween(first, last),
+    (final first?, null) when to.precision == 'open' => texts.sinceYear(first),
+    (final first?, null) => texts.fromYear(first),
+    (null, final last?) => texts.untilYear(last),
+    (null, null) => texts.datesUnknown,
   };
 }
 
-/// `35 000 morts`, `moins de 10 000 morts`. What is not known is never written as zero.
+/// `35,000 deaths`, `fewer than 10,000 deaths`. What is not known is never written as zero.
 String formatDeaths(WorldEvent event) => switch (event) {
-  WorldEvent(:final deaths?) => formatCount(deaths, 'mort', 'morts'),
-  WorldEvent(:final deathsBelow?) =>
-    'moins de ${formatCount(deathsBelow, 'mort', 'morts')}',
-  _ => 'nombre de morts inconnu',
+  WorldEvent(:final deaths?) => counted(deaths, texts.deaths),
+  WorldEvent(:final deathsBelow?) => texts.deathsBelow(
+    counted(deathsBelow, texts.deaths),
+  ),
+  _ => texts.deathsUnknown,
 };
 
-/// `12 batailles connues, dont 2 ce jour-là`, or `environ 3 400 morts en un an`.
+/// `12 known battles, 2 of them that day`, or `about 3,400 deaths in one year`.
 String formatFights(ConflictZone zone) {
   if (zone.fights == 0) {
     return switch (zone.deaths) {
-      final deaths? =>
-        'environ ${formatCount(_rounded(deaths), 'mort', 'morts')} en un an',
-      null => 'nombre de morts inconnu',
+      final deaths? => texts.deathsInYear(
+        counted(_rounded(deaths), texts.deaths),
+      ),
+      null => texts.deathsUnknown,
     };
   }
-  final all = formatCount(zone.fights, 'bataille connue', 'batailles connues');
+  final all = counted(zone.fights, texts.battles);
   return zone.ongoingFights == 0
       ? all
-      : '$all, dont ${zone.ongoingFights} ce jour-là';
+      : texts.battlesThatDay(all, zone.ongoingFights);
 }
 
 /// An estimate, down to its two leading digits: 46 348 reads as 46 000.
@@ -152,60 +178,61 @@ int _rounded(int count) {
 }
 
 String _bound(Bound bound) {
-  if (bound.precision == 'open') return 'aucune';
+  if (bound.precision == 'open') return texts.boundNone;
   final Bound(:earliest, :latest) = bound;
-  if (earliest == null || latest == null) return 'inconnue';
+  if (earliest == null || latest == null) return texts.boundUnknown;
   return earliest == latest
       ? formatDay(earliest)
-      : 'entre le ${formatDay(earliest)} et le ${formatDay(latest)}';
+      : texts.boundBetween(formatDay(earliest), formatDay(latest));
 }
 
-/// `depuis le 14 mai 2017`, `du 8 janvier 1959 au 14 avril 1962`, `de 2014 à 2020`.
+/// `since 14 May 2017`, `from 8 January 1959 to 14 April 1962`, `from 2014 to 2020`.
 String formatTerm(Period period) {
   final Period(:from, :to) = period;
   final still = to.precision == 'open';
   final start = switch (from) {
     Bound(precision: 'day', :final earliest?) =>
-      '${still ? 'depuis le' : 'du'} ${formatDay(earliest)}',
-    Bound(precision: 'open' || 'unknown') => 'd’une date inconnue',
-    _ => '${still ? 'depuis' : 'de'} ${_roughly(from)}',
+      (still ? texts.termSinceDay : texts.termFromDay)(formatDay(earliest)),
+    Bound(precision: 'open' || 'unknown') => texts.termFromUnknown,
+    _ => (still ? texts.termSince : texts.termFrom)(_roughly(from)),
   };
   final end = switch (to) {
     Bound(precision: 'open') => null,
-    Bound(precision: 'unknown') => 'à une date inconnue',
-    Bound(precision: 'day', :final earliest?) => 'au ${formatDay(earliest)}',
+    Bound(precision: 'unknown') => texts.termToUnknown,
+    Bound(precision: 'day', :final earliest?) => texts.termToDay(
+      formatDay(earliest),
+    ),
     // Only the latest possible day means something to a reader.
-    Bound(precision: 'approximate', :final latest?) =>
-      'à une date inconnue, au plus tard le ${formatDay(latest)}',
-    _ => 'à ${_roughly(to)}',
+    Bound(precision: 'approximate', :final latest?) => texts.termToLatest(
+      formatDay(latest),
+    ),
+    _ => texts.termTo(_roughly(to)),
   };
   return [start, ?end].join(' ');
 }
 
-/// `mai 2014`, `2014`, or both ends of a wider period.
+/// `May 2014`, `2014`, or both ends of a wider period.
 String _roughly(Bound bound) => switch (bound) {
-  Bound(precision: 'month', :final earliest?) => DateFormat(
-    'MMMM y',
-    'fr',
-  ).format(earliest),
+  Bound(precision: 'month', :final earliest?) => _month(earliest),
   Bound(precision: 'year', :final earliest?) => '${earliest.year}',
   Bound(:final earliest?, :final latest?) =>
     '${earliest.year}\u2013${latest.year}',
-  _ => 'une date inconnue',
+  _ => texts.someDate,
 };
 
 String formatNames(Names names) => names.known.isEmpty
-    ? 'Territoire sans nom connu'
-    : names.known.join(' ou ');
+    ? texts.territoryUnnamed
+    : names.known.join(texts.namesOr);
 
-/// `Nom en anglais`, or null for a name in French.
+/// `Name in German`, or null for a name in the language of the application.
 String? nameLanguageNote(Names names) => switch (names.language) {
   null => null,
-  'en' => 'Nom en anglais',
-  'de' => 'Nom en allemand',
-  'es' => 'Nom en espagnol',
-  'it' => 'Nom en italien',
-  final code => 'Nom dans une autre langue ($code)',
+  'en' => texts.nameInEnglish,
+  'fr' => texts.nameInFrench,
+  'de' => texts.nameInGerman,
+  'es' => texts.nameInSpanish,
+  'it' => texts.nameInItalian,
+  final code => texts.nameInOther(code),
 };
 
 /// A citation without its web address, which is given apart.
@@ -224,44 +251,44 @@ Uri? citationLink(String citation) =>
 
 final _address = RegExp(r',?\s*https?://[^\s,;)]+');
 
-/// The words of the API, in French. A new one is shown as it is.
+/// The words of the API, in the language of the application. A new one is shown as it is.
 String coverageLabel(String status) => switch (status) {
-  'available' => 'Disponible',
-  'partial' => 'Partiel',
-  'stale' => 'Périmé',
-  'collecting' => 'Collecte en cours',
-  'identified' => 'Source identifiée',
-  'unavailable' => 'Aucune donnée',
+  'available' => texts.coverageAvailable,
+  'partial' => texts.coveragePartial,
+  'stale' => texts.coverageStale,
+  'collecting' => texts.coverageCollecting,
+  'identified' => texts.coverageIdentified,
+  'unavailable' => texts.coverageUnavailable,
   _ => status,
 };
 
 String figureStatusLabel(String status) => switch (status) {
-  'reported' => 'Publié',
-  'provisional' => 'Provisoire',
-  'estimated' => 'Estimé',
-  'forecast' => 'Projection',
-  'missing' => 'Donnée manquante',
-  'not_applicable' => 'Sans objet',
-  'not_collected' => 'Non collecté',
-  'suppressed' => 'Non diffusé par la source',
+  'reported' => texts.figureReported,
+  'provisional' => texts.figureProvisional,
+  'estimated' => texts.figureEstimated,
+  'forecast' => texts.figureForecast,
+  'missing' => texts.figureMissing,
+  'not_applicable' => texts.figureNotApplicable,
+  'not_collected' => texts.figureNotCollected,
+  'suppressed' => texts.figureSuppressed,
   _ => status,
 };
 
 String roleLabel(String role) => switch (role) {
-  'reference' => 'Référence',
-  'enrichment' => 'Complément',
-  'validation' => 'Vérification',
+  'reference' => texts.roleReference,
+  'enrichment' => texts.roleEnrichment,
+  'validation' => texts.roleValidation,
   _ => role,
 };
 
 String licenseLabel(String license) =>
-    license.isEmpty ? 'Licence non renseignée' : 'Licence : $license';
+    license.isEmpty ? texts.licenseUnknown : texts.license(license);
 
 String authorityLabel(String? authority) => switch (authority) {
-  'official' => 'Source officielle',
-  'international' => 'Organisme international',
-  'community' => 'Recherche ou projet collaboratif',
-  null => 'Source non classée',
+  'official' => texts.authorityOfficial,
+  'international' => texts.authorityInternational,
+  'community' => texts.authorityCommunity,
+  null => texts.authorityUnknown,
   _ => authority,
 };
 
@@ -270,23 +297,23 @@ String contractorLabel(Contractor contractor) => contractor.code.isEmpty
     ? contractor.name
     : '${contractor.name} (${contractor.scheme.toUpperCase()} ${contractor.code})';
 
-/// `271 336,50 € HT`. The cents are left out when there are none.
+/// `271,336.50 € excl. tax`. The cents are left out when there are none.
 String formatAmount(Amount amount) {
   final number = formatNumber(amount.value.replaceFirst(RegExp(r'\.0+$'), ''));
   final currency = switch (amount.currency) {
     'EUR' => '€',
-    'USD' => r'$ US',
+    'USD' => texts.dollars,
     final code => code,
   };
   final tax = switch (amount.withTax) {
-    true => ' TTC',
-    false => ' HT',
+    true => ' ${texts.afterTax}',
+    false => ' ${texts.beforeTax}',
     null => '',
   };
   return '$number\u00A0$currency$tax';
 }
 
-/// `1 lieu`, `2 lieux`.
+/// `1 lieu`, `2 lieux`. Only for the screens that are not translated yet: see [counted].
 String formatCount(int count, String one, String many) =>
     '${formatNumber('$count')} ${count < 2 ? one : many}';
 
@@ -295,23 +322,23 @@ String formatPlace(WorkPlace place) => place.name.isEmpty
     : place.name;
 
 String placeLevelLabel(String level) => switch (level) {
-  'address' => 'Adresse',
-  'municipality' => 'Commune',
-  'department' => 'Département',
-  'district' => 'Arrondissement',
-  'county' => 'Comté',
-  'region' => 'Région',
-  'state' => 'État',
-  'country' => 'Pays',
+  'address' => texts.levelAddress,
+  'municipality' => texts.levelMunicipality,
+  'department' => texts.levelDepartment,
+  'district' => texts.levelDistrict,
+  'county' => texts.levelCounty,
+  'region' => texts.levelRegion,
+  'state' => texts.levelState,
+  'country' => texts.levelCountry,
   _ => level,
 };
 
 String formatCompany(CompanyPoint company) =>
-    company.name.isEmpty ? 'Société sans nom connu' : company.name;
+    company.name.isEmpty ? texts.companyUnnamed : company.name;
 
 String formatInfrastructure(InfrastructurePoint point) => point.name.isEmpty
     ? point.code.isEmpty
-          ? 'Sans nom connu'
+          ? texts.unnamed
           : point.code
     : point.name;
 
@@ -323,23 +350,23 @@ String formatSize(String size, String unit) => [
   if (unit.isNotEmpty) unit,
 ].join('\u00A0');
 
-/// `depuis le 1er mars 1962`, `de 1950 à 1985`, or what is known of it.
+/// `since: 1 March 1962`, `start: 1950, end: 1985`, or what is known of it.
 String formatSpan(Bound from, Bound to) {
   final (start, end) = (_date(from), _end(to));
   if (from.precision == 'day' && to.precision == 'day') {
     final first = from.earliest!;
     if (first == DateTime.utc(first.year) &&
         to.earliest == DateTime.utc(first.year + 1)) {
-      return 'en ${first.year}';
+      return texts.inYear(first.year);
     }
   }
   return switch ((start, end)) {
-    (final start?, final end?) => 'début : $start, fin : $end',
-    (final start?, null) when to.precision == 'open' => 'depuis : $start',
-    (final start?, null) => 'début : $start, fin inconnue',
-    (null, final end?) => 'jusqu’à : $end',
-    (null, null) when to.precision == 'open' => 'depuis une date inconnue',
-    (null, null) => 'dates inconnues',
+    (final start?, final end?) => texts.bounds(start, end),
+    (final start?, null) when to.precision == 'open' => texts.spanSince(start),
+    (final start?, null) => texts.spanFrom(start),
+    (null, final end?) => texts.spanUntil(end),
+    (null, null) when to.precision == 'open' => texts.spanSinceUnknown,
+    (null, null) => texts.datesUnknown,
   };
 }
 
@@ -352,8 +379,8 @@ String? formatStudyDates(Bound from, Bound to) {
   final (start, end) = (_date(from), _end(to));
   if (start == null && end == null) return null;
   return [
-    if (start != null) 'début : $start',
-    if (end != null) 'fin : $end',
+    if (start != null) texts.startOn(start),
+    if (end != null) texts.endOn(end),
   ].join(', ');
 }
 
@@ -368,28 +395,28 @@ String? _date(Bound bound) {
   if (earliest == null || latest == null) return null;
   return switch (precision) {
     'day' => formatDay(earliest),
-    'month' => DateFormat('MMMM y', 'fr').format(earliest),
+    'month' => _month(earliest),
     'year' => '${earliest.year}',
-    'decade' => 'années ${earliest.year}',
-    _ => 'entre le ${formatDay(earliest)} et le ${formatDay(latest)}',
+    'decade' => texts.decade(earliest.year),
+    _ => texts.boundBetween(formatDay(earliest), formatDay(latest)),
   };
 }
 
 /// The value of a fact, with what it means.
 String formatCompanyFact(CompanyFact fact) => switch (fact.kind) {
   'life' => switch (fact.to.precision) {
-    'open' =>
-      'Création : ${_date(fact.from) ?? 'date inconnue'}, toujours en activité',
-    _ =>
-      'Création : ${_date(fact.from) ?? 'date inconnue'}, '
-          'fin : ${_date(fact.to) ?? 'date inconnue'}',
+    'open' => texts.companyActive(_date(fact.from) ?? texts.dateUnknown),
+    _ => texts.companyEnded(
+      _date(fact.from) ?? texts.dateUnknown,
+      _date(fact.to) ?? texts.dateUnknown,
+    ),
   },
-  'code' => '${fact.label} : ${fact.value}',
+  'code' => texts.labelled(fact.label, fact.value),
   'headquarters' => [
-    fact.value.isEmpty ? 'Ville inconnue' : fact.value,
+    fact.value.isEmpty ? texts.cityUnknown : fact.value,
     if (fact.country.isNotEmpty) '(${fact.country})',
   ].join(' '),
-  'workforce' => '${_grouped(fact.value)} salariés',
+  'workforce' => texts.employees(_grouped(fact.value)),
   _ when fact.label.isNotEmpty => fact.label,
   _ => fact.value,
 };
@@ -410,34 +437,34 @@ const companyFactKinds = [
 ];
 
 String companyFactLabel(String kind) => switch (kind) {
-  'life' => 'Existence',
-  'headquarters' => 'Siège',
-  'activity' => 'Activité',
-  'workforce' => 'Effectif',
-  'name' => 'Noms',
-  'legal-form' => 'Forme juridique',
-  'code' => 'Identifiants',
+  'life' => texts.factLife,
+  'headquarters' => texts.factHeadquarters,
+  'activity' => texts.factActivity,
+  'workforce' => texts.factWorkforce,
+  'name' => texts.factNames,
+  'legal-form' => texts.factLegalForm,
+  'code' => texts.factCodes,
   _ => kind,
 };
 
-/// `620 Md $ US`, `1,2 M de personnes`.
+/// `620 bn US$`, `1.2 M people`.
 String formatLinkValue(int value, String unit) => switch (unit) {
-  'USD' => '${formatLarge(value)}\u00A0\$\u00A0US',
+  'USD' => '${formatLarge(value)}\u00A0${texts.dollars}',
   'person' =>
     value.abs() >= 1000000
-        ? '${formatLarge(value)} de personnes'
-        : formatCount(value, 'personne', 'personnes'),
+        ? texts.peopleMillions(formatLarge(value))
+        : counted(value, texts.people),
   final other => '${formatLarge(value)}\u00A0$other',
 };
 
-/// `12 %`, `moins de 1 %`.
+/// `12% of the total`, `less than 1%`.
 String formatShare(double share) => share < 0.01
-    ? 'moins de 1\u00A0%'
-    : '${(share * 100).round()}\u00A0% du total';
+    ? texts.shareTiny
+    : texts.shareOfTotal(texts.percent('${(share * 100).round()}'));
 
-/// `depuis le 4 avril 1949`, or what is known of it.
+/// `since 4 April 1949`, or what is known of it.
 String formatMembership(Period period) =>
     // Without a date, the bounds only say when it was possible.
     period.from.precision == 'approximate'
-    ? 'date de début non indiquée par la source'
+    ? texts.startNotGiven
     : formatTerm(period);

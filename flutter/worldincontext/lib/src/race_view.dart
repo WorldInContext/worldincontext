@@ -10,6 +10,7 @@ import 'icons.dart';
 import 'parts.dart';
 import 'race.dart';
 import 'race_controller.dart';
+import 'languages.dart';
 
 /// The width under which the country that is followed comes below the race.
 const _wide = 840.0;
@@ -17,15 +18,15 @@ const _wide = 840.0;
 /// How many countries are on the track.
 const _places = 10;
 
-/// `30 770 Md $ US`, `286 M de personnes`.
+/// `30,770 bn US$`, `286 M personnes`: the unit comes from the API.
 String formatRaceValue(num value, Indicator indicator) {
   final text = _short(value, indicator);
   final Unit(:name, :symbol) = indicator.unit;
-  final large = text.endsWith('M') || text.endsWith('Md');
+  final large = value.abs() >= 1e6;
   return '$text\u00A0${symbol.isNotEmpty
       ? symbol
       : large
-      ? 'de $name'
+      ? texts.ofUnit(name)
       : name}';
 }
 
@@ -57,7 +58,7 @@ class RaceView extends StatelessWidget {
       return Failure(error: error, onRetry: race.retry);
     }
     if (indicator == null) {
-      return const Empty('Aucun indicateur ne permet de classer les pays.');
+      return Empty(texts.raceNoIndicator);
     }
     if (value == null) return const Waiting();
     final choice = Padding(
@@ -73,7 +74,7 @@ class RaceView extends StatelessWidget {
                 ? null
                 : () => showModal<void>(
                     context,
-                    title: 'Choisir un indicateur',
+                    title: texts.chooseIndicator,
                     maxWidth: 460,
                     builder: (_) => IndicatorChoice(
                       indicators: indicators,
@@ -88,10 +89,7 @@ class RaceView extends StatelessWidget {
     if (value.isEmpty) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          choice,
-          const Empty('Aucun pays de cette carte n’a de chiffre.'),
-        ],
+        children: [choice, Empty(texts.raceNoFigure)],
       );
     }
     return LayoutBuilder(
@@ -105,7 +103,7 @@ class RaceView extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 12,
           children: [
-            Text('Les valeurs les plus élevées, en ${indicator.unit.name}.'),
+            Text(texts.raceHighest(indicator.unit.name)),
             _Track(race: race, wide: wide),
             if (!wide)
               if (story != null) ...[
@@ -115,12 +113,12 @@ class RaceView extends StatelessWidget {
                 Align(
                   alignment: Alignment.centerLeft,
                   child: ActionButton(
-                    label: 'Suivre un pays',
+                    label: texts.followCountry,
                     icon: Icons.search,
                     variant: Variant.tonal,
                     onPressed: () => showModal<void>(
                       context,
-                      title: 'Suivre un pays',
+                      title: texts.followCountry,
                       maxWidth: 460,
                       builder: (context) => _Countries(
                         race: race,
@@ -153,7 +151,7 @@ class RaceView extends StatelessWidget {
             padding: const EdgeInsets.all(12),
             child: Panel(
               title: followed == null
-                  ? 'Classement de ${race.year}'
+                  ? texts.raceRanking(race.year!)
                   : formatNames(followed.names),
               scrollable: true,
               child: story ?? _Countries(race: race),
@@ -365,7 +363,7 @@ class _Lane extends StatelessWidget {
                   width: labelWidth,
                   child: Text(
                     name,
-                    // The end of a long name matters: « République populaire de Chine ».
+                    // The end of a long name matters: `Democratic People's Republic of Korea`.
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                     style: bold,
@@ -434,10 +432,10 @@ class _Controls extends StatelessWidget {
         children: [
           ActionButton(
             label: race.playing
-                ? 'Pause'
+                ? texts.racePause
                 : year >= last
-                ? 'Rejouer'
-                : 'Lire',
+                ? texts.raceReplay
+                : texts.racePlay,
             icon: race.playing
                 ? Icons.pause
                 : year >= last
@@ -453,7 +451,7 @@ class _Controls extends StatelessWidget {
             child: first == last
                 ? const SizedBox.shrink()
                 : Semantics(
-                    label: 'Année',
+                    label: texts.cursorYear,
                     child: Slider(
                       min: first.toDouble(),
                       max: last.toDouble(),
@@ -507,16 +505,15 @@ class _CountriesState extends State<_Countries> {
       spacing: 4,
       children: [
         Text(
-          '${formatCount(all.length, 'pays a un chiffre', 'pays ont un chiffre')} '
-          'en $year. Choisissez-en un pour suivre son rang.',
+          texts.raceCountries(all.length, formatNumber('${all.length}'), year),
         ),
         if (all.length > 8)
           InputField(
-            label: 'Rechercher un pays',
+            label: texts.searchCountry,
             value: _search,
             onChanged: (text) => setState(() => _search = text ?? ''),
           ),
-        if (found.isEmpty) const Text('Aucun pays de ce nom.'),
+        if (found.isEmpty) Text(texts.noCountryNamed),
         for (final runner in found)
           ListRow(
             label: formatNames(runner.names),
@@ -549,6 +546,7 @@ class _Story extends StatelessWidget {
     final value = race.race.value!;
     final year = race.year!;
     final rank = runner.ranks[year];
+    final ranked = value.orderIn(year).length;
     final Race(:first, :last) = value;
     final missing = last - first + 1 - runner.ranks.length;
     return Column(
@@ -556,7 +554,7 @@ class _Story extends StatelessWidget {
       spacing: 12,
       children: [
         if (rank == null)
-          Text('Pas de chiffre en $year : ce pays ne court pas.')
+          Text(texts.raceAbsent(year))
         else ...[
           Text.rich(
             TextSpan(
@@ -570,7 +568,7 @@ class _Story extends StatelessWidget {
                 ),
                 TextSpan(
                   text:
-                      '  en $year, sur ${formatCount(value.orderIn(year).length, 'pays', 'pays')}',
+                      '  ${texts.raceAmong(ranked, formatNumber('$ranked'), year)}',
                 ),
               ],
             ),
@@ -580,35 +578,31 @@ class _Story extends StatelessWidget {
             style: bold,
           ),
           if (runner.projected.contains(year))
-            const Align(
+            Align(
               alignment: Alignment.centerLeft,
-              child: Tag('Projection', tone: Tone.warning),
+              child: Tag(texts.figureForecast, tone: Tone.warning),
             ),
         ],
         if (runner.ranks.length > 1) ...[
-          Text('Son rang de $first à $last', style: bold),
+          Text(texts.raceRankBetween(first, last), style: bold),
           _RankLine(race: race, runner: runner),
           Text(rankStory(runner)),
         ],
-        if (missing > 0)
-          Text(
-            'Sans chiffre pendant ${formatCount(missing, 'année', 'années')} '
-            'de cette période.',
-          ),
+        if (missing > 0) Text(counted(missing, texts.raceMissing)),
         Wrap(
           spacing: 8,
           runSpacing: 8,
           children: [
             if (onMap case final onMap?)
               ActionButton(
-                label: 'Voir la carte de $year',
+                label: texts.seeMapOf(year),
                 icon: Icons.public,
                 variant: Variant.outlined,
                 size: ControlSize.small,
                 onPressed: onMap,
               ),
             ActionButton(
-              label: 'Ne plus suivre',
+              label: texts.unfollow,
               variant: Variant.plain,
               tone: Tone.neutral,
               size: ControlSize.small,
@@ -621,18 +615,23 @@ class _Story extends StatelessWidget {
   }
 }
 
-/// `4e en 1960, 7e en 2025. Meilleur rang : 4e, pour la première fois en 1960.`
+/// `4th in 1960, 7th in 2025. Best rank: 4th, first reached in 1960.`
 String rankStory(Runner runner) {
   final MapEntry(key: from, value: start) = runner.ranks.entries.first;
   final MapEntry(key: to, value: end) = runner.ranks.entries.last;
   final best = runner.ranks.values.reduce(min);
   final reached = runner.ranks.entries.firstWhere((one) => one.value == best);
   if (runner.ranks.values.every((rank) => rank == best)) {
-    return 'Toujours ${formatRank(best)}, de $from à $to.';
+    return texts.rankAlways(formatRank(best), from, to);
   }
-  return '${formatRank(start)} en $from, ${formatRank(end)} en $to. '
-      'Meilleur rang : ${formatRank(best)}, pour la première fois en '
-      '${reached.key}.';
+  return texts.rankStory(
+    formatRank(start),
+    from,
+    formatRank(end),
+    to,
+    formatRank(best),
+    reached.key,
+  );
 }
 
 /// The rank through time, the first at the top. Touching a year goes to it.
@@ -658,7 +657,7 @@ class _RankLine extends StatelessWidget {
         );
         return Semantics(
           image: true,
-          label: 'Courbe du rang. ${rankStory(runner)}',
+          label: texts.rankCurve(rankStory(runner)),
           excludeSemantics: true,
           child: MouseRegion(
             cursor: SystemMouseCursors.click,
@@ -803,11 +802,7 @@ class _Notes extends StatelessWidget {
       spacing: 8,
       children: [
         if (indicator.definition.isNotEmpty) Text(indicator.definition),
-        Text(
-          'Les pays sont ceux de la carte au ${formatDay(race.at!)}, même pour '
-          'les années où ils n’existaient pas encore. Un pays sans chiffre une '
-          'année ne court pas cette année-là.',
-        ),
+        Text(texts.raceNote(formatDay(race.at!))),
         for (final source in race.race.value!.sources)
           Wrap(
             spacing: 8,
@@ -815,8 +810,11 @@ class _Notes extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text(
-                'Source : ${source.publisher}, ${source.name}. '
-                '${licenseLabel(source.license)}.',
+                texts.raceSource(
+                  source.publisher,
+                  source.name,
+                  licenseLabel(source.license),
+                ),
               ),
               FreshnessNote(source.code, topic: indicator.topic),
               SourceLink(source.url),
