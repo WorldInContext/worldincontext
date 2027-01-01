@@ -1,11 +1,13 @@
 """The National Assembly of France, with invented members, texts and ballots."""
 
 import json
+import os
+import subprocess
 import zipfile
 from datetime import UTC, date, datetime
 
 import pytest
-from data_bridge import Rejection
+from data_bridge import DownloadError, Rejection
 from django.core.management import CommandError, call_command
 from django_data_bridge.models import Issue, Run
 from django_data_coverage.models import CoverageRecord
@@ -25,6 +27,7 @@ from django_parliament.models import (
 from django_temporal_core import PartialDate, TemporalRange
 from django_temporal_core.models import Source
 
+from worldincontext.providers import tricoteuses
 from worldincontext.providers.assemblee import AssembleeProvider
 from worldincontext.providers.wikidata_institutions import WikidataInstitutionsProvider
 
@@ -441,6 +444,131 @@ def test_from_the_files_to_the_profile_of_france(source, world_loaded):
     assert Run.objects.filter(is_requested=True).latest("pk").unchanged == 1
     assert (Ballot.objects.count(), Vote.objects.count()) == (2, 6)
     assert (Sitting.objects.count(), Participant.objects.count()) == (2, 3)
+
+
+@pytest.mark.django_db
+def test_a_ballot_finds_its_text_on_the_agenda(source, world_loaded):
+    """The source only names the text of the latest ballots."""
+    texts = {
+        "DLR17": "Confiance dans la vie d'essai",
+        "DLR18": "Confiance dans la vie d'essai (loi organique)",
+        "DLR19": "Projet de loi de finances",
+        "DLR20": "Projet de loi de finances pour 2025",
+        "DLR21": "Loi absente de l'ordre du jour",
+    }
+    source["Dossiers"] = {
+        f"json/dossierParlementaire/{code}.json": {
+            "dossierParlementaire": {
+                **TEXT, "uid": code, "titreDossier": {"titre": title, "titreChemin": None},
+            }
+        }
+        for code, title in texts.items()
+    }  # fmt: skip
+    agenda = [
+        {
+            "objet": "Discussion", "cycleDeVie": {"etat": "Confirmé"},
+            "dossiersLegislatifsRefs": {"dossierRef": code},
+        }
+        for code in list(texts)[:-1]
+    ]  # fmt: skip
+    plenary = {"ODJ": {"pointsODJ": {"pointODJ": agenda}}}
+    source["Agenda"] = dict([meeting("RUANR5L17S2025IDS1", "seance_type", **plenary)])
+    titles = [
+        "l'article 2 du projet de loi pour la confiance dans la vie d’essai (première lecture).",
+        "l'ensemble du projet de loi organique pour la confiance dans la vie d'essai.",
+        "l'amendement n° 3 au projet de loi de finances pour 2025.",
+        "l'ensemble de la loi absente de l'ordre du jour.",
+        "la motion de censure.",
+    ]
+    source["Scrutins"] = {
+        f"json/VTANR5L17V{number}.json": {"scrutin": ballot(number, titre=title, objet=None)}
+        for number, title in enumerate(titles, 1)
+    }
+    call_command("run_pipeline", "assemblee-people", "assemblee-texts")
+    call_command("run_pipeline", "assemblee-sittings", "assemblee-ballots")
+    found = Ballot.objects.order_by("number").values_list("text__code", flat=True)
+    assert list(found) == ["DLR17", "DLR18", "DLR20", None, None]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("latest_first", [True, False])
+def test_a_text_that_goes_on_keeps_its_latest_steps(
+    source, world_loaded, monkeypatch, latest_first
+):
+    """The files of two legislatures have it: those of the latest one have more steps."""
+    source["Agenda"], source["Scrutins"] = {"json/a.txt": ""}, {"json/a.txt": ""}
+    acts = LAW["actesLegislatifs"]["acteLegislatif"]
+    shorter = {**LAW, "actesLegislatifs": {"acteLegislatif": acts[:1]}}
+
+    def load(code, text):
+        texts = [text]
+        if code == "assemblee-16":  # A source that loses most of its facts would be refused.
+            texts += [{**TEXT, "uid": f"DLR16-{number}"} for number in range(10)]
+        source["Dossiers"] = {
+            f"json/dossierParlementaire/{item['uid']}.json": {"dossierParlementaire": item}
+            for item in texts
+        }
+        call_command("run_pipeline", code)
+
+    call_command("run_pipeline", "assemblee-people")
+    runs = [("assemblee-16", shorter), ("assemblee-texts", LAW)]
+    for code, text in reversed(runs) if latest_first else runs:
+        load(code, text)
+    load("assemblee-16", {**shorter, "legislature": "16"})  # Asked again, once it is taken over.
+    text = Text.objects.get(code="DLR18")
+    assert (text.source.code, text.law_number, text.steps.count()) == (
+        "assemblee-texts",
+        "2025-7",
+        9,
+    )
+    assert not Issue.objects.exists()
+
+
+@pytest.fixture
+def copies(monkeypatch, tmp_path):
+    """The repositories of the copy, each with its documents, on this computer."""
+    site = tmp_path / "copies"
+
+    def commit(name, files):
+        folder = site / "assemblee-opendata" / f"{name}_opendata.git"
+        for path, content in files.items():
+            (folder / path).parent.mkdir(parents=True, exist_ok=True)
+            (folder / path).write_text(json.dumps(content))
+        day = "2026-12-30T03:00:00+01:00"
+        who = {"GIT_COMMITTER_DATE": day, "HOME": str(tmp_path)}
+        for name in ("AUTHOR", "COMMITTER"):
+            who |= {f"GIT_{name}_NAME": "Essai", f"GIT_{name}_EMAIL": "essai@example.org"}
+        for command in (["init", "--quiet"], ["add", "."], ["commit", "--quiet", "-m", "Essai"]):
+            subprocess.run(["git", "-C", folder, *command], check=True, env={**os.environ, **who})
+
+    monkeypatch.setattr(tricoteuses, "_ADDRESS", site.as_uri())
+    return commit
+
+
+@pytest.mark.django_db
+def test_a_copy_replaces_a_closed_site(copies, world_loaded, monkeypatch, tmp_path):
+    def refuse(url, path, **options):
+        raise DownloadError(f"{url}: closed")
+
+    monkeypatch.setattr("worldincontext.providers.files.download", refuse)
+    people = {name.replace("json/acteur", "acteurs").replace("json/organe", "organes"): content
+              for name, content in PEOPLE}  # fmt: skip
+    copies(
+        "AMO30_tous_acteurs_tous_mandats_tous_organes_historique",
+        {name: next(iter(content.values())) for name, content in people.items()},
+    )
+    copies("Scrutins_XVII", {"AN/R5/L17/VTANR5L17V1.json": ballot()})
+    call_command("run_pipeline", "assemblee-people", "assemblee-ballots")
+    assert Ballot.objects.get().votes.count() == 3
+    run = Run.objects.get(pipeline__code="assemblee-ballots")
+    assert "closed" in run.source_error
+    assert run.pipeline.copied_on == date(2026, 12, 30)
+
+    provider = AssembleeProvider("texts", legislature=17)
+    with pytest.raises(DownloadError, match="git.tricoteuses.fr"):  # This one is not there.
+        provider.find_fallback("fetch", provider.describe(), tmp_path / "data")
+    reports = AssembleeProvider("reports", legislature=17)
+    assert reports.find_fallback("fetch", reports.describe(), tmp_path / "data") is None
 
 
 def declaration(family, given, filed="04/08/2024 21:07:53", office="depute", interests=""):

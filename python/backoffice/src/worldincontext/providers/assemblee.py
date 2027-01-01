@@ -5,12 +5,14 @@ Nothing private is read: these files also give the birth date and the addresses 
 
 import json
 import re
+import tempfile
 import zipfile
 from collections import defaultdict
 from datetime import date, datetime
 from functools import cache
 from io import BytesIO
 from itertools import chain
+from pathlib import Path
 from statistics import median
 
 from data_bridge import DataProvider, Rejection
@@ -31,8 +33,9 @@ from django_parliament.loading import (
     TextFact,
 )
 from django_parliament.models import Ballot, Position, Sitting, Text, TextStep
+from providerkit import Fallback
 
-from . import french_laws
+from . import french_laws, tricoteuses
 from .files import download_all
 
 #: The chamber, and who gives the identifiers of its members.
@@ -68,6 +71,18 @@ _FILES = {
         17: "17/vp/syceronbrut/syseron.xml.zip",
     },
 }
+#: The copies of these files, with the folders to read in each. That of the debates is not read: it
+#: is in another format.
+_COPIES = {
+    "people": (
+        "AMO30_tous_acteurs_tous_mandats_tous_organes_historique",
+        {"acteurs": "acteur", "organes": "organe"},
+    ),
+    "texts": ("Dossiers_Legislatifs_{}", {"dossiers": "dossierParlementaire"}),
+    "sittings": ("Agenda_{}", {".": "reunion"}),
+    "ballots": ("Scrutins_{}", {".": "scrutin"}),
+}
+_ROMAN = {14: "XIV", 15: "XV", 16: "XVI", 17: "XVII"}
 _TEXTS_14 = ("export", "dossiersLegislatifs", "dossier")
 _XML = "{http://schemas.assemblee-nationale.fr/referentiel}"
 _KINDS = {
@@ -157,14 +172,29 @@ class AssembleeProvider(DataProvider):
         self.citation = f"Assemblée nationale, données ouvertes, {about}"
 
     def fetch(self, dataset, path):
-        files = {
-            kind: _FILES[kind][self.legislature] if kind in _FILES else _PEOPLE
-            for kind in self.kinds
+        urls = {
+            kind: f"{dataset.url}/{_FILES[kind][self.legislature] if kind in _FILES else _PEOPLE}"
+            for kind in self._needed
         }
-        if "sittings" in files:  # The agenda does not give the names of the committees.
-            files["people"] = _PEOPLE
-        urls = {kind: f"{dataset.url}/{file}" for kind, file in files.items()}
         return download_all(urls, path)
+
+    def find_fallback(self, service_name, dataset, path):
+        if not _COPIES.keys() >= self._needed.keys():
+            return None
+        days = {}
+        with tempfile.TemporaryDirectory() as folder, zipfile.ZipFile(path, "w") as files:
+            for kind in self._needed:
+                name, folders = _COPIES[kind]
+                file = Path(folder) / kind
+                name = name.format(_ROMAN.get(self.legislature))
+                days[kind] = tricoteuses.copy_repository(name, folders, file)
+                files.write(file, kind)
+        return Fallback(path, origin=tricoteuses.SITE, day=min(days[kind] for kind in self.kinds))
+
+    @property
+    def _needed(self):
+        # The agenda does not give the names of the committees.
+        return dict.fromkeys([*self.kinds, *(["people"] if "sittings" in self.kinds else [])])
 
     def read(self, path):
         for kind in self.kinds:

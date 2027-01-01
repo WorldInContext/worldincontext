@@ -271,6 +271,8 @@ class ParliamentLoader:
             models.TextStep.objects.filter(text=pk, source=self.source_id).delete()
         elif name == "report":
             models.Speech.objects.filter(sitting=pk).delete()
+        elif name == "text" and not models.Text.objects.filter(pk=pk, source=self.source_id):
+            pass  # Another source follows it now, such as the one of the next legislature.
         elif name in ("person", "group", "text", "legislature", "sitting"):
             self.found.clear()
             model = models.Participant if name == "person" else getattr(models, name.title())
@@ -391,6 +393,8 @@ class ParliamentLoader:
                 **{name: getattr(fact, name) for name in names},
             },
         )
+        # The text can come from another source than the last time: its steps leave with it.
+        models.TextStep.objects.filter(text=text, position__lt=_LAST_STEPS).delete()
         self._replace_steps(text, fact.steps, 1)
         return text
 

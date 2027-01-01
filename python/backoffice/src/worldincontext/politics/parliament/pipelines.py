@@ -5,14 +5,17 @@ few pipelines with its ``House``, that also gives the layout of its room. Nothin
 chambers exist.
 """
 
+import re
+from collections import defaultdict
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
 
 from data_bridge import Fact, Rejection
+from django.db.models import Count
 from django_data_bridge import Pipeline
 from django_data_coverage.models import Authority
 from django_parliament.loading import BallotFact, GroupFact, ParliamentLoader, SittingFact, TextFact
-from django_parliament.models import Chamber, Group, Sitting, Text, TextStep
+from django_parliament.models import AgendaItem, Chamber, Group, Sitting, Text, TextStep
 from django_temporal_core.models import Source
 
 from worldincontext.economy.companies.pipelines import CompanyPipeline
@@ -178,6 +181,46 @@ def _link_ballot(record, texts):
     return replace(record, text=found.pop()) if len(found) == 1 else record
 
 
+#: Left out of the titles: a ballot and the file of its text do not always name them alike.
+_KIND_OF_TEXT = re.compile(
+    r"^(projet|proposition) de (loi|résolution)( organique| européenne)?|\(loi organique\)", re.I
+)
+_ORGANIC = re.compile("(projet|proposition) de loi organique", re.I)
+
+
+def _to_words(text):
+    return f" {' '.join(re.findall(r'\w+', text.lower().replace('œ', 'oe')))} "
+
+
+def _name_text(title, kind):
+    """The words of its title, and if it is an organic law: an ordinary one often has its name."""
+    return _to_words(_KIND_OF_TEXT.sub("", title)), "organique" in f"{title} {kind}".lower()
+
+
+def _link_by_agenda(records, names, agendas):
+    """With the text on the agenda of their sitting whose title theirs repeats, for the ballots.
+
+    ``names`` are those of the known texts, and ``agendas`` the texts of the known sittings, by
+    code. Those of ``records`` are added.
+    """
+    for record in records:
+        if isinstance(record, TextFact):
+            names[record.code] = _name_text(record.title, record.kind)
+        elif isinstance(record, SittingFact):
+            agendas[record.code] = {item.text for item in record.agenda if item.text}
+        elif isinstance(record, BallotFact) and not record.text:
+            words, is_organic = _to_words(record.title), bool(_ORGANIC.search(record.title))
+            found = {}
+            for code in agendas.get(record.sitting, ()):
+                title, organic = names.get(code, ("", False))
+                if title.strip() and title in words and organic == is_organic:
+                    found.setdefault(len(title), []).append(code)
+            # The title of a text can start like that of another one: the longest is the right one.
+            if found and len(codes := found[max(found)]) == 1:
+                record = replace(record, text=codes[0])
+        yield record
+
+
 def _complete_ballot(ballot, texts, sittings, groups):
     has_text = (ballot.text_chamber or ballot.chamber, ballot.text) in texts
     return replace(
@@ -264,6 +307,30 @@ class AssembleePipeline(ParliamentPipeline):
     needs = ("assemblee-people",)
     keep_files = 1
 
+    def facts(self, records, dataset):
+        """The source only says since October 2025 which text a ballot is about.
+
+        A text can go on in the next legislature: the files of both have it, and those of the
+        latest one have more steps. Whichever comes first, they are the ones to keep.
+        """
+        texts = Text.objects.filter(chamber__code=CHAMBER)
+        names = {
+            code: _name_text(title, kind)
+            for code, title, kind in texts.values_list("code", "title", "kind")
+        }
+        agendas = defaultdict(set)
+        items = AgendaItem.objects.filter(sitting__chamber__code=CHAMBER).exclude(text=None)
+        for sitting, text in items.values_list("sitting__code", "text__code"):
+            agendas[sitting].add(text)
+        followed = texts.exclude(source__code=self.code).annotate(known=Count("steps"))
+        followed = dict(followed.values_list("code", "known"))
+        records = (
+            record
+            for record in _link_by_agenda(records, names, agendas)
+            if not isinstance(record, TextFact) or followed.get(record.code, 0) <= len(record.steps)
+        )
+        return super().facts(records, dataset)
+
 
 class AssembleePeople(AssembleePipeline):
     code = "assemblee-people"
@@ -274,7 +341,7 @@ class AssembleePeople(AssembleePipeline):
 
 
 class AssembleeTextsPipeline(AssembleePipeline):
-    revision = 2  # The steps of the texts
+    revision = 3  # The steps of the texts, and the texts of the ballots
     after = ("senat",)  # It follows the laws of both chambers.
 
 
@@ -297,6 +364,7 @@ class AssembleeBallots(AssembleePipeline):
     code = "assemblee-ballots"
     name = "Assemblée nationale : scrutins et votes de chaque député"
     provider = AssembleeProvider("ballots", legislature=17)
+    revision = 2  # The texts of the ballots
     after = ("assemblee-texts", "assemblee-sittings")
     refresh_every = timedelta(hours=6)
 
