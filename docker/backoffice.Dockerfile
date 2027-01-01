@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 FROM python:3.13-slim-trixie AS development
 RUN apt-get update \
-    && apt-get install --yes --no-install-recommends gdal-bin \
+    && apt-get install --yes --no-install-recommends gdal-bin git \
     && rm -rf /var/lib/apt/lists/*
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 
