@@ -20,7 +20,7 @@ from worldincontext.figures.records import FigureRecord
 from worldincontext.networks.infrastructures.kinds import STATIONS
 
 from .files import download_all
-from .ign_divisions import REGIONS
+from .ign_divisions import department_of, region_of
 
 _DATASETS = "https://ressources.data.sncf.com/api/explore/v2.1/catalog/datasets"
 _PAGE = "https://ressources.data.sncf.com/explore/dataset"
@@ -160,13 +160,13 @@ class SncfTravellersProvider(_SncfProvider):
         for row in rows:
             place = municipalities.get(row["code_uic_complet"])
             # A closed station is no longer in the list. Its postal code starts like its department.
-            department = _department(place or row["code_postal"].zfill(5))
+            department = department_of(place or row["code_postal"].zfill(5))
             if not department:
                 yield Rejection(row["code_uic_complet"], f"{row['nom_gare']} is not in France.")
                 continue
             for year, travellers in self._figures(row, years):
                 sums[_DEPARTMENT, department, year] += travellers
-                sums[_REGION, _region(department, year), year] += travellers
+                sums[_REGION, region_of(department, year), year] += travellers
         for (scheme, code, year), travellers in sums.items():
             counted = f"{self.counted}, additionnés gare par gare"
             yield self._record(scheme, code, code, year, travellers, counted)
@@ -181,22 +181,6 @@ class SncfTravellersProvider(_SncfProvider):
             value=Decimal(travellers),
             population=counted,
         )
-
-
-def _department(code):
-    known = {department for _, _, _, departments, _ in REGIONS for department in departments}
-    found = code[:2]
-    if found == "20":  # A postal code: they do not say which part of Corsica.
-        return None
-    return found if found in known else None
-
-
-def _region(department, year):
-    day = date(year, 7, 1)
-    for code, start, end, departments, _ in REGIONS:
-        if department in departments and start <= day and (end is None or day < end):
-            return code
-    raise ValueError(f"No region for {department} in {year}.")
 
 
 _BEFORE = {
@@ -261,7 +245,7 @@ class SncfTerProvider(_SncfProvider):
             if code is None:
                 yield Rejection(f"{'+'.join(rows)}/{month}", "This region did not exist yet.")
                 continue
-            if "2016" <= month <= _FORMER_NAMES_UNTIL and _lacks_a_former_region(code, rows):
+            if "2016" <= month <= _FORMER_NAMES_UNTIL and _lacks_a_formerregion_of(code, rows):
                 continue
             try:
                 value = _punctuality(list(rows.values()))
@@ -281,7 +265,7 @@ class SncfTerProvider(_SncfProvider):
             )
 
 
-def _lacks_a_former_region(code, rows):
+def _lacks_a_formerregion_of(code, rows):
     """Whether the region is made of former ones, some of which are not in the file."""
     former = {name for name, (old, new) in _TER_REGIONS.items() if new == code and old}
     return not (former <= set(rows) or any(_TER_REGIONS[name][0] is None for name in rows))

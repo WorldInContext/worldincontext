@@ -125,6 +125,8 @@ abstract final class AppIcons {
     'airports' => Icons.flight,
     'power-plants' => Icons.bolt,
     'submarine-cables' => Icons.cable,
+    'museums' => Icons.museum_outlined,
+    'national-parks' => Icons.park_outlined,
     _ => Icons.place_outlined,
   };
 }
