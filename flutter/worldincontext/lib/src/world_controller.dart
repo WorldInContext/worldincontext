@@ -16,6 +16,7 @@ import 'politics/elections_controller.dart';
 import 'history/events_controller.dart';
 import 'culture/front_controller.dart';
 import 'politics/hemicycle_controller.dart';
+import 'links_api.dart';
 import 'links_controller.dart';
 import 'languages.dart';
 import 'loaded.dart';
@@ -25,6 +26,7 @@ import 'progress_controller.dart';
 import 'race_controller.dart';
 import 'search_api.dart';
 import 'search_controller.dart';
+import 'ties.dart';
 
 /// A territory whose divisions are on the map, drawn by this perspective.
 typedef EnteredTerritory = ({String id, Names names, String perspective});
@@ -501,6 +503,7 @@ class WorldController extends LoadingController {
       topic,
       api: _api,
       events: events,
+      ties: ties,
       day: _known,
       perspective: _drawn,
     );
@@ -1059,11 +1062,25 @@ class WorldController extends LoadingController {
     notify();
   }
 
-  /// Everything the sources say of a company, whatever the map shows.
-  Future<List<CompanyFact>> company(
-    String id, {
-    required OrganizationKind kind,
-  }) => _api.company(id, kind: kind);
+  /// From the monuments to their companies, and back.
+  late final ties = Ties(_api, day: () => _known, onMap: openPage);
+
+  /// Opens something on the whole map of the same day. The colour and the other subjects stay.
+  void openPage(PartyPage page) {
+    showMap();
+    final now = address;
+    show(
+      WorldAddress(
+        day: now.day,
+        borders: now.borders,
+        color: now.color,
+        election: now.election,
+        layers: {...now.layers, page.topic}.toList(),
+        subject: page.topic,
+        mark: page.id,
+      ),
+    );
+  }
 
   /// Opens a territory that was found, on the map of a day when it can be seen. The colour and the
   /// subjects stay.

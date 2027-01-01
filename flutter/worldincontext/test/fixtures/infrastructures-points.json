@@ -28,7 +28,8 @@
       },
       "seen_on": null,
       "evidence": "",
-      "source": "sample-infrastructures"
+      "source": "sample-infrastructures",
+      "links_key": ""
     },
     {
       "id": 1,
@@ -56,7 +57,8 @@
       },
       "seen_on": null,
       "evidence": "",
-      "source": "sample-infrastructures"
+      "source": "sample-infrastructures",
+      "links_key": ""
     },
     {
       "id": 3,
@@ -84,7 +86,8 @@
       },
       "seen_on": null,
       "evidence": "",
-      "source": "sample-infrastructures"
+      "source": "sample-infrastructures",
+      "links_key": ""
     }
   ],
   "lines": [],

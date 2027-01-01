@@ -7,6 +7,7 @@ import 'address.dart';
 import 'culture/creations_panel.dart';
 import 'politics/politics_view.dart';
 import 'search_window.dart';
+import 'ties.dart';
 import 'world_controller.dart';
 
 class ViewParser extends RouteInformationParser<WorldAddress> {
@@ -173,7 +174,7 @@ class ViewDelegate extends RouterDelegate<WorldAddress>
       :final kind,
       :final id,
     )) {
-      openOrganization(context, world, kind, id);
+      openOrganization(context, world.ties, kind, id);
     } else if (window.startsWith('creation:') && window.length > 9) {
       openCreation(context, world.creations, world.people, window.substring(9));
     } else {

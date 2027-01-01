@@ -103,6 +103,9 @@ pub struct SiteDetail {
     url: String,
     /// `code` of the source.
     source: String,
+    /// `key` in `/v1/links/monument/{key}`: who owns, runs or built it. Empty if it has none.
+    #[schema(example = "Q243")]
+    links_key: String,
 }
 
 #[derive(Deserialize, Serialize, ToSchema)]
@@ -228,6 +231,7 @@ pub async fn site(
         ));
     };
     Ok(Json(SiteDetail {
+        links_key: item_of(&row.url).to_owned(),
         id: row.id,
         kind: row.kind,
         name: row.name,
@@ -240,4 +244,10 @@ pub async fn site(
         url: row.url,
         source: row.source,
     }))
+}
+
+/// The links know a monument by its Wikidata item.
+fn item_of(url: &str) -> &str {
+    url.strip_prefix("https://www.wikidata.org/wiki/")
+        .unwrap_or_default()
 }

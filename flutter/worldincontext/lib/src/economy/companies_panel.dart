@@ -7,6 +7,8 @@ import '../format.dart';
 import '../icons.dart';
 import '../parts.dart';
 import '../languages.dart';
+import '../links_api.dart';
+import '../ties.dart';
 
 /// What changes from one kind of organization to the other.
 extension OrganizationTexts on OrganizationKind {
@@ -40,9 +42,14 @@ extension OrganizationTexts on OrganizationKind {
 
 /// The company that is open, or the list of those of the day.
 class CompaniesPanel extends StatelessWidget {
-  const CompaniesPanel({super.key, required this.companies});
+  const CompaniesPanel({
+    super.key,
+    required this.companies,
+    required this.ties,
+  });
 
   final CompaniesController companies;
+  final Ties ties;
 
   @override
   Widget build(BuildContext context) => switch (companies.open) {
@@ -50,6 +57,7 @@ class CompaniesPanel extends StatelessWidget {
     final company? => _CompanyPanel(
       key: ValueKey(company.id),
       companies: companies,
+      ties: ties,
       company: company,
     ),
     null => _ListPanel(companies: companies),
@@ -131,10 +139,12 @@ class _CompanyPanel extends StatelessWidget {
   const _CompanyPanel({
     super.key,
     required this.companies,
+    required this.ties,
     required this.company,
   });
 
   final CompaniesController companies;
+  final Ties ties;
   final CompanyPoint company;
 
   @override
@@ -153,7 +163,7 @@ class _CompanyPanel extends StatelessWidget {
           if (facts.error case final error?)
             Failure(error: error, onRetry: companies.retry)
           else if (facts.value case final facts?)
-            CompanyHistory(facts: facts, kind: companies.kind)
+            CompanyHistory(facts: facts, kind: companies.kind, ties: ties)
           else
             const Waiting(),
         ],
@@ -168,11 +178,13 @@ class CompanyHistory extends StatelessWidget {
     super.key,
     required this.facts,
     required this.kind,
+    required this.ties,
     this.showsName = false,
   });
 
   final List<CompanyFact> facts;
   final OrganizationKind kind;
+  final Ties ties;
 
   /// When nothing above says which company it is.
   final bool showsName;
@@ -204,6 +216,12 @@ class CompanyHistory extends StatelessWidget {
             kinds[one]!,
             title: one == 'activity' ? kind.activity : companyFactLabel(one),
           ),
+        // What it owns or runs, such as monuments or media.
+        for (final item in {
+          for (final fact in facts)
+            if (fact.scheme == 'wikidata') fact.value,
+        })
+          TiesSection(ties: ties, party: Party.organization(item)),
         for (final source in sources.values)
           SourceCard(source, showsAuthority: true),
       ],

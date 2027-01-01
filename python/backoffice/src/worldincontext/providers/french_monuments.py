@@ -14,6 +14,13 @@ from django_infrastructures.loading import InfrastructureFact
 from django_temporal_core import PartialDate, TemporalRange
 
 from worldincontext.figures.records import FigureRecord
+from worldincontext.links.records import (
+    MONUMENT,
+    ORGANIZATION,
+    RUNS_MONUMENT,
+    LinkRecord,
+    Partner,
+)
 from worldincontext.networks.infrastructures.kinds import MONUMENTS, size_of
 
 #: The Wikidata item, a clear name and the position of each monument, by the name of the source.
@@ -21,6 +28,8 @@ from worldincontext.networks.infrastructures.kinds import MONUMENTS, size_of
 _KNOWN = Path(__file__).with_name("french_monuments.csv")
 _SINCE = date(2025, 1, 1)
 WIKIDATA = "wikidata"
+#: SIREN 180 046 013.
+_MANAGER = Partner("Q2945551", "Centre des monuments nationaux", ORGANIZATION)
 
 
 @cache
@@ -87,6 +96,30 @@ class NationalMonumentVisitsProvider(_NationalMonumentsProvider):
             # The ones that are not known are put aside by the import of the monuments.
             if known := get_known_monuments().get(name):
                 yield visits_of(known["item"], known["name"], year, visits)
+
+
+class NationalMonumentManagerProvider(_NationalMonumentsProvider):
+    """Who runs them. The source is the list of the monuments of this public body."""
+
+    name = "french_national_monument_manager"
+    display_name = "Centre des monuments nationaux, gestion"
+    citation = "Ministère de la Culture, liste des monuments nationaux"
+
+    def read(self, path):
+        for name in sorted({name for name, *_ in self._rows(path)}):
+            # The ones that are not known are put aside by the import of the monuments.
+            if known := get_known_monuments().get(name):
+                yield LinkRecord(
+                    key=f"{known['item']}/{name}",
+                    kind=RUNS_MONUMENT,
+                    origin=_MANAGER,
+                    destination=Partner(known["item"], known["name"], MONUMENT),
+                    # The source only says how many people came each year.
+                    valid=TemporalRange(PartialDate.unknown(), PartialDate.open()),
+                    code=name[:100] if known["is_part"] else "",
+                    title=name if known["is_part"] else "",
+                    evidence=self.site_url,
+                )
 
 
 def monument(item, name, coordinates, *, visits, place, evidence):

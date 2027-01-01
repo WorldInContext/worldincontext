@@ -16,7 +16,8 @@
           "partner": {
             "kind": "territory",
             "key": "8fafb085-b357-4a66-96c8-14c5342efccb",
-            "name": "Allemagne de l'Ouest"
+            "name": "Allemagne de l'Ouest",
+            "page": null
           },
           "title": "",
           "value": null,
@@ -39,7 +40,8 @@
           "partner": {
             "kind": "territory",
             "key": "851a7847-a947-4788-828a-e200b9cc543e",
-            "name": "France"
+            "name": "France",
+            "page": null
           },
           "title": "",
           "value": null,

@@ -15,6 +15,8 @@ use crate::facts::{CitedSource, Period};
 use crate::indicators::{Figure, Indicator, as_published, figures, published};
 use crate::map::{known_perspective, parsed};
 
+/// The kinds whose owners are links. They know each one by its code.
+const WITH_OWNERS: [&str; 2] = ["monuments", "museums"];
 /// `max_rows` of the query `infrastructures`.
 const MOST: u32 = 10_000;
 
@@ -117,6 +119,9 @@ struct InfrastructurePoint {
     evidence: String,
     /// Code of the source, among `sources`.
     source: String,
+    /// `key` in `/v1/links/monument/{key}`: who owns, runs or built it. Empty if it has none.
+    #[schema(example = "Q243")]
+    links_key: String,
 }
 
 /// Every line of a category, in one drawing. It is simplified: nobody can find their way with it.
@@ -225,17 +230,26 @@ pub async fn infrastructures(
     let sources = snapshot
         .fetch("infrastructure_sources", &[("kind", &request.kind)])
         .await?;
+    let has_owners = WITH_OWNERS.contains(&&*request.kind);
     Ok(Json(Infrastructures {
         at: parsed(&request.at)?,
         total: rows.first().map_or(0, |row| row.total),
-        points: rows.into_iter().filter_map(point).collect(),
+        points: rows
+            .into_iter()
+            .filter_map(|row| point(row, has_owners))
+            .collect(),
         lines,
         sources,
     }))
 }
 
-fn point(row: PointRow) -> Option<InfrastructurePoint> {
+fn point(row: PointRow, has_owners: bool) -> Option<InfrastructurePoint> {
     Some(InfrastructurePoint {
+        links_key: if has_owners {
+            row.code.clone()
+        } else {
+            String::new()
+        },
         id: row.id,
         record: row.record,
         category: row.category,

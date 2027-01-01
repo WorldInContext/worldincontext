@@ -2657,6 +2657,77 @@ async fn what_ties_a_country_to_the_others() {
     );
 }
 
+#[tokio::test]
+async fn a_monument_leads_to_its_company_and_back() {
+    let (app, mut database) = start("monuments").await;
+    // Muster Werke, of the demonstration, is Q0 in Wikidata.
+    database
+        .execute(
+            "UPDATE django_heritage_site SET url = 'https://www.wikidata.org/wiki/Q7'
+             WHERE code = 'M1';
+             INSERT INTO django_links_kind (code, name, reverse_name, description, theme, unit,
+                 position, created_at, updated_at)
+             VALUES ('runs-monument', 'Gère', 'Géré par', '', 'Monuments', '', 9, now(), now());
+             INSERT INTO django_links_party (kind, key, label, created_at, updated_at)
+             VALUES ('organization', 'Q0', 'Werke', now(), now()),
+                    ('organization', 'Q8', 'Ville', now(), now()),
+                    ('monument', 'Q7', 'Château', now(), now());
+             INSERT INTO django_links_link (record_id, source_id, kind_id, origin_id,
+                 destination_id, code, title, evidence, valid_from_earliest, valid_from_latest,
+                 valid_from_precision, valid_to_precision, known_from, created_at, updated_at)
+             SELECT gen_random_uuid(), source.id, kind.id, origin.id, castle.id, '', '', '',
+                 '1900-01-01', '1900-01-01', 'day', 'open', now(), now(), now()
+             FROM django_temporal_core_source AS source, django_links_kind AS kind,
+                 django_links_party AS origin, django_links_party AS castle
+             WHERE source.code = 'sample-links' AND kind.code = 'runs-monument'
+               AND origin.key IN ('Q0', 'Q8') AND castle.key = 'Q7'",
+        )
+        .await
+        .unwrap();
+    let partners = async |party: &str, day: &str| -> Value {
+        let uri = format!("/v1/links/{party}?at={day}&language=fr");
+        let (status, body) = get(&app, &uri).await;
+        assert_eq!(status, 200, "{body}");
+        let links = body["groups"][0]["links"].as_array().unwrap().iter();
+        links.map(|link| link["partner"].clone()).collect()
+    };
+
+    let (_, body) = get(&app, "/v1/heritage?at=1980-06-01&kind=monument").await;
+    let castle = body["sites"][0]["id"].as_i64().unwrap();
+    let (_, site) = get(&app, &format!("/v1/heritage/{castle}?at=1980-06-01")).await;
+    assert_eq!(site["links_key"], "Q7");
+
+    let found = partners("monument/Q7", "1980-06-01").await;
+    let [city, company] = [&found[0], &found[1]];
+    // Only a company has a page.
+    assert_eq!(
+        (&city["name"], &city["page"]),
+        (&json!("Ville"), &Value::Null)
+    );
+    assert_eq!(company["page"]["topic"], "companies");
+    let id = company["page"]["id"].as_str().unwrap();
+    let (status, body) = get(&app, &format!("/v1/companies/{id}")).await;
+    assert_eq!(status, 200);
+    assert!(body.to_string().contains("Muster Werke"));
+
+    let found = partners("organization/Q0", "1980-06-01").await;
+    assert_eq!(
+        found[0]["page"],
+        json!({"topic": "heritage:monument", "id": castle.to_string()})
+    );
+
+    let hidden = "UPDATE django_data_coverage_coveragerecord SET audience = 'team'
+        WHERE domain = 'companies';
+        UPDATE django_temporal_core_source SET is_published = false
+        WHERE code = 'sample-heritage'";
+    database.execute(hidden).await.unwrap();
+    for party in ["monument/Q7", "organization/Q0"] {
+        let found = partners(party, "1980-06-01").await;
+        let all = found.as_array().unwrap();
+        assert!(!all.is_empty() && all.iter().all(|one| one["page"].is_null()));
+    }
+}
+
 /// Name, category, size and whether it is certain, for each point.
 fn infrastructures(body: &Value) -> Vec<Value> {
     let points = body["points"].as_array().unwrap().iter();

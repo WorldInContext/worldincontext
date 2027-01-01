@@ -38,6 +38,9 @@ _KINDS = {
 #: The number of Wikipedias that must have a page about a media.
 _PAGES = 10
 _BATCH = 300
+#: Classes in one question about what they are.
+_CLASSES = 60
+_ORGANIZATION = "Q43229"
 #: How many owners to climb from a media: its company, its group, the holding, the family.
 _LEVELS = 4
 _OWNER, _PARENT = "P127", "P749"
@@ -150,6 +153,28 @@ class WikidataMediaProvider(WikidataQueryProvider):
             for item, life in found.items()
         }
 
+    def _organizations(self, session, items, *, roots=(_ORGANIZATION,)):
+        """Those of these classes. Neither houses, nor boats, nor works of art: they say where
+        somebody lives."""
+        classes = defaultdict(set)
+        for batch in batched(sorted(items), _BATCH):
+            query = (
+                f"SELECT DISTINCT ?item ?class WHERE {{ VALUES ?item {{ {values_of(batch)} }}"
+                " ?item wdt:P31 ?class }"
+            )
+            for row in self._ask(session, query):
+                classes[row["class"]].add(row["item"])
+        found = set()
+        # Class by class: from the items, the service takes more than its minute.
+        for batch in batched(sorted(classes), _CLASSES):
+            query = (
+                f"SELECT DISTINCT ?class WHERE {{ VALUES ?class {{ {values_of(batch)} }}"
+                f" VALUES ?root {{ {values_of(roots)} }} ?class wdt:P279* ?root }}"
+            )
+            for row in self._ask(session, query):
+                found |= classes[row["class"]]
+        return found
+
     def read(self, path):
         content = json.loads(path.read_bytes())
         yield from _published(content)
@@ -181,7 +206,7 @@ def _published(content):
                 yield Rejection(key, f"{content['labels'].get(item, item)}: {error}")
 
 
-def _owned(owner, item, rows, preferred, content):
+def _owned(owner, item, rows, preferred, content, *, kind=OWNS, prefix="", destination=None):
     name = " → ".join(content["labels"].get(one, one) for one in (owner, item))
     # The parent company is often also given as the owner.
     rows = [row for row in rows if row["property"] == _OWNER] or rows
@@ -191,19 +216,19 @@ def _owned(owner, item, rows, preferred, content):
         row for row in rows if row["rank"] == _PREFERRED or (item, row["property"]) not in preferred
     ]
     if not (dated or current):
-        yield Rejection(f"{owner}/{item}", f"{name}: a former owner, without a date.")
+        yield Rejection(f"{prefix}{owner}/{item}", f"{name}: a former owner, without a date.")
     last = None
     for row in sorted(dated or current[:1], key=lambda row: row.get("start", "")):
-        key = f"{owner}/{item}/{row.get('start', '?')}"
+        key = f"{prefix}{owner}/{item}/{row.get('start', '?')}"
         try:
             valid = _period(row, _life(item, content), _life(owner, content))
             if last and (last.end.latest is None or valid.start.earliest < last.end.latest):
                 raise ValueError("two periods that overlap: the first one is kept.")
             yield LinkRecord(
                 key=key,
-                kind=OWNS,
+                kind=kind,
                 origin=_partner(owner, content),
-                destination=_partner(item, content),
+                destination=destination or _partner(item, content),
                 valid=valid,
                 title=_share(row),
                 evidence=f"https://www.wikidata.org/wiki/{item}#{row['property']}",

@@ -16,7 +16,8 @@
           "partner": {
             "kind": "organization",
             "key": "union",
-            "name": "Union d'exemple"
+            "name": "Union d'exemple",
+            "page": null
           },
           "title": "",
           "value": null,
@@ -64,7 +65,8 @@
           "partner": {
             "kind": "territory",
             "key": "b2b59824-1e4c-40ba-9c82-5e78617df5bd",
-            "name": "Allemagne de l'Est"
+            "name": "Allemagne de l'Est",
+            "page": null
           },
           "title": "",
           "value": 2000,
@@ -75,7 +77,8 @@
           "partner": {
             "kind": "territory",
             "key": "8fafb085-b357-4a66-96c8-14c5342efccb",
-            "name": "Allemagne de l'Ouest"
+            "name": "Allemagne de l'Ouest",
+            "page": null
           },
           "title": "",
           "value": 500,
@@ -111,7 +114,8 @@
           "partner": {
             "kind": "territory",
             "key": "8fafb085-b357-4a66-96c8-14c5342efccb",
-            "name": "Allemagne de l'Ouest"
+            "name": "Allemagne de l'Ouest",
+            "page": null
           },
           "title": "",
           "value": 300,

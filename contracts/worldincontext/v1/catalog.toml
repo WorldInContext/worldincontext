@@ -2415,6 +2415,43 @@ django_links_kind = ["id", "code", "unit", "keeps_each_last", "position"]
 django_temporal_core_source = ["id", "code", "is_published"]
 
 [[query]]
+id = "link_pages"
+version = 1
+sql = "link_pages.sql"
+parameters = [
+    { name = "party_kind", type = "text" },
+    { name = "party_key", type = "text" },
+    { name = "valid_at", type = "date" },
+    { name = "at", type = "timestamp" },
+]
+order_by = ["place", "kind", "key", "id"]
+max_rows = 20000
+timeout_ms = 5000
+output = { kind = "text", key = "text", topic = "text", id = "text" }
+[query.reads]
+django_links_link = ["origin_id", "destination_id", "known_to"]
+django_links_party = ["id", "kind", "key"]
+django_organizationatlas_organizationatlasdata = [
+    "content_type_id", "object_id", "data_type_id", "source", "value",
+]
+django_organizationatlas_organizationatlasdatatype = ["id", "data_type"]
+django_organizationatlas_organizationatlasorganization = ["id", "uuid", "same_as_id"]
+django_content_type = ["id", "app_label", "model"]
+django_data_coverage_dataset = ["id", "code"]
+django_data_coverage_coveragerecord = ["dataset_id", "domain", "stage", "audience", "expires_at"]
+django_heritage_site = [
+    "id", "kind_id", "source_id", "url", "valid_from_earliest", "valid_to_latest", "known_to",
+]
+django_heritage_kind = ["id", "code", "position"]
+django_infrastructures_infrastructure = [
+    "id", "source_id", "category_id", "code", "seen_on", "valid_from_earliest",
+    "valid_from_precision", "valid_to_latest", "known_to",
+]
+django_infrastructures_category = ["id", "kind_id"]
+django_infrastructures_kind = ["id", "code"]
+django_temporal_core_source = ["id", "is_published"]
+
+[[query]]
 id = "link_names"
 version = 1
 sql = "link_names.sql"

@@ -22,6 +22,7 @@ import 'loaded.dart';
 import 'networks/infrastructures_controller.dart';
 import 'networks/infrastructures_panel.dart';
 import 'languages.dart';
+import 'ties.dart';
 
 /// A text that credits a source, and the code of the source if the answer gives it.
 typedef Credit = ({String text, String? source});
@@ -115,6 +116,7 @@ Layer? layerOf(
   Topic topic, {
   required WorldApi api,
   required EventsController events,
+  required Ties ties,
   required DateTime day,
   required String perspective,
 }) => switch (topic.family) {
@@ -138,11 +140,13 @@ Layer? layerOf(
       kind: OrganizationKind.values.byName(topic.code),
       perspective: perspective,
     ),
+    ties,
   ),
   'event' => EventsLayer(topic, events),
   'heritage' => HeritageLayer(
     topic,
     HeritageController(api.heritage, day, topic.key),
+    ties,
   ),
   'creations' => CreationsLayer(
     topic,
@@ -171,6 +175,7 @@ Layer? layerOf(
       code: topic.key,
       perspective: perspective,
     ),
+    ties,
   ),
   _ => null,
 };
@@ -232,7 +237,9 @@ class WorksLayer extends Layer {
 }
 
 class CompaniesLayer extends Layer {
-  CompaniesLayer(super.topic, this.controller);
+  CompaniesLayer(super.topic, this.controller, this.ties);
+
+  final Ties ties;
 
   @override
   final CompaniesController controller;
@@ -288,11 +295,13 @@ class CompaniesLayer extends Layer {
 
   @override
   Widget panel({required ValueChanged<DateTime> onDay}) =>
-      CompaniesPanel(companies: controller);
+      CompaniesPanel(companies: controller, ties: ties);
 }
 
 class HeritageLayer extends Layer {
-  HeritageLayer(super.topic, this.controller);
+  HeritageLayer(super.topic, this.controller, this.ties);
+
+  final Ties ties;
 
   @override
   final HeritageController controller;
@@ -336,7 +345,7 @@ class HeritageLayer extends Layer {
 
   @override
   Widget panel({required ValueChanged<DateTime> onDay}) =>
-      HeritagePanel(heritage: controller, onDay: onDay);
+      HeritagePanel(heritage: controller, ties: ties, onDay: onDay);
 }
 
 /// The known people, or the places of the life of the one that is open.
@@ -515,7 +524,9 @@ class CreationsLayer extends Layer {
 }
 
 class InfrastructuresLayer extends Layer {
-  InfrastructuresLayer(super.topic, this.controller);
+  InfrastructuresLayer(super.topic, this.controller, this.ties);
+
+  final Ties ties;
 
   @override
   final InfrastructuresController controller;
@@ -576,8 +587,11 @@ class InfrastructuresLayer extends Layer {
   void lookIn(Territory? territory) => controller.lookIn(territory);
 
   @override
-  Widget panel({required ValueChanged<DateTime> onDay}) =>
-      InfrastructuresPanel(infrastructures: controller, onDay: onDay);
+  Widget panel({required ValueChanged<DateTime> onDay}) => InfrastructuresPanel(
+    infrastructures: controller,
+    ties: ties,
+    onDay: onDay,
+  );
 }
 
 /// The events of one category. All the categories come in one answer, that they share.

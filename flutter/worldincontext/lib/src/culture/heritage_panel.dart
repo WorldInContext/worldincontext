@@ -8,12 +8,20 @@ import 'heritage_controller.dart';
 import '../icons.dart';
 import '../parts.dart';
 import '../languages.dart';
+import '../links_api.dart';
+import '../ties.dart';
 
 /// The site that is open, or the list of those of the day.
 class HeritagePanel extends StatelessWidget {
-  const HeritagePanel({super.key, required this.heritage, required this.onDay});
+  const HeritagePanel({
+    super.key,
+    required this.heritage,
+    required this.ties,
+    required this.onDay,
+  });
 
   final HeritageController heritage;
+  final Ties ties;
 
   /// Changes the day of the whole screen.
   final ValueChanged<DateTime> onDay;
@@ -24,6 +32,7 @@ class HeritagePanel extends StatelessWidget {
     final site? => _SitePanel(
       key: ValueKey(site.id),
       heritage: heritage,
+      ties: ties,
       site: site,
     ),
     null => _ListPanel(heritage: heritage, onDay: onDay),
@@ -109,9 +118,15 @@ class _ListPanel extends StatelessWidget {
 }
 
 class _SitePanel extends StatelessWidget {
-  const _SitePanel({super.key, required this.heritage, required this.site});
+  const _SitePanel({
+    super.key,
+    required this.heritage,
+    required this.ties,
+    required this.site,
+  });
 
   final HeritageController heritage;
+  final Ties ties;
   final HeritageSite site;
 
   @override
@@ -134,6 +149,8 @@ class _SitePanel extends StatelessWidget {
           else if (detail.value case final known?) ...[
             _DatesCard(known),
             if (known.protections.isNotEmpty) _ProtectionsCard(known),
+            if (known.linksKey.isNotEmpty)
+              TiesSection(ties: ties, party: Party.monument(known.linksKey)),
             if (known.url.isNotEmpty)
               Align(
                 alignment: Alignment.centerLeft,

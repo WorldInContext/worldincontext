@@ -68,7 +68,7 @@ class LinksSection extends StatelessWidget {
         for (final group in found?.groups ?? const <LinkGroup>[]) ...[
           if (party == null && group.theme.isNotEmpty && group.theme != theme)
             IconTitle(theme = group.theme, icon: AppIcons.ofTheme(group.theme)),
-          _GroupCard(
+          LinkGroupCard(
             group,
             key: ValueKey((party?.key, group.id)),
             source: found!.sources[group.source],
@@ -117,27 +117,30 @@ class _SourceCard extends StatelessWidget {
   }
 }
 
-class _GroupCard extends StatefulWidget {
-  const _GroupCard(
+/// The links of one kind, with the first partners.
+class LinkGroupCard extends StatefulWidget {
+  const LinkGroupCard(
     this.group, {
     super.key,
     required this.source,
-    required this.drawn,
-    required this.onDraw,
+    this.drawn = false,
+    this.onDraw,
     required this.onPartner,
   });
 
   final LinkGroup group;
   final Source? source;
   final bool drawn;
-  final VoidCallback onDraw;
+
+  /// Shows them on the map. Null if it cannot.
+  final VoidCallback? onDraw;
   final VoidCallback? Function(Party partner) onPartner;
 
   @override
-  State<_GroupCard> createState() => _GroupCardState();
+  State<LinkGroupCard> createState() => _LinkGroupCardState();
 }
 
-class _GroupCardState extends State<_GroupCard> {
+class _LinkGroupCardState extends State<LinkGroupCard> {
   /// Partners shown before the button.
   static const _few = 5;
 
@@ -180,7 +183,8 @@ class _GroupCardState extends State<_GroupCard> {
                   size: ControlSize.small,
                   onPressed: () => setState(() => _all = !_all),
                 ),
-              if (links.any((link) => link.partner.isTerritory))
+              if (widget.onDraw != null &&
+                  links.any((link) => link.partner.isTerritory))
                 ActionButton(
                   label: widget.drawn ? texts.removeFromMap : texts.seeOnMap,
                   icon: widget.drawn ? Icons.layers_clear : Icons.public,

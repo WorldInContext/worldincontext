@@ -651,6 +651,7 @@ class CompanyFact {
     : kind = json['kind']! as String,
       value = json['value']! as String,
       label = json['label']! as String,
+      scheme = json['scheme']! as String,
       country = json['country']! as String,
       isApproximate = json['is_approximate'] as bool?,
       from = Bound.fromJson((json['period']! as Json)['from']! as Json),
@@ -662,6 +663,9 @@ class CompanyFact {
 
   /// [label] is what [value] means, when it is a code.
   final String value, label, country;
+
+  /// For `code`, the register, such as `siren` or `wikidata`. Empty otherwise.
+  final String scheme;
 
   /// For `headquarters`: true if the mark is not at their address.
   final bool? isApproximate;

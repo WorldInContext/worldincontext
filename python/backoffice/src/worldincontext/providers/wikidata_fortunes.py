@@ -30,7 +30,7 @@ _TIES = {
 }
 _TITLES = {"P169": "direction générale", "P488": "présidence"}
 #: Items in one question. The rest is asked by ``_BATCH``.
-_PEOPLE, _CLASSES = 60, 60
+_PEOPLE = 60
 _ITEM = "https://www.wikidata.org/wiki/"
 
 
@@ -105,27 +105,6 @@ class WikidataFortunesProvider(WikidataMediaProvider):
             " OPTIONAL { ?s pqv:P582 [ wikibase:timeValue ?end ;"
             " wikibase:timePrecision ?endPrecision ] } }",
         )
-
-    def _organizations(self, session, items):
-        """Neither houses, nor boats, nor works of art: they say where somebody lives."""
-        classes = defaultdict(set)
-        for batch in batched(sorted(items), _BATCH):
-            query = (
-                f"SELECT DISTINCT ?item ?class WHERE {{ VALUES ?item {{ {values_of(batch)} }}"
-                " ?item wdt:P31 ?class }"
-            )
-            for row in self._ask(session, query):
-                classes[row["class"]].add(row["item"])
-        found = set()
-        # Class by class: from the items, the service takes more than its minute.
-        for batch in batched(sorted(classes), _CLASSES):
-            query = (
-                f"SELECT ?class WHERE {{ VALUES ?class {{ {values_of(batch)} }}"
-                " FILTER EXISTS { ?class wdt:P279* wd:Q43229 } }"
-            )
-            for row in self._ask(session, query):
-                found |= classes[row["class"]]
-        return found
 
     def _nations(self, session, people):
         """The present citizenships: a country that is no more has no fortunes today."""
