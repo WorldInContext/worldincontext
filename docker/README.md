@@ -143,6 +143,10 @@ SMTP_PASSWORD=…
 
 Pymissive connaît aussi Brevo (`EMAIL_PROVIDER=brevo` et `BREVO_EMAIL_API_KEY`) et Scaleway (`EMAIL_PROVIDER=scaleway`, `SCALEWAY_SECRET_ACCESS_KEY` et `SCALEWAY_PROJECT_ID`).
 
+### Être prévenu des pannes de sources
+
+Ajoutez votre adresse à `.env` : `ALERT_EMAIL=moi@exemple.org`. Un e-mail part quand une source reste en panne 3 jours. Sans cette ligne, il va aux superutilisateurs, ici `admin@example.com`, qui n'existe pas.
+
 ## Se passer de la connexion
 
 Sur le web, recharger la page déconnecte. Pour l'éviter pendant vos vérifications, écrivez `AUTH=off-in-container` dans un fichier `.env` à la racine, puis relancez la commande de démarrage. Les appels à l'API n'ont alors plus besoin de jeton.

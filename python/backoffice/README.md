@@ -50,6 +50,8 @@ Derrière un proxy, indiquez à allauth où lire l'adresse du client, avec [`ALL
 
 Seul ce qui a changé est enregistré, et l'ancienne version est gardée. Le rythme de chaque source se change dans l'administration. Les échecs et les retards y sont signalés en haut de la liste. Voir [`django-data-bridge`](../django-data-bridge/README.md#lactualisation-automatique).
 
+**Si une source reste en panne 3 jours**, un e-mail prévient les adresses de `ALERT_EMAIL`, séparées par des virgules, ou à défaut les superutilisateurs. Il dit ce qui échoue, ce qui vient d'une copie et ce qui n'est plus actualisé, puis ce qui remarche. Chaque import peut changer ce délai avec `alert_after`. Tant que [l'envoi d'e-mails](../../docker/README.md#envoyer-de-vrais-e-mails) n'est pas réglé, le message reste dans l'administration. Voir [`django-data-bridge`](../django-data-bridge/README.md#être-prévenu-dune-panne).
+
 **Si un site ne répond pas**, déposez une copie de son fichier : dans l'administration, ouvrez l'import, puis **Add a copy**. Les données sont chargées, et l'application affiche « Copie du… » jusqu'à ce que le site réponde. Voir [`django-data-bridge`](../django-data-bridge/README.md#quand-la-source-ne-répond-pas).
 
 **Un import de plusieurs heures** (votes des parlements) reprend où il s'est arrêté : les fichiers déjà reçus attendent dans `media/data-bridge-received`. L'archive complète d'une autre installation, déposée comme copie, évite aussi le premier chargement.

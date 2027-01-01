@@ -4,6 +4,7 @@ from uuid import UUID
 
 from django.db import models
 from django.db.models import Count, Exists, F, Max, OuterRef, Q, Subquery
+from django.db.models.functions import Coalesce
 from django.utils import timezone
 from django_temporal_core.audit import AuditedModel
 
@@ -28,6 +29,22 @@ class PipelineQuerySet(models.QuerySet):
             ),
             last_status=Subquery(own.values("status")[:1]),
             is_automatic=Exists(Batch.objects.filter(reason=Batch.Reason.EVERYTHING)),
+        )
+
+    def with_troubles(self):
+        """Add when the source stopped answering: the first failure, or the first use of a copy,
+        since it last worked."""
+        own = Run.objects.filter(pipeline=OuterRef("pk"))
+        worked = Q(status=Run.Status.SUCCEEDED, source_error="")
+        failed = Q(status=Run.Status.FAILED) | Q(status=Run.Status.SUCCEEDED) & ~Q(source_error="")
+        return self.annotate(
+            last_worked=Coalesce(Subquery(own.filter(worked).order_by("-pk").values("pk")[:1]), 0)
+        ).annotate(
+            troubled_since=Subquery(
+                own.filter(failed, pk__gt=OuterRef("last_worked"))
+                .order_by("pk")
+                .values("finished_at")[:1]
+            )
         )
 
 
@@ -66,6 +83,12 @@ class PipelineState(AuditedModel):
         blank=True,
         help_text="Leave empty for the rhythm of the pipeline. 0 stops the automatic refresh.",
         db_comment="Chosen by an administrator. Null for the rhythm declared in the code.",
+    )
+
+    alerted_at = models.DateTimeField(
+        null=True,
+        editable=False,
+        db_comment="Last message that said it was broken. Null once it works again.",
     )
 
     # Any: the type checker does not see the methods that the manager takes from the queryset.

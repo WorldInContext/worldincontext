@@ -20,6 +20,7 @@ x-backoffice: &backoffice
     APP_URL: ${APP_URL:-http://localhost:${WEB_PORT:-8090}/}  # where the links of the e-mails lead
     EMAIL_PROVIDER: ${EMAIL_PROVIDER:-fake}  # keeps the messages in the admin. See docker/README.md
     EMAIL_SENDER: ${EMAIL_SENDER:-}
+    ALERT_EMAIL: ${ALERT_EMAIL:-}  # who is told when a source stays broken
     SMTP_HOST: ${SMTP_HOST:-mail}  # with EMAIL_PROVIDER=smtp
     SMTP_PORT: ${SMTP_PORT:-25}
     SMTP_SECURITY: ${SMTP_SECURITY:-none}
