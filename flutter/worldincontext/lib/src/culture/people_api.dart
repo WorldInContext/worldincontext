@@ -141,6 +141,7 @@ class PersonDetail {
       born = json['born']! as String,
       died = json['died']! as String,
       url = json['url']! as String,
+      notes = readList(json['notes'], PersonNote.fromJson),
       steps = readList(json['steps'], LifeStep.fromJson),
       creations = readList(json['creations'], PersonCreation.fromJson),
       sources = readList(json['sources'], Source.fromJson);
@@ -151,6 +152,9 @@ class PersonDetail {
   /// Its page in the source, or empty.
   final String url;
 
+  /// What the other sources say, the one to trust first first.
+  final List<PersonNote> notes;
+
   /// In the order of their start. Those that nobody dates come last.
   final List<LifeStep> steps;
 
@@ -158,6 +162,17 @@ class PersonDetail {
   final List<PersonCreation> creations;
 
   final List<Source> sources;
+}
+
+/// What a source says of someone in a few words.
+class PersonNote {
+  PersonNote.fromJson(Json json)
+    : text = json['text']! as String,
+      url = json['url']! as String,
+      source = json['source']! as String;
+
+  /// [url] is its page in the source, or empty, and [source] the code of it.
+  final String text, url, source;
 }
 
 /// A discovery or a work of someone.

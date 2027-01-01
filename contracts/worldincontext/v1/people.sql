@@ -9,11 +9,14 @@
 -- $7 integer: number of people. "total" counts all of them.
 -- Someone without a place is only in the list of the world.
 -- When several sources describe someone, the best placed one in the rules of the coverage is used:
--- the source of a country, then an impartial one, then the others.
+-- the source of a country, then an impartial one, then the others. The people and the steps have
+-- their own rules: a source can be right about a prize, and only know a name in English.
 WITH ranked AS (
     SELECT
         source.id,
+        subject.kind,
         row_number() OVER (
+            PARTITION BY subject.kind
             ORDER BY
                 rule.position NULLS LAST,
                 CASE rule.authority
@@ -23,11 +26,12 @@ WITH ranked AS (
                 source.code
         ) AS place
     FROM django_temporal_core_source AS source
+    CROSS JOIN (VALUES ('person'), ('step')) AS subject (kind)
     LEFT JOIN django_data_coverage_dataset AS dataset ON dataset.code = source.code
     LEFT JOIN django_data_coverage_sourcerule AS rule
       ON rule.dataset_id = dataset.id
      AND rule.domain = 'biographies'
-     AND rule.subject_kind = 'person'
+     AND rule.subject_kind = subject.kind
      AND rule.subject_key = ''
     WHERE source.is_published
 ),
@@ -39,7 +43,7 @@ told AS (
         person.valid_from_earliest, person.valid_from_latest, person.valid_from_precision,
         person.valid_to_earliest, person.valid_to_latest, person.valid_to_precision
     FROM django_biographies_person AS person
-    JOIN ranked ON ranked.id = person.source_id
+    JOIN ranked ON ranked.id = person.source_id AND ranked.kind = 'person'
     WHERE person.known_to IS NULL
     ORDER BY person.code, ranked.place, person.id
 ),
@@ -78,7 +82,7 @@ spot AS MATERIALIZED (
         ) AS place
     FROM chosen
     JOIN django_biographies_step AS step ON step.person = chosen.code AND step.known_to IS NULL
-    JOIN ranked ON ranked.id = step.source_id
+    JOIN ranked ON ranked.id = step.source_id AND ranked.kind = 'step'
     WHERE step.latitude IS NOT NULL
       AND (
         step.kind = 'birth'

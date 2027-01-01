@@ -198,6 +198,23 @@ class LifeView extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     spacing: 12,
     children: [
+      for (final note in known.notes)
+        if (known.sources.where((source) => source.code == note.source)
+            case final sources when sources.isNotEmpty)
+          Surface(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 8,
+              children: [
+                Semantics(
+                  header: true,
+                  child: Text(sources.first.publisher, style: bold),
+                ),
+                Text(sentence(note.text)),
+                SourceLink(note.url, label: texts.seeRecord),
+              ],
+            ),
+          ),
       ..._steps(),
       if (known.creations.isNotEmpty) _Creations(known.creations),
       if (known.url.isNotEmpty)

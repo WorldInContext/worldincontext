@@ -64,7 +64,7 @@ class Legend extends StatelessWidget {
         if (layer.credits.isNotEmpty)
           texts.labelled(
             layer.topic.name,
-            [for (final credit in layer.credits) shortCitation(credit.text)]
+            {for (final credit in layer.credits) shortCitation(credit.text)}
                 .join(' ; '),
           ),
     ];

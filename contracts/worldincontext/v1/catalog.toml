@@ -1514,10 +1514,10 @@ django_biographies_step = ["source_id", "known_to"]
 id = "biography_ranks"
 version = 1
 sql = "person_ranks.sql"
-order_by = ["place"]
+order_by = ["kind", "place"]
 max_rows = 1000
 timeout_ms = 2000
-output = { code = "text" }
+output = { kind = "text", code = "text" }
 [query.reads]
 django_temporal_core_source = ["id", "code", "is_published"]
 django_data_coverage_dataset = ["id", "code"]

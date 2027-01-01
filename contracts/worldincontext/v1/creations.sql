@@ -7,11 +7,13 @@
 --          it, or "all" for every time and for those that nobody dates.
 -- $6 integer: number of creations. "total" counts all of them.
 -- One without a place is only in the list of the world.
--- When several sources describe one, the best placed one is used, with the same rule as people.sql.
+-- When several sources describe one, the best placed one is used, with a rule like those of people.sql.
 WITH ranked AS (
     SELECT
         source.id,
+        subject.kind,
         row_number() OVER (
+            PARTITION BY subject.kind
             ORDER BY
                 rule.position NULLS LAST,
                 CASE rule.authority
@@ -21,11 +23,12 @@ WITH ranked AS (
                 source.code
         ) AS place
     FROM django_temporal_core_source AS source
+    CROSS JOIN (VALUES ('creation')) AS subject (kind)
     LEFT JOIN django_data_coverage_dataset AS dataset ON dataset.code = source.code
     LEFT JOIN django_data_coverage_sourcerule AS rule
       ON rule.dataset_id = dataset.id
      AND rule.domain = 'biographies'
-     AND rule.subject_kind = 'person'
+     AND rule.subject_kind = subject.kind
      AND rule.subject_key = ''
     WHERE source.is_published
 ),

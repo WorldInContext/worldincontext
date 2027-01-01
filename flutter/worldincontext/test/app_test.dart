@@ -2918,6 +2918,9 @@ void main() {
       await tester.tap(find.widgetWithText(ListRow, 'Ada Exemple'));
       await tester.pumpAndSettle();
       expect(client.requests.last, 'biography');
+      // What another source says of her, with its name.
+      expect(find.text("Bibliothèque d'exemple"), findsWidgets);
+      expect(find.text("Physicienne. Prix d'exemple"), findsOneWidget);
       expect(find.text('Son parcours'), findsOneWidget);
       expect(find.text('Naissance : Ville-Exemple'), findsOneWidget);
       expect(find.textContaining('début : 1930'), findsOneWidget);
