@@ -1,11 +1,18 @@
 """The essentials of the Art Institute of Chicago."""
 
-import time
+import json
+import tarfile
 
-from .museum_works import MuseumWorksProvider, Work, answer, years
+import requests
+from data_bridge import DownloadError
+from urllib3.exceptions import HTTPError
 
-_API = "https://api.artic.edu/api/v1/artworks"
-_PAGE = 100
+from .museum_works import MuseumWorksProvider, Work, years
+
+#: All the public data, that the museum writes again each week for those who want many works. Its
+#: API is for the pages of a site, and can ask for a browser.
+_FILE = "https://artic-api-data.s3.amazonaws.com/artic-api-data.tar.bz2"
+_WORKS = "artic-api-data/json/artworks/"
 _KEPT = (
     "title", "artist_ids", "artist_titles", "date_start", "date_end", "date_display",
     "place_of_origin", "medium_display", "gallery_title",
@@ -16,31 +23,35 @@ class ArtInstituteProvider(MuseumWorksProvider):
     name = "art_institute"
     display_name = "Art Institute of Chicago, œuvres phares"
     site_url = "https://www.artic.edu/collection"
-    documentation_url = "https://api.artic.edu/docs/"
+    documentation_url = "https://api.artic.edu/docs/#data-dumps"
     publisher = "Art Institute of Chicago"
     license_url = "https://www.artic.edu/terms"
-    dataset_url = _API
+    dataset_url = _FILE
     citation = "Art Institute of Chicago, www.artic.edu, CC0 1.0"
     number_property = "P4610"
     artist_property = "P6295"
     prefix = "artic"
 
     def collect(self, session, wikidata):
-        works, page, pages = {}, 0, 1
-        while page < pages:
-            if page:
-                time.sleep(1)  # As the museum asks.
-            page += 1
-            found = answer(
-                session,
-                f"{_API}/search",
-                **{"query[term][is_boosted]": "true"},
-                limit=_PAGE,
-                page=page,
-                fields=",".join(("id", *_KEPT)),
-            )
-            pages = found["pagination"]["total_pages"]
-            works |= {str(one["id"]): {name: one[name] for name in _KEPT} for one in found["data"]}
+        works = {}
+        try:
+            with session.get(_FILE, stream=True, timeout=120) as response:
+                response.raise_for_status()
+                # Nearly three gigabytes once unpacked: it is read on the way, and not kept.
+                with tarfile.open(fileobj=response.raw, mode="r|bz2") as archive:
+                    for member in archive:
+                        if not (member.isfile() and member.name.startswith(_WORKS)):
+                            continue
+                        one = json.load(archive.extractfile(member))
+                        if one["is_boosted"]:
+                            works[str(one["id"])] = {name: one[name] for name in _KEPT}
+        except (
+            requests.RequestException, HTTPError, tarfile.TarError, EOFError, OSError, ValueError,
+            KeyError,
+        ) as error:  # fmt: skip
+            raise DownloadError(f"{_FILE}: {error}") from error
+        if not works:
+            raise DownloadError(f"{_FILE}: no work is put forward.")
         return works
 
     def artists(self, kept):
