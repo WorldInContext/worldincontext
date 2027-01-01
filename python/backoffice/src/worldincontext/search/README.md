@@ -1,6 +1,6 @@
 # La recherche générale
 
-Un seul champ trouve un pays, une région, une ville, une personne, une loi, une société ou un lieu de pouvoir par son nom. L'API la donne avec `/v1/search`.
+Un seul champ trouve un pays, une région, une ville, une personne, une loi, une société, un lieu de pouvoir, une découverte ou une œuvre par son nom. L'API la donne avec `/v1/search`.
 
 Rien n'est tenu à la main. Le pipeline `search` relève tous les noms à la fin de chaque import qui a changé quelque chose, dans une seule table, `search_entry`. Seules les lignes différentes sont réécrites.
 

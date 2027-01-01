@@ -9,6 +9,7 @@ import 'lines.dart';
 import 'layers.dart';
 import 'config.dart';
 import 'freshness.dart';
+import 'culture/creations_api.dart';
 import 'culture/people_api.dart';
 import 'politics/elections_api.dart';
 import 'politics/elections_controller.dart';
@@ -40,6 +41,8 @@ class WorldController extends LoadingController {
 
   PoliticsApi get politics => _api.politics;
   PeopleApi get people => _api.people;
+
+  CreationsApi get creations => _api.creations;
 
   static DateTime _today() {
     final now = DateTime.now();

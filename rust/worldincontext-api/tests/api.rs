@@ -1498,6 +1498,17 @@ async fn known_creations_are_there_once_they_are_made() {
     assert_eq!(found, ["C3"]);
     assert_eq!(body["creations"][0]["place_kind"], "site");
 
+    // By its code, whatever the day.
+    let (status, body) = get(&app, "/v1/creations/C4").await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["creation"]["name"], "Carnet sans date");
+    assert_eq!(body["sources"][0]["code"], "sample-biographies");
+    let (status, body) = get(&app, "/v1/creations/C9").await;
+    assert_eq!(
+        (status, &body["error"]["code"]),
+        (404, &json!("unknown_creation"))
+    );
+
     // On the page of their author, in the order of their dates.
     let (_, body) = get(&app, "/v1/biographies/P1").await;
     let creations = body["creations"].as_array().unwrap().iter();
@@ -2850,6 +2861,11 @@ async fn one_field_finds_every_kind_of_things() {
     let painter = find(&app, "exemple", "&kind=person").await["results"][0].clone();
     assert_eq!(painter["key"], "wikidata/P1");
     assert_eq!(painter["detail"], "physicienne et peintre · 1900 – 1985");
+    let work = find(&app, "carnet", "").await["results"][0].clone();
+    assert_eq!(
+        (&work["kind"], &work["key"]),
+        (&json!("creation"), &json!("C4"))
+    );
     // A former name, and the number of a law.
     assert_eq!(
         names(&find(&app, "moulins", "").await),

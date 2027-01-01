@@ -64,11 +64,12 @@ struct FoundKind {
 
 #[derive(Serialize, ToSchema)]
 struct SearchResult {
-    /// `country`, `division`, `city`, `person`, `law`, `company` or `institution`. Ignore one you
-    /// do not know.
+    /// `country`, `division`, `city`, `person`, `law`, `company`, `institution` or `creation`. Ignore
+    /// one you do not know.
     #[schema(example = "city")]
     kind: String,
-    /// What the other routes ask for. The identifier of a territory, a company or an institution;
+    /// What the other routes ask for. The identifier of a territory, a company, an institution or a
+    /// creation;
     /// `scheme/code` for a person, and `chamber/code` for a law: only the first `/` separates them.
     #[schema(example = "cfdc73dd-f771-4f6f-92fc-9075e036cf5d")]
     key: String,

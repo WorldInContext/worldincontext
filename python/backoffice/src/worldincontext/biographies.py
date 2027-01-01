@@ -5,7 +5,7 @@ from datetime import timedelta
 from django_biographies.loading import BiographyLoader
 from django_biographies.models import Domain
 from django_data_bridge import Pipeline
-from django_data_coverage.models import Dataset, SourceRule
+from django_data_coverage.models import Authority, Dataset, SourceRule
 
 from worldincontext.providers.wikidata_people import ARTS, LETTERS, MUSIC, OTHER, SCIENCES, STAGE
 from worldincontext.sources import declare_source
@@ -20,6 +20,27 @@ _DOMAINS = (
     (STAGE, "Cinéma et scène", "Acteurs, cinéastes et danseurs."),
     (OTHER, "Autres personnalités", "Souverains, politiques, religieux, explorateurs, sportifs…"),
 )
+
+
+#: From the one to trust first, as in people.sql.
+_TRUST = [Authority.OFFICIAL, Authority.INTERNATIONAL, Authority.COMMUNITY]
+
+
+def best_told(model):
+    """The published ``Person`` or ``Creation`` of each code, by the source to trust first."""
+    rules = {
+        code: (position is None, position or 0, _TRUST.index(trust) if trust in _TRUST else 3)
+        for code, position, trust in SourceRule.objects.filter(
+            domain=COVERAGE, subject_kind="person", subject_key=""
+        ).values_list("dataset__code", "position", "authority")
+    }
+
+    def order(record):
+        return (*rules.get(record.source.code, (True, 0, 3)), record.source.code)
+
+    known = model.objects.current().filter(source__is_published=True).select_related("source")
+    # The best one is written last, over the others.
+    return {record.code: record for record in sorted(known, key=order, reverse=True)}
 
 
 class People(Pipeline):

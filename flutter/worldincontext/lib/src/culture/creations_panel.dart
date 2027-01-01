@@ -2,13 +2,16 @@ import 'package:flutter_workspace_kit/flutter_workspace_kit.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../address.dart';
+import '../api.dart';
 import '../format.dart';
 import '../icons.dart';
+import '../languages.dart';
 import '../parts.dart';
 import '../politics/politics_view.dart';
 import '../sharing.dart';
 import 'creations_api.dart';
 import 'creations_controller.dart';
+import 'people_api.dart';
 import 'people_panel.dart';
 
 /// The creation that is open, or the list of those of the day.
@@ -176,42 +179,92 @@ class _CreationPanel extends StatelessWidget {
     actions: [
       IconAction(Icons.close, 'Revenir à la liste', onPressed: creations.close),
     ],
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 12,
-      children: [
-        if (creation.description.isNotEmpty)
-          Text(sentence(creation.description)),
-        if (creation.made.isNotEmpty) Text('Date : ${creation.made}'),
-        if (creation.movement.isNotEmpty)
-          Text('Mouvement : ${creation.movement}'),
-        if (creation.location.isNotEmpty)
-          Text('${_placeLabel(creation.placeKind)} : ${creation.location}'),
-        if (creation.authors.isNotEmpty)
-          Surface(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Semantics(header: true, child: const Text('Par', style: bold)),
-                for (final author in creation.authors)
-                  ListRow(
-                    label: author.name,
-                    leading: const Icon(AppIcons.person),
-                    onTap: () => _openLife(context, author),
-                  ),
-              ],
-            ),
-          ),
-        if (creation.url.isNotEmpty)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: SourceLink(creation.url, label: 'Voir sa page'),
-          ),
-        for (final source
-            in creations.creations.value?.sources ?? const <Never>[])
-          SourceCard(source),
-      ],
+    child: CreationView(
+      creation: creation,
+      sources: creations.creations.value?.sources ?? const [],
+      lives: creations.lives,
     ),
+  );
+}
+
+/// Opens a creation, even if the map does not show it.
+void openCreation(
+  BuildContext context,
+  CreationsApi api,
+  PeopleApi lives,
+  String code,
+) => showModal<void>(
+  context,
+  name: WindowAddress.creation(code),
+  title: texts.searchKind('creation'),
+  maxWidth: 720,
+  headerActions: const [ShareButton(iconOnly: true)],
+  builder: (_) => PoliticsLoader(
+    load: () => api.find(code),
+    builder: (_, told) => told == null
+        ? Empty(texts.creationUnknown)
+        : CreationView(
+            creation: told.creation,
+            sources: told.sources,
+            lives: lives,
+            showsName: true,
+          ),
+  ),
+);
+
+/// What is known of a discovery or a work, and its authors.
+class CreationView extends StatelessWidget {
+  const CreationView({
+    super.key,
+    required this.creation,
+    required this.sources,
+    required this.lives,
+    this.showsName = false,
+  });
+
+  final Creation creation;
+  final List<Source> sources;
+
+  /// Tells the life of the authors.
+  final PeopleApi lives;
+
+  /// When nothing above says it.
+  final bool showsName;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: 12,
+    children: [
+      if (showsName) Text(creation.name, style: bold),
+      if (creation.description.isNotEmpty) Text(sentence(creation.description)),
+      if (creation.made.isNotEmpty) Text('Date : ${creation.made}'),
+      if (creation.movement.isNotEmpty)
+        Text('Mouvement : ${creation.movement}'),
+      if (creation.location.isNotEmpty)
+        Text('${_placeLabel(creation.placeKind)} : ${creation.location}'),
+      if (creation.authors.isNotEmpty)
+        Surface(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Semantics(header: true, child: const Text('Par', style: bold)),
+              for (final author in creation.authors)
+                ListRow(
+                  label: author.name,
+                  leading: const Icon(AppIcons.person),
+                  onTap: () => _openLife(context, author),
+                ),
+            ],
+          ),
+        ),
+      if (creation.url.isNotEmpty)
+        Align(
+          alignment: Alignment.centerLeft,
+          child: SourceLink(creation.url, label: 'Voir sa page'),
+        ),
+      for (final source in sources) SourceCard(source),
+    ],
   );
 
   void _openLife(BuildContext context, Author author) => showModal<void>(
@@ -221,7 +274,7 @@ class _CreationPanel extends StatelessWidget {
     maxWidth: 720,
     headerActions: const [ShareButton(iconOnly: true)],
     builder: (_) => PoliticsLoader(
-      load: () => creations.lives.find(author.code),
+      load: () => lives.find(author.code),
       builder: (_, life) => life == null
           ? const Empty('Sa vie n’est pas encore racontée ici.')
           : LifeView(life),

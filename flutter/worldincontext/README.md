@@ -71,6 +71,7 @@ Chaque vue a son adresse, après le `#` : la page, puis ce qu'elle montre. L'ouv
 | `#/network?chamber=<code>&kind=<sorte>` | Le réseau des intérêts déclarés |
 | `#/front?day=2023-03-20` | La une d'un jour |
 | `…&window=search:<texte>` | La recherche générale, avec ce qui est tapé |
+| `…&window=creation:<code>` | Une découverte ou une œuvre |
 | `…&window=company:<société>` ou `…&window=institution:<lieu>` | Tout ce qui est connu d'une société ou d'un lieu de pouvoir |
 | `…&window=ballot:<scrutin>` ou `…&window=text:<chambre>/<texte>` ou `…&window=person:<registre>/<code>` | Le détail d'un scrutin ou d'une loi, ou la fiche d'une personne, au-dessus de n'importe quelle page |
 

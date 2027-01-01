@@ -1631,6 +1631,38 @@ django_biographies_creation = [
 django_temporal_core_source = ["id", "code", "is_published"]
 
 [[query]]
+id = "creation"
+version = 1
+sql = "creation.sql"
+parameters = [{ name = "code", type = "text" }]
+order_by = ["place_in_list"]
+max_rows = 1
+timeout_ms = 2000
+[query.output]
+code = "text"
+name = "text"
+description = "text"
+authors = "json"
+movement = "text"
+made = "text"
+place_kind = "text"
+location = "text"
+latitude = "decimal"
+longitude = "decimal"
+url = "text"
+source = "text"
+[query.reads]
+django_biographies_creation = [
+    "id", "source_id", "code", "name", "description", "authors", "movement", "made",
+    "place_kind", "location", "latitude", "longitude", "url", "known_to",
+]
+django_temporal_core_source = ["id", "code", "is_published"]
+django_data_coverage_dataset = ["id", "code"]
+django_data_coverage_sourcerule = [
+    "dataset_id", "domain", "subject_kind", "subject_key", "authority", "position",
+]
+
+[[query]]
 id = "creations"
 version = 1
 sql = "creations.sql"

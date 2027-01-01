@@ -8,10 +8,10 @@ from datetime import date
 
 from django.db import connection
 from django_biographies.models import Person as Biography
-from django_data_coverage.models import Authority, SourceRule
 from django_geography_core.models import TerritoryName
 from django_mandates.models import Term
 
+from worldincontext.biographies import best_told
 from worldincontext.search.collect import LANGUAGE, Found
 
 PERSON = "person"
@@ -101,32 +101,6 @@ def _offices():
     return offices
 
 
-def _lives():
-    """By code, who is widely known: what for, and how much."""
-    trusted = {
-        Authority.OFFICIAL: 0,
-        Authority.INTERNATIONAL: 1,
-        Authority.COMMUNITY: 2,
-    }
-    rules = {
-        rule.dataset.code: (
-            rule.position is None,
-            rule.position or 0,
-            trusted.get(rule.authority, 3),
-        )
-        for rule in SourceRule.objects.filter(
-            domain="biographies", subject_kind="person", subject_key=""
-        ).select_related("dataset")
-    }
-    lives = {}
-    known = Biography.objects.current().filter(source__is_published=True)
-    for life in known.select_related("source"):
-        order = (*rules.get(life.source.code, (True, 0, 4)), life.source.code)
-        if life.code not in lives or order < lives[life.code][0]:
-            lives[life.code] = (order, life)
-    return {code: life for code, (_, life) in lives.items()}
-
-
 def _ties(row):
     scheme, code, _, mandate, career, _ = row
     ties = [("career", career)] * bool(career) + [("mandate", mandate)] * bool(mandate)
@@ -140,7 +114,7 @@ def _told(life):
 
 
 def collect(reference):
-    offices, lives = _offices(), _lives()
+    offices, lives = _offices(), best_told(Biography)
     with connection.cursor() as cursor:
         cursor.execute(_IDENTITIES, {"wikidata": _WIKIDATA})
         rows = cursor.fetchall()

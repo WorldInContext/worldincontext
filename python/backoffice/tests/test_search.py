@@ -163,6 +163,8 @@ def test_the_widely_known_are_found_once_even_if_they_led(world):
     ada = Entry.objects.get(key="wikidata/P1")
     assert (ada.kind, ada.name) == ("person", "Ada Exemple")
     assert ada.detail == "physicienne et peintre · 1900 – 1985"
+    work = Entry.objects.get(kind="creation", key="C4")
+    assert (work.name, work.nature, work.detail) == ("Carnet sans date", "arts", "Ada Exemple")
 
     # Only a shared code says that it is the same person, never the name.
     source = Source.objects.get(code="sample-biographies")
@@ -199,5 +201,6 @@ def test_every_kind_has_its_module():
     """``collect`` looks for them by this name: a typo would hide all the results of a kind."""
     for package in (
         "geography.borders", "politics.people", "politics.parliament", "economy.companies",
+        "culture.creations",
     ):  # fmt: skip
         assert find_spec(f"worldincontext.{package}.search")
