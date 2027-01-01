@@ -1,0 +1,57 @@
+{
+  "at": "1980-06-01",
+  "domain": "arts",
+  "domains": [
+    {
+      "code": "sciences",
+      "name": "Sciences",
+      "description": "Un domaine d'exemple."
+    },
+    {
+      "code": "arts",
+      "name": "Arts",
+      "description": ""
+    }
+  ],
+  "total": 2,
+  "people": [
+    {
+      "code": "P1",
+      "name": "Ada Exemple",
+      "description": "physicienne et peintre",
+      "born": "1900",
+      "died": "1985",
+      "place_kind": "birth",
+      "location": "Ville-Exemple",
+      "point": [
+        12.5,
+        51.5
+      ],
+      "certainly_valid": true
+    },
+    {
+      "code": "P2",
+      "name": "Léon Modèle",
+      "description": "",
+      "born": "XIIe siècle",
+      "died": "",
+      "place_kind": "birth",
+      "location": "Ville-Exemple",
+      "point": [
+        2.5,
+        46.5
+      ],
+      "certainly_valid": false
+    }
+  ],
+  "sources": [
+    {
+      "code": "sample-biographies",
+      "name": "Dictionnaire d'exemple",
+      "publisher": "Académie d'exemple",
+      "url": "",
+      "license": "CC0 1.0",
+      "note": "Personnes inventées."
+    }
+  ]
+}

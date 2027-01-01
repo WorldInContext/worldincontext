@@ -4,6 +4,9 @@ import 'package:flutter_geo_workspace/flutter_geo_workspace.dart';
 import 'api.dart';
 import 'culture/heritage_controller.dart';
 import 'culture/heritage_panel.dart';
+import 'culture/people_api.dart';
+import 'culture/people_controller.dart';
+import 'culture/people_panel.dart';
 import 'economy/companies_controller.dart';
 import 'economy/companies_panel.dart';
 import 'economy/works_controller.dart';
@@ -137,6 +140,15 @@ Layer? layerOf(
   'heritage' => HeritageLayer(
     topic,
     HeritageController(api.heritage, day, topic.key),
+  ),
+  'people' => PeopleLayer(
+    topic,
+    PeopleController(
+      api.people,
+      day,
+      domain: topic.key,
+      perspective: perspective,
+    ),
   ),
   'infrastructure' => InfrastructuresLayer(
     topic,
@@ -312,6 +324,115 @@ class HeritageLayer extends Layer {
   @override
   Widget panel({required ValueChanged<DateTime> onDay}) =>
       HeritagePanel(heritage: controller, onDay: onDay);
+}
+
+/// The known people, or the places of the life of the one that is open.
+class PeopleLayer extends Layer {
+  PeopleLayer(super.topic, this.controller);
+
+  @override
+  final PeopleController controller;
+
+  @override
+  bool get loading => controller.people.loading || controller.detail.loading;
+
+  @override
+  void goTo(DateTime day) => controller.goTo(day);
+
+  @override
+  Object? get _answer => controller.detail.value ?? controller.people.value;
+
+  @override
+  Iterable<MapMark> _marks() {
+    if (controller.detail.value case final life?) {
+      // One mark for each place, with the first thing that happened there.
+      final places = <LatLng, String>{};
+      for (final step in life.steps) {
+        if (step.point case final point?) {
+          places.putIfAbsent(
+            point,
+            () => [
+              stepLabel(step.kind),
+              if (step.location.isNotEmpty) step.location,
+            ].join(' : '),
+          );
+        }
+      }
+      return [
+        for (final (index, MapEntry(key: point, value: label))
+            in places.entries.indexed)
+          _mark(id: '$_place$index', label: label, point: point),
+      ];
+    }
+    return [
+      for (final person in controller.people.value!.people)
+        if (person.point case final point?)
+          _mark(id: person.code, label: person.name, point: point),
+    ];
+  }
+
+  /// Starts the identifier of a place of a life: no person has it.
+  static const _place = '#';
+
+  @override
+  String? get openId => controller.open?.code;
+
+  @override
+  void open(String id) {
+    // A place of the life that is open: its steps are already in the panel.
+    if (id.startsWith(_place)) return;
+    _open(
+      controller.people.value?.people.where((person) => person.code == id),
+      controller.openPerson,
+    );
+  }
+
+  @override
+  void close() => controller.close();
+
+  @override
+  String? get filter {
+    final chosen = [
+      if (controller.lives != Lives.day) controller.lives.name,
+      if (controller.place != LifePlace.life) controller.place.name,
+    ];
+    return chosen.isEmpty ? null : chosen.join('-');
+  }
+
+  @override
+  set filter(String? filter) {
+    final chosen = filter?.split('-') ?? const [];
+    controller.choose(
+      lives: Lives.values.asNameMap()[chosen.firstOrNull] ?? Lives.day,
+      place: LifePlace.values.asNameMap()[chosen.lastOrNull] ?? LifePlace.life,
+    );
+  }
+
+  @override
+  String get counted =>
+      controller.detail.value == null ? 'personnes' : 'lieux de sa vie';
+
+  @override
+  Iterable<Credit> get credits => [
+    for (final source
+        in controller.detail.value?.sources ??
+            controller.people.value?.sources ??
+            const <Source>[])
+      (text: source.name, source: source.code),
+  ];
+
+  @override
+  bool get byTerritory => true;
+
+  @override
+  Territory? get territory => controller.territory;
+
+  @override
+  void lookIn(Territory? territory) => controller.lookIn(territory);
+
+  @override
+  Widget panel({required ValueChanged<DateTime> onDay}) =>
+      PeoplePanel(people: controller, title: topic.name);
 }
 
 class InfrastructuresLayer extends Layer {

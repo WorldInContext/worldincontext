@@ -21,6 +21,7 @@ abstract final class AppIcons {
   static const company = IconData(0xe002, fontFamily: _family);
 
   static const heritage = Icons.castle_outlined;
+  static const person = Icons.person_outline;
   static const invention = Icons.lightbulb_outline;
 
   // The themes.
@@ -87,6 +88,7 @@ abstract final class AppIcons {
         'relations entre pays' => relations,
         'histoire et evenements' => Icons.history_edu,
         'culture et patrimoine' => heritage,
+        'personnalites' => person,
         _ => null,
       };
 
@@ -102,6 +104,16 @@ abstract final class AppIcons {
     'earthquake' => earthquake,
     'eruption' || 'volcanic-accident' => volcano,
     _ => null,
+  };
+
+  /// For the code of a domain of known people.
+  static IconData ofPeople(String domain) => switch (domain) {
+    'sciences' => Icons.science_outlined,
+    'arts' => Icons.palette_outlined,
+    'music' => Icons.music_note,
+    'letters' => Icons.menu_book,
+    'stage' => Icons.theater_comedy_outlined,
+    _ => person,
   };
 
   /// For the code of a kind of infrastructures.
