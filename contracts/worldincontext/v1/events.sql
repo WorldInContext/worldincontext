@@ -41,9 +41,6 @@ pieces AS MATERIALIZED (
     FROM drawn
     JOIN outline ON drawn.geometry && outline.box
 ),
-own AS MATERIALIZED (
-    SELECT geometry FROM pieces WHERE is_inside
-),
 near AS MATERIALIZED (
     -- The middle of a country is also inside one of its towns, and of the smaller states that
     -- were there before it: the territory must be at least a third of the size of the place.
@@ -53,27 +50,34 @@ near AS MATERIALIZED (
     WHERE outline.area_km2 >= coalesce(located.area_km2, 0) / 3
       AND (located.area_km2 IS NOT NULL OR located.is_event)
 ),
+cells AS MATERIALIZED (
+    -- The squares of 1 degree where a place can be in a piece or near it: 1 is the largest margin.
+    -- A place is then compared with the pieces of its square, not with those of the whole country.
+    SELECT x, y, pieces.is_inside, pieces.geometry
+    FROM pieces
+    CROSS JOIN LATERAL generate_series(
+        floor(ST_XMin(geometry) - 1)::int, floor(ST_XMax(geometry) + 1)::int
+    ) AS x
+    CROSS JOIN LATERAL generate_series(
+        floor(ST_YMin(geometry) - 1)::int, floor(ST_YMax(geometry) + 1)::int
+    ) AS y
+),
+compared AS MATERIALIZED (
+    SELECT
+        near.scheme, near.code,
+        bool_or(cells.is_inside AND ST_Intersects(cells.geometry, near.point)) AS is_in,
+        bool_or(
+            cells.is_inside AND ST_DWithin(cells.geometry, near.point, near.margin)
+        ) AS is_close,
+        bool_or(ST_Intersects(cells.geometry, near.point)) AS is_drawn
+    FROM near
+    JOIN cells
+      ON cells.x = floor(ST_X(near.point))::int AND cells.y = floor(ST_Y(near.point))::int
+    GROUP BY near.scheme, near.code
+),
 inside AS MATERIALIZED (
     -- The outlines are simplified: a port can be drawn in the sea, a little further than the coast.
-    SELECT near.scheme, near.code
-    FROM near
-    WHERE EXISTS (
-        SELECT 1
-        FROM own
-        WHERE own.geometry && near.point AND ST_Intersects(own.geometry, near.point)
-    ) OR (
-        EXISTS (
-            SELECT 1
-            FROM own
-            WHERE own.geometry && ST_Expand(near.point, near.margin)
-              AND ST_DWithin(own.geometry, near.point, near.margin)
-        )
-        AND NOT EXISTS (
-            SELECT 1
-            FROM pieces
-            WHERE pieces.geometry && near.point AND ST_Intersects(pieces.geometry, near.point)
-        )
-    )
+    SELECT scheme, code FROM compared WHERE is_in OR (is_close AND NOT is_drawn)
 ),
 touched AS MATERIALIZED (
     SELECT DISTINCT event.id, event.source_id, event.part_of

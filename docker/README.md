@@ -155,7 +155,7 @@ Sur le web, recharger la page déconnecte. Pour l'éviter pendant vos vérificat
 
 ## Fonctionnement
 
-`migrate` crée la base, ses tables et le compte `admin`. `api-access` crée ensuite deux comptes PostgreSQL pour l'API : `wic_api`, qui lit seulement les colonnes du [manifeste](../contracts/worldincontext/README.md), et `wic_auth`, qui sert à la connexion et à la création de compte. L'application ne parle qu'à l'API.
+`migrate` crée la base, ses tables et le compte `admin`. `api-access` crée ensuite deux comptes PostgreSQL pour l'API : `wic_api`, qui lit seulement les colonnes du [manifeste](../contracts/worldincontext/README.md), et `wic_auth`, qui sert à la connexion et à la création de compte. L'application ne parle qu'à l'API. `wic_api` a aussi ses propres réglages PostgreSQL, adaptés à ses lectures sur un disque SSD : ils passent avant ceux du serveur, et ne changent rien pour les imports.
 
 `emails` reçoit les demandes d'e-mails de l'API. Il n'a pas de port sur votre machine, et refuse tout appel sans le secret `EMAIL_API_SECRET`. `mailer` envoie ensuite les messages.
 
