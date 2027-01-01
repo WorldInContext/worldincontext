@@ -9084,6 +9084,7 @@
           "period",
           "url",
           "source",
+          "notes",
           "steps",
           "creations",
           "sources"
@@ -9118,6 +9119,13 @@
           "name": {
             "type": "string"
           },
+          "notes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PersonNote"
+            },
+            "description": "What the other sources say of the person in a few words, the one to trust first first."
+          },
           "period": {
             "$ref": "#/components/schemas/Bounds",
             "description": "From the birth to the death."
@@ -9139,6 +9147,27 @@
               "$ref": "#/components/schemas/LifeStep"
             },
             "description": "In the order of their start. Those that nobody dates come last: show them apart."
+          },
+          "url": {
+            "type": "string",
+            "description": "Its page in the source. Empty if there is none."
+          }
+        }
+      },
+      "PersonNote": {
+        "type": "object",
+        "required": [
+          "text",
+          "url",
+          "source"
+        ],
+        "properties": {
+          "source": {
+            "type": "string",
+            "description": "`code` of the source."
+          },
+          "text": {
+            "type": "string"
           },
           "url": {
             "type": "string",

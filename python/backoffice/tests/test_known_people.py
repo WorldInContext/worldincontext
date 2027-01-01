@@ -60,7 +60,7 @@ def answer(self, session, query):
         return [dict(zip(names.split(), value, strict=True)) for value in values]
 
     if "wikibase:sitelinks ?pages ." in query:
-        assert f">= {wikidata_people._PAGES}" in query
+        assert f">= {wikidata_people.PAGES}" in query
         return rows("item pages", [(f"Q{number}", str(300 - number)) for number in range(1, 7)])
     if "psv:P569" in query:
         return rows(
@@ -152,8 +152,11 @@ def test_steps_are_never_dated_by_guess(people):
 
 
 def test_an_import_says_how_much_to_trust_it(people):
-    rule = SourceRule.objects.get(domain="biographies")
-    assert (rule.dataset.code, rule.authority) == ("wikidata-people", "community")
+    rules = SourceRule.objects.filter(domain="biographies")
+    assert set(rules.values_list("dataset__code", "subject_kind", "authority")) == {
+        ("wikidata-people", "person", "community"),
+        ("wikidata-people", "step", "community"),
+    }
     assert Source.objects.get(code="wikidata-people").license == "CC0 1.0"
     call_command("run_pipeline", "wikidata-people")
     assert Person.objects.count() == 5

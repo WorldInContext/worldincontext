@@ -168,6 +168,8 @@ pub struct PersonDetail {
     url: String,
     /// `code` of the source that describes the person: the one to trust first.
     source: String,
+    /// What the other sources say of the person in a few words, the one to trust first first.
+    notes: Vec<PersonNote>,
     /// In the order of their start. Those that nobody dates come last: show them apart.
     steps: Vec<LifeStep>,
     /// Their known discoveries and works, in the order of their dates. Those that nobody dates come
@@ -175,6 +177,15 @@ pub struct PersonDetail {
     creations: Vec<PersonCreation>,
     /// Those of the person, of the steps and of the creations. Always show them: some licences require it.
     sources: Vec<CitedSource>,
+}
+
+#[derive(Serialize, ToSchema)]
+struct PersonNote {
+    text: String,
+    /// Its page in the source. Empty if there is none.
+    url: String,
+    /// `code` of the source.
+    source: String,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -248,8 +259,50 @@ struct StepRow {
     source: String,
 }
 
+impl StepRow {
+    /// Whether two sources tell the same step: someone is born once. A prize can be given the year
+    /// after its own, and a source can only know one of them.
+    fn is_also(&self, other: &Self) -> bool {
+        if self.kind != other.kind {
+            return false;
+        }
+        let years = |one: &Self| one.period.from.earliest.map(Date::year);
+        let is_named_alike = self.title.to_lowercase() == other.title.to_lowercase();
+        match (&*self.kind, years(self), years(other)) {
+            ("birth" | "death", ..) => true,
+            ("award", Some(year), Some(other)) => is_named_alike && year.abs_diff(other) <= 1,
+            ("award", ..) => is_named_alike,
+            (_, year, others) => {
+                is_named_alike && year == others && self.location == other.location
+            }
+        }
+    }
+}
+
+/// Removes what a better source also tells. The order stays.
+fn keep_best<T>(
+    told: Vec<T>,
+    is_same: impl Fn(&T, &T) -> bool,
+    rank: impl Fn(&T) -> Option<usize>,
+) -> Vec<T> {
+    let kept: Vec<bool> = told
+        .iter()
+        .map(|one| {
+            let place = rank(one);
+            !told
+                .iter()
+                .any(|other| rank(other) < place && is_same(one, other))
+        })
+        .collect();
+    told.into_iter()
+        .zip(kept)
+        .filter_map(|(one, is_kept)| is_kept.then_some(one))
+        .collect()
+}
+
 #[derive(Deserialize)]
 struct Ranked {
+    kind: String,
     code: String,
 }
 
@@ -346,40 +399,45 @@ pub async fn person(
     ApiPath(code): ApiPath<String>,
 ) -> Result<Json<PersonDetail>, ApiError> {
     let mut snapshot = bridge.engine().snapshot().await?;
-    let rows: Vec<PersonRow> = snapshot
+    let mut rows: Vec<PersonRow> = snapshot
         .fetch("biography_person", &[("person", &*code)])
         .await?;
     let ranks: Vec<Ranked> = snapshot.fetch("biography_ranks", &[]).await?;
-    let rank = |source: &str| ranks.iter().position(|ranked| ranked.code == source);
-    let Some(row) = rows.into_iter().min_by_key(|row| rank(&row.source)) else {
+    let rank = |kind: &str, source: &str| {
+        ranks
+            .iter()
+            .position(|ranked| ranked.kind == kind && ranked.code == source)
+    };
+    rows.sort_by_key(|row| rank("person", &row.source));
+    let mut rows = rows.into_iter();
+    let Some(row) = rows.next() else {
         return Err(ApiError::new(
             StatusCode::NOT_FOUND,
             "unknown_person",
             "This person is not known.",
         ));
     };
+    let notes: Vec<PersonNote> = rows
+        .filter(|other| !other.description.is_empty() && other.description != row.description)
+        .map(|other| PersonNote {
+            text: other.description,
+            url: other.url,
+            source: other.source,
+        })
+        .collect();
     let steps: Vec<StepRow> = snapshot
         .fetch("biography_steps", &[("person", &*code)])
         .await?;
-    let told: Vec<PersonCreation> = snapshot
+    // Told by several sources, a step is only given once: by the one to trust first.
+    let steps = keep_best(steps, StepRow::is_also, |step| rank("step", &step.source));
+    let creations: Vec<PersonCreation> = snapshot
         .fetch("biography_creations", &[("person", &*code)])
         .await?;
-    // The same one from several sources: the one to trust first.
-    let best = |code: &str| {
-        told.iter()
-            .filter(|one| one.code == code)
-            .map(|one| rank(&one.source))
-            .min()
-    };
-    let kept: Vec<bool> = told
-        .iter()
-        .map(|one| best(&one.code) == Some(rank(&one.source)))
-        .collect();
-    let creations: Vec<PersonCreation> = told
-        .into_iter()
-        .zip(kept)
-        .filter_map(|(one, is_kept)| is_kept.then_some(one))
-        .collect();
+    let creations = keep_best(
+        creations,
+        |one, other| one.code == other.code,
+        |one| rank("creation", &one.source),
+    );
     let mut sources: Vec<CitedSource> = snapshot.fetch("biography_sources", &[]).await?;
     for source in snapshot
         .fetch::<CitedSource>("creation_sources", &[])
@@ -391,6 +449,7 @@ pub async fn person(
     }
     sources.retain(|source| {
         source.code == row.source
+            || notes.iter().any(|note| note.source == source.code)
             || steps.iter().any(|step| step.source == source.code)
             || creations.iter().any(|one| one.source == source.code)
     });
@@ -404,6 +463,7 @@ pub async fn person(
         period: row.period,
         url: row.url,
         source: row.source,
+        notes,
         steps: steps
             .into_iter()
             .map(|step| LifeStep {
@@ -420,4 +480,53 @@ pub async fn person(
         creations,
         sources,
     }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn step(kind: &str, title: &str, year: Option<i32>, source: &str) -> StepRow {
+        let day = year.map(|year| Date::from_ordinal_date(year, 1).expect("a day"));
+        let precision = if year.is_some() { "year" } else { "unknown" };
+        serde_json::from_value(serde_json::json!({
+            "kind": kind, "title": title, "detail": "", "location": "", "latitude": null,
+            "longitude": null, "url": "", "source": source,
+            "valid_from_earliest": day, "valid_from_latest": day,
+            "valid_from_precision": precision, "valid_to_earliest": null,
+            "valid_to_latest": null, "valid_to_precision": "unknown",
+        }))
+        .expect("a step")
+    }
+
+    #[test]
+    fn a_step_told_twice_is_given_once_by_the_best_source() {
+        let told = vec![
+            step("birth", "", Some(1879), "good"),
+            step("birth", "", Some(1880), "other"),
+            step("award", "Prix Nobel de physique", Some(1921), "other"),
+            // Given the year after.
+            step("award", "prix Nobel de physique", Some(1922), "good"),
+            step("award", "Prix Nobel de physique", Some(1956), "other"),
+            step("work", "Berne", Some(1902), "other"),
+            step("work", "Berne", None, "other"),
+        ];
+        let kept = keep_best(told, StepRow::is_also, |step| {
+            Some(usize::from(step.source != "good"))
+        });
+        let years: Vec<_> = kept
+            .iter()
+            .map(|step| (&*step.source, step.period.from.earliest.map(Date::year)))
+            .collect();
+        assert_eq!(
+            years,
+            [
+                ("good", Some(1879)),
+                ("good", Some(1922)),
+                ("other", Some(1956)),
+                ("other", Some(1902)),
+                ("other", None),
+            ]
+        );
+    }
 }
