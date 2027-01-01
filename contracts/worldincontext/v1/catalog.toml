@@ -1194,7 +1194,7 @@ parameters = [
 order_by = ["place"]
 max_rows = 1
 timeout_ms = 2000
-output = { name = "text", place = "integer", biography = "text" }
+output = { name = "text", place = "integer", biography = "text", wikidata = "text" }
 [query.reads]
 django_parliament_participant = ["id", "scheme", "code", "name"]
 django_parliament_vote = ["ballot_id", "participant_id"]
@@ -2242,6 +2242,7 @@ valid_to_latest = "date"
 valid_to_precision = "text"
 certainly_valid = "boolean"
 source = "text"
+wikidata = "text"
 [query.reads]
 geography_perspective = ["id", "key"]
 geography_geometryversion = [
@@ -2337,6 +2338,28 @@ geography_territoryemblem = [
 geography_emblemimage = [
     "key", "media_type", "content", "author", "license", "license_url", "page_url", "restrictions",
 ]
+
+[[query]]
+id = "territory_item"
+version = 1
+sql = "territory_item.sql"
+parameters = [
+    { name = "territory_id", type = "uuid" },
+    { name = "valid_at", type = "date" },
+]
+order_by = ["place"]
+max_rows = 1
+timeout_ms = 2000
+output = { wikidata = "text", place = "integer" }
+[query.reads]
+geography_codescheme = ["id", "key"]
+geography_territorycode = [
+    "territory_id", "scheme_id", "code", "source",
+    "valid_from_earliest", "valid_from_latest", "valid_from_precision",
+    "valid_to_earliest", "valid_to_latest", "valid_to_precision", "known_to",
+]
+geography_territoryname = ["territory_id", "source", "known_to"]
+geography_territoryemblem = ["territory_id", "source", "known_to"]
 
 [[query]]
 id = "leader_careers"

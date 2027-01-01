@@ -220,8 +220,10 @@ class CompanyHistory extends StatelessWidget {
         for (final item in {
           for (final fact in facts)
             if (fact.scheme == 'wikidata') fact.value,
-        })
+        }) ...[
           TiesSection(ties: ties, party: Party.organization(item)),
+          ItemLinks(item),
+        ],
         for (final source in sources.values)
           SourceCard(source, showsAuthority: true),
       ],

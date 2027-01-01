@@ -339,6 +339,9 @@ class WorldController extends LoadingController {
   final emblems = Loaded<List<Emblem>>();
   final government = Loaded<Government>();
 
+  /// The Wikidata item of [openId] that day. Loaded apart: nothing else waits for it.
+  final item = Loaded<String?>();
+
   /// What happened in [openId] at any time, inside its borders of that day. Loaded apart too.
   final history = Loaded<Events>();
 
@@ -753,6 +756,7 @@ class WorldController extends LoadingController {
       profile,
       _ranks,
       emblems,
+      item,
       government,
       history,
       past,
@@ -945,6 +949,7 @@ class WorldController extends LoadingController {
       past,
       (request) => _api.elections.of(id, day: _known, cancellation: request),
     );
+    load(item, (request) => _api.itemOf(id, day: day, cancellation: request));
     // Nobody knows who will govern, nor the links of the future.
     if (isFuture) {
       government.clear();

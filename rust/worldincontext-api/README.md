@@ -81,6 +81,7 @@ Les comptes sont ceux du back-office. Tous les comptes actifs lisent les mêmes 
 | `GET /v1/territories/{id}/ranks?at&perspective&within` | Le rang du territoire pour chaque indicateur, 1 pour le chiffre le plus élevé, et le nombre de territoires classés. `within` compare les parties d'un territoire |
 | `GET /v1/territories/{id}/government?at` | Qui gouverne ce jour-là : les fonctions, leurs titulaires, le code qui mène à leur carrière et les sources qui le disent |
 | `GET /v1/territories/{id}/emblems?at` | Les drapeaux et blasons de ce jour, avec l'image, son auteur et sa licence |
+| `GET /v1/territories/{id}/wikidata?at` | L'identifiant Wikidata du territoire ce jour-là, qui mène à ses articles dans toutes les langues |
 | `GET /v1/territories/{id}/parliament?at` | Les assemblées du territoire : derniers scrutins et séances autour de ce jour |
 | `GET /v1/ballots/{id}` | Un scrutin : résultat, position des groupes et vote de chacun |
 | `GET /v1/territories/{id}/laws?at` | Les 50 dernières lois à cette date, et les textes en cours d'examen qui ont bougé depuis six mois |

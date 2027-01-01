@@ -114,6 +114,7 @@ void main() {
     ('government-1980', 'Government'),
     ('government-2020', 'Government'),
     ('emblems', 'Emblems'),
+    ('wikidata', 'TerritoryItem'),
     ('links', 'Links'),
     ('members', 'Links'),
     ('works-2020', 'WorkPlaces'),
@@ -179,6 +180,7 @@ void main() {
     expect(required('/v1/territories/{id}/ranks'), {'id', 'at', 'perspective'});
     expect(required('/v1/territories/{id}/parliament'), {'id', 'at'});
     expect(required('/v1/territories/{id}/emblems'), {'id', 'at'});
+    expect(required('/v1/territories/{id}/wikidata'), {'id', 'at'});
     expect(required('/v1/links/{kind}/{key}'), {
       'kind',
       'key',

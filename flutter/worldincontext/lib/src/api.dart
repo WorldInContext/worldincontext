@@ -170,6 +170,18 @@ class WorldApi {
     cancellation: cancellation,
   );
 
+  /// Its Wikidata item that day. Null if it is not known for sure.
+  Future<String?> itemOf(
+    String territoryId, {
+    required DateTime day,
+    Cancellation? cancellation,
+  }) => _client.get(
+    ['v1', 'territories', territoryId, 'wikidata'],
+    query: {'at': isoDay(day)},
+    decode: (json) => json['wikidata'] as String?,
+    cancellation: cancellation,
+  );
+
   /// Its flags and coats of arms that day. Empty if none is known.
   Future<List<Emblem>> emblems(
     String territoryId, {
@@ -484,7 +496,8 @@ class WorldEvent {
       citation = json['citation']! as String,
       note = json['note']! as String,
       period = Period.fromJson(json['period']! as Json),
-      source = json['source']! as String;
+      source = json['source']! as String,
+      wikidata = json['wikidata'] as String?;
 
   final int id;
 
@@ -516,6 +529,9 @@ class WorldEvent {
 
   /// The code of its [Source].
   final String source;
+
+  /// Its Wikidata item, if that is where it comes from.
+  final String? wikidata;
 
   bool get isEarthquake => kind == 'earthquake';
 

@@ -21,12 +21,16 @@ pub struct Person {
     /// both.
     #[schema(example = "Q2124")]
     biography: Option<String>,
+    /// Item of Wikidata: see `/v1/territories/{id}/wikidata`. Null if no source ties both.
+    #[schema(example = "Q2124")]
+    wikidata: Option<String>,
 }
 
 #[derive(Deserialize)]
 struct PersonRow {
     name: String,
     biography: Option<String>,
+    wikidata: Option<String>,
 }
 
 /// The name of someone who votes, declared interests or held an office.
@@ -61,6 +65,7 @@ pub async fn person(
         code,
         name: row.name,
         biography: row.biography,
+        wikidata: row.wikidata,
     }))
 }
 

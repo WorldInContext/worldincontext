@@ -151,11 +151,11 @@ class _SitePanel extends StatelessWidget {
             if (known.protections.isNotEmpty) _ProtectionsCard(known),
             if (known.linksKey.isNotEmpty)
               TiesSection(ties: ties, party: Party.monument(known.linksKey)),
-            if (known.url.isNotEmpty)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: SourceLink(known.url, label: texts.seeItsPage),
-              ),
+            ItemLinks(
+              known.linksKey,
+              page: known.url,
+              pageLabel: texts.seeItsPage,
+            ),
           ] else
             const Waiting(),
           for (final source

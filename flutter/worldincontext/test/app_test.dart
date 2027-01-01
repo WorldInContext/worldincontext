@@ -898,6 +898,64 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  /// The addresses of the links to Wikidata and Wikipedia.
+  List<String> items(WidgetTester tester) => [
+    for (final link in tester.widgetList<SourceLink>(find.byType(SourceLink)))
+      if (link.url.contains('wikidata.org')) link.url,
+  ];
+
+  const article =
+      'https://www.wikidata.org/wiki/Special:GoToLinkedPage/'
+      'frwiki,enwiki,dewiki,eswiki,itwiki,plwiki,ptwiki,nlwiki,ruwiki/';
+
+  testWidgets('a territory leads to Wikipedia and to its Wikidata item', (
+    tester,
+  ) async {
+    await start(tester);
+    await openFrance(tester);
+    expect(client.requests, contains('wikidata 2020-01-01'));
+    expect(find.text('Wikipédia'), findsOneWidget);
+    expect(items(tester), [
+      '${article}Q142',
+      'https://www.wikidata.org/wiki/Q142',
+    ]);
+  });
+
+  testWidgets('a territory without a known item has no link', (tester) async {
+    client.overrides['wikidata'] = {...fixture('wikidata'), 'wikidata': null};
+    await start(tester);
+    await openFrance(tester);
+    expect(items(tester), isEmpty);
+    expect(find.text('Wikipédia'), findsNothing);
+  });
+
+  testWidgets('only the number of an item leads to Wikidata', (tester) async {
+    const page = 'https://example.org/page';
+    Future<List<String>> shown(String? item, String page) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: WorkspaceThemes.atlas.data(Brightness.light),
+          home: ItemLinks(item, page: page),
+        ),
+      );
+      return [
+        for (final link in tester.widgetList<SourceLink>(
+          find.byType(SourceLink),
+        ))
+          link.url,
+      ];
+    }
+
+    for (final other in [null, '', 'P1', 'Q0', 'M0123', 'Q1/../x']) {
+      expect(await shown(other, page), [page], reason: '$other');
+      expect(await shown(other, ''), isEmpty, reason: '$other');
+    }
+    // The page that the source gives is not said twice.
+    const item = 'https://www.wikidata.org/wiki/Q7186';
+    expect(await shown('Q7186', item), ['${article}Q7186', item]);
+    expect(await shown('Q7186', page), ['${article}Q7186', item, page]);
+  });
+
   testWidgets('a restricted symbol is put in its context', (tester) async {
     final json = fixture('emblems');
     final flag = (json['emblems']! as List<Object?>).first! as Json;

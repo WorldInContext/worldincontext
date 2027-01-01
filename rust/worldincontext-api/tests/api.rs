@@ -1039,16 +1039,80 @@ async fn a_leader_leads_to_the_life_that_has_their_code() {
         )
         .await
         .unwrap();
-    for (code, life) in [
-        ("demo/0", json!("P1")),
-        ("govtrack/leader", json!("Q2124")),
-        ("wikidata/Q2124", json!("Q2124")),
-        ("demo/1", Value::Null),
+    for (code, life, item) in [
+        // "P1" is not the number of an item.
+        ("demo/0", json!("P1"), Value::Null),
+        ("govtrack/leader", json!("Q2124"), json!("Q2124")),
+        ("wikidata/Q2124", json!("Q2124"), json!("Q2124")),
+        ("demo/1", Value::Null, Value::Null),
     ] {
         let (status, body) = get(&app, &format!("/v1/people/{code}")).await;
         assert_eq!(status, 200, "{code}: {body}");
         assert_eq!(body["biography"], life, "{code}");
+        assert_eq!(body["wikidata"], item, "{code}");
     }
+
+    // The item does not need a life told here.
+    database
+        .execute("DELETE FROM django_biographies_person WHERE code = 'Q2124'")
+        .await
+        .unwrap();
+    let (_, body) = get(&app, "/v1/people/govtrack/leader").await;
+    assert_eq!(body["biography"], Value::Null);
+    assert_eq!(body["wikidata"], "Q2124");
+}
+
+#[tokio::test]
+async fn a_territory_has_the_item_of_the_day() {
+    let (app, mut database) = start("items").await;
+    let id = territory(&app, "2020-06-01", "France").await;
+    let item = async |day: &str| {
+        let (status, body) = get(&app, &format!("/v1/territories/{id}/wikidata?at={day}")).await;
+        assert_eq!(status, 200, "{body}");
+        body["wikidata"].clone()
+    };
+    assert_eq!(item("2020-06-01").await, Value::Null);
+
+    // A region has no code of Wikidata, but the page of its emblem is the one of its item.
+    database
+        .execute(
+            "UPDATE geography_territoryemblem
+             SET source = 'https://www.wikidata.org/wiki/Q18677983#P41'",
+        )
+        .await
+        .unwrap();
+    assert_eq!(item("2020-06-01").await, "Q18677983");
+
+    // A code comes first. One of the past that a single source gives can be of a king or a war.
+    let code = |code: &str, source: &str, start: &str, end: &str| {
+        format!(
+            "INSERT INTO geography_territorycode (
+                 record_id, territory_id, scheme_id, code, source, known_from,
+                 valid_from_earliest, valid_from_latest, valid_from_precision,
+                 valid_to_earliest, valid_to_latest, valid_to_precision
+             )
+             SELECT gen_random_uuid(), '{id}', id, '{code}', '{source}', now(), '{start}', '{start}', 'day',
+                 {end}, {end}, CASE WHEN {end} IS NULL THEN 'open' ELSE 'day' END
+             FROM geography_codescheme WHERE key = 'wikidata';"
+        )
+    };
+    let sql = [
+        "INSERT INTO geography_codescheme (key, name, description)
+         VALUES ('wikidata', 'Wikidata', '') ON CONFLICT DO NOTHING;"
+            .to_owned(),
+        code("Q142", "today", "1958-10-05", "NULL::date"),
+        code("Q69829", "atlas", "1940-07-10", "'1944-08-25'::date"),
+    ]
+    .concat();
+    database.execute(AssertSqlSafe(sql)).await.unwrap();
+    assert_eq!(item("2020-06-01").await, "Q142");
+    assert_eq!(item("1942-01-01").await, Value::Null);
+    let confirmed = code("Q69829", "register", "1940-07-10", "'1944-08-25'::date");
+    database.execute(AssertSqlSafe(confirmed)).await.unwrap();
+    assert_eq!(item("1942-01-01").await, "Q69829");
+
+    let (status, _) = get(&app, &format!("/v1/territories/{id}/wikidata?at=x")).await;
+    assert_eq!(status, 400);
 }
 
 #[test]
@@ -1650,6 +1714,7 @@ async fn events_are_those_of_the_day_or_the_history_of_a_territory() {
     assert_eq!(plague["places"][0]["point"], json!([2.5, 46.5]));
     assert_eq!(plague["period"]["from"]["precision"], "year");
     assert_eq!(plague["deaths"], 12000);
+    assert_eq!(plague["wikidata"], Value::Null);
     // What is not known is null, not 0.
     assert_eq!(
         (&flu["deaths"], &flu["deaths_below"]),
@@ -1691,6 +1756,11 @@ async fn events_are_those_of_the_day_or_the_history_of_a_territory() {
     for wrong in ["", "?at=soon"] {
         assert_eq!(get(&app, &format!("/v1/events{wrong}")).await.0, 400);
     }
+
+    let sql = "UPDATE django_events_event SET code = 'Q361' WHERE title = 'Peste'";
+    database.execute(sql).await.unwrap();
+    let (_, body) = get(&app, "/v1/events?at=1980-06-01").await;
+    assert_eq!(body["events"][0]["wikidata"], "Q361");
 
     database
         .execute("UPDATE django_temporal_core_source SET is_published = false")

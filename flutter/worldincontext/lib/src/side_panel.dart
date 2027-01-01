@@ -326,6 +326,7 @@ class _ProfilePanel extends StatelessWidget {
           if (world.isFuture) const _Future(),
           if (nameLanguageNote(world.openNames) case final note?) Text(note),
           ...emblemsSection(world.emblems, onRetry: world.retry),
+          ItemLinks(world.item.value),
           for (final division in world.openDivisions)
             ListRow(
               label: division.name,

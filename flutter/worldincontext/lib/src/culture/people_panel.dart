@@ -217,11 +217,7 @@ class LifeView extends StatelessWidget {
           ),
       ..._steps(),
       if (known.creations.isNotEmpty) _Creations(known.creations),
-      if (known.url.isNotEmpty)
-        Align(
-          alignment: Alignment.centerLeft,
-          child: SourceLink(known.url, label: texts.seeItsPage),
-        ),
+      ItemLinks(known.code, page: known.url, pageLabel: texts.seeItsPage),
       for (final source in known.sources) SourceCard(source),
     ],
   );

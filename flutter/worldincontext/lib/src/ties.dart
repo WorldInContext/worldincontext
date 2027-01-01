@@ -88,6 +88,7 @@ void openParty(BuildContext context, Ties ties, Party party) {
             ),
           ),
         TiesSection(ties: ties, party: party),
+        ItemLinks(party.key),
       ],
     ),
   );

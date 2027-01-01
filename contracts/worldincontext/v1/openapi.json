@@ -4663,6 +4663,74 @@
         ]
       }
     },
+    "/v1/territories/{id}/wikidata": {
+      "get": {
+        "tags": [
+          "item"
+        ],
+        "summary": "The Wikidata item of a territory on a day.",
+        "operationId": "item",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "`territory_id` on the map",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "description": "Day to show: a country can have had another item under a former regime.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "1980-06-01"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TerritoryItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_parameter`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/v1/timeline": {
       "get": {
         "tags": [
@@ -6737,6 +6805,14 @@
             "type": "string",
             "description": "In French. For an epidemic, its usual name or its disease.",
             "example": "Variole"
+          },
+          "wikidata": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Item of Wikidata: see `/v1/territories/{id}/wikidata`. Null if the source is another one.",
+            "example": "Q361"
           }
         }
       },
@@ -9144,6 +9220,14 @@
           },
           "scheme": {
             "type": "string"
+          },
+          "wikidata": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Item of Wikidata: see `/v1/territories/{id}/wikidata`. Null if no source ties both.",
+            "example": "Q2124"
           }
         }
       },
@@ -10708,6 +10792,31 @@
             "items": {
               "$ref": "#/components/schemas/PastResult"
             }
+          }
+        }
+      },
+      "TerritoryItem": {
+        "type": "object",
+        "required": [
+          "territory_id",
+          "at"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date"
+          },
+          "territory_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "wikidata": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Its page is `https://www.wikidata.org/wiki/{wikidata}`, the same in every language. Null if\nit is not known for sure.",
+            "example": "Q142"
           }
         }
       },

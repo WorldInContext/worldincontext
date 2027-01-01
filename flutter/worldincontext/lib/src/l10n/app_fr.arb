@@ -412,6 +412,8 @@
   "heritageMany": "sites",
   "heritageFind": "Trouver un nom, une ville ou un pays",
   "heritageNobody": "Aucun site de ce nom ou de ce lieu.",
+  "wikipedia": "Wikipédia",
+  "wikidata": "Wikidata",
   "seeItsPage": "Voir sa page",
   "seeOnMap": "Voir sur la carte",
   "tiesFailed": "Les liens n’ont pas pu être chargés.",

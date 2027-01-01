@@ -81,6 +81,9 @@ struct Event {
     period: Period,
     /// `code` of the source.
     source: String,
+    /// Item of Wikidata: see `/v1/territories/{id}/wikidata`. Null if the source is another one.
+    #[schema(example = "Q361")]
+    wikidata: Option<String>,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -117,6 +120,7 @@ struct EventRow {
     #[serde(flatten)]
     period: Period,
     source: String,
+    wikidata: Option<String>,
 }
 
 /// What was happening in the world on a day: epidemics, wars, battles, revolutions, treaties,
@@ -292,5 +296,6 @@ fn event(row: EventRow) -> Event {
         note: row.note,
         period: row.period,
         source: row.source,
+        wikidata: row.wikidata,
     }
 }

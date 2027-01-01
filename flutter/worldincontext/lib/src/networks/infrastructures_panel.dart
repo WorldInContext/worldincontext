@@ -220,8 +220,11 @@ class _PointPanel extends StatelessWidget {
               TrafficSection(traffic, day: infrastructures.day),
           if (point.linksKey.isNotEmpty)
             TiesSection(ties: ties, party: Party.monument(point.linksKey)),
-          if (point.evidence.isNotEmpty)
-            SourceLink(point.evidence, label: texts.learnMore),
+          ItemLinks(
+            point.linksKey,
+            page: point.evidence,
+            pageLabel: texts.learnMore,
+          ),
           for (final source
               in infrastructures.found.value?.sources ?? const <Source>[])
             if (source.code == point.source) SourceCard(source),

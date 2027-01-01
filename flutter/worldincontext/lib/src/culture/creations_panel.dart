@@ -246,11 +246,11 @@ class CreationView extends StatelessWidget {
             ],
           ),
         ),
-      if (creation.url.isNotEmpty)
-        Align(
-          alignment: Alignment.centerLeft,
-          child: SourceLink(creation.url, label: texts.seeCreationPage),
-        ),
+      ItemLinks(
+        creation.code,
+        page: creation.url,
+        pageLabel: texts.seeCreationPage,
+      ),
       for (final source in sources) SourceCard(source),
     ],
   );
