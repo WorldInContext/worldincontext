@@ -124,7 +124,7 @@ La fiche d'un pays montre ce qui le lie aux autres à la date choisie : ses alli
 
 ## Noms et sources
 
-Un territoire sans nom en français garde son nom dans une autre langue, l'anglais de préférence, avec la mention « Nom en anglais ». La carte cite toujours les sources de ses frontières, car certaines licences l'exigent, comme CC BY 4.0 pour Cliopatria. Le bouton d'information donne la citation entière et son lien.
+Un territoire sans nom dans la langue choisie garde son nom dans une autre langue, l'anglais de préférence, avec la mention « Nom en anglais ». La carte cite toujours les sources de ses frontières, car certaines licences l'exigent, comme CC BY 4.0 pour Cliopatria. Le bouton d'information donne la citation entière et son lien.
 
 ## Drapeaux et blasons
 
@@ -186,6 +186,15 @@ Le bouton **Apparence** choisit clair, sombre ou système, un thème, les deux c
 
 Pour ajouter un thème, complétez la liste `themes` de [`config.dart`](lib/src/config.dart) : aucun écran n'est à modifier. Voir [`flutter-workspace-kit`](../flutter-workspace-kit/#créer-un-thème).
 
+## Langues
+
+L'anglais n'est pas encore proposé, car il manque des écrans. Pour l'essayer, ajoutez `--dart-define=ENGLISH=true` : un bouton choisit alors la langue. Au départ, c'est celle du système, ou l'anglais si elle n'est pas proposée. Le choix est gardé sur l'appareil.
+
+- **Un texte** a le même nom dans [`app_fr.arb`](lib/src/l10n/app_fr.arb) et [`app_en.arb`](lib/src/l10n/app_en.arb). Le code le lit avec `texts.signOut`. `flutter pub get` écrit les classes, qui ne sont pas dans le dépôt ; après un changement, `flutter gen-l10n` les récrit.
+- **Une constante** ne peut pas contenir un texte : il ne changerait pas de langue.
+- **Une autre langue** demande un fichier `.arb` et une ligne dans [`languages.dart`](lib/src/languages.dart).
+- **Les noms** des territoires sont demandés à l'API dans la langue choisie.
+
 ## Icônes et logo
 
 Les icônes propres à l'application sont dans [`icons.dart`](lib/src/icons.dart), avec les noms des thèmes et des repères. Elles suivent les couleurs du thème, comme celles de Material. Un thème d'indicateurs ou de liens reçoit la sienne d'après son nom français, dans `AppIcons.ofTheme` ; renommé dans l'administration, il s'affiche sans icône. Voir [`design`](../../design/) pour en ajouter une ou changer le logo.
@@ -203,7 +212,7 @@ flutter test
 - Pas de date avant notre ère : l'API ne les enregistre pas encore.
 - Les contours de démonstration sont dessinés à la main.
 - Le curseur connaît le début et la fin des frontières, pas les trous éventuels entre les deux.
-- L'interface est en français. Le nom d'un indicateur est celui saisi dans l'administration, dans une seule langue.
+- L'interface n'est traduite qu'en partie, voir [Langues](#langues). Le nom d'un indicateur est celui saisi dans l'administration, dans une seule langue.
 - La liste des indicateurs est lue à l'ouverture : rechargez l'application après une publication.
 - Les paquets ne sont pas signés pour les magasins d'applications.
 

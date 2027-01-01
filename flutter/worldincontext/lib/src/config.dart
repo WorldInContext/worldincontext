@@ -9,8 +9,8 @@ const apiUrl = String.fromEnvironment(
   defaultValue: 'http://127.0.0.1:8080',
 );
 
-/// Of the names of the territories.
-const language = 'fr';
+/// Offers English too. Off until every screen is translated: `--dart-define=ENGLISH=true`.
+const hasEnglish = bool.fromEnvironment('ENGLISH');
 
 /// Shortcuts offered when the borders cover them, besides the years with profiles.
 const landmarks = [1, 500, 1000, 1500, 1800, 1900];
@@ -19,8 +19,8 @@ const landmarks = [1, 500, 1000, 1500, 1800, 1900];
 final themes = [
   WorkspaceThemes.atlas,
   WorkspaceThemes.aurora,
-  WorkspaceThemes.sepia.copyWith(label: 'Sépia'),
-  WorkspaceThemes.mono.copyWith(label: 'Contrasté'),
+  WorkspaceThemes.sepia,
+  WorkspaceThemes.mono,
 ];
 
 /// Searches offered in the titles of the works, contracts and grants, with commas between alternatives.

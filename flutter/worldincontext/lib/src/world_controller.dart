@@ -14,6 +14,7 @@ import 'history/events_controller.dart';
 import 'culture/front_controller.dart';
 import 'politics/hemicycle_controller.dart';
 import 'links_controller.dart';
+import 'languages.dart';
 import 'loaded.dart';
 import 'politics/network_controller.dart';
 import 'politics/politics_api.dart';
@@ -752,6 +753,38 @@ class WorldController extends LoadingController {
     super.retry();
   }
 
+  @override
+  void translate() {
+    askAgain(map);
+    askAgain(profile);
+    for (final (index, one) in _entered.indexed) {
+      final names = Loaded<Profile>();
+      load(
+        names,
+        (request) => _api.profile(
+          one.id,
+          day: day,
+          language: language.code,
+          cancellation: request,
+        ),
+        then: () {
+          // The reader can have left it in the meantime.
+          if (names.value case final profile?
+              when _entered.elementAtOrNull(index) == one) {
+            _entered[index] = (
+              id: one.id,
+              names: profile.names,
+              division: one.division,
+            );
+          }
+        },
+      );
+    }
+    for (final part in _parts) {
+      part.translate();
+    }
+  }
+
   /// Finds the days with data, then loads the map of one of them.
   void _loadTimeline() {
     map.cancel();
@@ -795,7 +828,7 @@ class WorldController extends LoadingController {
       perspective: _drawn,
       within: inside?.id,
       indicator: _indicator?.code,
-      language: language,
+      language: language.code,
       cancellation: request,
     ),
     keep: true,
@@ -819,8 +852,12 @@ class WorldController extends LoadingController {
     final id = _openId!;
     load(
       profile,
-      (request) =>
-          _api.profile(id, day: day, language: language, cancellation: request),
+      (request) => _api.profile(
+        id,
+        day: day,
+        language: language.code,
+        cancellation: request,
+      ),
     );
     load(
       _ranks,

@@ -1,5 +1,5 @@
 import '../api.dart';
-import '../config.dart';
+import '../languages.dart';
 import '../loaded.dart';
 import '../politics/politics_api.dart';
 
@@ -44,6 +44,9 @@ class FrontController extends LoadingController {
   }
 
   @override
+  void translate() => askAgain(profile);
+
+  @override
   void clear() {
     _shown = false;
     super.clear();
@@ -61,7 +64,7 @@ class FrontController extends LoadingController {
             (request) => _api.profile(
               lead.territoryId,
               day: _day,
-              language: language,
+              language: language.code,
               cancellation: request,
             ),
           );

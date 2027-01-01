@@ -1,0 +1,6 @@
+# Writes the classes of lib/src/l10n from its .arb files: one file for each language.
+arb-dir: lib/src/l10n
+template-arb-file: app_fr.arb
+output-localization-file: app_texts.dart
+output-class: AppTexts
+nullable-getter: false

@@ -6,6 +6,7 @@ import 'package:flutter_workspace_kit/flutter_workspace_kit.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'entrance_page.dart';
+import 'languages.dart';
 import 'provider_sign_in.dart';
 
 /// Signs in with an account of the back office, or creates one if the API allows it.
@@ -32,20 +33,29 @@ class LoginScreen extends StatefulWidget {
 }
 
 enum _Mode {
-  password('Connexion', 'Se connecter'),
-  signUp('Créer un compte', 'Créer le compte'),
-  link('Connexion par e-mail', 'Recevoir un lien'),
-  forgotten('Mot de passe oublié', 'Recevoir un lien');
+  password,
+  signUp,
+  link,
+  forgotten;
 
-  const _Mode(this.title, this.action);
+  String get title => switch (this) {
+    password => texts.signInTitle,
+    signUp => texts.signUpTitle,
+    link => texts.signInByEmail,
+    forgotten => texts.forgottenPassword,
+  };
 
-  final String title, action;
+  String get action => switch (this) {
+    password => texts.signIn,
+    signUp => texts.signUp,
+    link || forgotten => texts.sendMeLink,
+  };
 
   bool get isEmail => this == link || this == forgotten;
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final _form = FormController(requiredMessage: 'Ce champ est obligatoire.');
+  final _form = FormController(requiredMessage: texts.requiredField);
   final _password = FocusNode();
   bool _sending = false;
   _Mode _mode = _Mode.password;
@@ -61,7 +71,7 @@ class _LoginScreenState extends State<LoginScreen> {
     if (widget.providers case final providers?) {
       _error = switch (providers) {
         ProviderSignIn(:final error?) => loginError(error),
-        ProviderSignIn(wasRefused: true) => "La connexion n'a pas abouti.",
+        ProviderSignIn(wasRefused: true) => texts.signInFailed,
         _ => null,
       };
       providers
@@ -158,56 +168,47 @@ class _LoginScreenState extends State<LoginScreen> {
       if (_error case final error?)
         ErrorNotice(error)
       else if (widget.isForLink)
-        const Notice(
-          message:
-              'Connectez-vous avec votre compte pour confirmer votre adresse '
-              'e-mail.',
-          icon: Icons.info_outline,
-        )
+        Notice(message: texts.signInForLink, icon: Icons.info_outline)
       else if (widget.session.status == SessionStatus.expired)
-        const Notice(
-          message:
-              'Votre session est terminée. Reconnectez-vous pour continuer.',
-          icon: Icons.info_outline,
-        ),
+        Notice(message: texts.sessionOver, icon: Icons.info_outline),
       if (_mode.isEmail) ..._emailFields() else ..._passwordFields(),
       if (!_isSent)
         ActionButton(
           label: switch ((_sending, _mode.isEmail)) {
-            (true, true) => 'Envoi…',
-            (true, _) => 'Connexion…',
+            (true, true) => texts.sending,
+            (true, _) => texts.signingIn,
             _ => _mode.action,
           },
           size: ControlSize.large,
           onPressed: _sending ? null : _send,
         ),
       if (_mode.isEmail)
-        _change('Revenir au mot de passe', _Mode.password)
+        _change(texts.backToPassword, _Mode.password)
       else ...[
         if (_options.hasEmails) ...[
           ActionButton(
-            label: 'Recevoir un lien par e-mail',
+            label: texts.sendMeSignInLink,
             variant: Variant.outlined,
             tone: Tone.neutral,
             size: ControlSize.large,
             onPressed: _sending ? null : () => _become(_Mode.link),
           ),
           if (_mode == _Mode.password)
-            _change('Mot de passe oublié', _Mode.forgotten),
+            _change(texts.forgottenPassword, _Mode.forgotten),
         ],
         if (widget.providers != null)
           for (final provider in _options.providers)
             ActionButton(
-              label: 'Continuer avec ${provider.name}',
+              label: texts.continueWith(provider.name),
               variant: Variant.outlined,
               tone: Tone.neutral,
               size: ControlSize.large,
               onPressed: _sending ? null : () => _leaveFor(provider),
             ),
         if (_mode == _Mode.signUp)
-          _change("J'ai déjà un compte", _Mode.password)
+          _change(texts.haveAccount, _Mode.password)
         else if (_options.canSignUp)
-          _change('Créer un compte', _Mode.signUp),
+          _change(texts.signUpTitle, _Mode.signUp),
       ],
     ],
   );
@@ -221,14 +222,14 @@ class _LoginScreenState extends State<LoginScreen> {
   List<Widget> _passwordFields() => [
     AccessField(
       'username',
-      'Identifiant',
+      texts.username,
       autofill: AutofillHints.username,
       autofocus: true,
       onSubmitted: _send,
     ),
     AccessField(
       'password',
-      'Mot de passe',
+      texts.password,
       autofill: _mode == _Mode.signUp
           ? AutofillHints.newPassword
           : AutofillHints.password,
@@ -236,14 +237,8 @@ class _LoginScreenState extends State<LoginScreen> {
       onSubmitted: _send,
     ),
     if (_mode == _Mode.signUp) ...[
-      const Text('Au moins 8 caractères, et pas seulement des chiffres.'),
-      Text(
-        _options.hasEmails
-            ? 'Ajoutez ensuite votre adresse e-mail : sans elle, un mot de '
-                  'passe oublié ne peut pas être remplacé.'
-            : 'Un mot de passe oublié ne peut pas être remplacé : gardez-le '
-                  'bien.',
-      ),
+      Text(texts.passwordRule),
+      Text(_options.hasEmails ? texts.addEmailLater : texts.keepPassword),
     ],
   ];
 
@@ -266,72 +261,48 @@ class _LoginScreenState extends State<LoginScreen> {
       : [
           AccessField(
             'email',
-            'Adresse e-mail',
+            texts.email,
             autofill: AutofillHints.email,
             autofocus: true,
             onSubmitted: _send,
           ),
           Text(switch (_mode) {
-            _Mode.forgotten =>
-              'Le lien reçu permet de choisir un nouveau mot de passe.',
-            _ when _options.canSignUp =>
-              "Le lien reçu vous connecte. Si vous n'avez pas de compte, il "
-                  'en crée un.',
-            _ => 'Le lien reçu vous connecte.',
+            _Mode.forgotten => texts.linkChoosesPassword,
+            _ when _options.canSignUp => texts.linkSignsInOrUp,
+            _ => texts.linkSignsIn,
           }),
         ];
 }
 
 /// What to tell the user when the sign-in fails.
 String loginError(ApiException error) => switch (error) {
-  ApiErrorResponse(code: 'invalid_credentials') =>
-    'Identifiant ou mot de passe incorrect.',
-  ApiErrorResponse(code: 'username_taken') => 'Cet identifiant est déjà pris.',
-  ApiErrorResponse(code: 'invalid_username') =>
-    "L'identifiant ne peut contenir que des lettres, des chiffres "
-        'et les signes @ . + - _',
-  ApiErrorResponse(code: 'weak_password') =>
-    'Choisissez un mot de passe plus difficile à deviner.',
-  ApiErrorResponse(code: 'second_factor_unsupported') =>
-    'Ce compte utilise une clé de sécurité, '
-        "que l'application ne gère pas encore.",
-  ApiErrorResponse(code: 'wrong_code') =>
-    'Ce code est faux, ou a déjà servi. Attendez le suivant, puis réessayez.',
-  ApiErrorResponse(code: 'invalid_challenge') =>
-    'Trop de temps a passé. Recommencez la connexion.',
+  ApiErrorResponse(code: 'invalid_credentials') => texts.errorCredentials,
+  ApiErrorResponse(code: 'username_taken') => texts.errorUsernameTaken,
+  ApiErrorResponse(code: 'invalid_username') => texts.errorUsername,
+  ApiErrorResponse(code: 'weak_password') => texts.errorWeakPassword,
+  ApiErrorResponse(code: 'second_factor_unsupported') => texts.errorSecurityKey,
+  ApiErrorResponse(code: 'wrong_code') => texts.errorCode,
+  ApiErrorResponse(code: 'invalid_challenge') => texts.errorTooSlow,
   ApiErrorResponse(code: 'second_factor_enabled') =>
-    'La double authentification est déjà activée sur ce compte.',
-  ApiErrorResponse(code: 'sign_in_again') =>
-    'Par sécurité, déconnectez-vous et reconnectez-vous, puis recommencez '
-        'dans les 10 minutes.',
-  ApiErrorResponse(code: 'no_account') =>
-    "Aucun compte n'est relié à cet utilisateur. "
-        "Demandez à l'administrateur.",
-  ApiErrorResponse(code: 'email_taken') =>
-    'Un autre compte utilise déjà cette adresse. Connectez-vous avec lui.',
-  ApiErrorResponse(code: 'invalid_email') =>
-    "Cette adresse e-mail n'est pas valable.",
-  ApiErrorResponse(code: 'emails_unavailable') =>
-    'Les e-mails ne partent pas pour le moment. Réessayez plus tard.',
-  ApiErrorResponse(code: 'invalid_link') =>
-    'Ce lien ne fonctionne plus. Demandez-en un autre.',
-  ApiErrorResponse(code: 'other_account') =>
-    'Ce lien a été demandé par un autre compte. Connectez-vous avec lui.',
-  ApiErrorResponse(code: 'no_password') =>
-    "Ce compte n'a pas de mot de passe. Choisissez-en un avec « Mot de passe "
-        'oublié », sur la page de connexion.',
+    texts.errorSecondFactorEnabled,
+  ApiErrorResponse(code: 'sign_in_again') => texts.errorSignInAgain,
+  ApiErrorResponse(code: 'no_account') => texts.errorNoAccount,
+  ApiErrorResponse(code: 'email_taken') => texts.errorEmailTaken,
+  ApiErrorResponse(code: 'invalid_email') => texts.errorEmail,
+  ApiErrorResponse(code: 'emails_unavailable') => texts.errorEmailsUnavailable,
+  ApiErrorResponse(code: 'invalid_link') => texts.errorLink,
+  ApiErrorResponse(code: 'other_account') => texts.errorOtherAccount,
+  ApiErrorResponse(code: 'no_password') => texts.errorNoPassword,
   ApiErrorResponse(code: 'provider_failed' || 'provider_unavailable') =>
-    'Ce service ne permet pas de se connecter pour le moment.',
+    texts.errorProvider,
   ApiErrorResponse(code: 'too_many_attempts', :final retryAfter) =>
     retryAfter == null
-        ? "Trop d'essais. Réessayez plus tard."
-        : "Trop d'essais. Réessayez dans ${_wait(retryAfter)}.",
-  ApiUnreachable() =>
-    'Le serveur ne répond pas. Vérifiez la connexion, puis réessayez.',
-  _ => "La connexion n'a pas fonctionné. Réessayez plus tard.",
+        ? texts.errorTooManyAttempts
+        : _tooManyAttempts(retryAfter),
+  ApiUnreachable() => texts.errorUnreachable,
+  _ => texts.errorSignIn,
 };
 
-String _wait(Duration time) {
-  if (time.inSeconds < 60) return '${time.inSeconds} s';
-  return '${(time.inSeconds / 60).ceil()} min';
-}
+String _tooManyAttempts(Duration wait) => wait.inSeconds < 60
+    ? texts.errorTooManyAttemptsSeconds(wait.inSeconds)
+    : texts.errorTooManyAttemptsMinutes((wait.inSeconds / 60).ceil());
