@@ -99,13 +99,12 @@ Après 26 heures sans sauvegarde réussie, `docker compose ps` montre `backup` c
 
 ## Restaurer
 
-Ici, ou sur un nouveau serveur avec le même `.env`. **La base actuelle est remplacée**, une fois la restauration terminée :
+Ici, ou sur un nouveau serveur avec le même `.env`. **La base actuelle est remplacée** une fois la restauration terminée, et les fichiers de la même sauvegarde sont remis avec elle. Une sauvegarde interrompue n'est jamais restaurée :
 
 ```sh
 docker compose down
 docker compose up --build --detach --wait db
-docker compose run --rm --build --no-deps backup restore   # ou restore <identifiant de la liste>
-docker compose run --rm --no-deps backup restore-files   # sur un nouveau serveur
+docker compose run --rm --build --no-deps backup restore   # ou restore <date de la liste>
 docker compose up --build --detach --wait
 ```
 

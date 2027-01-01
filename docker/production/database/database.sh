@@ -3,11 +3,11 @@
 #   create              Create what is missing: the account of Django, and its empty database
 #   daily               Back up every day at BACKUP_TIME, and try a restoration every month
 #   now                 Back up
-#   list                List the backups
+#   list                List the backups, by their date
 #   try                 Restore the last backup in another database, then delete it
-#   restore [id]        Replace the database by a backup, the last one by default
-#   restore-files [id]  The same for the files: those of the sources, and the DKIM key
-#   env [id]            Show the .env of a backup
+#   restore [date]      Replace the database and the files by a backup, the last one by default. The
+#                       files are those of the sources, and the DKIM key
+#   env [date]          Show the .env of a backup
 #   import              Replace the database by the dump of another computer, read from the input.
 #                       Its accounts are disabled, as their passwords can be public
 # Uses the PG* variables of an administrator, and the RESTIC_* ones.
@@ -57,8 +57,24 @@ replace() {
     echo "$database is replaced. Start the suite: it gives the API its rights again."
 }
 
+# A backup is two snapshots with the same date as a tag: the database, then the files. It is complete
+# once it has its files, so a database alone is what an interrupted backup left.
+dates_of() {
+    restic snapshots --json --tag "$1" | grep --only-matching --extended-regexp '[0-9]{8}T[0-9]{6}Z' | sort --unique
+}
+
+# The date given if this backup is complete, or the last one.
+complete() {
+    found=$(dates_of files | if [ -n "${1:-}" ]; then grep --line-regexp --fixed-strings "$1"; else tail -1; fi) || true
+    if [ -z "$found" ]; then
+        echo "There is no complete backup${1:+ of $1}. See: database.sh list" >&2
+        exit 1
+    fi
+    echo "$found"
+}
+
 dump_of() {
-    restic dump --quiet --tag database "$1" /worldincontext.dump
+    restic dump --quiet --tag "database,$1" latest /worldincontext.dump
 }
 
 now() {
@@ -68,13 +84,23 @@ now() {
     if [ "$status" = 10 ]; then restic init; fi
     restic unlock --quiet  # what a stopped backup left
     # Not compressed by pg_dump, so that restic only sends what changed. new_database adds PostGIS.
-    restic backup --quiet --tag database --stdin-filename worldincontext.dump \
+    start=$(date +%s)
+    date=$(date --utc --date "@$start" +%Y%m%dT%H%M%SZ)
+    # The same time for both, so that "forget" always keeps or deletes them together.
+    time=$(date --date "@$start" "+%F %T")
+    restic backup --quiet --tag "database,$date" --time "$time" --stdin-filename worldincontext.dump \
         --stdin-from-command -- pg_dump --format=custom --compress=0 \
         --exclude-extension=postgis "$database"
-    restic backup --quiet --tag files /files
-    restic forget --quiet --group-by tags --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune
+    restic backup --quiet --tag "files,$date" --time "$time" /files
+    # Read first, as an error must stop here: without the files, every database would look alone.
+    databases=$(dates_of database)
+    files=$(dates_of files)
+    for alone in $(comm -23 <(echo "$databases") <(echo "$files")); do
+        restic forget --quiet --tag "database,$alone" --unsafe-allow-remove-all
+    done
+    restic forget --quiet --group-by paths --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune
     restic check --quiet --read-data-subset=3%
-    echo "Backed up on $(date --iso-8601=seconds) in $RESTIC_REPOSITORY."
+    echo "Backed up: $date, in $RESTIC_REPOSITORY."
 }
 
 try() {
@@ -84,11 +110,12 @@ try() {
         echo "Not enough free disk to try a restoration." >&2
         exit 1
     fi
-    load restore_trial < <(dump_of latest)
+    date=$(complete)
+    load restore_trial < <(dump_of "$date")
     count="SELECT count(*) FROM django_migrations"
     test "$(sql --dbname restore_trial --command "$count")" -gt 0
     size=$(sql --dbname postgres --command "SELECT pg_size_pretty(pg_database_size('restore_trial'))")
-    echo "The last backup can be restored: $size."
+    echo "The backup $date can be restored: $size."
 }
 
 daily() {
@@ -113,13 +140,18 @@ daily() {
 
 case ${1:-} in
     create | daily | now | try) "$1" ;;
-    list) restic snapshots --group-by tags ;;
+    list) dates_of files ;;
     restore)
-        load restored < <(dump_of "${2:-latest}")
+        date=$(complete "${2:-}")
+        load restored < <(dump_of "$date")
+        restic restore --quiet --tag "files,$date" latest --target / --exclude /files/env
         replace restored
+        echo "Restored: $date, the database and the files."
         ;;
-    restore-files) restic restore --quiet --tag files "${2:-latest}" --target / --exclude /files/env ;;
-    env) restic dump --quiet --tag files "${2:-latest}" /files/env ;;
+    env)
+        date=$(complete "${2:-}")
+        restic dump --quiet --tag "files,$date" latest /files/env
+        ;;
     import)
         load restored
         sql --dbname restored --command "UPDATE auth_user SET is_active = false, password = '!'"
