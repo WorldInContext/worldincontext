@@ -56,7 +56,7 @@ def collect(world):
         RecordedFact.objects.filter(pipeline__code__in=registers)
         .order_by()
         .values_list("pipeline__code")
-        .annotate(Count("pk"))
+        .annotate(Count("key"))
     )
     yield from world.entries(
         (CAREERS, code, country, None, None, count)

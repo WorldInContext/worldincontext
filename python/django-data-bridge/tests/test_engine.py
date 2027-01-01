@@ -79,6 +79,18 @@ def test_only_what_changed_is_recorded(supplier):
 
 
 @pytest.mark.django_db
+def test_thousands_of_facts_can_change_at_once(supplier):
+    def rows(numbers, price):
+        return HEADER + "".join(f"part{number},{price}\n" for number in numbers)
+
+    supplier["text"] = rows(range(2500), 1)
+    assert counts(run()) == (2500, 0, 0, 0, 0)
+    supplier["text"] = rows(range(1200), 2)
+    assert counts(run(allow_withdrawals=True)) == (0, 1200, 1300, 0, 0)
+    assert counts(run()) == (0, 0, 0, 1200, 0)
+
+
+@pytest.mark.django_db
 def test_the_file_is_kept_with_its_license(supplier):
     snapshot = run().snapshot
     assert (snapshot.license, snapshot.version) == ("CC0", "1")
@@ -320,12 +332,13 @@ def test_a_pattern_finds_the_pipelines_of_every_package(tmp_path, monkeypatch):
             get_pipelines()
 
 
-def test_every_model_is_audited():
+def test_every_model_is_audited_except_the_facts():
     from django.apps import apps
     from django_boosted.models import AuditMixin
 
     models = apps.get_app_config("django_data_bridge").get_models()
-    assert all(issubclass(model, AuditMixin) for model in models)
+    # There are millions of facts, and their run is audited.
+    assert [model for model in models if not issubclass(model, AuditMixin)] == [RecordedFact]
 
 
 def described():
