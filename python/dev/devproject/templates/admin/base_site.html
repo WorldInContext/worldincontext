@@ -1,0 +1,17 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+{# The other languages, next to the links of the account. Each one is written in itself. #}
+{% block userlinks %}
+{% get_current_language as current %}
+{% get_available_languages as languages %}
+{% for code, name in languages %}{% if code != current %}
+{% get_language_info for code as language %}
+<form id="language-form-{{ code }}" method="post" action="{% url "set_language" %}" style="display: inline">
+  {% csrf_token %}
+  <input type="hidden" name="language" value="{{ code }}">
+  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+  <button type="submit" lang="{{ code }}" style="all: unset; cursor: pointer; text-decoration: underline">{{ language.name_local|capfirst }}</button>
+</form> /
+{% endif %}{% endfor %}
+{{ block.super }}
+{% endblock %}

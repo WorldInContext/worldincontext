@@ -1,4 +1,5 @@
 {% extends "admin_boost/admin_boost_form.html" %}
+{% load i18n %}
 
 {% block content %}
 {% if error %}<p class="errornote">{{ error }}</p>{% endif %}
@@ -19,15 +20,21 @@
     </div>
     {% endfor %}
   </fieldset>
-  <div class="submit-row"><input type="submit" class="default" name="run" value="Run"></div>
+  <div class="submit-row"><input type="submit" class="default" name="run" value="{% translate "Run" %}"></div>
 </form>
 {% endif %}
 {% if rows is not None %}
 <p>
   {% if is_too_long %}
-  More than {{ query.max_rows }} rows: the API would refuse to answer. Here are the first ones.
+  {% blocktranslate trimmed with max=query.max_rows %}
+  More than {{ max }} rows: the API would refuse to answer. Here are the first ones.
+  {% endblocktranslate %}
   {% else %}
-  {{ rows|length }} row{{ rows|length|pluralize }}.
+  {% blocktranslate trimmed count counter=rows|length %}
+  {{ counter }} row.
+  {% plural %}
+  {{ counter }} rows.
+  {% endblocktranslate %}
   {% endif %}
 </p>
 <div class="module" style="overflow-x: auto">
