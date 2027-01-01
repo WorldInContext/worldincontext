@@ -15,6 +15,8 @@ from worldincontext.networks.infrastructures.kinds import (
     AIRPORTS,
     CABLES,
     KINDS,
+    MUSEUMS,
+    PARKS,
     PORTS,
     POWER_PLANTS,
     RAILWAYS,
@@ -22,6 +24,8 @@ from worldincontext.networks.infrastructures.kinds import (
     STATIONS,
 )
 from worldincontext.providers.emodnet_cables import EmodnetCablesProvider
+from worldincontext.providers.french_museums import FrenchMuseumsProvider
+from worldincontext.providers.national_park_service import NationalParksProvider
 from worldincontext.providers.natural_earth_transport import (
     NaturalEarthPortsProvider,
     NaturalEarthRailwaysProvider,
@@ -151,4 +155,31 @@ class Cables(InfrastructurePipeline):
         "n'a pas de câble. L'état est celui de décembre 2026, quelle que soit la date choisie, et "
         "deux pays se contredisent parfois sur un même câble. Seuls les câbles d'Orange ont une "
         "année de pose ; les autres ne sont montrés que depuis 2025."
+    )
+
+
+class FrenchMuseums(InfrastructurePipeline):
+    code = "french-museums"
+    name = "Musées de France (ministère de la Culture)"
+    kind = MUSEUMS
+    provider = FrenchMuseumsProvider()
+    refresh_every = timedelta(days=30)
+    keep_files = 1
+    note = (
+        "Les musées qui ont l'appellation « musée de France » : des musées privés très visités "
+        "n'y sont pas, ni les monuments et les châteaux qui ne sont pas des musées. La source ne "
+        "donne pas de date d'ouverture : avant 2025, seuls les musées dont elle connaît la "
+        "fréquentation sont montrés."
+    )
+
+
+class NationalParks(InfrastructurePipeline):
+    code = "nps-parks"
+    name = "Parcs nationaux des États-Unis (National Park Service)"
+    kind = PARKS
+    provider = NationalParksProvider()
+    note = (
+        "Les sites dont le National Park Service compte les visiteurs. Leur nom vient de Wikidata. "
+        "Un parc est un point, même s'il est très étendu ou fait de plusieurs morceaux. Avant "
+        "2025, seuls les sites déjà comptés sont montrés."
     )

@@ -181,6 +181,23 @@ REGIONS = tuple(
 )
 
 
+def department_of(commune):
+    """The department of the code of a municipality, or of a postal code. None if there is none."""
+    known = {department for _, _, _, departments, _ in REGIONS for department in departments}
+    # A postal code starting with 20 does not say which part of Corsica it is.
+    found = commune[: 3 if commune.startswith("97") else 2]
+    return found if found in known else None
+
+
+def region_of(department, year):
+    """The region in the middle of a year."""
+    day = date(year, 7, 1)
+    for code, start, end, departments, _ in REGIONS:
+        if department in departments and start <= day and (end is None or day < end):
+            return code
+    raise ValueError(f"No region for {department} in {year}.")
+
+
 #: Local authorities that are neither a region nor a department: code, first day and region. The
 #: departments that they cover still exist for the State.
 _OTHER_AUTHORITIES = (

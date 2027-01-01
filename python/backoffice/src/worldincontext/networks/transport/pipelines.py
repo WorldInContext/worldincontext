@@ -3,14 +3,13 @@
 To add a source, write a provider that yields ``FigureRecord``, then a pipeline here.
 """
 
-from dataclasses import replace
 from functools import partial
 
-from data_bridge import Rejection
 from django_data_coverage.models import Authority, Role
 from django_infrastructures.models import Infrastructure
 
 from worldincontext.figures.pipelines import DivisionFigures
+from worldincontext.figures.places import PlaceFigures
 from worldincontext.figures.statistics import CountryStatistic, Statistic
 from worldincontext.providers import eurostat_transport as eurostat
 from worldincontext.providers import sncf
@@ -108,37 +107,8 @@ class RegionTraffic(TrafficPipeline, DivisionFigures):
     """The traffic of the parts of a country."""
 
 
-class PlaceTraffic(TrafficPipeline):
-    """The traffic of airports or stations: the infrastructures of another import.
-
-    The key of a figure is the ``record_id`` of the infrastructure, the same in all its versions.
-    """
-
-    subject_kind = level = "infrastructure"
-    after = ()
-    #: Code of the source of the infrastructures, which has to be imported before.
-    places: str
-
-    @property
-    def needs(self):
-        return (self.places,)
-
-    def get_places(self):
-        """The ``record_id`` and the name of each infrastructure, by the code of the figures."""
-        raise NotImplementedError
-
-    def facts(self, records, dataset):
-        places, unknown = self.get_places(), {}
-        for record in records:
-            if isinstance(record, Rejection):
-                yield record
-            elif record.country in places:
-                key, label = places[record.country]
-                yield self.to_fact(replace(record, label=label), key)
-            else:
-                unknown[record.country] = record.label
-        for code, label in unknown.items():
-            yield Rejection(f"place/{code}", f"{label} is not among the places of {self.places}.")
+class PlaceTraffic(TrafficPipeline, PlaceFigures):
+    """The traffic of each airport or station."""
 
 
 # Europe: Eurostat
@@ -243,14 +213,6 @@ class EachAirportFreight(AirportTraffic):
 class StationTraffic(PlaceTraffic):
     authority = Authority.OFFICIAL
     places = "sncf-stations"
-
-    def get_places(self):
-        stations = Infrastructure.objects.current().filter(source__code=self.places)
-        return {
-            uic: (str(record), name[:200])
-            for codes, record, name in stations.values_list("code", "record_id", "name")
-            for uic in codes.split()
-        }
 
 
 class EachStationPassengers(StationTraffic):

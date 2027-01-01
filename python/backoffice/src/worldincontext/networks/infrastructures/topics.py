@@ -4,13 +4,20 @@ from django_infrastructures.models import Kind
 
 from worldincontext.networks.infrastructures.kinds import (
     CABLES,
+    MUSEUMS,
+    PARKS,
     PORTS,
     POWER_PLANTS,
     RAILWAYS,
     STATIONS,
 )
 from worldincontext.progress.collect import TopicInfo
-from worldincontext.themes import ENERGY, TRANSPORT
+from worldincontext.themes import ENERGY, TOURISM, TRANSPORT
+
+#: The sector of each kind. The others are means of transport.
+_SECTORS = {POWER_PLANTS: ENERGY, MUSEUMS: TOURISM, PARKS: TOURISM}
+#: A country without a coast has no port, and a small one has no railway.
+_NOT_EVERYWHERE = (PORTS, RAILWAYS, STATIONS, CABLES, MUSEUMS, PARKS)
 
 _POINTS = """
     WITH spot AS MATERIALIZED (
@@ -52,11 +59,10 @@ def collect(world):
         yield TopicInfo(
             code=f"infrastructure:{kind.code}",
             name=kind.name,
-            sector=ENERGY if kind.code == POWER_PLANTS else TRANSPORT,
+            sector=_SECTORS.get(kind.code, TRANSPORT),
             # After the figures of the same sector.
             position=800 + kind.position,
-            # A country without a coast has no port, and a small one has no railway.
-            is_expected=kind.code not in (PORTS, RAILWAYS, STATIONS, CABLES),
+            is_expected=kind.code not in _NOT_EVERYWHERE,
         )
     for sql in (_POINTS, _LINES):
         # Without an end: they are still there, as far as the source knows.

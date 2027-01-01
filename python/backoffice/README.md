@@ -314,11 +314,16 @@ Pour ajouter une source, écrivez un fournisseur qui donne des `FigureRecord` av
 | `world-bank-tourist-spending`, `-spending-gdp` | [Banque mondiale](https://data.worldbank.org/indicator/BX.GSR.TRVL.ZS), d'après la balance des paiements du FMI | CC BY 4.0 | Dépenses des visiteurs étrangers, en dollars et en part du PIB, jusqu'à 2025 |
 | `insee-hotel-nights`, `-divisions`, `insee-campsite-nights-divisions` | [Insee](https://catalogue-donnees.insee.fr/fr/catalogue/recherche/DS_TOUR_FREQ), par l'API Melodi | Sans compte ni clé ; Licence Ouverte 2.0 | Nuits à l'hôtel depuis 2011 et au camping depuis 2019 : régions et départements de France |
 | `eurostat-hotel-nights`, `eurostat-campsite-nights`, et `-germany` | [Eurostat, tour_occ_nin2](https://ec.europa.eu/eurostat/databrowser/view/tour_occ_nin2/default/table) | CC BY 4.0 | Une trentaine de pays d'Europe depuis 1990, Länder d'Allemagne |
+| `ine-tourist-arrivals` | [INE](https://www.ine.es/jaxiT3/Tabla.htm?t=10822), par son API | Sans compte ni clé ; CC BY 4.0 | Touristes venus de l'étranger en Espagne, depuis 2016 |
+| `french-museum-visits`, `-each` | [Ministère de la Culture](https://www.data.gouv.fr/organizations/ministere-de-la-culture/) | Sans compte ni clé ; Licence Ouverte 2.0 | Visites des « musées de France » de 2014 à 2024 : chaque musée, départements, régions |
+| `nps-park-visits-each` | [National Park Service](https://irma.nps.gov/DataStore/Reference/Profile/2317666) | Sans compte ni clé ; CC0 1.0 | Visites de chaque parc national des États-Unis, de 1979 à 2025 |
 
 - **Le pays d'abord.** L'administration d'un pays passe avant une source neutre, comme Eurostat ou la Banque mondiale, qui complète le reste. Destatis demande un compte pour son API : les Länder viennent donc d'Eurostat.
 - **Par habitant.** Les nuits sont divisées par les habitants du lieu, avec la population de la même source : un département se compare ainsi à un pays.
-- **Arrivées arrêtées en 2020.** La Banque mondiale n'actualise plus cette série. Les dépenses, elles, sont à jour.
+- **Arrivées arrêtées en 2020.** La Banque mondiale n'actualise plus cette série. L'Espagne continue avec son institut. Le Canada et l'Australie ont aussi une API, mais le fichier canadien par pays d'origine pèse 450 Mo, et l'australienne n'a pas répondu : à reprendre. Les dépenses, elles, sont à jour.
 - **Campings.** L'Insee ne les interroge que d'avril à septembre, et pas outre-mer. Eurostat compte toute l'année : le chiffre de la France vient de là.
+- **Lieux visités.** Les musées et les parcs sont importés avant leurs visites, par `french-museums` et `nps-parks` : voir [les infrastructures](src/worldincontext/networks/infrastructures/README.md). Un musée fermé une année n'a pas de chiffre, et manque dans le total de sa région.
+- **Édition des parcs.** Le National Park Service publie un nouveau fichier chaque printemps : changez `_EDITION` et les numéros qui la suivent dans `providers/national_park_service.py`.
 - **Ce qui manque.** Les logements loués entre particuliers ne sont pas comptés, ni les nuits chez des proches.
 
 Pour ajouter un pays, voir `economy/tourism/pipelines.py`.
