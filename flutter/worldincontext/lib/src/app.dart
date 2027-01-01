@@ -11,10 +11,11 @@ import 'link_screen.dart';
 import 'login_screen.dart';
 import 'provider_sign_in.dart';
 import 'second_factor.dart';
+import 'views.dart';
 import 'world_controller.dart';
 import 'world_screen.dart';
 
-class WorldApp extends StatelessWidget {
+class WorldApp extends StatefulWidget {
   const WorldApp({
     super.key,
     required this.themes,
@@ -23,6 +24,8 @@ class WorldApp extends StatelessWidget {
     required this.world,
     this.providers,
     this.link,
+    this.view,
+    this.site,
   });
 
   final ThemeController themes;
@@ -36,10 +39,57 @@ class WorldApp extends StatelessWidget {
   /// The link received by e-mail that opened the application.
   final EmailLink? link;
 
+  /// What to open, in place of what the address of the browser says.
+  final Uri? view;
+
+  /// The address of the web version. Null if it is not known: nothing can be shared.
+  final Uri? site;
+
+  @override
+  State<WorldApp> createState() => _WorldAppState();
+}
+
+class _WorldAppState extends State<WorldApp> {
+  ThemeController get themes => widget.themes;
+  LanguageController get languages => widget.languages;
+  WorldController get world => widget.world;
+
+  late final _provider = ViewProvider(
+    widget.view ??
+        Uri.tryParse(
+          WidgetsBinding.instance.platformDispatcher.defaultRouteName,
+        ) ??
+        Uri(path: '/'),
+  );
+  late final _views = ViewDelegate(
+    world: world,
+    provider: _provider,
+    site: widget.site,
+    child: _Entrance(
+      themes: themes,
+      session: widget.session,
+      world: world,
+      providers: widget.providers,
+      link: widget.link,
+    ),
+  );
+  final _back = RootBackButtonDispatcher();
+
+  @override
+  void dispose() {
+    _views.dispose();
+    _provider.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: Listenable.merge([themes, languages]),
-    builder: (context, screen) => MaterialApp(
+    builder: (context, _) => MaterialApp.router(
+      routerDelegate: _views,
+      routeInformationParser: const ViewParser(),
+      routeInformationProvider: _provider,
+      backButtonDispatcher: _back,
       title: 'WorldInContext',
       debugShowCheckedModeBanner: false,
       locale: language.locale,
@@ -61,14 +111,6 @@ class WorldApp extends StatelessWidget {
           child: child,
         ),
       ),
-      home: screen,
-    ),
-    child: _Entrance(
-      themes: themes,
-      session: session,
-      world: world,
-      providers: providers,
-      link: link,
     ),
   );
 }
@@ -133,9 +175,12 @@ class _EntranceState extends State<_Entrance> {
         unawaited(widget.world.start());
         unawaited(_ask());
       case SessionStatus.signInNeeded || SessionStatus.expired:
+        final view = widget.world.address;
         // Closes the windows that are open over the map.
         Navigator.of(context).popUntil((route) => route.isFirst);
         widget.world.clear();
+        // The user did not choose to leave, and comes back to the same view.
+        if (status == SessionStatus.expired) widget.world.show(view);
       case SessionStatus.anonymous || SessionStatus.codeNeeded:
     }
     setState(() {});

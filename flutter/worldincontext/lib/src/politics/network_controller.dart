@@ -1,3 +1,4 @@
+import '../address.dart';
 import '../loaded.dart';
 import 'politics_api.dart';
 
@@ -74,11 +75,16 @@ class NetworkController extends LoadingController {
   Set<String> _kinds = const {};
 
   String? _chamber;
+
+  /// Null until the user chose one.
+  String? get chosenChamber => _chamber;
   String? get chamber =>
       _chambers.containsKey(_chamber) ? _chamber : _chambers.keys.firstOrNull;
 
   /// Shares are the only interests that always name a company, so they come first.
-  String? _kind = 'shareholding';
+  static const _firstKind = 'shareholding';
+  String? _kind = _firstKind;
+  String? get chosenKind => _kind;
 
   /// Null for all of them.
   String? get kind => _kinds.contains(_kind) ? _kind : null;
@@ -90,6 +96,32 @@ class NetworkController extends LoadingController {
   /// What was opened, one after the other.
   final _path = <NetworkNode>[];
   NetworkNode? get open => _path.lastOrNull;
+
+  /// What an address puts in the middle, until the network that has it is there.
+  String? _wanted;
+
+  /// [open] in an address.
+  String? get openKey => switch (open) {
+    final node? => _keyOf(node),
+    null => _wanted,
+  };
+
+  static String _keyOf(NetworkNode node) => switch (node) {
+    NetworkPerson(:final scheme, :final code) => 'person:$scheme/$code',
+    NetworkOrganization(:final name) => 'organization:$name',
+    NetworkGroup(:final name) => 'group:$name',
+  };
+
+  /// Shows what an address says. [kind] is [WorldAddress.allKinds] for all of them, and null for the first one.
+  void restore({String? chamber, String? kind, String? node}) {
+    _chamber = chamber;
+    _kind = kind == WorldAddress.allKinds ? null : kind ?? _firstKind;
+    _path.clear();
+    _wanted = node;
+    if (_shown && !network.loading) _cut();
+    show();
+    notify();
+  }
 
   void show() {
     if (_shown) return;
@@ -125,6 +157,7 @@ class NetworkController extends LoadingController {
 
   void lookAt(NetworkNode node) {
     if (node == open) return;
+    _wanted = null;
     _path.add(node);
     notify();
   }
@@ -135,6 +168,7 @@ class NetworkController extends LoadingController {
   }
 
   void lookAtAll() {
+    _wanted = null;
     _path.clear();
     notify();
   }
@@ -142,6 +176,7 @@ class NetworkController extends LoadingController {
   @override
   void clear() {
     _shown = false;
+    _wanted = null;
     super.clear();
     _cut();
   }
@@ -179,6 +214,17 @@ class NetworkController extends LoadingController {
         for (final link in organization.links)
           if (link.person.chamber == chamber) link.kind,
     };
-    _part = NetworkPart(network, chamber: chamber, kind: kind);
+    final part = _part = NetworkPart(network, chamber: chamber, kind: kind);
+    if (_wanted case final wanted?) {
+      final found = <NetworkNode>[
+        ...part.organizations,
+        ...part.shared.keys,
+        ...part.groups.keys,
+      ].where((node) => _keyOf(node) == wanted).firstOrNull;
+      if (found != null) {
+        _path.add(found);
+        _wanted = null;
+      }
+    }
   }
 }

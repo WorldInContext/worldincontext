@@ -13,6 +13,7 @@ import 'politics/hemicycle_view.dart';
 import 'politics/network_view.dart';
 import 'progress_view.dart';
 import 'race_view.dart';
+import 'sharing.dart';
 import 'side_panel.dart';
 import 'world_controller.dart';
 
@@ -234,6 +235,8 @@ class AppHeader extends StatelessWidget {
             ),
           ),
         ],
+        if (views.isNotEmpty)
+          ShareButton(iconOnly: phone, variant: Variant.outlined),
         ActionButton(
           label: texts.appearance,
           icon: Icons.palette_outlined,
