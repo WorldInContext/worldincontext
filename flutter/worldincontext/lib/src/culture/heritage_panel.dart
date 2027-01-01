@@ -7,6 +7,7 @@ import 'heritage_api.dart';
 import 'heritage_controller.dart';
 import '../icons.dart';
 import '../parts.dart';
+import '../languages.dart';
 
 /// The site that is open, or the list of those of the day.
 class HeritagePanel extends StatelessWidget {
@@ -39,8 +40,10 @@ class _ListPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final kind = heritage.kind;
     return Panel(
-      title:
-          '${heritage.kind?.name ?? 'Patrimoine'} au ${formatDay(heritage.day)}',
+      title: texts.titleOn(
+        kind?.name ?? texts.heritage,
+        formatDay(heritage.day),
+      ),
       scrollable: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -60,16 +63,16 @@ class _ListPanel extends StatelessWidget {
   }
 
   List<Widget> _found(HeritageSites found, HeritageKind? kind) {
-    if (kind == null) return const [Empty('Aucun site n’est publié.')];
+    if (kind == null) return [Empty(texts.heritageUnpublished)];
     if (found.sites.isEmpty) {
       final first = kind.firstDay;
       return [
-        const Empty('Aucun site connu à cette date.'),
+        Empty(texts.heritageNone),
         if (first != null && heritage.day.isBefore(first))
           Align(
             alignment: Alignment.centerLeft,
             child: ActionButton(
-              label: 'Aller en ${first.year + 1}',
+              label: texts.goToYear(first.year + 1),
               size: ControlSize.small,
               variant: Variant.outlined,
               // In its first year, a site is often only possibly there.
@@ -79,10 +82,7 @@ class _ListPanel extends StatelessWidget {
       ];
     }
     return [
-      Text(
-        formatCount(found.sites.length, 'site connu', 'sites connus'),
-        style: bold,
-      ),
+      Text(counted(found.sites.length, texts.heritageCount), style: bold),
       SearchList(
         controller: heritage,
         items: found.sites,
@@ -92,17 +92,16 @@ class _ListPanel extends StatelessWidget {
           detail: [
             if (site.nature.isNotEmpty) site.nature,
             if (site.location.isNotEmpty) site.location,
-            if (!site.certain) 'date incertaine',
-            if (site.point == null) 'pas de repère sur la carte',
+            if (!site.certain) texts.uncertainDate,
+            if (site.point == null) texts.noMark,
           ].join(' · '),
           leading: const Icon(AppIcons.heritage),
           onTap: () => heritage.openSite(site),
         ),
-        label: 'Trouver un nom, une ville ou un pays',
-        empty: 'Aucun site de ce nom ou de ce lieu.',
+        label: texts.heritageFind,
+        empty: texts.heritageNobody,
         cut: (count) =>
-            '${SearchList.most} sites affichés sur ${formatNumber('$count')}, '
-            'les plus connus.',
+            texts.heritageCut(SearchList.most, formatNumber('$count')),
       ),
       for (final source in found.sources) SourceCard(source),
     ];
@@ -122,19 +121,14 @@ class _SitePanel extends StatelessWidget {
       title: site.name,
       scrollable: true,
       actions: [
-        IconAction(
-          Icons.close,
-          'Revenir à la liste',
-          onPressed: heritage.close,
-        ),
+        IconAction(Icons.close, texts.backToList, onPressed: heritage.close),
       ],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 12,
         children: [
           if (site.nature.isNotEmpty) Text(site.nature),
-          if (site.location.isNotEmpty)
-            Text('Lieu, d’après les noms d’aujourd’hui : ${site.location}'),
+          if (site.location.isNotEmpty) Text(texts.placeToday(site.location)),
           if (detail.error case final error?)
             Failure(error: error, onRetry: heritage.retry)
           else if (detail.value case final known?) ...[
@@ -143,7 +137,7 @@ class _SitePanel extends StatelessWidget {
             if (known.url.isNotEmpty)
               Align(
                 alignment: Alignment.centerLeft,
-                child: SourceLink(known.url, label: 'Voir sa page'),
+                child: SourceLink(known.url, label: texts.seeItsPage),
               ),
           ] else
             const Waiting(),
@@ -171,23 +165,18 @@ class _DatesCard extends StatelessWidget {
         spacing: 6,
         children: [
           Text(
-            before
-                ? 'Date de construction ou d’origine inconnue'
-                : 'Construction ou origine : ${known.built}',
+            before ? texts.builtUnknown : texts.builtOn(known.built),
             style: bold,
           ),
-          if (!known.startsWhenBuilt)
-            const Text(
-              'La carte le montre à partir de sa protection. Il existait déjà avant.',
-            ),
+          if (!known.startsWhenBuilt) Text(texts.shownFromProtection),
           if (end != null)
             Text(
               known.startsWhenBuilt
-                  ? 'Disparu : $end'
-                  : 'N’est plus sur la liste, ou plus sous cette forme, depuis $end',
+                  ? texts.goneIn(end)
+                  : texts.unlistedSince(end),
             ),
           if (!known.period.certain)
-            const Tag('Date incertaine ce jour-là', tone: Tone.warning),
+            Tag(texts.uncertainThatDay, tone: Tone.warning),
         ],
       ),
     );
@@ -205,12 +194,12 @@ class _ProtectionsCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 6,
       children: [
-        const Text('Protections actuelles', style: bold),
+        Text(texts.protections, style: bold),
         for (final (:name, :since) in known.protections)
           Text(
             since.isEmpty
-                ? '${sentence(name)}, date inconnue'
-                : '${sentence(name)}, depuis $since',
+                ? texts.protectionUndated(sentence(name))
+                : texts.protectionSince(sentence(name), since),
           ),
       ],
     ),

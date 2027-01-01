@@ -9,6 +9,7 @@ import '../freshness.dart';
 import '../icons.dart';
 import '../loaded.dart';
 import '../parts.dart';
+import '../languages.dart';
 
 /// The events of a category on the day, or those of the place chosen on the map.
 class EventsPanel extends StatelessWidget {
@@ -30,7 +31,7 @@ class EventsPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Panel(
-    title: '$title au ${formatDay(events.day)}',
+    title: texts.titleOn(title, formatDay(events.day)),
     scrollable: true,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -62,24 +63,18 @@ class EventsPanel extends StatelessWidget {
       if (place != null)
         BackToWorld(place.name, onPressed: () => events.lookIn(null)),
       if (shown.isEmpty && (place != null || all.isEmpty))
-        const Empty('Aucun événement connu à cette date.')
+        Empty(texts.eventsNone)
       else if (shown.isNotEmpty)
-        Text(
-          formatCount(shown.length, 'événement connu', 'événements connus'),
-          style: bold,
-        ),
-      const Notice(
-        icon: Icons.info_outline,
-        message: 'Une zone vide ne veut pas dire qu’il ne s’y passait rien.',
-      ),
+        Text(counted(shown.length, texts.eventsCount), style: bold),
+      Notice(icon: Icons.info_outline, message: texts.eventsEmptyArea),
       if (place == null) ...[
         _Natural(
-          title: 'Volcans actifs',
+          title: texts.volcanoes,
           events: all.where((event) => event.isNatural && !event.isEarthquake),
           onOpen: events.lookIn,
         ),
         _Natural(
-          title: 'Séismes depuis un an',
+          title: texts.earthquakes,
           events: all.where((event) => event.isEarthquake),
           onOpen: events.lookIn,
         ),
@@ -124,7 +119,7 @@ class _Natural extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('$title : ${latest.length}', style: bold),
+        Text(texts.labelled(title, '${latest.length}'), style: bold),
         for (final event in latest.take(_most))
           ListRow(
             label: event.title,
@@ -137,19 +132,22 @@ class _Natural extends StatelessWidget {
                 : () => onOpen(event.places.first),
           ),
         if (latest.length > _most)
-          Text(
-            'Et ${formatCount(latest.length - _most, 'autre', 'autres')} sur la carte.',
-          ),
+          Text(counted(latest.length - _most, texts.othersOnMap)),
       ],
     );
   }
 }
 
-/// `Séisme, 11 mars 2011 · 18 423 morts`. Unknown deaths are left out where most have none.
+/// `Earthquake, 11 March 2011 · 18,423 deaths`. Unknown deaths are left out where most have none.
 String _summary(WorldEvent event) => [
   '${event.category}, ${formatEventPeriod(event.period)}',
   if (event.tellsDeaths) formatDeaths(event),
 ].join(' · ');
+
+/// `Uppsala (CC BY 4.0) ; Wikidata (CC0)`.
+String _credits(Iterable<Source> sources) =>
+    [for (final source in sources) '${source.publisher} (${source.license})']
+        .join(' ; ');
 
 /// The wars whose fights are drawn on the map.
 class _Zones extends StatelessWidget {
@@ -169,10 +167,10 @@ class _Zones extends StatelessWidget {
       return Notice(
         icon: Icons.error_outline,
         tone: Tone.danger,
-        title: 'Zones de conflit non chargées',
-        message: 'Les zones de conflit de cette date n’ont pas pu être lues.',
+        title: texts.zonesFailedTitle,
+        message: texts.zonesFailed,
         action: ActionButton(
-          label: 'Réessayer les zones',
+          label: texts.zonesRetry,
           variant: Variant.outlined,
           tone: Tone.danger,
           size: ControlSize.small,
@@ -187,21 +185,13 @@ class _Zones extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          formatCount(zones.length, 'zone de conflit', 'zones de conflit'),
-          style: bold,
-        ),
+        Text(counted(zones.length, texts.zonesCount), style: bold),
         for (final zone in zones.take(_most))
           ListRow(label: zone.title, detail: formatFights(zone)),
         if (zones.length > _most)
-          Text(
-            'Et ${formatCount(zones.length - _most, 'autre zone', 'autres zones')}, moins importantes.',
-          ),
+          Text(counted(zones.length - _most, texts.zonesOthers)),
         Text(
-          'Une zone couvre les alentours des combats connus dans les six mois avant ou après : '
-          '150 km autour d’une bataille, ou 75 km depuis 1989, où chaque mois est connu. '
-          'Ce n’est pas une ligne de front. '
-          'Source : ${[for (final source in events.zones.value!.used) '${source.publisher} (${source.license})'].join(' ; ')}',
+          texts.zonesNote(_credits(events.zones.value!.used)),
           style: mutedStyle(context),
         ),
         ...freshnessNotes([
@@ -255,18 +245,16 @@ class _EventCard extends StatelessWidget {
               style: event.deaths == null ? null : bold,
             ),
           if (places.isNotEmpty)
-            Text(
-              '${places.length > 1 ? 'Lieux' : 'Lieu'} : ${places.join(', ')}',
-            )
+            Text(texts.eventPlaces(places.length, places.join(', ')))
           else if (!located && event.kind != 'conflict')
-            const Text('Sans lieu précis : pas de repère sur la carte.'),
+            Text(texts.eventNowhere),
           if (event.hasUnknownDays)
-            const Tag('Jours exacts inconnus', tone: Tone.warning),
+            Tag(texts.eventDaysUnknown, tone: Tone.warning),
           if (event.location.isNotEmpty)
-            Muted('Lieu dans les mots de la source : ${event.location}'),
-          if (event.note.isNotEmpty)
-            Muted('Remarque de la source : ${event.note}'),
-          if (event.citation.isNotEmpty) Muted('D’après : ${event.citation}'),
+            Muted(texts.eventLocation(event.location)),
+          if (event.note.isNotEmpty) Muted(texts.eventNote(event.note)),
+          if (event.citation.isNotEmpty)
+            Muted(texts.eventCitation(event.citation)),
         ],
       ),
     );
@@ -295,8 +283,8 @@ class EventsSection extends StatelessWidget {
   Widget build(BuildContext context) {
     if (history.error != null) {
       return RetryNotice(
-        title: 'Événements non chargés',
-        message: 'Les événements de ce territoire n’ont pas pu être lus.',
+        title: texts.eventsFailedTitle,
+        message: texts.eventsFailed,
         onRetry: onRetry,
       );
     }
@@ -308,12 +296,9 @@ class EventsSection extends StatelessWidget {
       children: [
         // Apart: a country with volcanoes has more eruptions than battles, and news every week.
         for (final (title, isShown) in <(String, bool Function(WorldEvent))>[
-          (
-            'Événements de son histoire',
-            (event) => !event.isNatural && !event.isNews,
-          ),
-          ('Actualité', (event) => event.isNews),
-          ('Séismes et éruptions', (event) => event.isNatural),
+          (texts.eventsHistory, (event) => !event.isNatural && !event.isNews),
+          (texts.news, (event) => event.isNews),
+          (texts.eventsNatural, (event) => event.isNatural),
         ])
           _History(
             title: title,
@@ -325,8 +310,7 @@ class EventsSection extends StatelessWidget {
             onOpen: onOpen,
           ),
         Text(
-          'Les morts sont ceux de tout l’événement, souvent plus large que ce territoire. '
-          'Source : ${[for (final source in found.used) '${source.publisher} (${source.license})'].join(' ; ')}',
+          texts.eventsDeathsNote(_credits(found.used)),
           style: mutedStyle(context),
         ),
         ...freshnessNotes([for (final source in found.used) source.code]),
@@ -391,9 +375,9 @@ class _HistoryState extends State<_History> {
             alignment: Alignment.centerLeft,
             child: ActionButton(
               label: switch (events.length) {
-                _ when _all => 'Réduire',
-                > _many => 'Afficher les $_many plus proches',
-                final count => 'Afficher les $count',
+                _ when _all => texts.showLess,
+                > _many => texts.showNearest(_many),
+                final count => texts.showAll(count),
               },
               variant: Variant.plain,
               size: ControlSize.small,
