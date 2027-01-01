@@ -14,7 +14,7 @@ from django_organizationatlas.models import OrganizationAtlasPerson as Person
 from django_organizationatlas.models import OrganizationAtlasReference as Reference
 from django_organizationatlas.partial_dates import PartialDate
 from django_organizationatlas.services.person_matches import person_codes
-from django_organizationatlas.services.person_sources import PersonImport
+from django_organizationatlas.services.person_sources import PersonImport, UnknownPerson
 from providerkit.api import ApiError
 
 from worldincontext.politics.people import loading, registers
@@ -230,18 +230,58 @@ def test_a_source_that_does_not_answer_is_asked_again_later(monkeypatch):
     """Every person is asked for once, until too many in a row stay without an answer."""
     asked = []
 
-    def read(source, code, follow):
-        asked.append(code)
-        if code == "0":
-            return PersonImport(Person(pk=1), errors=["Roles: down"], unanswered=["roles"])
-        if code == "1":
-            return PersonImport(Person(pk=2))
-        raise ApiError("down")
+    def read(source, codes):
+        for code in codes:
+            asked.append(code)
+            if code == "0":
+                down = ["Roles: down"]
+                yield code, PersonImport(Person(pk=1), errors=down, unanswered=down)
+            elif code == "1":
+                yield code, PersonImport(Person(pk=2))
+            else:
+                yield code, ApiError("down")
 
-    monkeypatch.setattr(loading, "import_person", read)
+    monkeypatch.setattr(loading, "import_persons", read)
     facts = {code: PersonFact("wikidata", code, "") for code in "0123456789"}
     written, failures = PersonLoader().apply(Changes(created=facts), {})
     assert written == {"1": "atlas-person:2"}
     assert failures["0"] == "Roles: down"
     assert "".join(asked) == "0123456"
     assert set(failures) == set(facts) - {"1"}
+
+
+def test_the_persons_of_a_source_are_asked_for_together(monkeypatch):
+    """Each one keeps its own result, and an error in the code is not hidden."""
+    asked = []
+
+    def read(source, codes):
+        asked.append((source, list(codes)))
+        if source == "gone":
+            raise UnknownPerson("gone is not a source of persons.")
+        for code in asked[-1][1]:
+            yield code, answers[code]
+
+    answers = {
+        "1": PersonImport(Person(pk=1)),
+        "2": UnknownPerson("2 is unknown."),
+        "3": PersonImport(Person(pk=3), errors=["Photo: none"]),
+    }
+    monkeypatch.setattr(loading, "import_persons", read)
+    updated = {"c": PersonFact("w", "3", "")}
+    created = {
+        "a": PersonFact("w", "1", ""),
+        "x": PersonFact("gone", "9", ""),
+        "b": PersonFact("w", "2", ""),
+    }
+    changes = Changes(created=created, updated=updated)
+    written, failures = PersonLoader().apply(changes, {})
+    assert asked == [("w", ["3", "1", "2"]), ("gone", ["9"])]
+    assert written == {"c": "atlas-person:3", "a": "atlas-person:1"}
+    assert failures == {
+        "b": "2 is unknown.",
+        "c/incomplete": "Photo: none",
+        "x": "gone is not a source of persons.",
+    }
+    answers["1"] = TypeError("a mistake")
+    with pytest.raises(TypeError):
+        PersonLoader().apply(changes, {})

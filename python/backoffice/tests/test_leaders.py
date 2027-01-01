@@ -102,15 +102,19 @@ def test_a_source_that_does_not_answer_is_asked_again_later(monkeypatch):
     """Nobody else is asked for after too many persons in a row without an answer."""
     asked = []
 
-    def read(source, code, follow):
-        asked.append(code)
-        if code in "01":
-            person = OrganizationAtlasPerson.objects.create(usual_name=code, source="w", code=code)
-            down = ["Roles: down"] if code == "0" else []
-            return PersonImport(person, errors=down, unanswered=down)
-        raise ApiError("down")
+    def read(source, codes):
+        for code in codes:
+            asked.append(code)
+            if code in "01":
+                person = OrganizationAtlasPerson.objects.create(
+                    usual_name=code, source="w", code=code
+                )
+                down = ["Roles: down"] if code == "0" else []
+                yield code, PersonImport(person, errors=down, unanswered=down)
+            else:
+                yield code, ApiError("down")
 
-    monkeypatch.setattr(loading, "import_person", read)
+    monkeypatch.setattr(loading, "import_persons", read)
     facts = {
         code: PersonFact(source="w", code=code, known_as=("w", code), digest="")
         for code in "0123456789"
