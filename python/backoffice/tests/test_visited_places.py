@@ -11,9 +11,18 @@ from django_infrastructures.models import Infrastructure
 
 from worldincontext.networks.infrastructures import topics
 from worldincontext.progress.collect import TopicInfo, World
+from worldincontext.providers.french_monuments import (
+    NationalMonumentsProvider,
+    NationalMonumentVisitsProvider,
+)
 from worldincontext.providers.french_museums import FrenchMuseumVisitsProvider
 from worldincontext.providers.ine_tourism import IneArrivalsProvider
 from worldincontext.providers.national_park_service import NationalParksProvider, ParkVisitsProvider
+from worldincontext.providers.statcan_tourism import StatCanArrivalsProvider
+from worldincontext.providers.wikidata_monuments import (
+    WikidataMonumentsProvider,
+    WikidataMonumentVisitsProvider,
+)
 from worldincontext.themes import TOURISM
 
 MUSEUMS = """Identifiant|Nom_officiel|Ville|Coordonnees
@@ -184,3 +193,66 @@ def test_the_tourists_of_spain_are_those_of_twelve_months(tmp_path):
         (2024, "12000", "reported"),
         (2025, "12000", "provisional"),
     ]
+
+
+NATIONAL_MONUMENTS = """Année;Libellé géographique commune;Nom de l'établissement;Total
+2019;Paris;Panthéon;900000
+2020;Paris;Panthéon;0
+2022;Paris;Panthéon;949760
+2022;Paris;Tours de la cathédrale Notre-Dame de Paris;126050
+2022;Lille;Nouveau monument;12
+2022;Montpellier;Hôtel de Lunas;0
+"""
+
+
+def test_a_national_monument_has_a_position_and_its_visits(tmp_path):
+    path = tmp_path / "file"
+    path.write_text(NATIONAL_MONUMENTS, encoding="utf-8-sig")
+    places, aside = split(NationalMonumentsProvider().read(path))
+    # A new one needs a position. One without any visitor is not open to them.
+    assert aside == ["Nouveau monument"]
+    pantheon, towers = (one.payload for one in places)
+    assert (pantheon.code, pantheon.category, pantheon.rank) == ("Q188856", "large", 1)
+    assert (towers.code, towers.category) == ("Q2981", "medium")
+    longitude, latitude = pantheon.shape["coordinates"]
+    assert (round(longitude, 1), round(latitude, 1)) == (2.3, 48.8)
+    assert figures(NationalMonumentVisitsProvider().read(path)) == (
+        {("Q188856", 2019): "900000", ("Q188856", 2022): "949760", ("Q2981", 2022): "126050"},
+        [],
+    )
+
+
+def test_wikidata_only_completes_the_official_monuments(tmp_path):
+    def one(name, visits):
+        return {"name": name, "point": "Point(2.29 48.86)", "town": "Paris", "visits": visits}
+
+    path = tmp_path / "file"
+    path.write_text(
+        json.dumps(
+            {
+                "Q243": one("tour Eiffel", {"2016": ["5900000"], "2017": ["6200000", "1"]}),
+                "Q188856": one("Panthéon", {"2016": ["1"]}),
+                "Q820892": one("Petit Palais", {"2021": ["1"]}),
+                # The source of the state only counts the towers.
+                "Q2981": one("cathédrale Notre-Dame de Paris", {"2017": ["12000000"]}),
+                "Q1": one("château fermé", {"2017": ["0"]}),
+            }
+        )
+    )
+    places, _ = split(WikidataMonumentsProvider().read(path))
+    assert [(one.key, one.payload.name) for one in places] == [
+        ("Q243", "Tour Eiffel"),
+        ("Q2981", "Cathédrale Notre-Dame de Paris"),
+    ]
+    assert figures(WikidataMonumentVisitsProvider().read(path)) == (
+        {("Q243", 2016): "5900000", ("Q2981", 2017): "12000000"},
+        ["Q243/2017"],
+    )
+
+
+def test_the_tourists_of_canada_are_those_of_twelve_months(tmp_path):
+    months = [(2024, number) for number in range(1, 13)] + [(2025, 1)]
+    points = [{"refPer": f"{year}-{number:02}-01", "value": 1000.0} for year, number in months]
+    path = tmp_path / "file"
+    path.write_text(json.dumps([{"object": {"vectorId": 1296956468, "vectorDataPoint": points}}]))
+    assert figures(StatCanArrivalsProvider().read(path)) == ({("CAN", 2024): "12000"}, [])

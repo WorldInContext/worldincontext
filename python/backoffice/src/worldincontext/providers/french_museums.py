@@ -15,7 +15,7 @@ from django_infrastructures.loading import InfrastructureFact
 from django_temporal_core import PartialDate, TemporalRange
 
 from worldincontext.figures.records import FigureRecord
-from worldincontext.networks.infrastructures.kinds import MUSEUMS
+from worldincontext.networks.infrastructures.kinds import MUSEUMS, size_of
 
 from .files import download_all
 from .ign_divisions import department_of, region_of
@@ -28,8 +28,6 @@ _DEPARTMENT, _REGION = "insee-departement", "insee-region"
 MUSEOFILE = "museofile"
 #: The source never says when a museum opened. The present borders are used from this day too.
 _SINCE = date(2025, 1, 1)
-#: The category and the rank of a museum, from the visits of its best year.
-_SIZES = ((200_000, "large", 1), (20_000, "medium", 2), (1, "small", 3), (0, "unknown", 3))
 
 
 class _MinistryProvider(DataProvider):
@@ -62,9 +60,7 @@ class FrenchMuseumsProvider(_MinistryProvider):
                 except ValueError:
                     yield Rejection(code, f"{name}: no position.")
                     continue
-                category, rank = next(
-                    (category, rank) for least, category, rank in _SIZES if best[code] >= least
-                )
+                category, rank = size_of(best[code])
                 yield Fact(
                     code,
                     InfrastructureFact(
