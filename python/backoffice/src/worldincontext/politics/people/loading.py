@@ -7,7 +7,7 @@ from django.db import DatabaseError
 from django_organizationatlas.managers.party_role import PARTY_ROLE_CATEGORY
 from django_organizationatlas.models import OrganizationAtlasPerson, OrganizationAtlasReference
 from django_organizationatlas.services.person_matches import add_person_code
-from django_organizationatlas.services.person_sources import UnknownPerson, import_person
+from django_organizationatlas.services.person_sources import UnknownPerson, import_persons
 from django_organizationatlas.services.reference import import_library_fixture, resolve_fixture
 from providerkit.api import ApiError
 
@@ -43,33 +43,47 @@ class PersonLoader:
     def apply(self, changes, targets):
         """See ``Sink`` in django-data-bridge. Someone who leaves the source is kept."""
         written, failures = {}, {}
-        for facts in (changes.updated, changes.created):
-            for key, fact in facts.items():
-                if self.silent == _PATIENCE:
-                    failures[key] = "Not asked: the source no longer answers."
-                    continue
-                try:
-                    result = import_person(fact.source, fact.code, follow=False)
-                    if fact.known_as:
-                        _name(result.person, *fact.known_as)
-                except ValidationError as error:
-                    failures[key] = " ".join(error.messages)
-                except (DatabaseError, UnknownPerson) as error:
-                    failures[key] = str(error).strip()
-                except ApiError as error:
-                    failures[key] = str(error)
-                    self.silent += 1
-                else:
-                    self.silent = 0
-                    if result.unanswered:
-                        # What it gave is recorded. The next run asks for the rest.
-                        failures[key] = "; ".join(result.errors)
-                        continue
-                    if result.errors:
-                        # The rest is recorded: with a key of its own, this does not undo it.
-                        failures[f"{key}/incomplete"] = "; ".join(result.errors)
-                    written[key] = f"atlas-person:{result.person.pk}"
+        by_source = {}
+        for key, fact in (*changes.updated.items(), *changes.created.items()):
+            by_source.setdefault(fact.source, {})[key] = fact
+        for source, facts in by_source.items():
+            # A source that can describe several persons in one answer is asked far less often.
+            imports = import_persons(source, [fact.code for fact in facts.values()])
+            try:
+                self._record(facts, imports, written, failures)
+            except UnknownPerson as error:
+                failures.update(dict.fromkeys(facts, str(error)))
         return written, failures
+
+    def _record(self, facts, imports, written, failures):
+        """Fill ``written`` and ``failures`` with what became of each person, in the same order."""
+        for key, fact in facts.items():
+            if self.silent == _PATIENCE:
+                failures[key] = "Not asked: the source no longer answers."
+                continue
+            _, result = next(imports)
+            try:
+                if isinstance(result, Exception):
+                    raise result
+                if fact.known_as:
+                    _name(result.person, *fact.known_as)
+            except ValidationError as error:
+                failures[key] = " ".join(error.messages)
+            except (DatabaseError, UnknownPerson) as error:
+                failures[key] = str(error).strip()
+            except ApiError as error:
+                failures[key] = str(error)
+                self.silent += 1
+            else:
+                self.silent = 0
+                if result.unanswered:
+                    # What it gave is recorded. The next run asks for the rest.
+                    failures[key] = "; ".join(result.errors)
+                    continue
+                if result.errors:
+                    # The rest is recorded: with a key of its own, this does not undo it.
+                    failures[f"{key}/incomplete"] = "; ".join(result.errors)
+                written[key] = f"atlas-person:{result.person.pk}"
 
 
 @dataclass(frozen=True)
