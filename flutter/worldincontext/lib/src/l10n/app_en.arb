@@ -2822,5 +2822,84 @@
   "livesDay": "Alive on this date",
   "livesAll": "Of all periods",
   "peopleMany": "people",
-  "lifePlacesMany": "places of this life"
+  "lifePlacesMany": "places of this life",
+  "madePast": "Made before this date",
+  "madeDecade": "Of the last ten years",
+  "creationsChoose": "Choose a territory on the map to see only what is there.",
+  "period": "Period",
+  "creationsNone": "Nothing known here.",
+  "creationsNoneThen": "Nothing known on this date.",
+  "creationsCount": "{count, plural, one{{number} result} other{{number} results}}",
+  "@creationsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "creationsCut": "Only the {number} best known are shown.",
+  "@creationsCut": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "creationsPlaceNote": "The place can be that of the discovery, the museum that keeps the work today, or only its country of origin: its page says which.",
+  "creationFind": "Find a title, an author or a place",
+  "creationNotFound": "Nothing with this title, by this author or in this place.",
+  "creationsSearchCut": "{shown} results shown out of {count}, the best known.",
+  "@creationsSearchCut": {
+    "placeholders": {
+      "shown": {
+        "type": "int"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "othersCount": "{count, plural, one{{number} other} other{{number} others}}",
+  "@othersCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "creationPlace": "{kind, select, made{Place of creation or discovery} site{Located in} kept{Kept today in} country{Country of origin} other{Place}}",
+  "@creationPlace": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "dateIs": "Date: {date}",
+  "@dateIs": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "movementIs": "Movement: {name}",
+  "@movementIs": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "madeBy": "By",
+  "seeCreationPage": "See its page",
+  "lifeNotTold": "This life is not told here yet.",
+  "creationsOfPerson": "Discoveries and works",
+  "creationsMany": "discoveries or works"
 }

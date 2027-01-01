@@ -492,7 +492,7 @@ class CreationsLayer extends Layer {
       controller.choose(Made.values.asNameMap()[filter] ?? Made.past);
 
   @override
-  String get counted => 'découvertes ou œuvres';
+  String get counted => texts.creationsMany;
 
   @override
   Iterable<Credit> get credits => [

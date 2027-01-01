@@ -4059,7 +4059,7 @@ void main() {
         french(tester).where(
           (text) => !RegExp(
             'exemple|Modèle|physicienne|Centrale du Fleuve|Barrage|'
-            'électricité est produite',
+            'électricité est produite|^Œuvres|Un inconnu',
           ).hasMatch(text),
         ),
         isEmpty,

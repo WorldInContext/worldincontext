@@ -250,7 +250,7 @@ class _Creations extends StatelessWidget {
       children: [
         Semantics(
           header: true,
-          child: const Text('Ses découvertes et ses œuvres', style: bold),
+          child: Text(texts.creationsOfPerson, style: bold),
         ),
         for (final one in creations)
           Row(
@@ -266,7 +266,7 @@ class _Creations extends StatelessWidget {
                   children: [
                     Text(one.name),
                     if ([
-                          if (one.made.isNotEmpty) one.made,
+                          if (one.made.isNotEmpty) formatWrittenDate(one.made),
                           if (one.description.isNotEmpty) one.description,
                         ]
                         case final told when told.isNotEmpty)
