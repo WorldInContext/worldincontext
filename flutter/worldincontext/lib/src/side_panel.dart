@@ -8,6 +8,7 @@ import 'politics/elections_panel.dart';
 import 'geography/emblems_section.dart';
 import 'history/events_panel.dart';
 import 'format.dart';
+import 'freshness.dart';
 import 'politics/government_section.dart';
 import 'lines.dart';
 import 'lines_view.dart';
@@ -571,6 +572,7 @@ class _FigureCard extends StatelessWidget {
             Muted('Publié le ${formatDay(day)}'),
           if (figure.method case final method?) Muted('Méthode : $method'),
           Muted(licenseLabel(source.license)),
+          FreshnessNote(source.code, topic: indicator.topic),
           SourceLink(source.url),
         ],
       ),

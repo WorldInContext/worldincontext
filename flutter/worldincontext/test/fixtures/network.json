@@ -42,7 +42,8 @@
       "publisher": "Demonstration",
       "name": "Invented minutes",
       "url": "",
-      "license": ""
+      "license": "",
+      "code": "demo-minutes"
     }
   ]
 }

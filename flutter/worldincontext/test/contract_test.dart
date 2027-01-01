@@ -104,6 +104,7 @@ void main() {
     ('race', 'Race'),
     ('ranks', 'Ranks'),
     ('topics', 'Topics'),
+    ('freshness', 'Freshness'),
     ('progress', 'Progress'),
     ('territory-progress', 'TerritoryProgress'),
     ('front', 'Front'),

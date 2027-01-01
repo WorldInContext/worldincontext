@@ -13,6 +13,7 @@ SELECT
     text.law_number,
     text.summary,
     text.document_url,
+    source.code AS source,
     source.name AS source_name,
     source.publisher AS source_publisher,
     source.license AS source_license

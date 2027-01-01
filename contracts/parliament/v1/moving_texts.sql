@@ -13,7 +13,8 @@ SELECT
     text.kind,
     step.happened_on AS moved_on,
     step.title AS step,
-    step.body
+    step.body,
+    source.code AS source
 FROM django_parliament_textstep AS step
 JOIN django_parliament_text AS text ON text.id = step.text_id
 JOIN django_parliament_chamber AS chamber ON chamber.id = text.chamber_id

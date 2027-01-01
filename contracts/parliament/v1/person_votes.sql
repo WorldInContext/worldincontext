@@ -15,7 +15,8 @@ SELECT
     vote.position,
     vote.by_proxy,
     vote.intended,
-    vote.reason
+    vote.reason,
+    source.code AS source
 FROM django_parliament_vote AS vote
 JOIN django_parliament_participant AS participant ON participant.id = vote.participant_id
 JOIN django_parliament_ballot AS ballot ON ballot.id = vote.ballot_id

@@ -15,7 +15,8 @@
           "outcome": "rejected",
           "votes_for": null,
           "votes_against": null,
-          "abstentions": null
+          "abstentions": null,
+          "source": "demo-minutes"
         },
         {
           "id": "8b321dc6-6e8f-436e-88e1-93973cf4fc43",
@@ -24,7 +25,8 @@
           "outcome": "adopted",
           "votes_for": 1,
           "votes_against": 1,
-          "abstentions": 1
+          "abstentions": 1,
+          "source": "demo-minutes"
         }
       ]
     }

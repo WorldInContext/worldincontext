@@ -5,6 +5,7 @@ import 'package:flutter_workspace_kit/flutter_workspace_kit.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'email_form.dart';
+import 'freshness.dart';
 import 'link_screen.dart';
 import 'login_screen.dart';
 import 'provider_sign_in.dart';
@@ -44,6 +45,13 @@ class WorldApp extends StatelessWidget {
       theme: themes.theme.data(Brightness.light),
       darkTheme: themes.theme.data(Brightness.dark),
       themeMode: themes.mode,
+      // Above the windows, that are not inside the screen that opens them.
+      builder: (context, child) => ValueListenableBuilder(
+        valueListenable: world.freshness,
+        builder: (context, sources, child) =>
+            FreshnessScope(sources: sources, today: world.today, child: child!),
+        child: child,
+      ),
       home: screen,
     ),
     child: _Entrance(

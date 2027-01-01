@@ -2029,6 +2029,41 @@
         ]
       }
     },
+    "/v1/freshness": {
+      "get": {
+        "tags": [
+          "freshness"
+        ],
+        "summary": "How fresh each source is: when it was read, until when it goes, and whether it is a copy.",
+        "operationId": "freshness",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Freshness"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/v1/front": {
       "get": {
         "tags": [
@@ -4638,7 +4673,8 @@
         "required": [
           "id",
           "title",
-          "outcome"
+          "outcome",
+          "source"
         ],
         "properties": {
           "abstentions": {
@@ -4664,6 +4700,10 @@
             "type": "string",
             "description": "`adopted`, `rejected` or `unknown`.",
             "example": "adopted"
+          },
+          "source": {
+            "type": "string",
+            "description": "Code of the source: see `/v1/freshness`."
           },
           "title": {
             "type": "string"
@@ -5515,6 +5555,7 @@
           "role",
           "filed_on",
           "url",
+          "source",
           "source_name",
           "source_publisher",
           "source_license",
@@ -5542,6 +5583,10 @@
           "role": {
             "type": "string",
             "description": "Office for which it was made, as published."
+          },
+          "source": {
+            "type": "string",
+            "description": "Code of the source: see `/v1/freshness`."
           },
           "source_license": {
             "type": "string"
@@ -6289,6 +6334,92 @@
           },
           "token": {
             "type": "string"
+          }
+        }
+      },
+      "FreshSource": {
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "read_at",
+          "is_late",
+          "topics"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "The one that every other route gives.",
+            "example": "assemblee-votes"
+          },
+          "copied_on": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Day of the copy that the data comes from, when the source could not be reached: always\nshow it. Null if it comes from the source itself."
+          },
+          "is_late": {
+            "type": "boolean",
+            "description": "Whether it should already have been read again."
+          },
+          "name": {
+            "type": "string",
+            "description": "What it gives and who publishes it."
+          },
+          "read_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When it was last read with success."
+          },
+          "topics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FreshTopic"
+            },
+            "description": "What it is about, by code. Computed after each import."
+          }
+        }
+      },
+      "FreshTopic": {
+        "type": "object",
+        "required": [
+          "code",
+          "name"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Among the topics of `/v1/topics`.",
+            "example": "ballots"
+          },
+          "last_day": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Last day known for any country. It can be a projection, after today. Null if the data has\nno end, or no date."
+          },
+          "name": {
+            "type": "string",
+            "example": "Votes au parlement"
+          }
+        }
+      },
+      "Freshness": {
+        "type": "object",
+        "required": [
+          "sources"
+        ],
+        "properties": {
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FreshSource"
+            },
+            "description": "By code. One that is not here is not read by any import: nothing is known of it."
           }
         }
       },
@@ -7196,7 +7327,8 @@
           "title",
           "kind",
           "law_number",
-          "enacted_on"
+          "enacted_on",
+          "source"
         ],
         "properties": {
           "chamber": {
@@ -7226,6 +7358,10 @@
             "type": "string",
             "description": "Official number. Can be empty.",
             "example": "2026-300"
+          },
+          "source": {
+            "type": "string",
+            "description": "Code of the source: see `/v1/freshness`."
           },
           "title": {
             "type": "string"
@@ -7615,7 +7751,8 @@
           "kind",
           "moved_on",
           "step",
-          "body"
+          "body",
+          "source"
         ],
         "properties": {
           "body": {
@@ -7635,6 +7772,10 @@
             "type": "string",
             "format": "date",
             "description": "Day of its last step, until the day asked."
+          },
+          "source": {
+            "type": "string",
+            "description": "Code of the source: see `/v1/freshness`."
           },
           "step": {
             "type": "string",
@@ -7781,9 +7922,14 @@
           "publisher",
           "name",
           "url",
-          "license"
+          "license",
+          "code"
         ],
         "properties": {
+          "code": {
+            "type": "string",
+            "description": "See `/v1/freshness`."
+          },
           "license": {
             "type": "string"
           },
@@ -8069,7 +8215,8 @@
           "position",
           "by_proxy",
           "intended",
-          "reason"
+          "reason",
+          "source"
         ],
         "properties": {
           "ballot": {
@@ -8113,6 +8260,10 @@
           },
           "reason": {
             "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "description": "Code of the source: see `/v1/freshness`."
           },
           "title": {
             "type": "string"
@@ -9012,6 +9163,7 @@
           "room",
           "url",
           "has_report",
+          "source",
           "agenda"
         ],
         "properties": {
@@ -9042,6 +9194,10 @@
           },
           "room": {
             "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "description": "Code of the source: see `/v1/freshness`."
           },
           "starts_at": {
             "type": "string",
@@ -9331,6 +9487,7 @@
           "law_number",
           "summary",
           "document_url",
+          "source",
           "source_name",
           "source_publisher",
           "source_license",
@@ -9373,6 +9530,10 @@
               "$ref": "#/components/schemas/Page"
             },
             "description": "What each chamber says of it."
+          },
+          "source": {
+            "type": "string",
+            "description": "Code of the source: see `/v1/freshness`."
           },
           "source_license": {
             "type": "string"

@@ -6,6 +6,7 @@ import 'package:flutter_api_sdk/flutter_api_sdk.dart';
 import 'package:flutter_geo_workspace/flutter_geo_workspace.dart';
 
 import 'culture/heritage_api.dart';
+import 'freshness.dart';
 import 'politics/elections_api.dart';
 import 'networks/infrastructures_api.dart';
 import 'json.dart';
@@ -47,6 +48,15 @@ class WorldApi {
     'v1',
     'topics',
   ], decode: (json) => readList(json['topics'], Topic.fromJson));
+
+  /// How fresh each source is, by code. One that is not there is not read by any import.
+  Future<Map<String, Freshness>> freshness() => _client.get(
+    ['v1', 'freshness'],
+    decode: (json) => {
+      for (final source in readList(json['sources'], Freshness.fromJson))
+        source.code: source,
+    },
+  );
 
   /// [indicator] is null when none is published.
   Future<Timeline> timeline({
@@ -293,6 +303,9 @@ class Indicator {
       dimensions = readList(json['dimensions'], Dimension.fromJson);
 
   final String code, name;
+
+  /// The code of its [Topic].
+  String get topic => 'indicator:$code';
 
   /// Empty if it is not given.
   final String definition;

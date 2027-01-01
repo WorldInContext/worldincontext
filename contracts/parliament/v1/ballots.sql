@@ -9,7 +9,8 @@ SELECT
     ballot.outcome,
     ballot.votes_for,
     ballot.votes_against,
-    ballot.abstentions
+    ballot.abstentions,
+    source.code AS source
 FROM django_parliament_ballot AS ballot
 JOIN django_parliament_legislature AS legislature ON legislature.id = ballot.legislature_id
 JOIN django_parliament_chamber AS chamber ON chamber.id = legislature.chamber_id

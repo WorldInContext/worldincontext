@@ -41,6 +41,7 @@ SELECT
     chamber.name AS chamber_name,
     parliament_group.name AS group_name,
     parliament_group.color AS group_color,
+    source.code AS source,
     source.name AS source_name,
     source.publisher AS source_publisher,
     source.url AS source_url,

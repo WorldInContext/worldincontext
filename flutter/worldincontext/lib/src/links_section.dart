@@ -2,6 +2,7 @@ import 'package:flutter_workspace_kit/flutter_workspace_kit.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'format.dart';
+import 'freshness.dart';
 import 'icons.dart';
 import 'api.dart' show Source;
 import 'links_api.dart';
@@ -108,6 +109,7 @@ class _SourceCard extends StatelessWidget {
         if (source.note.isNotEmpty) Text(source.note, style: small),
         if (source.license.isNotEmpty)
           Text('Licence : ${source.license}', style: small),
+        FreshnessNote(source.code),
         SourceLink(source.url),
       ],
     );

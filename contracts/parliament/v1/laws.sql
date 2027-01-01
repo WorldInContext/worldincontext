@@ -19,7 +19,8 @@ SELECT
         )
         FROM django_parliament_textstep AS start
         WHERE start.text_id = text.id AND start.kind = 'in_force'
-    ) AS in_force_on
+    ) AS in_force_on,
+    source.code AS source
 FROM django_parliament_textstep AS step
 JOIN django_parliament_text AS text ON text.id = step.text_id
 JOIN django_parliament_chamber AS chamber ON chamber.id = text.chamber_id
