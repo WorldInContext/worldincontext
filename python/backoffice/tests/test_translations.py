@@ -1,9 +1,11 @@
 """The admin in English, which is the default, and in French."""
 
+from datetime import UTC, datetime
+
 import pytest
 from django.contrib import admin
 from django.urls import reverse
-from django.utils import translation
+from django.utils import timezone, translation
 
 #: The packages of this repository. The others have their own translations, or none.
 OURS = (
@@ -67,3 +69,9 @@ def test_every_list_and_form_opens(admin_client, rf, admin_user, language):
             assert answer.status_code == 200, (name, page)
             with translation.override(language):
                 assert str(model._meta.verbose_name_plural).lower() in answer.text.lower()
+
+
+def test_the_admin_shows_the_hour_of_paris():
+    # The day of a copy, of an import or of an alert is also that of Paris.
+    evening = datetime(2026, 7, 1, 22, 30, tzinfo=UTC)
+    assert timezone.localtime(evening).strftime("%d %H:%M") == "02 00:30"
