@@ -60,8 +60,8 @@ class Legend extends StatelessWidget {
         'Chiffres : ${publishers.join(', ')}',
       'Frontières : ${borders.isEmpty ? map.perspective.name : borders}',
       for (final layer in layers)
-        if (layer.sources.isNotEmpty)
-          '${layer.topic.name} : ${layer.sources.map(shortCitation).join(' ; ')}',
+        if (layer.credits.isNotEmpty)
+          '${layer.topic.name} : ${[for (final credit in layer.credits) shortCitation(credit.text)].join(' ; ')}',
     ];
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -146,8 +146,11 @@ class Legend extends StatelessWidget {
                         onPressed: () => showModal<void>(
                           context,
                           title: 'À propos de la carte',
-                          builder: (_) =>
-                              _AboutMap(map: map, indicator: indicator),
+                          builder: (_) => _AboutMap(
+                            map: map,
+                            indicator: indicator,
+                            layers: layers,
+                          ),
                         ),
                       ),
                     ],
@@ -480,10 +483,15 @@ class _Key extends StatelessWidget {
 }
 
 class _AboutMap extends StatelessWidget {
-  const _AboutMap({required this.map, required this.indicator});
+  const _AboutMap({
+    required this.map,
+    required this.indicator,
+    required this.layers,
+  });
 
   final WorldMap map;
   final Indicator? indicator;
+  final List<Layer> layers;
 
   @override
   Widget build(BuildContext context) {
@@ -515,18 +523,29 @@ class _AboutMap extends StatelessWidget {
         ],
         if (sources.isNotEmpty)
           const Text('Sources des frontières à cette date :'),
-        for (final source in sources) ...[
-          SelectableText(source),
-          if (citationLink(source) case final link?)
-            ActionButton(
-              label: 'Voir la source',
-              icon: Icons.open_in_new,
-              variant: Variant.tonal,
-              size: ControlSize.small,
-              onPressed: () => launchUrl(link),
-            ),
-        ],
+        for (final source in sources) ..._credit((text: source, source: null)),
+        for (final layer in layers)
+          if (layer.credits.isNotEmpty) ...[
+            Text('Sources des repères « ${layer.topic.name} » :'),
+            for (final credit in layer.credits) ..._credit(credit),
+          ],
       ],
     );
   }
+
+  List<Widget> _credit(Credit credit) => [
+    SelectableText(credit.text),
+    if (credit.source case final code?)
+      FreshnessNote(code)
+    else
+      CitationFreshness(credit.text),
+    if (citationLink(credit.text) case final link?)
+      ActionButton(
+        label: 'Voir la source',
+        icon: Icons.open_in_new,
+        variant: Variant.tonal,
+        size: ControlSize.small,
+        onPressed: () => launchUrl(link),
+      ),
+  ];
 }

@@ -30,6 +30,9 @@ struct FreshSource {
     copied_on: Option<Date>,
     /// Whether it should already have been read again.
     is_late: bool,
+    /// The texts that credit it, to find it from an answer that only gives such a text, such as
+    /// the sources of the borders and of the points. Several sources can have the same one.
+    citations: Vec<String>,
     /// What it is about, by code. Computed after each import.
     topics: Vec<FreshTopic>,
 }
@@ -53,6 +56,7 @@ struct Row {
     read_at: String,
     copied_on: Option<Date>,
     is_late: bool,
+    citations: Vec<String>,
     topic: Option<String>,
     topic_name: Option<String>,
     last_day: Option<Date>,
@@ -81,6 +85,7 @@ pub async fn freshness(State(bridge): State<Bridge>) -> Result<Json<Freshness>, 
                 read_at: row.read_at,
                 copied_on: row.copied_on,
                 is_late: row.is_late,
+                citations: row.citations,
                 topics: Vec::new(),
             });
         }

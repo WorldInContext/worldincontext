@@ -16,6 +16,13 @@ import 'loaded.dart';
 import 'networks/infrastructures_controller.dart';
 import 'networks/infrastructures_panel.dart';
 
+/// A text that credits a source, and the code of the source if the answer gives it.
+typedef Credit = ({String text, String? source});
+
+List<Credit> _cited(List<String>? citations) => [
+  for (final text in citations ?? const <String>[]) (text: text, source: null),
+];
+
 /// A subject that is on the map, above the colour of the territories. Several of them can be.
 ///
 /// To add a subject, write its layer here, name it in [layerOf], and say in [Topic.kind] that it
@@ -72,7 +79,7 @@ abstract class Layer {
   String get counted;
 
   /// The credits of the marks.
-  Iterable<String> get sources;
+  Iterable<Credit> get credits;
 
   /// Whether a territory of the map keeps only its own, and which one does.
   bool get byTerritory => false;
@@ -170,7 +177,7 @@ class WorksLayer extends Layer {
   String get counted => WorkTexts.of(controller.nature).many;
 
   @override
-  Iterable<String> get sources => _answer?.pointSources ?? const [];
+  Iterable<Credit> get credits => _cited(_answer?.pointSources);
 
   @override
   Widget panel({required ValueChanged<DateTime> onDay}) =>
@@ -214,8 +221,9 @@ class CompaniesLayer extends Layer {
   String get counted => OrganizationTexts.of(controller.kind).many;
 
   @override
-  Iterable<String> get sources => [
-    for (final source in _answer?.sources ?? const <Source>[]) source.name,
+  Iterable<Credit> get credits => [
+    for (final source in _answer?.sources ?? const <Source>[])
+      (text: source.name, source: source.code),
   ];
 
   @override
@@ -266,9 +274,9 @@ class HeritageLayer extends Layer {
   String get counted => 'sites';
 
   @override
-  Iterable<String> get sources => [
+  Iterable<Credit> get credits => [
     for (final source in controller.sites.value?.sources ?? const <Source>[])
-      source.name,
+      (text: source.name, source: source.code),
   ];
 
   @override
@@ -313,9 +321,9 @@ class InfrastructuresLayer extends Layer {
   String get counted => topic.name.toLowerCase();
 
   @override
-  Iterable<String> get sources => [
-    for (final source in controller.found.value?.sources ?? const [])
-      source.publisher as String,
+  Iterable<Credit> get credits => [
+    for (final source in controller.found.value?.sources ?? const <Source>[])
+      (text: source.publisher, source: source.code),
   ];
 
   @override
@@ -400,8 +408,7 @@ class EventsLayer extends Layer {
   String get counted => 'lieux touchés';
 
   @override
-  Iterable<String> get sources =>
-      controller.events.value?.pointSources ?? const [];
+  Iterable<Credit> get credits => _cited(controller.events.value?.pointSources);
 
   @override
   Widget panel({required ValueChanged<DateTime> onDay}) =>

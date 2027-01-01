@@ -30,6 +30,10 @@
           "type": "date",
           "null": true
         },
+        "id": {
+          "type": "bigint",
+          "null": false
+        },
         "name": {
           "type": "varchar(200)",
           "null": false
@@ -37,6 +41,49 @@
         "published_at": {
           "type": "timestamp with time zone",
           "null": true
+        }
+      }
+    },
+    "django_data_bridge_recordedfact": {
+      "model": "django_data_bridge.RecordedFact",
+      "columns": {
+        "key_digest": {
+          "type": "uuid",
+          "null": false
+        },
+        "pipeline_id": {
+          "type": "bigint",
+          "null": false
+        },
+        "target": {
+          "type": "varchar(200)",
+          "null": false
+        }
+      }
+    },
+    "django_data_bridge_run": {
+      "model": "django_data_bridge.Run",
+      "columns": {
+        "pipeline_id": {
+          "type": "bigint",
+          "null": false
+        },
+        "snapshot_id": {
+          "type": "bigint",
+          "null": true
+        }
+      }
+    },
+    "django_data_bridge_snapshot": {
+      "model": "django_data_bridge.Snapshot",
+      "columns": {
+        "citation": {
+          "type": "text",
+          "null": false
+        },
+        "id": {
+          "type": "bigint",
+          "null": false
         }
       }
     },
