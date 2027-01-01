@@ -79,7 +79,7 @@ Les couleurs sont calculées d'après l'apparence choisie, en clair comme en som
 
 Dans **Économie**, les sujets **Travaux publics**, **Achats publics** et **Subventions** montrent ceux qui sont connus à la date choisie. Les repères proches se regroupent et s'écartent quand on zoome. Le panneau cherche dans les titres, liste les lieux, y compris ceux sans repère, et ouvre leurs travaux avec chaque montant donné par la source. Un coût absent est écrit « Coût non communiqué », et rien n'est additionné. Un lieu montre ses 1 000 montants les plus élevés.
 
-Les recherches proposées sont dans la liste `workSearches` de [`config.dart`](lib/src/config.dart). Un nouveau pays ou une nouvelle source n'a rien à changer ici : l'API donne les sources, les niveaux de lieu et le sens des montants. Un niveau inconnu s'affiche tel quel, à traduire dans [`format.dart`](lib/src/format.dart).
+Les recherches proposées sont dans la liste `workSearches` de [`config.dart`](lib/src/config.dart). Un nouveau pays ou une nouvelle source n'a rien à changer ici : l'API donne les sources, les niveaux de lieu et le sens des montants. Un niveau inconnu s'affiche tel quel, à ajouter dans [`format.dart`](lib/src/format.dart).
 
 ## Sociétés
 
@@ -191,6 +191,7 @@ Pour ajouter un thème, complétez la liste `themes` de [`config.dart`](lib/src/
 L'anglais n'est pas encore proposé, car il manque des écrans. Pour l'essayer, ajoutez `--dart-define=ENGLISH=true` : un bouton choisit alors la langue. L'anglais est la langue par défaut : l'application s'ouvre dans la langue du système si elle est proposée, sinon en anglais. Le choix est gardé sur l'appareil.
 
 - **Un texte** a le même nom dans [`app_en.arb`](lib/src/l10n/app_en.arb), la référence, et dans [`app_fr.arb`](lib/src/l10n/app_fr.arb). Le code le lit avec `texts.signOut`. `flutter pub get` écrit les classes, qui ne sont pas dans le dépôt ; après un changement, `flutter gen-l10n` les récrit.
+- **Un texte avec un nombre** s'écrit avec `counted(3, texts.deaths)`, et choisit le singulier ou le pluriel de la langue. Les dates, les nombres et les rangs passent par [`format.dart`](lib/src/format.dart).
 - **Une constante** ne peut pas contenir un texte : il ne changerait pas de langue.
 - **Une autre langue** demande un fichier `.arb` et une ligne dans [`languages.dart`](lib/src/languages.dart).
 - **Les noms** des territoires sont demandés à l'API dans la langue choisie.

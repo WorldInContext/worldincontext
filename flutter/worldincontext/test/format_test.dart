@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:worldincontext/src/api.dart';
 import 'package:worldincontext/src/format.dart';
+import 'package:worldincontext/src/languages.dart';
 
 Period period((String?, String?, String) from, (String?, String?, String) to) {
   Map<String, Object?> bound((String?, String?, String) values) => {
@@ -107,6 +108,60 @@ void main() {
     for (final MapEntry(:key, :value) in cases.entries) {
       expect(formatEventPeriod(key), value);
     }
+  });
+
+  group('in English', () {
+    setUpAll(() => initializeDateFormatting('en'));
+    setUp(() => LanguageController(offered: [Language.english]));
+    tearDown(LanguageController.new);
+
+    test('numbers and ranks follow the language', () {
+      expect(formatNumber('-1234567.50'), '\u22121,234,567.50');
+      expect(formatLarge(30769700000000), '30,770\u00A0bn');
+      expect(formatShort(1200000), '1.2M');
+      expect(formatVoteShare(0.5467), '54.67%');
+      expect(
+        [
+          for (final rank in [1, 2, 3, 4, 11, 12, 13, 21, 112])
+            formatRank(rank),
+        ],
+        ['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '112th'],
+      );
+      expect(counted(0, texts.deaths), '0 deaths');
+      expect(counted(1, texts.deaths), '1 death');
+      expect(counted(35000, texts.deaths), '35,000 deaths');
+    });
+
+    test('periods follow the language', () {
+      const open = (null, null, 'open');
+      expect(
+        formatPeriod(period(day('1980-01-01'), day('1980-04-01'))),
+        'from 1 January 1980 to 31 March 1980',
+      );
+      expect(formatTerm(period(day('2017-05-14'), open)), 'since 14 May 2017');
+      expect(
+        formatTerm(
+          period(
+            ('2014-01-01', '2014-12-31', 'year'),
+            ('2020-05-01', '2020-05-31', 'month'),
+          ),
+        ),
+        'from 2014 to May 2020',
+      );
+    });
+
+    test('a name in French is said to be', () {
+      expect(nameLanguageNote(const Names(['France'])), isNull);
+      expect(
+        nameLanguageNote(const Names(['Bretagne'], language: 'fr')),
+        'Name in French',
+      );
+    });
+  });
+
+  test('zero is singular in French', () {
+    expect(counted(0, texts.deaths), '0 mort');
+    expect(counted(2000, texts.deaths), '2\u00A0000 morts');
   });
 
   test('a number is rounded without being converted', () {

@@ -140,5 +140,873 @@
   "secondFactorDeactivate": "Turn off two-factor authentication",
   "copy": "Copy",
   "copied": "Copied.",
-  "secondFactorQrCode": "QR code for your authenticator app"
+  "secondFactorQrCode": "QR code for your authenticator app",
+  "numberGroup": ",",
+  "numberDecimal": ".",
+  "numberBillion": "bn",
+  "numberMillion": "M",
+  "percent": "{number}%",
+  "@percent": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "dollars": "US$",
+  "beforeTax": "excl. tax",
+  "afterTax": "incl. tax",
+  "electionRound": "{name}, {round} round",
+  "@electionRound": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "round": {
+        "type": "String"
+      }
+    }
+  },
+  "standing": "{rank} of {count}",
+  "@standing": {
+    "placeholders": {
+      "rank": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "standingTied": "joint {rank} of {count}",
+  "@standingTied": {
+    "placeholders": {
+      "rank": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shareOfTotal": "{share} of the total",
+  "@shareOfTotal": {
+    "placeholders": {
+      "share": {
+        "type": "String"
+      }
+    }
+  },
+  "shareTiny": "less than 1%",
+  "people": "{count, plural, one{{number} person} other{{number} people}}",
+  "@people": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "peopleMillions": "{number} people",
+  "@peopleMillions": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "employees": "{number} employees",
+  "@employees": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "yearOf": "year {year}",
+  "@yearOf": {
+    "placeholders": {
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "daysBetween": "from {from} to {to}",
+  "@daysBetween": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "bounds": "start: {from}, end: {to}",
+  "@bounds": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "boundNone": "none",
+  "boundUnknown": "unknown",
+  "boundBetween": "between {from} and {to}",
+  "@boundBetween": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "inYear": "in {year}",
+  "@inYear": {
+    "placeholders": {
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "yearsBetween": "from {from} to {to}",
+  "@yearsBetween": {
+    "placeholders": {
+      "from": {
+        "type": "int"
+      },
+      "to": {
+        "type": "int"
+      }
+    }
+  },
+  "sinceYear": "since {year}",
+  "@sinceYear": {
+    "placeholders": {
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "fromYear": "from {year} onwards",
+  "@fromYear": {
+    "placeholders": {
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "untilYear": "until {year}",
+  "@untilYear": {
+    "placeholders": {
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "datesUnknown": "dates unknown",
+  "termSinceDay": "since {day}",
+  "@termSinceDay": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "termSince": "since {time}",
+  "@termSince": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "termFromDay": "from {day}",
+  "@termFromDay": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "termFrom": "from {time}",
+  "@termFrom": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "termFromUnknown": "from an unknown date",
+  "termToDay": "to {day}",
+  "@termToDay": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "termTo": "to {time}",
+  "@termTo": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "termToUnknown": "to an unknown date",
+  "termToLatest": "to an unknown date, {day} at the latest",
+  "@termToLatest": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "dateUnknown": "unknown date",
+  "someDate": "an unknown date",
+  "decade": "{year}s",
+  "@decade": {
+    "placeholders": {
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "spanSince": "since: {date}",
+  "@spanSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "spanFrom": "start: {date}, end unknown",
+  "@spanFrom": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "spanUntil": "until: {date}",
+  "@spanUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "spanSinceUnknown": "since an unknown date",
+  "startOn": "start: {date}",
+  "@startOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "endOn": "end: {date}",
+  "@endOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "startNotGiven": "start date not given by the source",
+  "deaths": "{count, plural, one{{number} death} other{{number} deaths}}",
+  "@deaths": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "deathsBelow": "fewer than {deaths}",
+  "@deathsBelow": {
+    "placeholders": {
+      "deaths": {
+        "type": "String"
+      }
+    }
+  },
+  "deathsUnknown": "number of deaths unknown",
+  "deathsInYear": "about {deaths} in one year",
+  "@deathsInYear": {
+    "placeholders": {
+      "deaths": {
+        "type": "String"
+      }
+    }
+  },
+  "battles": "{count, plural, one{{number} known battle} other{{number} known battles}}",
+  "@battles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "battlesThatDay": "{battles}, {count} of them that day",
+  "@battlesThatDay": {
+    "placeholders": {
+      "battles": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "territoryUnnamed": "Territory with no known name",
+  "namesOr": " or ",
+  "nameInEnglish": "Name in English",
+  "nameInFrench": "Name in French",
+  "nameInGerman": "Name in German",
+  "nameInSpanish": "Name in Spanish",
+  "nameInItalian": "Name in Italian",
+  "nameInOther": "Name in another language ({code})",
+  "@nameInOther": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "companyUnnamed": "Company with no known name",
+  "unnamed": "No known name",
+  "coverageAvailable": "Available",
+  "coveragePartial": "Partial",
+  "coverageStale": "Out of date",
+  "coverageCollecting": "Being collected",
+  "coverageIdentified": "Source identified",
+  "coverageUnavailable": "No data",
+  "figureReported": "Published",
+  "figureProvisional": "Provisional",
+  "figureEstimated": "Estimated",
+  "figureForecast": "Projection",
+  "figureMissing": "Missing",
+  "figureNotApplicable": "Not applicable",
+  "figureNotCollected": "Not collected",
+  "figureSuppressed": "Withheld by the source",
+  "roleReference": "Reference",
+  "roleEnrichment": "Addition",
+  "roleValidation": "Check",
+  "licenseUnknown": "Licence not given",
+  "authorityOfficial": "Official source",
+  "authorityInternational": "International organisation",
+  "authorityCommunity": "Research or collaborative project",
+  "authorityUnknown": "Source not classified",
+  "levelAddress": "Address",
+  "levelMunicipality": "Municipality",
+  "levelDepartment": "Department",
+  "levelDistrict": "District",
+  "levelCounty": "County",
+  "levelRegion": "Region",
+  "levelState": "State",
+  "levelCountry": "Country",
+  "cityUnknown": "Unknown city",
+  "factLife": "Existence",
+  "factHeadquarters": "Headquarters",
+  "factActivity": "Activity",
+  "factWorkforce": "Workforce",
+  "factNames": "Names",
+  "factLegalForm": "Legal form",
+  "factCodes": "Identifiers",
+  "license": "Licence: {name}",
+  "@license": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "labelled": "{label}: {value}",
+  "@labelled": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "companyActive": "Founded: {from}, still active",
+  "@companyActive": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      }
+    }
+  },
+  "companyEnded": "Founded: {from}, ended: {to}",
+  "@companyEnded": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "seeSource": "See the source",
+  "noFigureTitle": "No figures on this date",
+  "chooseOtherDate": "Choose another date.",
+  "loadFailed": "Could not load",
+  "serverSilent": "The server is not responding.",
+  "answerInvalid": "The server’s answer could not be understood. The application may need an update.",
+  "tooManyRequests": "Too many requests at once. Try again in a moment.",
+  "requestCancelled": "The request was cancelled.",
+  "loading": "Loading",
+  "search": "Search",
+  "otherTheme": "Other",
+  "noIndicatorNamed": "No indicator with this name.",
+  "late": "Overdue",
+  "sourceWasSilent": "The source did not respond the last time it was read",
+  "backToWorld": "{name}: back to the world",
+  "@backToWorld": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sourceIs": "Source: {name}",
+  "@sourceIs": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "serverRefused": "The server refused ({code}).",
+  "@serverRefused": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "sourceReadOn": "Source read on {day}",
+  "@sourceReadOn": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "copyOf": "Copy from {day}",
+  "@copyOf": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "dataUntil": "Data {until}",
+  "@dataUntil": {
+    "placeholders": {
+      "until": {
+        "type": "String"
+      }
+    }
+  },
+  "untilDay": "up to {day}",
+  "@untilDay": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "untilEndOf": "up to the end of {year}",
+  "@untilEndOf": {
+    "placeholders": {
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "raceNoIndicator": "No indicator can rank the countries.",
+  "chooseIndicator": "Choose an indicator",
+  "raceNoFigure": "No country on this map has a figure.",
+  "followCountry": "Follow a country",
+  "racePause": "Pause",
+  "raceReplay": "Replay",
+  "racePlay": "Play",
+  "searchCountry": "Search for a country",
+  "noCountryNamed": "No country with this name.",
+  "unfollow": "Stop following",
+  "raceHighest": "The highest values, in {unit}.",
+  "@raceHighest": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "ofUnit": "{unit}",
+  "@ofUnit": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "raceRanking": "Ranking for {year}",
+  "@raceRanking": {
+    "placeholders": {
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "raceCountries": "{count, plural, one{{number} country has a figure for {year}. Choose one to follow its rank.} other{{number} countries have a figure for {year}. Choose one to follow its rank.}}",
+  "@raceCountries": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      },
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "raceAbsent": "No figure for {year}: this country is not in the race.",
+  "@raceAbsent": {
+    "placeholders": {
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "raceAmong": "{count, plural, one{in {year}, out of {number} country} other{in {year}, out of {number} countries}}",
+  "@raceAmong": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      },
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "raceRankBetween": "Its rank from {from} to {to}",
+  "@raceRankBetween": {
+    "placeholders": {
+      "from": {
+        "type": "int"
+      },
+      "to": {
+        "type": "int"
+      }
+    }
+  },
+  "raceMissing": "{count, plural, one{No figure for {number} year of this period.} other{No figure for {number} years of this period.}}",
+  "@raceMissing": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "seeMapOf": "See the map of {year}",
+  "@seeMapOf": {
+    "placeholders": {
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "rankAlways": "Always {rank}, from {from} to {to}.",
+  "@rankAlways": {
+    "placeholders": {
+      "rank": {
+        "type": "String"
+      },
+      "from": {
+        "type": "int"
+      },
+      "to": {
+        "type": "int"
+      }
+    }
+  },
+  "rankStory": "{start} in {from}, {end} in {to}. Best rank: {best}, first reached in {reached}.",
+  "@rankStory": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "from": {
+        "type": "int"
+      },
+      "end": {
+        "type": "String"
+      },
+      "to": {
+        "type": "int"
+      },
+      "best": {
+        "type": "String"
+      },
+      "reached": {
+        "type": "int"
+      }
+    }
+  },
+  "rankCurve": "Curve of the rank. {story}",
+  "@rankCurve": {
+    "placeholders": {
+      "story": {
+        "type": "String"
+      }
+    }
+  },
+  "raceNote": "The countries are those of the map on {day}, even for the years when they did not exist yet. A country with no figure for a year is not in the race that year.",
+  "@raceNote": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "raceSource": "Source: {publisher}, {name}. {license}.",
+  "@raceSource": {
+    "placeholders": {
+      "publisher": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      },
+      "license": {
+        "type": "String"
+      }
+    }
+  },
+  "reachNone": "No date",
+  "reachFrom": "Since {year}, with no known end",
+  "@reachFrom": {
+    "placeholders": {
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "reachUntil": "Latest data: {day}",
+  "@reachUntil": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "reachBetween": "Since {year} · latest data: {day}",
+  "@reachBetween": {
+    "placeholders": {
+      "year": {
+        "type": "int"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "levelsCountry": "country",
+  "levelsItems": "{count, plural, one{{number} item} other{{number} items}}",
+  "@levelsItems": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "levelsDivisions": "{count, plural, one{{number} region or department} other{{number} regions or departments}}",
+  "@levelsDivisions": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "levelsCities": "{count, plural, one{{number} municipality or city} other{{number} municipalities or cities}}",
+  "@levelsCities": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "readingCopy": "Copy from {day}, source unreachable",
+  "@readingCopy": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "readingOn": "Read on {day}",
+  "@readingOn": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "readingUnknown": "Date of reading unknown",
+  "readingRetried": "tried again every day",
+  "readingFixed": "fixed edition",
+  "readingDaily": "read again every day",
+  "readingEvery": "read again every {days} days",
+  "@readingEvery": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "progressNone": "The progress has not been worked out yet: it is after each import of data.",
+  "countries": "Countries",
+  "progressTitle": "Progress of the data by country",
+  "allCountries": "All countries",
+  "chooseCountry": "Choose a country",
+  "otherCountry": "Another country",
+  "toComplete": "To complete",
+  "progressNote": "Worked out after each import, from what is recorded. “To do” means that no data is recorded, not that the information does not exist. What many countries never have, such as a volcano, does not count in the percentages.",
+  "progressComplete": "Nothing to complete: everything is there and up to date.",
+  "toDoNoData": "To do: no data yet",
+  "toDo": "To do",
+  "nothingKnown": "Nothing known",
+  "upToDate": "Up to date",
+  "old": "Old",
+  "lateSources": "Overdue sources",
+  "lastUpdates": "Latest updates",
+  "sortLeast": "Sorted: least advanced first",
+  "sortMost": "Sorted: most advanced first",
+  "subjects": "{count, plural, one{{number} subject} other{{number} subjects}}",
+  "@subjects": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "countriesOrTerritories": "{count, plural, one{{number} country or territory} other{{number} countries and territories}}",
+  "@countriesOrTerritories": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "progressWorld": "{percent} of what we want to know about each country is there: {subjects} for {countries}.",
+  "@progressWorld": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      },
+      "subjects": {
+        "type": "String"
+      },
+      "countries": {
+        "type": "String"
+      }
+    }
+  },
+  "progressCountry": "There is data for {subjects} out of {total}, {recent} of them up to date.",
+  "@progressCountry": {
+    "placeholders": {
+      "subjects": {
+        "type": "String"
+      },
+      "total": {
+        "type": "int"
+      },
+      "recent": {
+        "type": "int"
+      }
+    }
+  },
+  "someOf": "{some} out of {total}",
+  "@someOf": {
+    "placeholders": {
+      "some": {
+        "type": "String"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "countriesCount": "{count, plural, one{{number} country} other{{number} countries}}",
+  "@countriesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "sourcesCount": "{count, plural, one{{number} source} other{{number} sources}}",
+  "@sourcesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "updatedOn": "updated on {day}",
+  "@updatedOn": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  }
 }
