@@ -161,7 +161,9 @@ def world(first, last, value):
 
 def run(monkeypatch, pipeline, records):
     provider = pipeline.provider
-    monkeypatch.setattr(type(provider), "fetch", lambda *a, **k: "0" if a[2].write_text("any") else "")
+    monkeypatch.setattr(
+        type(provider), "fetch", lambda *a, **k: "0" if a[2].write_text("any") else ""
+    )
     monkeypatch.setattr(type(provider), "read", lambda self, path: iter(records))
     call_command("run_pipeline", pipeline.code)
 
