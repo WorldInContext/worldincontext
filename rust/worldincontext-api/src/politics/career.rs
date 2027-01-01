@@ -8,7 +8,55 @@ use rust_django_bridge::{ApiError, ApiPath, ApiQuery, Bridge};
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
 
+use super::parliament::not_found;
 use crate::facts::Bounds;
+
+#[derive(Serialize, ToSchema)]
+pub struct Person {
+    scheme: String,
+    code: String,
+    /// Usual full name, as beside the votes or the office.
+    name: String,
+}
+
+#[derive(Deserialize)]
+struct PersonRow {
+    name: String,
+}
+
+/// The name of someone who votes, declared interests or held an office.
+#[utoipa::path(
+    get,
+    path = "/v1/people/{scheme}/{code}",
+    params(("scheme" = String, Path), ("code" = String, Path)),
+    responses(
+        (status = 200, body = Person),
+        (status = 400, body = crate::ErrorBody, description = "`invalid_parameter`"),
+        (status = 401, body = crate::ErrorBody, description = "`unauthenticated`"),
+        (status = 404, body = crate::ErrorBody, description = "`person_not_found`"),
+    ),
+    security(("bearer" = []))
+)]
+pub async fn person(
+    State(bridge): State<Bridge>,
+    ApiPath((scheme, code)): ApiPath<(String, String)>,
+) -> Result<Json<Person>, ApiError> {
+    let mut snapshot = bridge.engine().snapshot().await?;
+    let rows: Vec<PersonRow> = snapshot
+        .fetch("person", &[("scheme", &scheme), ("code", &code)])
+        .await?;
+    let Some(row) = rows.into_iter().next() else {
+        return Err(not_found(
+            "person_not_found",
+            "No published source names a person with this code.",
+        ));
+    };
+    Ok(Json(Person {
+        scheme,
+        code,
+        name: row.name,
+    }))
+}
 
 #[derive(Deserialize, IntoParams)]
 #[serde(deny_unknown_fields)]
