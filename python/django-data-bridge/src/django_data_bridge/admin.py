@@ -14,7 +14,7 @@ from .engine import enabled_codes, missing_settings, start, start_everything
 from .models import Batch, Issue, PipelineState, Run, Snapshot
 from .pipelines import get_pipelines
 from .progress import get_progress
-from .schedule import Level, freshness, interval
+from .schedule import Level, find_retries, freshness, interval, retry
 
 _COLORS = {
     Run.Status.QUEUED: "secondary",
@@ -265,6 +265,35 @@ class PipelineAdmin(ReadOnlyAdmin):
             messages.warning(request, "Imports are already in progress: wait for their end.")
             return HttpResponseRedirect(self._list_url("run"))
         messages.success(request, "Everything is being loaded, one source after the other.")
+        return self._follow(request, batch)
+
+    @admin_boost_view("confirm", "Retry failed imports", requires_object=False, permission=_RUN)
+    def retry_view(self, request, confirmed=False):
+        if not self.has_run_permission(request):
+            raise PermissionDenied
+        if Run.objects.pending().exists():
+            messages.warning(request, "Imports are already in progress: wait for their end.")
+            return HttpResponseRedirect(self._list_url("run"))
+        found = find_retries()
+        if not found:
+            messages.info(request, "There is nothing to retry.")
+            return HttpResponseRedirect(self._list_url("pipelinestate"))
+        if not confirmed:
+            names = [
+                f"{reason.capitalize()}: {', '.join(map(str, some))}."
+                for reason, some in found.items()
+            ]
+            return {
+                "confirm": f"Import again {sum(map(len, found.values()))} pipelines that gave no "
+                "data the last time? The others are left alone, unless they depend on data that "
+                f"changes. {' '.join(names)}",
+                "choices": ["Retry", "Cancel"],
+            }
+        batch = retry()
+        if batch is None:  # Someone else was faster.
+            messages.warning(request, "Imports are already in progress: wait for their end.")
+            return HttpResponseRedirect(self._list_url("run"))
+        messages.success(request, "Import requested. Follow it here.")
         return self._follow(request, batch)
 
     @admin_boost_view("confirm", "Run", requires_object=True, permission=_RUN)

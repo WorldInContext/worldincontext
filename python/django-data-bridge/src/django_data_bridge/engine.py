@@ -18,7 +18,7 @@ from providerkit import Fallback, call_with_fallback
 
 from .ahead import downloads
 from .models import Batch, Issue, PipelineState, RecordedFact, Run, Snapshot, shorten
-from .pipelines import get_pipeline, get_pipelines, in_order
+from .pipelines import find_causes, get_pipeline, get_pipelines, in_order
 from .progress import Reporter
 
 logger = logging.getLogger(__name__)
@@ -125,18 +125,14 @@ def _reason_to_skip(run):
         return f"Needs first: {', '.join(sorted(missing))}"
     if run.is_requested:
         return None
-    causes = [
-        one.code
-        for one in pipelines.values()
-        if code in one.followed_by
-        or (pipelines[code].follows_everything and not one.follows_everything)
-    ]
+    causes = find_causes(code, pipelines)
     succeeded = run.batch.runs.filter(pipeline__code__in=causes, status=Run.Status.SUCCEEDED)
     if not succeeded.exists():
         return "What it follows did not succeed."
     # Someone who runs a pipeline may have changed what its followers depend on, such as an order
-    # of preference: only the automatic refresh saves their work.
-    if run.batch.reason != Batch.Reason.REFRESH or run.pipeline.published_at is None:
+    # of preference: only the automatic refresh and a retry save their work.
+    is_sparing = run.batch.reason in (Batch.Reason.REFRESH, Batch.Reason.RETRY)
+    if not is_sparing or run.pipeline.published_at is None:
         return None
     if succeeded.exclude(created=0, updated=0, withdrawn=0).exists():
         return None

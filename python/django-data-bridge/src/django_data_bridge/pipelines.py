@@ -46,10 +46,10 @@ class Pipeline:
     #: Where the data comes from, or None for data computed from the database.
     provider: DataProvider | None = None
     #: Codes of the pipelines to run after each success, such as those that compute from it. The
-    #: automatic refresh leaves them out when nothing changed.
+    #: automatic refresh and a retry leave them out when nothing changed.
     followed_by: tuple[str, ...] = ()
     #: Run it at the end of every batch, after all the others: for a summary of all that is
-    #: recorded. As with ``followed_by``, the automatic refresh leaves it out when nothing changed.
+    #: recorded. As with ``followed_by``, it is left out when nothing changed.
     follows_everything: bool = False
     #: Codes of the pipelines that must have succeeded once before this one can run.
     needs: tuple[str, ...] = ()
@@ -177,6 +177,16 @@ def in_order(codes: Iterable[str]) -> list[str]:
         ordered += ready
         sorter.done(*ready)
     return ordered
+
+
+def find_causes(code: str, pipelines: dict[str, Pipeline]) -> set[str]:
+    """Codes of the pipelines that ``code`` follows."""
+    is_last = pipelines[code].follows_everything
+    return {
+        one.code
+        for one in pipelines.values()
+        if code in one.followed_by or (is_last and not one.follows_everything)
+    }
 
 
 def _find(pattern) -> Iterator[type[Pipeline]]:

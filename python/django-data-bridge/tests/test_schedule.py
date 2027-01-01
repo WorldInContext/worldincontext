@@ -20,7 +20,7 @@ from django_data_bridge.engine import create_batch, create_run, execute, next_ru
 from django_data_bridge.models import Batch, PipelineState, RecordedFact, Run, RunProgress
 from django_data_bridge.pipelines import Pipeline
 from django_data_bridge.progress import get_progress
-from django_data_bridge.schedule import due_pipelines, freshness, refresh
+from django_data_bridge.schedule import due_pipelines, freshness, refresh, retry
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -553,3 +553,94 @@ def test_a_site_is_asked_for_one_file_at_a_time(declare):
     worker.join(timeout=5)
     assert log == ["get b"]
     ours.started.pop(1).drop()
+
+
+def retry_page():
+    return reverse("admin:django_data_bridge_pipelinestate_retry_view")
+
+
+def test_one_click_retries_only_what_gave_no_data(declare, admin_client, monkeypatch):
+    monkeypatch.setattr(type(Parts.provider), "required_settings", ("PARTS_KEY",))
+    monkeypatch.delenv("PARTS_KEY", raising=False)
+    closed, hollow = [], []
+
+    def facts(self, records, dataset):
+        return [Fact("one", one) for one in hollow]
+
+    declare(
+        fake("map", followed_by=("best",)),
+        fake("best"),
+        fake("needy", needs=("closed",)),
+        fake("closed", content=closed, followed_by=("total",)),
+        fake("total"),
+        fake("hollow", facts=facts),
+        fake("early", facts=lambda *args: [], may_be_empty=True),
+        fake("off", content=[]),
+        fake("needs-off", needs=("off",)),
+        Parts,
+        PriceList,
+        fake("needs-key", needs=("parts",)),
+    )
+    start_everything()
+    PipelineState.objects.filter(code="off").update(is_enabled=False)
+    before = Run.objects.count()
+    assert retry_page() in listing(admin_client)
+    shown = admin_client.get(retry_page()).text
+    # The summary of the prices is empty as well, but only for want of the key.
+    assert "Import again 3 pipelines" in shown
+    assert "Failed: closed. Skipped: needy. Empty: hollow." in shown
+    assert Run.objects.count() == before
+
+    closed.append("1")
+    hollow.append("1")
+    response = admin_client.post(retry_page(), {"action": "confirm"})
+    batch = Batch.objects.first()
+    assert response.url == progress_url(batch)
+    assert batch.reason == "retry"
+    # "total" had succeeded without "closed", whose data is new.
+    assert runs()[before:] == [
+        ("closed", "succeeded"),
+        ("hollow", "succeeded"),
+        ("needy", "succeeded"),
+        ("total", "succeeded"),
+    ]
+    again = admin_client.get(retry_page(), follow=True)
+    assert "There is nothing to retry." in again.text
+
+
+def test_a_failure_after_a_success_is_retried_without_useless_followers(declare):
+    content = ["1"]
+    declare(fake("map", content=content, followed_by=("best",)), fake("best"))
+    start_everything()
+    content.clear()
+    execute(create_run("map"))
+    content.append("1")
+    retry()
+    assert runs()[3:] == [("map", "succeeded"), ("best", "skipped")]
+    assert retry() is None
+
+
+def test_nothing_is_retried_while_imports_are_pending(declare, admin_client):
+    declare(fake("closed", content=[]), fake("map"))
+    start_everything()
+    create_run("map")
+    shown = admin_client.post(retry_page(), {"action": "confirm"}, follow=True).text
+    assert "Imports are already in progress" in shown
+    assert retry() is None
+    assert Batch.objects.count() == 1
+
+
+def test_a_retry_needs_the_permission_to_run(client, django_user_model):
+    user = django_user_model.objects.create_user("reader", password="x", is_staff=True)
+    client.force_login(user)
+    assert client.post(retry_page(), {"action": "confirm"}).status_code == 403
+
+
+def test_a_retry_brings_what_was_skipped_after_a_failure(declare):
+    content = []
+    declare(fake("map", content=content, followed_by=("best",)), fake("best"))
+    call_command("run_pipeline", "map", "--enqueue", stdout=StringIO())
+    assert runs() == [("map", "failed"), ("best", "skipped")]
+    content.append("1")
+    retry()
+    assert runs()[2:] == [("map", "succeeded"), ("best", "succeeded")]
