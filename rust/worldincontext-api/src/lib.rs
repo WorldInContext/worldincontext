@@ -656,7 +656,8 @@ struct QueryResult {
 }
 
 /// Run a named query. Available: `perspectives`, the viewpoints a map can be drawn from
-/// (`key`, `name`, `description`).
+/// (`key`, `name`, `description`), and `translations`, what to show in a `language` (`en`) instead
+/// of the French texts of the other answers (`text`, `translation`).
 #[utoipa::path(
     get,
     path = "/v1/queries/{id}",

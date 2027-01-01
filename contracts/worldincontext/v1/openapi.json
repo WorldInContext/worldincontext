@@ -3525,7 +3525,7 @@
     "/v1/queries/{id}": {
       "get": {
         "tags": [],
-        "summary": "Run a named query. Available: `perspectives`, the viewpoints a map can be drawn from\n(`key`, `name`, `description`).",
+        "summary": "Run a named query. Available: `perspectives`, the viewpoints a map can be drawn from\n(`key`, `name`, `description`), and `translations`, what to show in a `language` (`en`) instead\nof the French texts of the other answers (`text`, `translation`).",
         "operationId": "run_query",
         "parameters": [
           {
