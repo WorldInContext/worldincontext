@@ -42,50 +42,75 @@ SELECT
     entry.last_day,
     showing.day,
     map.perspective,
-    map.within
+    map.entered
 FROM placed
 JOIN search_entry AS entry ON entry.id = placed.id
 CROSS JOIN LATERAL (
     SELECT greatest(entry.first_day, least(entry.last_day, $3)) AS day
 ) AS showing
 LEFT JOIN LATERAL (
-    -- Where a territory is drawn that day: on a whole map, or among the parts of another one.
-    SELECT
-        drawn.key AS perspective,
-        CASE WHEN drawn.key IS DISTINCT FROM $5 THEN (
-            SELECT part.object_id
-            FROM geography_territoryrelation AS part
-            JOIN geography_relationtype AS type ON type.id = part.type_id AND type.key = 'part-of'
-            WHERE part.subject_id = shape.territory_id
-              AND part.perspective_id = shape.perspective_id
-              AND part.known_to IS NULL
-              AND (part.valid_from_earliest IS NULL OR part.valid_from_earliest <= showing.day)
-              AND (part.valid_to_latest IS NULL OR part.valid_to_latest > showing.day)
-            -- A department is in its region and in its country: all those of the country are shown.
+    -- The way to a territory on that day: from the whole map that draws one around it, or the
+    -- territory itself, through those whose parts are shown.
+    WITH RECURSIVE step AS (
+        SELECT
+            0 AS depth, NULL::text AS perspective,
+            CASE
+                WHEN entry.kind IN ('country', 'division', 'city')
+                    THEN split_part(entry.key, '#', 1)::uuid
+            END AS within
+        UNION ALL
+        SELECT step.depth + 1, found.perspective, found.within
+        FROM step
+        CROSS JOIN LATERAL (
+            SELECT
+                drawn.key::text AS perspective,
+                CASE WHEN drawn.key IS DISTINCT FROM $5 THEN (
+                    SELECT part.object_id
+                    FROM geography_territoryrelation AS part
+                    JOIN geography_relationtype AS type
+                      ON type.id = part.type_id AND type.key = 'part-of'
+                    WHERE part.subject_id = shape.territory_id
+                      AND part.perspective_id = shape.perspective_id
+                      AND part.known_to IS NULL
+                      AND (part.valid_from_earliest IS NULL
+                        OR part.valid_from_earliest <= showing.day)
+                      AND (part.valid_to_latest IS NULL OR part.valid_to_latest > showing.day)
+                    -- A department is in its region and in its country: all those of the country
+                    -- are shown.
+                    ORDER BY
+                        EXISTS (
+                            SELECT FROM geography_territoryrelation AS above
+                            WHERE above.subject_id = part.object_id
+                              AND above.type_id = part.type_id
+                              AND above.known_to IS NULL
+                        ),
+                        part.object_id
+                    LIMIT 1
+                ) END AS within
+            FROM geography_geometryversion AS shape
+            JOIN geography_perspective AS drawn ON drawn.id = shape.perspective_id
+            WHERE shape.territory_id = step.within
+              AND shape.known_to IS NULL
+              AND (shape.valid_from_earliest IS NULL OR shape.valid_from_earliest <= showing.day)
+              AND (shape.valid_to_latest IS NULL OR shape.valid_to_latest > showing.day)
             ORDER BY
-                EXISTS (
-                    SELECT FROM geography_territoryrelation AS above
-                    WHERE above.subject_id = part.object_id
-                      AND above.type_id = part.type_id
-                      AND above.known_to IS NULL
-                ),
-                part.object_id
+                drawn.key IS NOT DISTINCT FROM $5 DESC,
+                -- The others are what a single source says.
+                starts_with(drawn.key, 'reference') DESC,
+                drawn.key
             LIMIT 1
-        ) END AS within
-    FROM geography_geometryversion AS shape
-    JOIN geography_perspective AS drawn ON drawn.id = shape.perspective_id
-    WHERE entry.kind IN ('country', 'division', 'city')
-      AND shape.territory_id = CASE
-        WHEN entry.kind IN ('country', 'division', 'city') THEN split_part(entry.key, '#', 1)::uuid
-      END
-      AND shape.known_to IS NULL
-      AND (shape.valid_from_earliest IS NULL OR shape.valid_from_earliest <= showing.day)
-      AND (shape.valid_to_latest IS NULL OR shape.valid_to_latest > showing.day)
-    ORDER BY
-        drawn.key IS NOT DISTINCT FROM $5 DESC,
-        -- The others are what a single source says.
-        starts_with(drawn.key, 'reference') DESC,
-        drawn.key
-    LIMIT 1
+        ) AS found
+        WHERE step.within IS NOT NULL AND step.depth < 5
+    )
+    SELECT
+        min(perspective) FILTER (WHERE within IS NULL) AS perspective,
+        coalesce(
+            jsonb_agg(
+                jsonb_build_object('territory_id', within, 'perspective', perspective)
+                ORDER BY depth DESC
+            ) FILTER (WHERE within IS NOT NULL AND depth > 0),
+            '[]'
+        ) AS entered
+    FROM step
 ) AS map ON true
 WHERE placed.place <= $7

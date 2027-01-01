@@ -92,12 +92,21 @@ struct SearchResult {
 
 #[derive(Serialize, ToSchema)]
 struct ResultMap {
-    /// Key of the viewpoint that draws it.
-    #[schema(example = "reference-level-3")]
+    /// Key of the viewpoint of the whole map to start from.
+    #[schema(example = "reference")]
     perspective: String,
-    /// The territory whose parts must be asked to see it, as with `within` in `/v1/map`. Null if it
-    /// is on the whole map.
-    within: Option<Uuid>,
+    /// The territories to enter from there, in order. Empty if it is on the whole map.
+    entered: Vec<Entered>,
+}
+
+/// As with `within` and `perspective` in `/v1/map`.
+#[derive(Deserialize, Serialize, ToSchema)]
+struct Entered {
+    /// The one whose parts are shown.
+    territory_id: Uuid,
+    /// Key of the viewpoint that draws them.
+    #[schema(example = "reference-level-2")]
+    perspective: String,
 }
 
 #[derive(Deserialize)]
@@ -112,7 +121,7 @@ struct Row {
     last_day: Option<Date>,
     day: Date,
     perspective: Option<String>,
-    within: Option<Uuid>,
+    entered: Vec<Entered>,
 }
 
 /// Find a country, a city, a person, a law or a company by its name.
@@ -182,7 +191,7 @@ pub async fn search(
             day: row.day,
             map: row.perspective.map(|perspective| ResultMap {
                 perspective,
-                within: row.within,
+                entered: row.entered,
             }),
         });
     }

@@ -6047,6 +6047,26 @@
           }
         }
       },
+      "Entered": {
+        "type": "object",
+        "description": "As with `within` and `perspective` in `/v1/map`.",
+        "required": [
+          "territory_id",
+          "perspective"
+        ],
+        "properties": {
+          "perspective": {
+            "type": "string",
+            "description": "Key of the viewpoint that draws them.",
+            "example": "reference-level-2"
+          },
+          "territory_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The one whose parts are shown."
+          }
+        }
+      },
       "ErrorBody": {
         "type": "object",
         "description": "Every error has this form. `code` is stable; `message` is for developers.",
@@ -8938,21 +8958,21 @@
       "ResultMap": {
         "type": "object",
         "required": [
-          "perspective"
+          "perspective",
+          "entered"
         ],
         "properties": {
+          "entered": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Entered"
+            },
+            "description": "The territories to enter from there, in order. Empty if it is on the whole map."
+          },
           "perspective": {
             "type": "string",
-            "description": "Key of the viewpoint that draws it.",
-            "example": "reference-level-3"
-          },
-          "within": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid",
-            "description": "The territory whose parts must be asked to see it, as with `within` in `/v1/map`. Null if it\nis on the whole map."
+            "description": "Key of the viewpoint of the whole map to start from.",
+            "example": "reference"
           }
         }
       },

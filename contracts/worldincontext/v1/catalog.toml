@@ -2408,7 +2408,7 @@ first_day = "date"
 last_day = "date"
 day = "date"
 perspective = "text"
-within = "uuid"
+entered = "json"
 [query.reads]
 search_entry = [
     "id", "kind", "key", "nature", "name", "detail", "translations", "spellings", "weight",

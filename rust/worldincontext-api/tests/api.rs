@@ -2643,7 +2643,7 @@ async fn one_field_finds_every_kind_of_things() {
     );
     assert_eq!(
         east["map"],
-        json!({"perspective": "demo", "within": null}),
+        json!({"perspective": "demo", "entered": []}),
         "{east}"
     );
 
@@ -2734,7 +2734,10 @@ async fn one_field_finds_every_kind_of_things() {
     let france = territory(&app, "2020-06-01", "France").await;
     assert_eq!(
         city["map"],
-        json!({"perspective": "reference-level-3", "within": france})
+        json!({
+            "perspective": "demo",
+            "entered": [{"territory_id": france, "perspective": "reference-level-3"}]
+        })
     );
     assert!(!city["key"].as_str().unwrap().contains('#'));
     let (_, body) = get(&app, "/v1/search?text=allemagne&at=2020-06-01&language=en").await;
