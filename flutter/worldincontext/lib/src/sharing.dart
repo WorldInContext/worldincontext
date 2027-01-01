@@ -4,13 +4,19 @@ import 'package:flutter/services.dart';
 import 'package:flutter_workspace_kit/flutter_workspace_kit.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'languages.dart';
 import 'views.dart';
 
 /// Copies the link to what is shown. Nothing where the address of the application is not known.
 class ShareButton extends StatefulWidget {
-  const ShareButton({super.key, this.iconOnly = false});
+  const ShareButton({
+    super.key,
+    this.iconOnly = false,
+    this.variant = Variant.plain,
+  });
 
   final bool iconOnly;
+  final Variant variant;
 
   @override
   State<ShareButton> createState() => _ShareButtonState();
@@ -27,7 +33,7 @@ class _ShareButtonState extends State<ShareButton> {
       if (!mounted) return;
       await showModal<void>(
         context,
-        title: 'Lien à copier',
+        title: texts.linkToCopy,
         builder: (_) => SelectableText('$link'),
       );
       return;
@@ -58,10 +64,10 @@ class _ShareButtonState extends State<ShareButton> {
     return Semantics(
       liveRegion: copied,
       child: ActionButton(
-        label: copied ? 'Lien copié' : 'Copier le lien',
+        label: copied ? texts.linkCopied : texts.linkCopy,
         icon: copied ? Icons.check : Icons.link,
         iconOnly: widget.iconOnly,
-        variant: widget.iconOnly ? Variant.plain : Variant.outlined,
+        variant: widget.variant,
         tone: copied ? Tone.success : Tone.neutral,
         onPressed: () => _copy(delegate.link!),
       ),

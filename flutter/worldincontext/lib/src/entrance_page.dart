@@ -1,6 +1,7 @@
 import 'package:flutter_workspace_kit/flutter_workspace_kit.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'languages.dart';
 import 'world_screen.dart';
 
 /// A small form in the middle of the screen, for what comes before the map.
@@ -99,7 +100,7 @@ class AccessField extends StatelessWidget {
       value: field.value,
       error: field.error,
       secret: name == 'password',
-      revealLabel: 'Afficher',
+      revealLabel: texts.showPassword,
       autofocus: autofocus,
       focusNode: focusNode,
       autofillHints: [autofill],

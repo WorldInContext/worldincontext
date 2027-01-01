@@ -17,6 +17,7 @@ import 'package:worldincontext/src/culture/front_controller.dart';
 import 'package:worldincontext/src/culture/front_view.dart';
 import 'package:worldincontext/src/icons.dart';
 import 'package:worldincontext/src/layers.dart';
+import 'package:worldincontext/src/languages.dart';
 import 'package:worldincontext/src/lines.dart';
 import 'package:worldincontext/src/freshness.dart';
 import 'package:worldincontext/src/lines_view.dart';
@@ -124,6 +125,9 @@ class FakeClient implements ApiClient {
   /// The territories without a profile.
   final closed = <String>{};
 
+  /// The last language asked for each kind of answers.
+  final languages = <String, String>{};
+
   /// This API has no users.
   @override
   ApiSession? get session => null;
@@ -171,6 +175,7 @@ class FakeClient implements ApiClient {
         ?query['within'],
       ].join(' ').trim(),
     );
+    if (query['language'] case final language?) languages[kind] = language;
     await hold[day]?.future;
     if (failure case final failure?) throw failure;
     if (missing.contains(kind)) {
@@ -241,6 +246,7 @@ void main() {
     Size size = const Size(1280, 900),
     ThemeSettings settings = const ThemeSettings(),
     String? view,
+    List<Language> languages = const [Language.french],
   }) async {
     tester.view
       ..physicalSize = size
@@ -258,6 +264,7 @@ void main() {
         // The application is opened again, not changed.
         key: UniqueKey(),
         themes: appearance,
+        languages: LanguageController(offered: languages),
         session: session,
         world: world,
         view: view == null ? null : Uri.parse(view),
@@ -3649,6 +3656,54 @@ void main() {
     final context = tester.element(find.byType(ThemeSettingsView));
     expect(Theme.of(context).brightness, Brightness.dark);
     expect(ThemeTokens.of(context).radius, WorkspaceThemes.sepia.radius);
+  });
+
+  testWidgets('there is no choice of a language while there is only one', (
+    tester,
+  ) async {
+    await start(tester);
+    expect(find.byIcon(Icons.translate), findsNothing);
+  });
+
+  testWidgets('another language changes the texts and asks for its names', (
+    tester,
+  ) async {
+    await start(tester, languages: Language.values);
+    await openFrance(tester);
+    final opened = world.openId;
+    expect(find.text('Carte'), findsNothing);
+    await tester.tap(find.byIcon(Icons.translate));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListRow, 'Français'));
+    await tester.pumpAndSettle();
+    expect(find.text('Carte'), findsOneWidget);
+    expect(find.text('Map'), findsNothing);
+    expect(client.languages['map'], 'fr');
+    expect(client.languages['territories'], 'fr');
+    expect(world.openId, opened);
+  });
+
+  testWidgets('the name of the territory entered is translated too', (
+    tester,
+  ) async {
+    await start(tester, languages: Language.values);
+    await openFrance(tester);
+    world.enter(
+      Division.fromJson({
+        'perspective': 'regions',
+        'name': 'Régions',
+        'territories': 13,
+      }),
+    );
+    await tester.pumpAndSettle();
+    client.overrides['france-2020'] = {
+      ...fixture('france-2020'),
+      'names': ['Frankreich'],
+    };
+    LanguageScope.of(tester.element(find.byType(LinesBar)))
+        .choose(Language.french);
+    await tester.pumpAndSettle();
+    expect(world.inside!.names.known, ['Frankreich']);
   });
 
   for (final theme in themes) {

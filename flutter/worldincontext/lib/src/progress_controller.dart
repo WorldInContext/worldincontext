@@ -1,4 +1,4 @@
-import 'config.dart';
+import 'languages.dart';
 import 'loaded.dart';
 import 'progress_api.dart';
 
@@ -64,6 +64,9 @@ class ProgressController extends LoadingController {
   }
 
   @override
+  void translate() => askAgain(progress);
+
+  @override
   void clear() {
     _shown = false;
     _perspective = null;
@@ -78,7 +81,7 @@ class ProgressController extends LoadingController {
       progress,
       (request) => _api.all(
         perspective: perspective,
-        language: language,
+        language: language.code,
         cancellation: request,
       ),
       keep: true,

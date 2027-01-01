@@ -3,13 +3,14 @@ import 'package:flutter_workspace_kit/flutter_workspace_kit.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'entrance_page.dart';
+import 'languages.dart';
 import 'login_screen.dart';
 
 /// Asks for the address to add to the account of [session].
 Future<void> showEmailForm(BuildContext context, ApiSession session) =>
     showModal<void>(
       context,
-      title: 'Mon adresse e-mail',
+      title: texts.myEmail,
       maxWidth: 420,
       builder: (_) => EmailForm(session: session),
     );
@@ -24,7 +25,7 @@ class EmailForm extends StatefulWidget {
 }
 
 class _EmailFormState extends State<EmailForm> {
-  final _form = FormController(requiredMessage: 'Ce champ est obligatoire.');
+  final _form = FormController(requiredMessage: texts.requiredField);
   bool _sending = false;
   bool _isSent = false;
   String? _error;
@@ -52,7 +53,7 @@ class _EmailFormState extends State<EmailForm> {
         setState(
           () => _error = switch (error) {
             ApiErrorResponse(code: 'invalid_credentials') =>
-              'Mot de passe incorrect.',
+              texts.errorPassword,
             _ => loginError(error),
           },
         );
@@ -70,36 +71,30 @@ class _EmailFormState extends State<EmailForm> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 16,
       children: _isSent
-          ? const [
+          ? [
               Notice(
-                message:
-                    "Si aucun compte ne l'utilise déjà, un message vient de "
-                    'partir à cette adresse. Ouvrez son lien dans les 15 '
-                    'minutes, puis connectez-vous pour la confirmer.',
+                message: texts.emailToConfirm,
                 icon: Icons.mark_email_read_outlined,
               ),
             ]
           : [
-              const Text(
-                'Elle permet de vous connecter avec un lien, et de remplacer '
-                'un mot de passe oublié.',
-              ),
+              Text(texts.emailUse),
               if (_error case final error?) ErrorNotice(error),
               AccessField(
                 'email',
-                'Adresse e-mail',
+                texts.email,
                 autofill: AutofillHints.email,
                 autofocus: true,
                 onSubmitted: _send,
               ),
               AccessField(
                 'password',
-                'Mot de passe actuel',
+                texts.currentPassword,
                 autofill: AutofillHints.password,
                 onSubmitted: _send,
               ),
               ActionButton(
-                label: _sending ? 'Envoi…' : 'Recevoir le lien',
+                label: _sending ? texts.sending : texts.sendMeTheLink,
                 size: ControlSize.large,
                 onPressed: _sending ? null : _send,
               ),

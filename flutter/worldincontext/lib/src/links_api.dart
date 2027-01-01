@@ -3,7 +3,7 @@ import 'package:flutter_api_sdk/flutter_api_sdk.dart';
 
 import 'api.dart';
 import 'json.dart';
-import 'config.dart';
+import 'languages.dart';
 
 /// What ties the countries together: alliances, sanctions, trade, aid, migration. And who owns
 /// the media, or the largest fortunes.
@@ -19,7 +19,7 @@ class LinksApi {
     Cancellation? cancellation,
   }) => _client.get(
     ['v1', 'links', party.kind, party.key],
-    query: {'at': isoDay(day), 'language': language},
+    query: {'at': isoDay(day), 'language': language.code},
     decode: Links.fromJson,
     cancellation: cancellation,
   );

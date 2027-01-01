@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'culture/front_view.dart';
 import 'format.dart';
 import 'icons.dart';
+import 'languages.dart';
 import 'lines_view.dart';
 import 'map_view.dart';
 import 'parts.dart';
@@ -52,7 +53,7 @@ class WorldScreen extends StatelessWidget {
               onSecondFactor: onSecondFactor,
               views: [
                 ShownButton(
-                  label: 'Carte',
+                  label: texts.viewMap,
                   icon: Icons.public,
                   shown:
                       !world.network.shown &&
@@ -63,13 +64,13 @@ class WorldScreen extends StatelessWidget {
                   onPressed: world.showMap,
                 ),
                 ShownButton(
-                  label: 'Course',
+                  label: texts.viewRace,
                   icon: Icons.leaderboard_outlined,
                   shown: world.race.shown,
                   onPressed: world.showRace,
                 ),
                 ShownButton(
-                  label: 'Avancement',
+                  label: texts.viewProgress,
                   icon: Icons.checklist,
                   shown: world.progress.shown,
                   onPressed: world.showProgress,
@@ -176,7 +177,7 @@ Widget _withoutCountries(WorldController world) {
           child: PerspectivePanel(world: world),
         )
       : world.map.value != null
-      ? const Empty('Aucune frontière n’est connue sur cette carte.')
+      ? Empty(texts.noBorders)
       : const Waiting();
 }
 
@@ -199,7 +200,7 @@ class AppHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) =>
-        _row(context, narrow: constraints.maxWidth < 600 && views.isNotEmpty),
+        _row(context, phone: constraints.maxWidth < 600),
   );
 
   static const _title = Text(
@@ -207,22 +208,22 @@ class AppHeader extends StatelessWidget {
     style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
   );
 
-  Widget _row(BuildContext context, {required bool narrow}) => Padding(
+  Widget _row(BuildContext context, {required bool phone}) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
     child: Row(
       spacing: 8,
       children: [
-        if (!narrow) const Icon(AppIcons.logo),
+        if (!phone || views.isEmpty) const Icon(AppIcons.logo),
         if (views.isEmpty)
           const Expanded(child: _title)
         else ...[
-          if (!narrow) ...const [_title, SizedBox(width: 8)],
+          if (!phone) ...const [_title, SizedBox(width: 8)],
           Expanded(
             child: ButtonStrip(
               children: [
                 for (final view in views)
                   // Without icons, a phone shows that there is one more on the right.
-                  if (narrow)
+                  if (phone)
                     ShownButton(
                       label: view.label,
                       shown: view.shown,
@@ -234,35 +235,41 @@ class AppHeader extends StatelessWidget {
             ),
           ),
         ],
-        if (views.isNotEmpty) ShareButton(iconOnly: narrow),
+        if (views.isNotEmpty)
+          ShareButton(iconOnly: phone, variant: Variant.outlined),
         ActionButton(
-          label: 'Apparence',
+          label: texts.appearance,
           icon: Icons.palette_outlined,
-          iconOnly: narrow,
+          iconOnly: phone,
           variant: Variant.outlined,
           tone: Tone.neutral,
           onPressed: () => showModal<void>(
             context,
-            title: 'Apparence',
+            title: texts.appearance,
             maxWidth: 460,
             builder: (_) => ThemeSettingsView(
               controller: themes,
-              labels: const ThemeSettingsLabels(
-                system: 'Système',
-                light: 'Clair',
-                dark: 'Sombre',
-                primary: 'Couleur primaire',
-                secondary: 'Couleur secondaire',
-                radius: 'Arrondi des angles',
-                borderWidth: 'Épaisseur des bordures',
-                reset: 'Oublier mes changements',
+              labels: ThemeSettingsLabels(
+                system: texts.appearanceSystem,
+                light: texts.appearanceLight,
+                dark: texts.appearanceDark,
+                primary: texts.appearancePrimary,
+                secondary: texts.appearanceSecondary,
+                radius: texts.appearanceRadius,
+                borderWidth: texts.appearanceBorders,
+                reset: texts.appearanceReset,
+                themes: {
+                  WorkspaceThemes.sepia.id: texts.themeSepia,
+                  WorkspaceThemes.mono.id: texts.themeContrast,
+                },
               ),
             ),
           ),
         ),
+        LanguageButton(iconOnly: phone),
         if (onEmail != null)
           ActionButton(
-            label: 'Ajouter mon adresse e-mail',
+            label: texts.addMyEmail,
             icon: Icons.alternate_email,
             iconOnly: true,
             variant: Variant.outlined,
@@ -271,7 +278,7 @@ class AppHeader extends StatelessWidget {
           ),
         if (onSecondFactor != null)
           ActionButton(
-            label: 'Double authentification',
+            label: texts.secondFactor,
             icon: Icons.shield_outlined,
             iconOnly: true,
             variant: Variant.outlined,
@@ -280,7 +287,7 @@ class AppHeader extends StatelessWidget {
           ),
         if (onSignOut != null)
           ActionButton(
-            label: 'Se déconnecter',
+            label: texts.signOut,
             icon: Icons.logout,
             iconOnly: true,
             variant: Variant.outlined,
@@ -290,6 +297,46 @@ class AppHeader extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// Opens the choice of the language. Nothing if there is only one.
+class LanguageButton extends StatelessWidget {
+  const LanguageButton({super.key, required this.iconOnly});
+
+  final bool iconOnly;
+
+  @override
+  Widget build(BuildContext context) {
+    final languages = LanguageScope.of(context);
+    if (languages.offered.length < 2) return const SizedBox.shrink();
+    return ActionButton(
+      // Also in English, for those who do not read the language of the application.
+      label: iconOnly ? '${texts.language} (language)' : language.label,
+      icon: Icons.translate,
+      iconOnly: iconOnly,
+      variant: Variant.outlined,
+      tone: Tone.neutral,
+      onPressed: () => showModal<void>(
+        context,
+        title: texts.language,
+        maxWidth: 320,
+        builder: (context) => Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final choice in languages.offered)
+              ListRow(
+                label: choice.label,
+                selected: choice == language,
+                onTap: () {
+                  Navigator.pop(context);
+                  languages.choose(choice);
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// Chooses the day of the whole screen.
@@ -309,11 +356,11 @@ class DayCursor extends StatelessWidget {
       bookmarks: world.shortcuts,
       format: formatDay,
       onChanged: world.goTo,
-      labels: const TimeCursorLabels(
-        year: 'Année',
-        previousYear: 'Année précédente',
-        nextYear: 'Année suivante',
-        chooseDay: 'Choisir un jour',
+      labels: TimeCursorLabels(
+        year: texts.cursorYear,
+        previousYear: texts.cursorPreviousYear,
+        nextYear: texts.cursorNextYear,
+        chooseDay: texts.cursorChooseDay,
       ),
     ),
   );

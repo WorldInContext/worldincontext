@@ -31,6 +31,8 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # The texts of each language, from lib/src/l10n. See l10n.yaml.
+  generate: true
   assets:
     - assets/fonts/LICENSE.txt
   # Without it, the web version downloads Roboto from Google.
