@@ -113,11 +113,11 @@ def _read_table(name, congress, file):
 
 def _get_senators(file):
     """By the identifier that the copies use."""
-    loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
     people = []
     for name in ("historical", "current"):
         download(_MEMBERS.format(name), file)
-        people += yaml.load(file.read_bytes(), Loader=loader)
+        # The one written in C: the other takes a minute for these files.
+        people += yaml.load(file.read_bytes(), Loader=yaml.CSafeLoader)
     return {person["id"]["bioguide"]: person for person in people if "lis" in person["id"]}
 
 
