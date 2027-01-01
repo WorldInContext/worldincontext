@@ -224,6 +224,10 @@ Un pays est retrouvé par son code ISO 3166-1 alpha-3, ou par sa fiche Wikidata 
 
 Après chaque import, `progress` compte ce qui est enregistré pour chaque pays, sujet par sujet, et jusqu'à quelle date. Tout le monde le voit dans l'application. Un nouveau domaine s'y ajoute avec un module `topics.py` : voir [`progress`](src/worldincontext/progress/README.md).
 
+## La recherche
+
+Après chaque import, `search` relève tous les noms que l'application peut trouver, dans une seule table. Un nouveau type de résultat s'y ajoute avec un module `search.py` : voir [`search`](src/worldincontext/search/README.md).
+
 ## Le climat
 
 Température, pluie, humidité, vent, chaleur, gel et sécheresse depuis 1950, projections du climat et montée de la mer : voir [`climate`](src/worldincontext/nature/climate/README.md).
@@ -653,7 +657,7 @@ Les domaines sont rangés dans les huit grandes lignes de l'application :
 | Réseaux | `networks` | `infrastructures`, `transport` |
 | Culture et médias | `culture` | `heritage` |
 
-Ce qui sert à plusieurs lignes reste à côté : `figures`, `territories`, `links`, `configured`, `progress`, `gaps`, `validation` et `providers`.
+Ce qui sert à plusieurs lignes reste à côté : `figures`, `territories`, `links`, `configured`, `progress`, `search`, `gaps`, `validation` et `providers`.
 
 **Un domaine n'importe pas un autre domaine**, sauf les frontières, qui portent toute la carte. Ce que plusieurs partagent va dans un module neutre :
 

@@ -2380,3 +2380,46 @@ progress_entry = [
     "topic_id", "source_id", "territory_key", "level", "first_day", "last_day", "items",
 ]
 progress_topicsource = ["id", "code"]
+
+[[query]]
+id = "search"
+version = 1
+sql = "search.sql"
+parameters = [
+    { name = "words", type = "text" },
+    { name = "text", type = "text" },
+    { name = "at", type = "date" },
+    { name = "language", type = "text" },
+    { name = "perspective", type = "text", required = false },
+    { name = "kind", type = "text", required = false },
+    { name = "most", type = "integer" },
+]
+order_by = ["position"]
+max_rows = 1000
+timeout_ms = 3000
+[query.output]
+total = "integer"
+kind = "text"
+key = "text"
+nature = "text"
+name = "text"
+detail = "text"
+first_day = "date"
+last_day = "date"
+day = "date"
+perspective = "text"
+within = "uuid"
+[query.reads]
+search_entry = [
+    "id", "kind", "key", "nature", "name", "detail", "translations", "spellings", "weight",
+    "first_day", "last_day",
+]
+geography_perspective = ["id", "key"]
+geography_relationtype = ["id", "key"]
+geography_geometryversion = [
+    "territory_id", "perspective_id", "valid_from_earliest", "valid_to_latest", "known_to",
+]
+geography_territoryrelation = [
+    "subject_id", "type_id", "object_id", "perspective_id",
+    "valid_from_earliest", "valid_to_latest", "known_to",
+]

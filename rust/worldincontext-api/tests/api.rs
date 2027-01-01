@@ -2613,3 +2613,136 @@ async fn an_infrastructure_has_its_own_figures() {
 
     assert_eq!(of("x", "1980-06-01").await.0, 400);
 }
+
+#[tokio::test]
+async fn one_field_finds_every_kind_of_things() {
+    let (app, mut database) = start("search").await;
+    let find = async |app: &Router, text: &str, more: &str| {
+        let address = format!("/v1/search?text={text}&at=2020-06-01&language=fr{more}");
+        let (status, body) = get(app, &address).await;
+        assert_eq!(status, 200, "{body}");
+        body
+    };
+    let names = |body: &Value| -> Vec<String> {
+        let results = body["results"].as_array().unwrap().iter();
+        results
+            .map(|one| one["name"].as_str().unwrap().into())
+            .collect()
+    };
+
+    // The whole name first, and the countries that are gone last.
+    let body = find(&app, "allemagne", "").await;
+    assert_eq!(names(&body)[0], "Allemagne");
+    assert_eq!(body["results"].as_array().unwrap().len(), 3);
+    assert_eq!(body["kinds"], json!([{"kind": "country", "total": 3}]));
+    let east = find(&app, "ALLEMAGNE%20de%20l%E2%80%99est", "").await["results"][0].clone();
+    // It is shown on its last day.
+    assert_eq!(
+        (&east["day"], &east["last_day"]),
+        (&json!("1990-10-02"), &json!("1990-10-02"))
+    );
+    assert_eq!(
+        east["map"],
+        json!({"perspective": "demo", "within": null}),
+        "{east}"
+    );
+
+    // The start of any word is enough, without the accents.
+    let leader = find(&app, "gisc%20val", "").await["results"][0].clone();
+    assert_eq!(leader["kind"], "person");
+    assert_eq!(leader["key"], "wikidata/Q2124");
+    assert_eq!(leader["map"], Value::Null);
+    // A former name, and the number of a law.
+    assert_eq!(
+        names(&find(&app, "moulins", "").await),
+        ["Durand Alimentation"]
+    );
+    let law = find(&app, "2020-1", "").await["results"][0].clone();
+    assert_eq!(law["key"], "demo-council/t1");
+
+    // Each one opens with the other routes.
+    let company = find(&app, "muster", "&kind=company").await["results"][0]["key"].clone();
+    let (status, _) = get(
+        &app,
+        &format!("/v1/companies/{}", company.as_str().unwrap()),
+    )
+    .await;
+    assert_eq!(status, 200);
+    let (status, _) = get(&app, "/v1/chambers/demo-council/texts/t1").await;
+    assert_eq!(status, 200);
+
+    assert!(names(&find(&app, "muster", "&kind=law").await).is_empty());
+    for nothing in ["", "a", "%27%20%7C%20%27", "%3A*", "zzz"] {
+        assert!(
+            names(&find(&app, nothing, "").await).is_empty(),
+            "{nothing}"
+        );
+    }
+
+    // A part is shown among those of its country, and a name in the language of the reader.
+    database
+        .execute(
+            "INSERT INTO geography_perspective (key, name, description, by_parent)
+             VALUES ('reference-level-3', 'Communes', '', true);
+             UPDATE search_entry SET translations = '{\"en\": [\"Germany\", \"\"]}'
+             WHERE name = 'Allemagne';
+             WITH place AS (
+                INSERT INTO geography_territory (id, label) VALUES (gen_random_uuid(), 'Bidart')
+                RETURNING id
+             ), shape AS (
+                INSERT INTO geography_geometryversion (
+                    record_id, territory_id, perspective_id, source, geometry, known_from,
+                    valid_from_precision, valid_to_precision, valid_from_earliest, valid_from_latest
+                )
+                SELECT gen_random_uuid(), place.id, perspective.id, 'test', sample.geometry, now(), 'day', 'open',
+                    '2000-01-01', '2000-01-01'
+                FROM place, geography_perspective AS perspective,
+                    (SELECT geometry FROM geography_geometryversion LIMIT 1) AS sample
+                WHERE perspective.key = 'reference-level-3'
+             ), type AS (
+                INSERT INTO geography_relationtype (key, name, description)
+                VALUES ('part-of', 'part of', '')
+                ON CONFLICT (key) DO UPDATE SET name = excluded.name RETURNING id
+             ), part AS (
+                INSERT INTO geography_territoryrelation (
+                    record_id, subject_id, object_id, type_id, perspective_id, source, known_from,
+                    valid_from_precision, valid_to_precision, valid_from_earliest, valid_from_latest
+                )
+                SELECT gen_random_uuid(), place.id, france.id, type.id, perspective.id, 'test', now(), 'day', 'open',
+                    '2000-01-01', '2000-01-01'
+                FROM place, type, geography_perspective AS perspective,
+                    geography_territory AS france
+                WHERE perspective.key = 'reference-level-3' AND france.label = 'France'
+             )
+             INSERT INTO search_entry (
+                kind, key, nature, name, detail, translations, spellings, weight, first_day
+             )
+             SELECT 'city', id || '#0', 'commune', 'Bidart', 'France', '{}', '|bidart|', 300,
+                '2000-01-01'
+             FROM place",
+        )
+        .await
+        .unwrap();
+    let (status, body) = get(
+        &app,
+        "/v1/search?text=bidart&at=1980-06-01&language=fr&perspective=demo",
+    )
+    .await;
+    assert_eq!(status, 200, "{body}");
+    let city = &body["results"][0];
+    assert_eq!(city["day"], "2000-01-01");
+    let france = territory(&app, "2020-06-01", "France").await;
+    assert_eq!(
+        city["map"],
+        json!({"perspective": "reference-level-3", "within": france})
+    );
+    assert!(!city["key"].as_str().unwrap().contains('#'));
+    let (_, body) = get(&app, "/v1/search?text=allemagne&at=2020-06-01&language=en").await;
+    assert_eq!(names(&body)[0], "Germany");
+
+    let (status, body) = get(&app, "/v1/search?text=france&at=demain&language=fr").await;
+    assert_eq!(
+        (status, &body["error"]["code"]),
+        (400, &json!("invalid_parameter"))
+    );
+}
