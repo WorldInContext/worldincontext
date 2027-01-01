@@ -12,6 +12,7 @@ from functools import cache
 
 from data_bridge import DataProvider, DownloadError, Rejection
 from defusedxml import ElementTree
+from django_data_bridge.engine import latest_file
 from django_parliament.loading import (
     BallotFact,
     CastVote,
@@ -22,9 +23,12 @@ from django_parliament.loading import (
     PersonFact,
 )
 from django_parliament.models import Ballot, Position
+from providerkit import Fallback
 
+from . import yeas_and_nays
 from .congress_bills import HOUSE, SENATE, find_text
 from .files import download_all, download_text
+from .former import opened
 
 #: So many votes are asked again each time: both chambers correct some of them in the next days.
 _LATEST = 20
@@ -249,6 +253,11 @@ class SenateProvider(_CongressProvider):
     documentation_url = "https://www.senate.gov/legislative/votes_new.htm"
     dataset_url = "https://www.senate.gov/legislative/LIS/roll_call_lists"
     references: dict[str, str] = {}
+
+    def find_fallback(self, service_name, dataset, path):
+        with opened(latest_file(self)) as former:
+            day = yeas_and_nays.copy_senate(self.congress, path, former, latest=_LATEST)
+        return day and Fallback(path, origin=yeas_and_nays.SITE, day=day)
 
     def _list(self, session, year):
         edition = f"{self.congress}_{session}"

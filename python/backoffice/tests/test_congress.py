@@ -1,15 +1,17 @@
 """The Congress of the United States, with invented members and votes."""
 
 import io
+import json
 import zipfile
 from datetime import date
 
 import pytest
-from django.core.management import call_command
-from django_data_bridge.models import Issue
+from data_bridge import DownloadError
+from django.core.management import CommandError, call_command
+from django_data_bridge.models import Issue, Run
 from django_parliament.models import Ballot, Legislature, Participant, Text, Vote
 
-from worldincontext.providers import congress, congress_bills, files
+from worldincontext.providers import congress, congress_bills, files, yeas_and_nays
 
 MEMBERS = """<MemberData><members><member><member-info><bioguideID>A000001</bioguideID>
 <official-name>Ann B. Example</official-name></member-info></member></members></MemberData>"""
@@ -236,3 +238,73 @@ def test_a_congress_that_has_not_started_has_no_vote(sites, world_loaded):
 )
 def test_results(text, outcome):
     assert congress._read_result(text) == outcome
+
+
+COPIED_VOTE = {
+    "vote_id": "s119-1-0001", "chamber": "senate", "congress": 119, "session": 1,
+    "roll_number": 1, "vote_date": "2025-01-09", "question": "On Passage of the Bill S. 1",
+    "vote_title": "S. 1, As  Amended", "measure_number": "S. 1", "measure_label": "S. 1",
+    "measure_title": "An example.", "amendment_purpose": None, "majority_requirement": "3/5",
+    "result": "Cloture Motion Rejected", "yea_count": 1, "nay_count": 0, "present_count": 1,
+}  # fmt: skip
+SENATORS = """
+- id: {bioguide: E000001, lis: S001}
+  name: {first: Ann, last: Example}
+  terms:
+  - {type: sen, start: '2019-01-03', end: '2025-01-03', party: Democrat}
+  - {type: sen, start: '2025-01-03', end: '2031-01-03', party: Republican}
+- id: {bioguide: S000002, lis: S002}
+  name: {first: Bob, last: Sample}
+  terms:
+  - type: sen
+    start: '2021-01-03'
+    end: '2027-01-03'
+    party: Independent
+    party_affiliations:
+    - {start: '2021-01-03', end: '2024-12-31', party: Democrat}
+    - {start: '2025-01-01', end: '2027-01-03', party: Independent}
+- id: {bioguide: O000003}
+  name: {first: Only, last: House}
+"""
+
+
+@pytest.mark.django_db
+def test_a_copy_replaces_the_senate_when_it_refuses(sites, world_loaded, monkeypatch, tmp_path):
+    sites["vote_119_1_00001.xml"] = SENATE_VOTE.replace(
+        "<count>", "<document><document_name>S. 1</document_name></document><count>"
+    )
+    provider, official, copy = congress.SenateProvider(119), tmp_path / "1", tmp_path / "2"
+    provider.fetch(provider.describe(), official)
+    asked = []
+    pages = {
+        "votes.json": json.dumps({"votes": [COPIED_VOTE, {**COPIED_VOTE, "chamber": "house"}]}),
+        "s119-1-0001.json": json.dumps({"positions": {"E000001": "Yea", "S000002": "Present"}}),
+        "legislators-historical.yaml": "[]",
+        "legislators-current.yaml": SENATORS,
+    }
+
+    def download(url, path, **options):
+        if "senate.gov" in url:
+            raise DownloadError(f"{url}: refused")
+        asked.append(url.rpartition("/")[2])
+        path.write_text(pages[asked[-1]])
+
+    monkeypatch.setattr(files, "download", download)
+    monkeypatch.setattr(yeas_and_nays, "download", download)
+    provider.find_fallback("fetch", provider.describe(), copy)
+    assert list(provider.read(copy)) == list(provider.read(official))  # With the same identifiers.
+
+    call_command("run_pipeline", "us-senate-119")
+    run = Run.objects.filter(pipeline__code="us-senate-119").latest("pk")
+    assert "refused" in run.source_error and run.pipeline.copied_on == date(2025, 1, 9)
+    assert Ballot.objects.get().votes.count() == 2
+
+    # What the last archive has is not asked again, except the latest votes.
+    monkeypatch.setattr(congress, "_LATEST", 0)
+    asked.clear()
+    call_command("run_pipeline", "us-senate-119")
+    assert "s119-1-0001.json" not in asked
+
+    # The copy only has one Congress.
+    with pytest.raises(CommandError, match="refused"):
+        call_command("run_pipeline", "us-senate-118")

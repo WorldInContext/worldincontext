@@ -4,17 +4,22 @@
 all they say of a person, through OrganizationAtlas.
 """
 
+import os
 import re
+import shutil
 import zipfile
 from dataclasses import dataclass
 
 from data_bridge import DataProvider, Rejection, fingerprint
 from organizationatlas.helpers import call_person_service
+from organizationatlas.providers._archive import cache_folder
 from organizationatlas.providers.europe.france.assemblee_nationale import (
     AssembleeNationaleProvider,
 )
+from providerkit import Fallback
 
-from .assemblee import _PEOPLE, CHAMBER, AssembleeProvider
+from .assemblee import _PEOPLE, CHAMBER, AssembleeProvider, copy_files
+from .tricoteuses import SITE
 
 _SERVICES = (
     "search_person_by_reference",
@@ -52,7 +57,15 @@ class AssembleePersonsProvider(DataProvider):
     dataset_version = "acteurs, mandats et organes"
     dataset_url = f"{AssembleeProvider.dataset_url}/{_PEOPLE}"
 
+    def find_fallback(self, service_name, dataset, path):
+        return Fallback(path, origin=SITE, day=copy_files("people", None, path))
+
     def read(self, path):
+        # OrganizationAtlas keeps its own copy of the file for a day: it must read this one.
+        kept = cache_folder() / "assemblee_nationale.zip"
+        partial = kept.with_suffix(f".{os.getpid()}")
+        shutil.copyfile(path, partial)
+        partial.replace(kept)
         with zipfile.ZipFile(path) as archive:
             found = (re.search(r"/PA(\d+)\.json$", name) for name in archive.namelist())
             codes = sorted(match[1] for match in found if match)
@@ -61,8 +74,7 @@ class AssembleePersonsProvider(DataProvider):
             said = [call_person_service(source, service, code) for service in _SERVICES]
             person, roles = said[:2]
             if not person:
-                # OrganizationAtlas keeps its own copy of the files for a day.
-                yield Rejection(f"{source.name}/{code}", "Not in the copy of yesterday: come back.")
+                yield Rejection(f"{source.name}/{code}", "OrganizationAtlas cannot read it.")
                 continue
             in_office = any(
                 role["body_type"] in _OFFICES and not role.get("valid_to") for role in roles
