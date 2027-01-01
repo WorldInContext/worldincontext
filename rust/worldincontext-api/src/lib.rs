@@ -31,7 +31,7 @@ use serde::Serialize;
 use utoipa::openapi::security::{HttpAuthScheme, HttpBuilder, SecurityScheme};
 use utoipa::{Modify, OpenApi, ToSchema};
 
-use culture::{front, heritage, people};
+use culture::{creations, front, heritage, people};
 use economy::{companies, works};
 use geography::emblems;
 use history::events;
@@ -57,7 +57,7 @@ use politics::{career, elections, government, laws, network, parliament};
         parliament::parliament, laws::laws, laws::text, parliament::ballot, parliament::votes, parliament::chambers, parliament::declaration, career::person, career::career, parliament::report,
         network::network, front::front,
         heritage::sites, heritage::site,
-        people::people, people::person,
+        people::people, people::person, creations::creations,
         works::places, works::of_place, elections::elections, elections::map, elections::result, elections::of_territory, companies::companies, companies::company, companies::institutions, companies::institution,
         events::of_day, events::of_territory, events::conflict_zones,
         infrastructures::kinds, infrastructures::infrastructures, infrastructures::traffic,
@@ -728,6 +728,7 @@ pub fn app(bridge: Bridge, access: Access, allowed_origins: Vec<HeaderValue>) ->
         .route("/v1/heritage/{id}", get(heritage::site))
         .route("/v1/biographies", get(people::people))
         .route("/v1/biographies/{code}", get(people::person))
+        .route("/v1/creations", get(creations::creations))
         .route("/v1/infrastructure-kinds", get(infrastructures::kinds))
         .route("/v1/infrastructures", get(infrastructures::infrastructures))
         .route(

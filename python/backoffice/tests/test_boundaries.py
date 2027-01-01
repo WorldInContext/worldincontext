@@ -16,6 +16,7 @@ ROOT = Path(worldincontext.__file__).parent
 GROUPS = {line.code for line in LINES}
 #: What every domain can use.
 NEUTRAL = {
+    "biographies",
     "configured",
     "figures",
     "progress",
@@ -29,7 +30,15 @@ NEUTRAL = {
 #: The map: every subject is attached to it.
 MAP = "geography.borders"
 #: The neutral modules that domains are built on. They must not know any of them, except the map.
-FOUNDATIONS = {"configured", "figures", "publication", "sources", "territories", "themes"}
+FOUNDATIONS = {
+    "biographies",
+    "configured",
+    "figures",
+    "publication",
+    "sources",
+    "territories",
+    "themes",
+}
 #: Who may use another domain, and why. Do not add a line to make this test pass without asking
 #: first if the code that is shared belongs in a neutral module.
 ALLOWED = {

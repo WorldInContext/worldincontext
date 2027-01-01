@@ -83,13 +83,31 @@ pub struct KnownPeople {
 }
 
 #[derive(Deserialize, Serialize, ToSchema)]
-struct PeopleDomain {
+pub struct PeopleDomain {
     #[schema(example = "sciences")]
     code: String,
     /// In French.
     #[schema(example = "Scientifiques")]
     name: String,
     description: String,
+}
+
+impl PeopleDomain {
+    /// The one that is asked for, or the first one. Empty if there is none.
+    pub fn chosen(domains: &[Self], asked: Option<String>) -> Result<String, ApiError> {
+        match asked {
+            Some(code) if domains.iter().any(|domain| domain.code == code) => Ok(code),
+            Some(_) => Err(ApiError::new(
+                StatusCode::NOT_FOUND,
+                "unknown_domain",
+                "Nothing is of this domain.",
+            )),
+            None => Ok(domains
+                .first()
+                .map(|domain| domain.code.clone())
+                .unwrap_or_default()),
+        }
+    }
 }
 
 #[derive(Serialize, ToSchema)]
@@ -152,7 +170,10 @@ pub struct PersonDetail {
     source: String,
     /// In the order of their start. Those that nobody dates come last: show them apart.
     steps: Vec<LifeStep>,
-    /// Those of the person and of the steps. Always show them: some licences require it.
+    /// Their known discoveries and works, in the order of their dates. Those that nobody dates come
+    /// last.
+    creations: Vec<PersonCreation>,
+    /// Those of the person, of the steps and of the creations. Always show them: some licences require it.
     sources: Vec<CitedSource>,
 }
 
@@ -172,6 +193,27 @@ struct LifeStep {
     /// An `unknown` start is a step without a date, and an `unknown` end does not mean that it
     /// still goes on.
     period: Bounds,
+    /// Its page in the source. Empty if there is none.
+    url: String,
+    /// `code` of the source.
+    source: String,
+}
+
+#[derive(Deserialize, Serialize, ToSchema)]
+struct PersonCreation {
+    #[schema(example = "Q12418")]
+    code: String,
+    name: String,
+    /// In a few words. Empty if it is not known.
+    description: String,
+    /// `code` of a domain, which can be another one than those of the person.
+    #[schema(example = "arts")]
+    domain: String,
+    /// When, in words. Empty if it is not known.
+    #[schema(example = "1503")]
+    made: String,
+    /// Where it was made or is kept. Empty if it is not known.
+    location: String,
     /// Its page in the source. Empty if there is none.
     url: String,
     /// `code` of the source.
@@ -242,20 +284,7 @@ pub async fn people(
     let mut snapshot = bridge.engine().snapshot().await?;
     known_perspective(&mut snapshot, &request.perspective).await?;
     let domains: Vec<PeopleDomain> = snapshot.fetch("biography_domains", &[]).await?;
-    let domain = match request.domain {
-        Some(code) if domains.iter().any(|domain| domain.code == code) => code,
-        Some(_) => {
-            return Err(ApiError::new(
-                StatusCode::NOT_FOUND,
-                "unknown_domain",
-                "Nobody is of this domain.",
-            ));
-        }
-        None => domains
-            .first()
-            .map(|domain| domain.code.clone())
-            .unwrap_or_default(),
-    };
+    let domain = PeopleDomain::chosen(&domains, request.domain)?;
     let limit = request.limit.to_string();
     let territory = request.territory_id.map(|id| id.to_string());
     let place = match request.place {
@@ -332,9 +361,38 @@ pub async fn person(
     let steps: Vec<StepRow> = snapshot
         .fetch("biography_steps", &[("person", &*code)])
         .await?;
+    let told: Vec<PersonCreation> = snapshot
+        .fetch("biography_creations", &[("person", &*code)])
+        .await?;
+    // The same one from several sources: the one to trust first.
+    let best = |code: &str| {
+        told.iter()
+            .filter(|one| one.code == code)
+            .map(|one| rank(&one.source))
+            .min()
+    };
+    let kept: Vec<bool> = told
+        .iter()
+        .map(|one| best(&one.code) == Some(rank(&one.source)))
+        .collect();
+    let creations: Vec<PersonCreation> = told
+        .into_iter()
+        .zip(kept)
+        .filter_map(|(one, is_kept)| is_kept.then_some(one))
+        .collect();
     let mut sources: Vec<CitedSource> = snapshot.fetch("biography_sources", &[]).await?;
+    for source in snapshot
+        .fetch::<CitedSource>("creation_sources", &[])
+        .await?
+    {
+        if sources.iter().all(|known| known.code != source.code) {
+            sources.push(source);
+        }
+    }
     sources.retain(|source| {
-        source.code == row.source || steps.iter().any(|step| step.source == source.code)
+        source.code == row.source
+            || steps.iter().any(|step| step.source == source.code)
+            || creations.iter().any(|one| one.source == source.code)
     });
     Ok(Json(PersonDetail {
         code: row.code,
@@ -359,6 +417,7 @@ pub async fn person(
                 source: step.source,
             })
             .collect(),
+        creations,
         sources,
     }))
 }

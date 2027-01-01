@@ -1555,6 +1555,109 @@ geography_geometryversion = [
 ]
 
 [[query]]
+id = "creation_domains"
+version = 1
+sql = "../../biographies/v1/creation_domains.sql"
+order_by = ["position", "code"]
+max_rows = 1000
+timeout_ms = 5000
+output = { code = "text", name = "text", description = "text" }
+[query.reads]
+django_biographies_domain = ["id", "code", "name", "description", "position"]
+django_biographies_creation = ["source_id", "domain", "known_to"]
+django_temporal_core_source = ["id", "is_published"]
+
+[[query]]
+id = "creation_sources"
+version = 1
+sql = "../../biographies/v1/creation_sources.sql"
+order_by = ["code"]
+max_rows = 1000
+timeout_ms = 5000
+[query.output]
+code = "text"
+name = "text"
+publisher = "text"
+url = "text"
+license = "text"
+note = "text"
+[query.reads]
+django_temporal_core_source = [
+    "id", "code", "name", "publisher", "url", "license", "note", "is_published",
+]
+django_biographies_creation = ["source_id", "known_to"]
+
+[[query]]
+id = "biography_creations"
+version = 1
+sql = "../../biographies/v1/creations.sql"
+parameters = [{ name = "person", type = "text" }]
+order_by = ["valid_from_earliest", "code", "id"]
+max_rows = 5000
+timeout_ms = 2000
+[query.output]
+code = "text"
+name = "text"
+description = "text"
+domain = "text"
+made = "text"
+location = "text"
+url = "text"
+source = "text"
+[query.reads]
+django_biographies_creation = [
+    "id", "source_id", "code", "name", "description", "domain", "authors", "movement", "made",
+    "location", "url", "renown", "valid_from_earliest", "known_to",
+]
+django_temporal_core_source = ["id", "code", "is_published"]
+
+[[query]]
+id = "creations"
+version = 1
+sql = "creations.sql"
+parameters = [
+    { name = "valid_at", type = "date" },
+    { name = "domain", type = "text" },
+    { name = "territory_id", type = "uuid", required = false },
+    { name = "perspective", type = "text" },
+    { name = "period", type = "text" },
+    { name = "limit", type = "integer" },
+]
+order_by = ["place_in_list"]
+max_rows = 10000
+timeout_ms = 10000
+[query.output]
+code = "text"
+name = "text"
+description = "text"
+authors = "json"
+movement = "text"
+made = "text"
+place_kind = "text"
+location = "text"
+latitude = "decimal"
+longitude = "decimal"
+url = "text"
+certainly_valid = "boolean"
+total = "integer"
+[query.reads]
+django_biographies_creation = [
+    "id", "source_id", "code", "name", "description", "domain", "authors", "movement", "made",
+    "place_kind", "location", "latitude", "longitude", "url", "renown",
+    "valid_from_earliest", "valid_from_latest", "valid_from_precision", "known_to",
+]
+django_temporal_core_source = ["id", "code", "is_published"]
+django_data_coverage_dataset = ["id", "code"]
+django_data_coverage_sourcerule = [
+    "dataset_id", "domain", "subject_kind", "subject_key", "authority", "position",
+]
+geography_perspective = ["id", "key"]
+geography_geometryversion = [
+    "territory_id", "perspective_id", "geometry",
+    "valid_from_earliest", "valid_to_latest", "known_to",
+]
+
+[[query]]
 id = "work_places"
 version = 1
 sql = "../../public-works/v1/places.sql"

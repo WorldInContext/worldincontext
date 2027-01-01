@@ -138,6 +138,38 @@
       "source": "sample-biographies"
     }
   ],
+  "creations": [
+    {
+      "code": "C1",
+      "name": "Loi d'Exemple",
+      "description": "",
+      "domain": "sciences",
+      "made": "1935",
+      "location": "Ville-Exemple",
+      "url": "",
+      "source": "sample-biographies"
+    },
+    {
+      "code": "C2",
+      "name": "Portrait inventé",
+      "description": "",
+      "domain": "arts",
+      "made": "1950",
+      "location": "Ville-Exemple",
+      "url": "",
+      "source": "sample-biographies"
+    },
+    {
+      "code": "C4",
+      "name": "Carnet sans date",
+      "description": "",
+      "domain": "arts",
+      "made": "",
+      "location": "",
+      "url": "",
+      "source": "sample-biographies"
+    }
+  ],
   "sources": [
     {
       "code": "sample-biographies",
