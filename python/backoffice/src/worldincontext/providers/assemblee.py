@@ -146,6 +146,12 @@ _STEPS = {
 }
 
 
+def copy_files(kind, legislature, path):
+    """Write a copy of some files to ``path``, and return its day."""
+    name, folders = _COPIES[kind]
+    return tricoteuses.copy_repository(name.format(_ROMAN.get(legislature)), folders, path)
+
+
 class AssembleeProvider(DataProvider):
     """Some kinds of facts about one legislature, or its people, bodies and groups.
 
@@ -184,10 +190,8 @@ class AssembleeProvider(DataProvider):
         days = {}
         with tempfile.TemporaryDirectory() as folder, zipfile.ZipFile(path, "w") as files:
             for kind in self._needed:
-                name, folders = _COPIES[kind]
                 file = Path(folder) / kind
-                name = name.format(_ROMAN.get(self.legislature))
-                days[kind] = tricoteuses.copy_repository(name, folders, file)
+                days[kind] = copy_files(kind, self.legislature, file)
                 files.write(file, kind)
         return Fallback(path, origin=tricoteuses.SITE, day=min(days[kind] for kind in self.kinds))
 

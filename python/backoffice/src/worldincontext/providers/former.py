@@ -56,7 +56,7 @@ class FormerFiles:
 
 
 @contextmanager
-def _opened(snapshot):
+def opened(snapshot):
     """The archive of a snapshot, or None. A copy added by hand can be anything."""
     if snapshot is None:
         yield None
@@ -72,7 +72,7 @@ def _opened(snapshot):
 def fetch_the_rest(provider, dataset, path):
     """Call ``provider.fetch()`` with the files that are already here."""
     folder = Path(settings.MEDIA_ROOT) / "data-bridge-received" / provider.name
-    with _opened(latest_file(provider)) as archive:
+    with opened(latest_file(provider)) as archive:
         former = FormerFiles(folder, archive)
         sha256 = provider.fetch(dataset, path, former)
     former.forget()

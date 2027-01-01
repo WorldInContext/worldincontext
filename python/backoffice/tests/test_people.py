@@ -15,7 +15,6 @@ from django_organizationatlas.models import OrganizationAtlasReference as Refere
 from django_organizationatlas.partial_dates import PartialDate
 from django_organizationatlas.services.person_matches import person_codes
 from django_organizationatlas.services.person_sources import PersonImport, UnknownPerson
-from organizationatlas.providers.europe.france import assemblee_nationale
 from providerkit.api import ApiError
 
 from worldincontext.politics.people import loading, registers
@@ -72,14 +71,11 @@ def source(monkeypatch, tmp_path):
                 file.writestr(f"json/organe/{uid}.json", json.dumps({"organe": body}))
 
     def fetch(provider, dataset, path):
-        # OrganizationAtlas keeps its copy for a day: here each import is another day.
-        (tmp_path / "assemblee_nationale.zip").unlink(missing_ok=True)
         write(path)
         return str(hash(json.dumps(people)))
 
     monkeypatch.setenv("ORGANIZATIONATLAS_CACHE_DIR", str(tmp_path))
     monkeypatch.setattr(AssembleePersonsProvider, "fetch", fetch)
-    monkeypatch.setattr(assemblee_nationale, "_download", write)
     return people
 
 
