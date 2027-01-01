@@ -24,7 +24,8 @@
                     "outcome": "rejected",
                     "votes_for": null,
                     "votes_against": null,
-                    "abstentions": null
+                    "abstentions": null,
+                    "source": "demo-minutes"
                 },
                 {
                     "id": "9aa9c842-fbb2-4b51-9d60-4a6df73f4c6b",
@@ -33,7 +34,8 @@
                     "outcome": "adopted",
                     "votes_for": 1,
                     "votes_against": 1,
-                    "abstentions": 1
+                    "abstentions": 1,
+                    "source": "demo-minutes"
                 }
             ],
             "sittings": [
@@ -48,6 +50,7 @@
                     "room": "",
                     "url": "",
                     "has_report": true,
+                    "source": "demo-minutes",
                     "agenda": [
                         {
                             "title": "Budget 2020 (demo)",
@@ -70,6 +73,7 @@
                     "room": "",
                     "url": "",
                     "has_report": false,
+                    "source": "demo-minutes",
                     "agenda": []
                 }
             ]

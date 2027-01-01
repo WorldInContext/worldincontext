@@ -17,6 +17,7 @@ import 'package:worldincontext/src/culture/front_view.dart';
 import 'package:worldincontext/src/icons.dart';
 import 'package:worldincontext/src/layers.dart';
 import 'package:worldincontext/src/lines.dart';
+import 'package:worldincontext/src/freshness.dart';
 import 'package:worldincontext/src/lines_view.dart';
 import 'package:worldincontext/src/parts.dart';
 import 'package:worldincontext/src/politics/politics_api.dart';
@@ -595,6 +596,111 @@ void main() {
     await tap(find.widgetWithText(ListRow, 'Le texte voté'));
     expect(client.requests.last, 'text');
     expect(tester.takeException(), isNull);
+  });
+
+  group('the freshness of the sources', () {
+    Json source(
+      String code, {
+      String? copiedOn,
+      bool isLate = false,
+      Map<String, String?> days = const {},
+    }) => {
+      'code': code,
+      'name': 'Nom de $code',
+      'read_at': '2026-12-30T10:00:00Z',
+      'copied_on': copiedOn,
+      'is_late': isLate,
+      'topics': [
+        for (final MapEntry(key: topic, value: day) in days.entries)
+          {'code': topic, 'name': 'Sujet $topic', 'last_day': day},
+      ],
+    };
+
+    Future<void> tap(WidgetTester tester, Finder finder) async {
+      await tester.ensureVisible(finder);
+      await tester.pumpAndSettle();
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('is beside the ballots and the laws, even in a window', (
+      tester,
+    ) async {
+      client.politics = true;
+      await start(tester);
+      await openFrance(tester);
+      // Each one has its own last day.
+      const end = 'La source ne répondait pas à la dernière lecture';
+      final ballots = find.text('Données jusqu’au 12 mars 2020 · $end');
+      final laws = find.text('Données jusqu’au 15 mars 2020 · $end');
+      expect(ballots, findsOneWidget);
+      expect(laws, findsOneWidget);
+      expect(find.text('Copie du 20 décembre 2026'), findsNWidgets(2));
+      await tap(
+        tester,
+        find.widgetWithText(ListRow, 'Budget 2020 (demo)').last,
+      );
+      expect(ballots, findsNWidgets(2));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('is beside any figure, whatever its source', (tester) async {
+      client.overrides['freshness'] = {
+        'sources': [
+          source(
+            'insee-bilan-demographique-2023',
+            days: {'indicator:population': '2020-12-31', 'other': '2024-12-31'},
+          ),
+          // It goes further than today: that is not a limit.
+          source(
+            'world-bank-sp.pop.totl',
+            isLate: true,
+            days: {'indicator:population': '2100-12-31'},
+          ),
+        ],
+      };
+      await start(tester);
+      await openFrance(tester);
+      expect(
+        find.text('Données jusqu’à fin 2020 · Source lue le 30 décembre 2026'),
+        findsOneWidget,
+      );
+      expect(find.text('Source lue le 30 décembre 2026'), findsOneWidget);
+      expect(find.text('En retard'), findsOneWidget);
+      expect(find.textContaining('Copie du'), findsNothing);
+    });
+
+    testWidgets('says nothing when it is not known', (tester) async {
+      client.missing.add('freshness');
+      await start(tester);
+      await openFrance(tester);
+      expect(find.text('Source : Insee'), findsOneWidget);
+      expect(find.textContaining('Source lue'), findsNothing);
+      expect(find.byType(Failure), findsNothing);
+    });
+
+    test('gives a day for each topic when there are few', () {
+      String? known(Map<String, String?> days) => formatLastKnown(
+        Freshness.fromJson(source('x', days: days)),
+        today: DateTime.utc(2027),
+      );
+      expect(known({}), isNull);
+      expect(known({'a': null}), isNull);
+      expect(
+        known({'a': '2026-12-12', 'b': '2026-12-19'}),
+        'Sujet b jusqu’au 19 décembre 2026 · Sujet a jusqu’au 12 décembre 2026',
+      );
+      expect(
+        known({'a': '2026-12-19', 'b': '2026-12-19'}),
+        'Données jusqu’au 19 décembre 2026',
+      );
+      expect(
+        known({
+          for (var day = 11; day < 16; day++) 'topic $day': '2026-12-$day',
+        }),
+        'Données jusqu’au 15 décembre 2026',
+      );
+    });
   });
 
   testWidgets('a law without a known day of application says so', (
@@ -1177,6 +1283,7 @@ void main() {
     expect(world.openId, isNull);
     expect(client.requests, [
       'topics',
+      'freshness',
       'queries',
       'indicators',
       'timeline  population',
@@ -1478,11 +1585,12 @@ void main() {
       'rows': [row('A'), row('B'), row('Inside')],
     };
     await start(tester);
-    expect(client.requests, ['topics', 'queries', 'indicators']);
+    expect(client.requests, ['topics', 'freshness', 'queries', 'indicators']);
     await tester.tap(find.text('B'));
     await tester.pumpAndSettle();
     expect(client.requests, [
       'topics',
+      'freshness',
       'queries',
       'indicators',
       'timeline  population',

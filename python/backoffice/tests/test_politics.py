@@ -265,7 +265,44 @@ REPORT = """<compteRendu xmlns="http://schemas.assemblee-nationale.fr/referentie
 <interExtraction><paragraphe><orateurs><orateur><nom>M. le ministre</nom><id>-12</id><qualite/>
 </orateur></orateurs><texte>Dans<italique> Le Journal</italique>, non.</texte></paragraphe>
 </interExtraction>
-<paragraphe><orateurs/><texte/></paragraphe></point></contenu></compteRendu>"""
+<paragraphe><orateurs/><texte/></paragraphe>
+<paragraphe><orateurs/><texte>Fin.</texte></paragraphe></point></contenu></compteRendu>"""
+
+#: The same one, as the copy has it: the paragraph that comes last is before the interruption.
+REPORT_COPY = {
+    "seanceRef": "RUANR5L17S2025IDS1",
+    "contenu": {
+        "point": {
+            "texte": "Loi <italique>(suite)<br/></italique>",
+            "paragraphe": [
+                {
+                    "orateurs": {
+                        "orateur": {"nom": "Mme Anne  Exemple", "id": "1", "qualite": "rapporteure"}
+                    },
+                    "texte": {"_": "Un<br/>deux n<exposant>o</exposant> 3.", "stime": "9.5"},
+                    "ordre_absolu_seance": "9",
+                },
+                {"orateurs": "", "texte": "Fin.", "ordre_absolu_seance": "11"},
+            ],
+            "interExtraction": {
+                "paragraphe": {
+                    "orateurs": {"orateur": {"nom": "M. le ministre", "id": "-12", "qualite": ""}},
+                    "texte": {"_": "Dans<italique> Le Journal</italique>, non."},
+                    "ordre_absolu_seance": "10",
+                },
+            },
+            "ordre_absolu_seance": "8",
+        },
+        "ouvertureSeance": {
+            "paragraphe": {
+                "orateurs": "",
+                "texte": "<italique>(La séance est ouverte.)</italique>",
+                "ordre_absolu_seance": "2",
+            },
+            "ordre_absolu_seance": "1",
+        },
+    },
+}
 
 
 @pytest.fixture
@@ -433,6 +470,7 @@ def test_from_the_files_to_the_profile_of_france(source, world_loaded):
         ("", None, "", "(La séance est ouverte.)"),
         ("Mme Anne Exemple, rapporteure", "PA1", "Loi (suite)", "Un\ndeux no 3."),
         ("M. le ministre", None, "Loi (suite)", "Dans Le Journal, non."),
+        ("", None, "Loi (suite)", "Fin."),
     ]
     chamber = Chamber.objects.get()
     assert (chamber.place_kind, chamber.place_key) == ("territory", str(france.pk))
@@ -567,8 +605,16 @@ def test_a_copy_replaces_a_closed_site(copies, world_loaded, monkeypatch, tmp_pa
     provider = AssembleeProvider("texts", legislature=17)
     with pytest.raises(DownloadError, match="git.tricoteuses.fr"):  # This one is not there.
         provider.find_fallback("fetch", provider.describe(), tmp_path / "data")
-    reports = AssembleeProvider("reports", legislature=17)
-    assert reports.find_fallback("fetch", reports.describe(), tmp_path / "data") is None
+
+
+def test_the_copy_of_a_report_says_the_same(copies, source, tmp_path):
+    copies("Comptes_Rendus_Seances_XVII", {"AN/R5/L17/CRSANR5L17S2025O1N001.json": REPORT_COPY})
+    provider = AssembleeProvider("reports", legislature=17)
+    path = tmp_path / "copy"
+    assert provider.find_fallback("fetch", provider.describe(), path).day == date(2026, 12, 30)
+    assert list(provider.read(path)) == read(tmp_path, "reports")
+    former = AssembleeProvider("reports", legislature=16)  # There is no copy of these.
+    assert former.find_fallback("fetch", former.describe(), path) is None
 
 
 def declaration(family, given, filed="04/08/2024 21:07:53", office="depute", interests=""):

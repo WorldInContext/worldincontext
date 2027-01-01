@@ -6,6 +6,7 @@ Ce projet suit le [versionnage sémantique](https://semver.org/lang/fr/).
 
 - Une page web, un fichier vide ou d'un autre type que prévu n'est plus gardé : l'import passe directement à une copie. Chaque provider peut adapter la vérification.
 - Une copie ne sert que si elle se lit jusqu'au bout. Les mauvais fichiers déjà gardés sont ignorés, et la copie précédente est essayée.
+- Un bouton relance les imports en échec, ceux qu'ils bloquaient et ceux qui ont réussi à vide, sans refaire les autres.
 - Un provider peut avoir ses propres moyens de repli, avec `find_fallback()` de ProviderKit 1.1.9.
 - Copies déposées à la main dans l'administration, utilisées quand la source ne répond pas. L'import dit alors de quel jour elles sont, et redemande la source chaque jour.
 - `"monprojet.**.pipelines"` : trouve aussi les imports des packages rangés dans d’autres.

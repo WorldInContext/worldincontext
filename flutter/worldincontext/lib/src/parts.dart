@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart';
 import 'format.dart';
+import 'freshness.dart';
 import 'icons.dart';
 import 'loaded.dart';
 
@@ -127,6 +128,7 @@ class SourceCard extends StatelessWidget {
       Muted(source.name),
       if (source.note.isNotEmpty) Text(source.note),
       Muted(licenseLabel(source.license)),
+      FreshnessNote(source.code),
       SourceLink(source.url),
     ],
   );

@@ -14,7 +14,8 @@ SELECT
     sitting.url,
     EXISTS (
         SELECT 1 FROM django_parliament_speech AS speech WHERE speech.sitting_id = sitting.id
-    ) AS has_report
+    ) AS has_report,
+    source.code AS source
 FROM django_parliament_sitting AS sitting
 JOIN django_parliament_chamber AS chamber ON chamber.id = sitting.chamber_id
 JOIN django_temporal_core_source AS source ON source.id = sitting.source_id

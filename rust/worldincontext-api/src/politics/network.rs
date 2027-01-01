@@ -168,6 +168,8 @@ struct NetworkSource {
     name: String,
     url: String,
     license: String,
+    /// See `/v1/freshness`.
+    code: String,
 }
 
 #[derive(Deserialize)]
@@ -180,6 +182,7 @@ struct PersonRow {
     chamber_name: String,
     group_name: Option<String>,
     group_color: Option<String>,
+    source: String,
     source_name: String,
     source_publisher: String,
     source_url: String,
@@ -273,6 +276,7 @@ fn linked(at: Date, since: Date, rows: Vec<PersonRow>, interests: Vec<InterestRo
             name: row.source_name,
             url: row.source_url,
             license: row.source_license,
+            code: row.source,
         });
         people.push(NetworkPerson {
             scheme: row.scheme,
@@ -354,6 +358,7 @@ mod tests {
             chamber_name: "Council".into(),
             group_name: None,
             group_color: Some(String::new()),
+            source: String::new(),
             source_name: "Register".into(),
             source_publisher: "Authority".into(),
             source_url: String::new(),

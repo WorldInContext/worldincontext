@@ -26,6 +26,7 @@ class PipelineQuerySet(models.QuerySet):
             found=Subquery(
                 succeeded.values(found=F("created") + F("updated") + F("unchanged"))[:1]
             ),
+            last_status=Subquery(own.values("status")[:1]),
             is_automatic=Exists(Batch.objects.filter(reason=Batch.Reason.EVERYTHING)),
         )
 
@@ -131,6 +132,7 @@ class Batch(AuditedModel):
         EVERYTHING = "everything", "load everything"
         SELECTION = "selection", "requested pipelines"
         REFRESH = "refresh", "automatic refresh"
+        RETRY = "retry", "retry of failed imports"
 
     reason = models.CharField(max_length=16, choices=Reason, default=Reason.SELECTION)
 

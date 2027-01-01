@@ -4,6 +4,7 @@ mod coverage;
 mod culture;
 mod economy;
 mod facts;
+mod freshness;
 mod geography;
 mod history;
 mod indicators;
@@ -57,7 +58,7 @@ use politics::{career, elections, government, laws, network, parliament};
         works::places, works::of_place, elections::elections, elections::map, elections::result, elections::of_territory, companies::companies, companies::company, companies::institutions, companies::institution,
         events::of_day, events::of_territory, events::conflict_zones,
         infrastructures::kinds, infrastructures::infrastructures, infrastructures::traffic,
-        progress::progress, progress::of_territory, topics::topics, run_query
+        progress::progress, progress::of_territory, freshness::freshness, topics::topics, run_query
     ),
     components(schemas(ErrorBody)),
     modifiers(&Bearer)
@@ -704,6 +705,7 @@ pub fn app(bridge: Bridge, access: Access, allowed_origins: Vec<HeaderValue>) ->
         .route("/v1/race", get(race::race))
         .route("/v1/topics", get(topics::topics))
         .route("/v1/progress", get(progress::progress))
+        .route("/v1/freshness", get(freshness::freshness))
         .route("/v1/territories/{id}/progress", get(progress::of_territory))
         .route("/v1/front", get(front::front))
         .route("/v1/companies", get(companies::companies))

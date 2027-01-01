@@ -14,6 +14,7 @@ from io import BytesIO
 from itertools import chain
 from pathlib import Path
 from statistics import median
+from xml.etree.ElementTree import Element
 
 from data_bridge import DataProvider, Rejection
 from defusedxml import ElementTree
@@ -71,8 +72,8 @@ _FILES = {
         17: "17/vp/syceronbrut/syseron.xml.zip",
     },
 }
-#: The copies of these files, with the folders to read in each. That of the debates is not read: it
-#: is in another format.
+#: The copies of these files, with the folders to read in each. There is one of the debates only for
+#: the 17th legislature, and it is in another format: see ``_to_element()``.
 _COPIES = {
     "people": (
         "AMO30_tous_acteurs_tous_mandats_tous_organes_historique",
@@ -81,6 +82,7 @@ _COPIES = {
     "texts": ("Dossiers_Legislatifs_{}", {"dossiers": "dossierParlementaire"}),
     "sittings": ("Agenda_{}", {".": "reunion"}),
     "ballots": ("Scrutins_{}", {".": "scrutin"}),
+    "reports": ("Comptes_Rendus_Seances_{}", {".": "compteRendu"}),
 }
 _ROMAN = {14: "XIV", 15: "XV", 16: "XVI", 17: "XVII"}
 _TEXTS_14 = ("export", "dossiersLegislatifs", "dossier")
@@ -185,7 +187,7 @@ class AssembleeProvider(DataProvider):
         return download_all(urls, path)
 
     def find_fallback(self, service_name, dataset, path):
-        if not _COPIES.keys() >= self._needed.keys():
+        if "reports" in self.kinds and self.legislature != 17:
             return None
         days = {}
         with tempfile.TemporaryDirectory() as folder, zipfile.ZipFile(path, "w") as files:
@@ -385,11 +387,16 @@ class AssembleeProvider(DataProvider):
             if name.endswith(".xml"):
                 with archive.open(name) as file:
                     report = ElementTree.parse(file).getroot()
-                yield ReportFact(
-                    chamber=CHAMBER,
-                    sitting=report.findtext(f"{_XML}seanceRef"),
-                    passages=tuple(_read_passages(report.find(f"{_XML}contenu"), "")),
-                )
+            elif name.endswith(".json"):  # A copy
+                [(kind, copy)] = json.loads(archive.read(name)).items()
+                report = _to_element(kind, copy)
+            else:
+                continue
+            yield ReportFact(
+                chamber=CHAMBER,
+                sitting=report.findtext(f"{_XML}seanceRef"),
+                passages=tuple(_read_passages(report.find(f"{_XML}contenu"), "")),
+            )
 
 
 def _open(path, kind):
@@ -576,6 +583,29 @@ def _read_voters(positions):
                 for voter in _list(some.get("votant")) if isinstance(some, dict) else ():
                     if voter:
                         yield position, voter
+
+
+def _to_element(name, value):
+    """The element of an official report that became ``value`` in the JSON copy.
+
+    The copy groups the children by name, so they are put back in the order of the sitting. Its
+    texts still have their tags.
+    """
+    if name == "texte":
+        text = value["_"] if isinstance(value, dict) else value
+        return ElementTree.fromstring(f"<texte xmlns='{_XML[1:-1]}'>{text}</texte>")
+    element = Element(f"{_XML}{name}")
+    if isinstance(value, dict):
+        parts = ((key, part) for key, parts in value.items() for part in _list(parts) if part)
+        element.extend(sorted((_to_element(*part) for part in parts), key=_rank))
+    else:
+        element.text = value
+    return element
+
+
+def _rank(element):
+    """The place of an element in the sitting: its own, or that of the first one inside."""
+    return int(element.findtext(f".//{_XML}ordre_absolu_seance") or 0)
 
 
 def _read_passages(element, heading):

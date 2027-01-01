@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../api.dart';
 import '../format.dart';
+import '../freshness.dart';
 import '../loaded.dart';
 import '../parts.dart';
 import 'politics_api.dart';
@@ -91,6 +92,7 @@ class _OfficeCardState extends State<_OfficeCard> {
             '${[for (final source in sources) '${source.name} (${authorityLabel(source.authority).toLowerCase()})'].join(' ; ')}',
             style: mutedStyle(context),
           ),
+          ...freshnessNotes([for (final source in sources) source.code]),
         ],
       ),
     );
@@ -151,6 +153,7 @@ class _HolderRow extends StatelessWidget {
             PersonPolitics(api: api, person: person, day: day),
             const Divider(),
             Text('Source du mandat : ${source.name}', style: bold),
+            FreshnessNote(source.code),
             SourceLink(page),
           ],
         ),

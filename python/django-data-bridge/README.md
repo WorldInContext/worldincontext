@@ -82,7 +82,7 @@ Tous ces attributs sont facultatifs :
 |---|---|
 | `needs` | Imports qui doivent avoir réussi au moins une fois. Sinon, l'exécution est passée, avec la raison |
 | `after` | Imports à lancer avant, s'ils font partie du même chargement, même s'ils échouent |
-| `followed_by` | Imports à relancer après chaque succès. L'actualisation automatique s'en passe si rien n'a changé |
+| `followed_by` | Imports à relancer après chaque succès. L'actualisation automatique et la relance des échecs s'en passent si rien n'a changé |
 | `follows_everything` | L'import passe à la fin de chaque lot, après tous les autres : pour un bilan de tout ce qui est enregistré |
 | `keep_files` | Nombre de fichiers d'origine gardés sur le disque, les derniers d'abord. `None` pour tous |
 | `may_be_empty` | Un succès sans aucun fait est normal. Sinon, la liste le signale |
@@ -95,10 +95,11 @@ Tous ces attributs sont facultatifs :
 ## Lancer un import
 
 - **Dans l'administration :** le bouton **Load everything** de la liste charge tout, dans le bon ordre. Le bouton **Run** d'un import, ou l'action sur plusieurs, ne lance que ceux-là et ce qui les suit. Il faut la permission `run_pipeline`. La liste des exécutions montre celles qui attendent, l'étape en cours, les nombres de faits et les problèmes.
+- **Pour relancer ce qui n'a rien donné :** le bouton **Retry failed imports** de la liste relance les imports en échec, ceux qui ont été passés faute d'une source, et ceux qui ont réussi sans aucun fait. Il les nomme avant de demander confirmation. Les autres ne sont pas refaits, sauf ceux qui suivent un import dont les données changent. Un import désactivé ou non configuré est laissé de côté, avec ceux qui en ont besoin.
 - **Pour suivre un chargement :** la page **Progress** du lot se recharge seule. Elle donne le nombre d'imports finis, ceux en cours, les échecs et le temps restant. C'est une estimation : chaque import compte pour sa durée de la dernière fois ou, à défaut, pour la moyenne du lot.
 - **Pour désactiver un import :** décochez *enabled* dans sa fiche, ou utilisez l'action **Disable the selected pipelines**. Rien ne le lance plus, pas même **Load everything**. Ses données restent.
 - **En ligne de commande :** `python manage.py run_pipeline --all` charge tout, et `run_pipeline parts` un seul import. `--enqueue` les confie au worker. Sans nom, la commande liste les imports.
-- **Depuis du code :** `start_everything()` et `start("parts")`, dans `django_data_bridge.engine`.
+- **Depuis du code :** `start_everything()` et `start("parts")`, dans `django_data_bridge.engine`, et `retry()`, dans `django_data_bridge.schedule`.
 
 Les imports d'une même demande passent l'un après l'autre. Un échec n'arrête pas les suivants : ils utilisent les dernières données valides.
 

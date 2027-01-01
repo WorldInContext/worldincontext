@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api.dart';
 import '../format.dart';
+import '../freshness.dart';
 import 'front_controller.dart';
 import '../parts.dart';
 import '../politics/politics_api.dart';
@@ -211,6 +212,10 @@ class FrontView extends StatelessWidget {
           ].join(' '),
           style: mutedStyle(context, 13),
         ),
+        ...freshnessNotes([for (final source in page.sources) source.code]),
+        ...freshnessNotes([
+          for (final event in [...main, ...news]) event.source,
+        ]),
       ],
     );
   }

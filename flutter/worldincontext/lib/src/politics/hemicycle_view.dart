@@ -5,6 +5,7 @@ import 'package:flutter_workspace_kit/flutter_workspace_kit.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../format.dart';
+import '../freshness.dart';
 import 'hemicycle_controller.dart';
 import 'hemicycle_seats.dart';
 import '../parts.dart';
@@ -334,6 +335,7 @@ class _BallotSeatsState extends State<_BallotSeats> {
                       'rangés du plus grand au plus petit.',
           ),
           Text('Source : ${ballot.publisher}. Licence : ${ballot.license}'),
+          FreshnessNote(ballot.summary.source, topic: ballotsTopic),
         ],
       ],
     );

@@ -52,6 +52,8 @@ struct Law {
     /// First day from which it applies, at least in part. A part that applies from a day before
     /// the law only counts if there is no other. Null if the source does not say.
     in_force_on: Option<Date>,
+    /// Code of the source: see `/v1/freshness`.
+    source: String,
 }
 
 #[derive(Deserialize, Serialize, ToSchema)]
@@ -66,6 +68,8 @@ struct MovingText {
     /// What happened then, and who did it. `body` can be empty.
     step: String,
     body: String,
+    /// Code of the source: see `/v1/freshness`.
+    source: String,
 }
 
 /// The last laws of a territory, and the texts that its chambers are examining.
@@ -143,6 +147,8 @@ pub struct Text {
     summary: String,
     /// The whole text, in its last known version. Can be empty.
     document_url: String,
+    /// Code of the source: see `/v1/freshness`.
+    source: String,
     source_name: String,
     source_publisher: String,
     source_license: String,
@@ -166,6 +172,7 @@ struct TextRow {
     law_number: String,
     summary: String,
     document_url: String,
+    source: String,
     source_name: String,
     source_publisher: String,
     source_license: String,
@@ -258,6 +265,7 @@ pub async fn text(
         law_number: row.law_number,
         summary: row.summary,
         document_url: row.document_url,
+        source: row.source,
         source_name: row.source_name,
         source_publisher: row.source_publisher,
         source_license: row.source_license,

@@ -9,6 +9,7 @@ SELECT
     declaration.filed_on,
     declaration.published_on,
     declaration.url,
+    source.code AS source,
     source.name AS source_name,
     source.publisher AS source_publisher,
     source.license AS source_license

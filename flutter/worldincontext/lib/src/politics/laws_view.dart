@@ -2,6 +2,7 @@ import 'package:flutter_workspace_kit/flutter_workspace_kit.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../format.dart';
+import '../freshness.dart';
 import '../icons.dart';
 import '../parts.dart';
 import 'politics_api.dart';
@@ -9,6 +10,9 @@ import 'politics_view.dart';
 
 /// How many laws are listed before all of them are asked.
 const _few = 5;
+
+/// The code of the topic of the laws, in what is known of a source.
+const _topic = 'laws';
 
 /// The last laws of a territory, and the texts that its chambers examine. Nothing without any.
 class LawsSection extends StatelessWidget {
@@ -41,6 +45,10 @@ class LawsSection extends StatelessWidget {
                 'Voir les textes',
                 moving,
               ),
+            ...freshnessNotes([
+              for (final law in found.laws) law.source,
+              for (final text in found.moving) text.source,
+            ], topic: _topic),
           ],
         ),
       );
@@ -181,6 +189,7 @@ class TextView extends StatelessWidget {
             if (text.license.isNotEmpty) 'Licence : ${text.license}',
           ].join(' '),
         ),
+        FreshnessNote(text.source, topic: _topic),
         for (final page in text.pages)
           SourceLink(page.url, label: 'Page : ${page.chamberName}'),
       ],
