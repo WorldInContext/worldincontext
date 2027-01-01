@@ -11,3 +11,4 @@
 - Zones translucides au-dessus des éléments, avec `areas`.
 - Lignes au-dessus des éléments, avec `lines` : routes, voies ferrées…
 - Curseur temporel.
+- La vue montre tout, même quand la carte est plus haute que le monde.

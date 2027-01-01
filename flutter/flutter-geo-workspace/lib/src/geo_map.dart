@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_workspace_kit/flutter_workspace_kit.dart';
 import 'package:latlong2/latlong.dart';
@@ -163,94 +165,102 @@ class _GeoMapState extends State<GeoMap> {
                     : MouseCursor.defer,
                 child: map,
               ),
-              child: FlutterMap(
-                mapController: _controller,
-                options: MapOptions(
-                  initialCameraFit: _everything,
-                  minZoom: 1,
-                  maxZoom: 12,
-                  backgroundColor: style.water,
-                  backgroundGridOptions: null, // the grid below has a scale
-                  cameraConstraint: const CameraConstraint.containLatitude(),
-                  interactionOptions: const InteractionOptions(
-                    flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+              child: LayoutBuilder(
+                builder: (context, box) => FlutterMap(
+                  mapController: _controller,
+                  options: MapOptions(
+                    initialCameraFit: _everything,
+                    // A world that is smaller than the map would be refused by the constraint below.
+                    minZoom: max(1, log((box.maxHeight + 1) / 256) / ln2),
+                    maxZoom: 12,
+                    backgroundColor: style.water,
+                    backgroundGridOptions: null, // the grid below has a scale
+                    cameraConstraint: const CameraConstraint.containLatitude(),
+                    interactionOptions: const InteractionOptions(
+                      flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+                    ),
+                    onTap: (_, _) {
+                      if (_target case final target?) {
+                        widget.onSelected(target.id);
+                      }
+                    },
                   ),
-                  onTap: (_, _) {
-                    if (_target case final target?) {
-                      widget.onSelected(target.id);
-                    }
-                  },
+                  children: [
+                    PolylineLayer(
+                      polylines: [
+                        for (final line in _grid)
+                          Polyline(points: line, color: style.grid),
+                      ],
+                    ),
+                    PolygonLayer<MapFeature>(
+                      hitNotifier: _polygonHit,
+                      simplificationTolerance: 0.3,
+                      drawLabelsLast: true,
+                      polygons: [
+                        for (final feature in features)
+                          for (final (index, rings)
+                              in feature.shape.polygons.indexed)
+                            _polygon(
+                              style,
+                              feature,
+                              rings,
+                              labelled: index == 0,
+                            ),
+                      ],
+                    ),
+                    CircleLayer<MapFeature>(
+                      hitNotifier: _pointHit,
+                      circles: [
+                        for (final feature in features)
+                          for (final point in feature.shape.points)
+                            _circle(style, feature, point),
+                      ],
+                    ),
+                    if (widget.areas.isNotEmpty)
+                      IgnorePointer(
+                        child: PolygonLayer<MapArea>(
+                          // A small round area would become a square.
+                          simplificationTolerance: 0,
+                          polygons: [
+                            for (final area in widget.areas)
+                              for (final rings in area.shape.polygons)
+                                Polygon(
+                                  points: rings.outline,
+                                  holePointsList: rings.holes,
+                                  color: area.color,
+                                  borderColor: area.color.withValues(alpha: 1),
+                                  borderStrokeWidth: style.borderWidth,
+                                ),
+                          ],
+                        ),
+                      ),
+                    if (widget.lines.isNotEmpty)
+                      IgnorePointer(
+                        child: PolylineLayer(
+                          polylines: [
+                            for (final line in widget.lines)
+                              for (final points in line.shape.lines)
+                                Polyline(
+                                  points: points,
+                                  color: line.color,
+                                  strokeWidth: line.width,
+                                  pattern: line.uncertain
+                                      ? StrokePattern.dashed(
+                                          segments: const [8, 6],
+                                        )
+                                      : const StrokePattern.solid(),
+                                ),
+                          ],
+                        ),
+                      ),
+                    if (widget.marks.isNotEmpty)
+                      MarkLayer(
+                        marks: widget.marks,
+                        selectedId: widget.selectedMarkId,
+                        onSelected: widget.onMarkSelected ?? (_) {},
+                      ),
+                  ],
                 ),
-                children: [
-                  PolylineLayer(
-                    polylines: [
-                      for (final line in _grid)
-                        Polyline(points: line, color: style.grid),
-                    ],
-                  ),
-                  PolygonLayer<MapFeature>(
-                    hitNotifier: _polygonHit,
-                    simplificationTolerance: 0.3,
-                    drawLabelsLast: true,
-                    polygons: [
-                      for (final feature in features)
-                        for (final (index, rings)
-                            in feature.shape.polygons.indexed)
-                          _polygon(style, feature, rings, labelled: index == 0),
-                    ],
-                  ),
-                  CircleLayer<MapFeature>(
-                    hitNotifier: _pointHit,
-                    circles: [
-                      for (final feature in features)
-                        for (final point in feature.shape.points)
-                          _circle(style, feature, point),
-                    ],
-                  ),
-                  if (widget.areas.isNotEmpty)
-                    IgnorePointer(
-                      child: PolygonLayer<MapArea>(
-                        // A small round area would become a square.
-                        simplificationTolerance: 0,
-                        polygons: [
-                          for (final area in widget.areas)
-                            for (final rings in area.shape.polygons)
-                              Polygon(
-                                points: rings.outline,
-                                holePointsList: rings.holes,
-                                color: area.color,
-                                borderColor: area.color.withValues(alpha: 1),
-                                borderStrokeWidth: style.borderWidth,
-                              ),
-                        ],
-                      ),
-                    ),
-                  if (widget.lines.isNotEmpty)
-                    IgnorePointer(
-                      child: PolylineLayer(
-                        polylines: [
-                          for (final line in widget.lines)
-                            for (final points in line.shape.lines)
-                              Polyline(
-                                points: points,
-                                color: line.color,
-                                strokeWidth: line.width,
-                                pattern: line.uncertain
-                                    ? StrokePattern.dashed(
-                                        segments: const [8, 6],
-                                      )
-                                    : const StrokePattern.solid(),
-                              ),
-                        ],
-                      ),
-                    ),
-                  if (widget.marks.isNotEmpty)
-                    MarkLayer(
-                      marks: widget.marks,
-                      selectedId: widget.selectedMarkId,
-                      onSelected: widget.onMarkSelected ?? (_) {},
-                    ),
-                ],
               ),
             ),
           ),

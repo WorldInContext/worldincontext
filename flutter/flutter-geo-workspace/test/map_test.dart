@@ -147,6 +147,21 @@ void main() {
     expect(camera().zoom, near + 1);
   });
 
+  testWidgets('the whole world is shown in a map that is higher', (
+    tester,
+  ) async {
+    final world = [
+      for (final (west, south) in [(-180, -89.9), (170, 70)])
+        MapFeature(id: '$west', label: '', shape: square(west, south, 10)),
+    ];
+    await show(tester, GeoMap(features: world, onSelected: (_) {}));
+    await tester.pumpAndSettle();
+    final camera = MapCamera.of(
+      tester.element(find.byType(PolygonLayer<MapFeature>)),
+    );
+    expect(camera.zoom, lessThan(2));
+  });
+
   testWidgets('the view goes to another place when it changes', (tester) async {
     MapCamera camera() =>
         MapCamera.of(tester.element(find.byType(PolygonLayer<MapFeature>)));
