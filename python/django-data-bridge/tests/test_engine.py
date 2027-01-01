@@ -469,3 +469,45 @@ def test_a_copy_added_by_mistake_can_be_deleted(admin_client, supplier, tmp_path
     page = url("snapshot_delete", kept.pk)
     assert admin_client.post(page, {"post": "yes"}).status_code == 302
     assert not Snapshot.objects.exists() and not file.exists()
+
+
+class ByTwo(Parts):
+    code = "parts"
+    record_by = 2
+
+
+@pytest.mark.django_db
+def test_a_long_import_keeps_what_it_recorded_before_it_stopped(supplier, monkeypatch):
+    monkeypatch.setattr("django_data_bridge.engine.get_pipeline", lambda code: ByTwo())
+    supplier["text"] = HEADER + "".join(f"part{i},{i}\n" for i in range(5)) + "bad,-1\n"
+    calls, apply = [], PartSink.apply
+
+    def stops(self, changes, targets):
+        calls.append(sorted(changes.created | changes.updated))
+        if len(calls) == 3:
+            raise RuntimeError("stopped")
+        return apply(self, changes, targets)
+
+    monkeypatch.setattr(PartSink, "apply", stops)
+    stopped = run()
+    assert stopped.status == "failed"
+    assert calls == [["part0", "part1"], ["part2", "part3"], ["bad", "part4"]]
+    assert Part.objects.count() == RecordedFact.objects.count() == 4
+    # Nothing says that the import is complete.
+    assert PipelineState.objects.get(code="parts").published_at is None
+
+    assert counts(run()) == (1, 0, 0, 4, 1)
+    assert calls[3:] == [["bad", "part4"]]
+
+
+@pytest.mark.django_db
+def test_the_counts_are_those_of_all_the_steps(supplier, monkeypatch):
+    monkeypatch.setattr("django_data_bridge.engine.get_pipeline", lambda code: ByTwo())
+    supplier["text"] = HEADER + "bad,-1\n" + "".join(f"part{i},{i}\n" for i in range(6))
+    done = run()
+    assert counts(done) == (6, 0, 0, 0, 1)
+    assert [issue.key for issue in Issue.objects.filter(run=done)] == ["bad"]
+    text = "".join(f"part{i},{i + (i < 4)}\n" for i in range(1, 6))
+    supplier["text"] = HEADER + text + "bad,-1\nlast,8\n"
+    assert counts(run(allow_withdrawals=True)) == (1, 3, 1, 2, 1)
+    assert Part.objects.get(reference="part0").withdrawn

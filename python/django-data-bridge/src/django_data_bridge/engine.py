@@ -4,18 +4,20 @@ import hashlib
 import logging
 import shutil
 import tempfile
+from contextlib import nullcontext
 from functools import partial
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from data_bridge import SourceRefused, SourceUnavailable, compare, find_cause
+from data_bridge import Changes, SourceRefused, SourceUnavailable, compare, find_cause, report
 from django.core.files import File
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 from providerkit import Fallback, call_with_fallback
 
-from .models import Batch, Issue, PipelineState, RecordedFact, Run, Snapshot
+from .ahead import downloads
+from .models import Batch, Issue, PipelineState, RecordedFact, Run, Snapshot, shorten
 from .pipelines import get_pipeline, get_pipelines, in_order
 from .progress import Reporter
 
@@ -161,6 +163,7 @@ def execute(run):
         return run
     try:
         with Reporter(run) as reporter:
+            downloads.plan(run)
             _execute(run, get_pipeline(run.pipeline.code), reporter)
     except BaseException as error:
         logger.exception("Run %s of %s failed", run.pk, run.pipeline.code)
@@ -196,7 +199,7 @@ def _execute(run, pipeline, reporter):
         _step(run, "Reading", reporter)
         facts = list(pipeline.facts(records, dataset))
     _step(run, f"Recording what changed among {len(facts)} facts", reporter)
-    with transaction.atomic():
+    with downloads.asking(pipeline) if pipeline.asks_while_recording else nullcontext():
         _publish(run, pipeline, dataset, facts)
     if run.snapshot and pipeline.keep_files:
         _delete_former_files(run.snapshot, pipeline.keep_files)
@@ -222,7 +225,7 @@ def _fetch(run, pipeline, dataset, path):
             _write(kept, path)
             return kept
     outcome = call_with_fallback(
-        lambda: pipeline.fetch(dataset, path),
+        lambda: _download(run, pipeline, dataset, path),
         lambda: _find_fallback(run.pipeline, pipeline, dataset, path),
         provider.unreachable_errors,
     )
@@ -232,6 +235,21 @@ def _fetch(run, pipeline, dataset, path):
     logger.warning("%s: a copy of %s is used. %s", run.pipeline.code, kept.day, outcome.error)
     _write(kept, path)
     return kept
+
+
+def _download(run, pipeline, dataset, path):
+    """Write the source to ``path``, unless it was downloaded ahead, and return its SHA-256."""
+    if ahead := downloads.take(run):
+        try:
+            if ahead.error:
+                raise ahead.error
+            if ahead.dataset == dataset:
+                shutil.move(ahead.path, path)
+                return ahead.sha256
+        finally:
+            ahead.delete()
+    with downloads.asking(pipeline):
+        return pipeline.fetch(dataset, path)
 
 
 def _find_fallback(state, pipeline, dataset, path):
@@ -320,46 +338,102 @@ def keep_file(provider, dataset, path, sha256, *, copied_on=None):
 
 
 def _publish(run, pipeline, dataset, facts):
-    # Writing first locks the row on every database, so that concurrent runs take turns.
+    """Record the facts in one transaction, or in several: see ``Pipeline.record_by``."""
+    sink = pipeline.get_sink()
+    tried, failures = set(), {}
+    if pipeline.record_by:
+        while left := _record_some(run, pipeline, facts, sink, tried, failures):
+            report(len(tried), len(tried) + left)
+    with transaction.atomic():
+        _record_all(run, pipeline, dataset, facts, sink, tried, failures)
+
+
+def _record_some(run, pipeline, facts, sink, tried, failures):
+    """Record the next facts in a transaction of their own, and return how many are left.
+
+    None if they are few enough for ``_record_all()``, which has recorded nothing yet.
+    """
+    with transaction.atomic():
+        # Writing first locks the row on every database, so that concurrent runs take turns.
+        PipelineState.objects.filter(pk=run.pipeline_id).update(updated_at=timezone.now())
+        recorded, changes = _compare(run, pipeline, facts)
+        waiting = [key for key in (*changes.updated, *changes.created) if key not in tried]
+        if len(waiting) <= pipeline.record_by:
+            return None
+        if not tried:
+            pipeline.prepare()
+        some = set(waiting[: pipeline.record_by])
+        part = Changes(
+            created={key: fact for key, fact in changes.created.items() if key in some},
+            updated={key: fact for key, fact in changes.updated.items() if key in some},
+            fingerprints=changes.fingerprints,
+        )
+        _targets, failed = _apply(run, sink, recorded, part)
+    tried |= some
+    failures |= failed
+    _count(run, part, failed)
+    return len(waiting) - len(some)
+
+
+def _record_all(run, pipeline, dataset, facts, sink, tried, failures):
+    """Record what is left, then all that concerns the import as a whole."""
     PipelineState.objects.filter(pk=run.pipeline_id).update(
         published_at=timezone.now(),
         signature=pipeline.signature(),
         copied_on=run.snapshot.day if run.source_error else None,
     )
-    recorded = {fact.key: fact for fact in RecordedFact.objects.filter(pipeline=run.pipeline_id)}
-    changes = compare({key: fact.fingerprint for key, fact in recorded.items()}, facts)
+    recorded, changes = _compare(run, pipeline, facts)
+    unchanged = changes.unchanged - run.created - run.updated
+    for key in tried:  # Those that failed are for the next run.
+        changes.created.pop(key, None)
+        changes.updated.pop(key, None)
+    if not tried:
+        pipeline.prepare()
+    targets, failed = _apply(run, sink, recorded, changes)
+    failures = {**failures, **failed}
+    issues = [(item.key, item.reason) for item in changes.rejected] + list(failures.items())
+    if len(issues) > pipeline.max_set_aside_share * len(facts):
+        examples = "; ".join(f"{key}: {reason}" for key, reason in issues[:3])
+        raise TooManyIssues(f"{len(issues)} facts cannot be used, out of {len(facts)}. {examples}")
+    pipeline.finish(dataset)
 
+    Issue.objects.bulk_create(
+        [Issue(run=run, key=key, reason=reason) for key, reason in issues], batch_size=_BATCH
+    )
+    _count(run, changes, failed)
+    moved = sum(key in targets and key not in failed for key in changes.kept)
+    run.updated += moved
+    run.unchanged = unchanged - moved
+    run.set_aside = len(issues)
+    run.status = Run.Status.SUCCEEDED
+    run.step = ""
+    run.finished_at = timezone.now()
+    run.save()
+
+
+def _count(run, changes, failures):
+    for name in ("created", "updated", "withdrawn"):
+        done = sum(key not in failures for key in getattr(changes, name))
+        setattr(run, name, getattr(run, name) + done)
+
+
+def _compare(run, pipeline, facts):
+    recorded = {fact.key: fact for fact in RecordedFact.objects.filter(pipeline=run.pipeline_id)}
+    known = {key: fact.fingerprint for key, fact in recorded.items()}
+    changes = compare(known, facts, shorten)
     lost = len(changes.withdrawn)
     if lost > pipeline.max_withdrawn_share * len(recorded) and not run.allow_withdrawals:
         raise TooManyWithdrawals(
             f"{lost} of the {len(recorded)} facts recorded are no longer in the source. "
             "Check it, then run again and allow the withdrawals."
         )
+    return recorded, changes
 
-    pipeline.prepare()
-    targets, failures = pipeline.get_sink().apply(
-        changes, {key: fact.target for key, fact in recorded.items()}
-    )
-    issues = [(item.key, item.reason) for item in changes.rejected] + list(failures.items())
-    if len(issues) > pipeline.max_set_aside_share * len(facts):
-        examples = "; ".join(f"{key}: {reason}" for key, reason in issues[:3])
-        raise TooManyIssues(f"{len(issues)} facts cannot be used, out of {len(facts)}. {examples}")
+
+def _apply(run, sink, recorded, changes):
+    targets, failures = sink.apply(changes, {key: fact.target for key, fact in recorded.items()})
     _remember(run, recorded, changes, targets, failures)
-    pipeline.finish(dataset)
-
-    Issue.objects.bulk_create(
-        [Issue(run=run, key=key, reason=reason) for key, reason in issues], batch_size=_BATCH
-    )
-    for name in ("created", "updated", "withdrawn"):
-        setattr(run, name, sum(key not in failures for key in getattr(changes, name)))
-    moved = sum(key in targets and key not in failures for key in changes.kept)
-    run.updated += moved
-    run.unchanged = changes.unchanged - moved
-    run.set_aside = len(issues)
-    run.status = Run.Status.SUCCEEDED
-    run.step = ""
-    run.finished_at = timezone.now()
-    run.save()
+    return targets, failures
 
 
 def _remember(run, recorded, changes, targets, failures):

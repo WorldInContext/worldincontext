@@ -60,6 +60,13 @@ class Pipeline:
     #: How often to ask the source again. None for a fixed edition or a computation: it then
     #: runs again when its declaration changes, or when it follows another pipeline.
     refresh_every: timedelta | None = None
+    #: Whether the sink asks the source again while it records. No other file of this site is then
+    #: downloaded at the same time.
+    asks_while_recording: bool = False
+    #: Record so many facts at a time, for a sink that takes hours: what is recorded is kept if the
+    #: run stops, and the next one goes on from there. Each fact must then make sense without the
+    #: others. None to record everything or nothing.
+    record_by: int | None = None
     #: Increase it when the facts would be different from the same source: databases that
     #: already have them are then brought up to date.
     revision: int = 1
@@ -91,7 +98,10 @@ class Pipeline:
         raise NotImplementedError
 
     def prepare(self):
-        """Create what the facts refer to. Called in the transaction, before the sink."""
+        """Create what the facts refer to. Called in the transaction, before the sink.
+
+        With ``record_by``, it is called in the first transaction only.
+        """
 
     def finish(self, dataset: Dataset | None):
         """Update what depends on the facts. Called in the transaction, after the sink."""

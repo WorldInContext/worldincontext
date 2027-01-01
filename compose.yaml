@@ -29,6 +29,7 @@ x-backoffice: &backoffice
     SCALEWAY_SECRET_ACCESS_KEY: ${SCALEWAY_SECRET_ACCESS_KEY:-}
     SCALEWAY_PROJECT_ID: ${SCALEWAY_PROJECT_ID:-}
     DATA_BRIDGE_DIP_API_KEY: ${DATA_BRIDGE_DIP_API_KEY:-}  # for the German laws
+    DATA_BRIDGE_DOWNLOADS_AHEAD: ${DATA_BRIDGE_DOWNLOADS_AHEAD:-4}  # while an import is recorded
     DATA_BRIDGE_SEJM_USER_AGENT: ${DATA_BRIDGE_SEJM_USER_AGENT:-}  # for the Polish votes
   volumes:
     - ./python:/app/python

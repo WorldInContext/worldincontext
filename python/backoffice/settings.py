@@ -144,6 +144,8 @@ PROVIDERKIT_PROVIDERS_CONFIG = {"fake": {"SLEEP_SECONDS": 0, "FAILURE_RATE": 0}}
 DATA_BRIDGE_PIPELINES = ["worldincontext.geography.**.pipelines", "worldincontext.**.pipelines"]
 # And those configured in the admin, without code. See src/worldincontext/configured.
 DATA_BRIDGE_PIPELINE_SOURCES = ["worldincontext.configured.figures.get_configured"]
+# How many files to download while an import is recorded, each from another site.
+DATA_BRIDGE_DOWNLOADS_AHEAD = int(os.environ.get("DATA_BRIDGE_DOWNLOADS_AHEAD") or 4)
 PROVIDERKIT_API_FIELDS = {
     "country": "country: its code",
     "period": "period: a year, a month or a day",
