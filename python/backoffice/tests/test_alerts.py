@@ -35,8 +35,10 @@ def broken(db):
 def test_the_message_says_what_is_broken(broken, settings):
     settings.ALERT_EMAILS = ["ada@example.org", "bob@example.org"]
     assert alerts.send_alerts()
-    ada, bob = Missive.objects.order_by("pk")
-    assert ada.external_id and bob.external_id
+    messages = {one.first_recipient.email: one for one in Missive.objects.all()}
+    assert sorted(messages) == settings.ALERT_EMAILS
+    assert all(one.external_id for one in messages.values())
+    ada = messages["ada@example.org"]
     assert ada.subject == "WorldInContext : 2 sources à vérifier"
     text = ada.body_text
     assert "le site ne répond pas" in text and "L'accès est fermé { { % if" in text
@@ -45,7 +47,7 @@ def test_the_message_says_what_is_broken(broken, settings):
     Run.objects.all().delete()
     PipelineState.objects.update(published_at=timezone.now(), copied_on=None)
     assert alerts.send_alerts(timezone.now() + 1.1 * DAY).recovered
-    last = Missive.objects.order_by("pk").last()
+    last = Missive.objects.exclude(pk__in=[one.pk for one in messages.values()]).first()
     assert last.subject == "WorldInContext : les sources remarchent"
     assert "Ces sources remarchent :" in last.body_text
 
