@@ -281,34 +281,30 @@ def shorten(sha256):
     return UUID(hex=sha256[:32])
 
 
-class RecordedFact(AuditedModel):
+class RecordedFact(models.Model):
     """What a pipeline recorded for one fact, to find out later what changed.
 
-    There are millions of them: digests are cut to 128 bits, which PostgreSQL stores in 16 bytes,
-    and the index of the constraint is the only one that starts with the pipeline.
+    There are millions of them, so each byte counts. Digests are cut to 128 bits, which PostgreSQL
+    stores in 16 bytes. There is no other identifier than the pipeline and the key, and no audit
+    field: the run says when the fact was written, and who asked for it. The columns with a fixed
+    size come first, because PostgreSQL would fill the gaps.
     """
 
+    pk = models.CompositePrimaryKey("pipeline_id", "key_digest")
     pipeline = models.ForeignKey(
         PipelineState, on_delete=models.PROTECT, related_name="facts", db_index=False
-    )
-    key = models.TextField(db_comment="Identity of the fact in the source.")
-    key_digest = models.UUIDField(
-        db_comment="Start of the SHA-256 of the key: databases compare texts differently."
-    )
-    fingerprint = models.UUIDField(db_comment="Start of the SHA-256 of the content.")
-    target = models.CharField(
-        max_length=200, blank=True, db_comment="Where the sink wrote the fact."
     )
     run = models.ForeignKey(
         Run, on_delete=models.PROTECT, related_name="+", db_comment="Last run that wrote it."
     )
-
-    class Meta:
-        constraints = [
-            models.UniqueConstraint(
-                fields=["pipeline", "key_digest"], name="%(app_label)s_%(class)s_unique"
-            )
-        ]
+    key_digest = models.UUIDField(
+        db_comment="Start of the SHA-256 of the key: databases compare texts differently."
+    )
+    fingerprint = models.UUIDField(db_comment="Start of the SHA-256 of the content.")
+    key = models.TextField(db_comment="Identity of the fact in the source.")
+    target = models.CharField(
+        max_length=200, blank=True, db_comment="Where the sink wrote the fact."
+    )
 
     def __str__(self):
         return self.key

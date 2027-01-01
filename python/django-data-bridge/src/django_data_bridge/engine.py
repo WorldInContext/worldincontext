@@ -518,10 +518,8 @@ def _remember(run, recorded, changes, targets, failures):
             fact.fingerprint = changes.fingerprints[fact.key]
             fact.run = run
         fact.target = targets.get(fact.key, fact.target)
-        fact.updated_at = timezone.now()
-    RecordedFact.objects.bulk_update(
-        updated, ["fingerprint", "target", "run", "updated_at"], batch_size=_BATCH
-    )
-    gone = [recorded[key].pk for key in changes.withdrawn if key not in failures]
+    RecordedFact.objects.bulk_update(updated, ["fingerprint", "target", "run"], batch_size=_BATCH)
+    gone = [recorded[key].key_digest for key in changes.withdrawn if key not in failures]
     for start_at in range(0, len(gone), _BATCH):
-        RecordedFact.objects.filter(pk__in=gone[start_at : start_at + _BATCH]).delete()
+        some = gone[start_at : start_at + _BATCH]
+        RecordedFact.objects.filter(pipeline=run.pipeline_id, key_digest__in=some).delete()

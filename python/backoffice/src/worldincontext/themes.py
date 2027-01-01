@@ -21,6 +21,7 @@ EMPLOYMENT = "Emploi"
 ECONOMY = "Économie et niveau de vie"
 PUBLIC_MONEY = "Argent public"
 COMPANIES = "Entreprises"
+TOURISM = "Tourisme"
 ENERGY = "Énergie et mines"
 TRANSPORT = "Transports et réseaux"
 FARMING = "Agriculture et eau"
@@ -45,7 +46,7 @@ LINES = (
     Line("geography", "Géographie", (TERRITORY, LANGUAGES)),
     Line("history", "Histoire", (HISTORY,)),
     Line("politics", "Politique", (POLITICS, RIGHTS)),
-    Line("economy", "Économie", (ECONOMY, EMPLOYMENT, PUBLIC_MONEY, COMPANIES)),
+    Line("economy", "Économie", (ECONOMY, EMPLOYMENT, PUBLIC_MONEY, COMPANIES, TOURISM)),
     Line("society", "Société", (POPULATION, HEALTH, EDUCATION, SECURITY)),
     Line("nature", "Nature", (CLIMATE, HAZARDS, ENVIRONMENT, FARMING)),
     Line("networks", "Réseaux", (TRANSPORT, ENERGY)),

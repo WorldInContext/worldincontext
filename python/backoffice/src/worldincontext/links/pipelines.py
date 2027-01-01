@@ -16,6 +16,7 @@ from django_links.models import Kind
 from worldincontext.links.records import OFF_THE_MAP, OWNS
 from worldincontext.providers.cepii import ARMS, EXPORTS, BaciProvider
 from worldincontext.providers.eu_sanctions import SANCTIONS, EuSanctionsProvider
+from worldincontext.providers.eurostat_visitors import VISITORS, EurostatVisitorsProvider
 from worldincontext.providers.un_migrants import MIGRANTS, UnitedNationsMigrantsProvider
 from worldincontext.providers.unhcr import ASYLUM, PROTECTED, REFUGEES, UnhcrProvider
 from worldincontext.providers.wikidata_memberships import (
@@ -304,4 +305,29 @@ class Refugees(LinkPipeline):
         "Au 31 décembre. Les Palestiniens aidés par l'UNRWA n'y sont pas, ni les personnes "
         "déplacées dans leur propre pays. Les très petits nombres sont arrondis par le HCR pour "
         "que personne ne soit reconnu."
+    )
+
+
+class Visitors(LinkPipeline):
+    code = "eurostat-visitors"
+    name = "Touristes en Europe par pays d'origine (Eurostat)"
+    provider = EurostatVisitorsProvider()
+    refresh_every = timedelta(days=30)
+    keep_files = 1
+    kinds = (
+        LinkKind(
+            VISITORS,
+            "Voyages",
+            "Partis en voyage dans un autre pays",
+            "Touristes venus d'un autre pays",
+            "Des personnes qui dorment à l'hôtel, au camping ou dans un autre hébergement pour "
+            "touristes.",
+            54,
+            "person",
+        ),
+    )
+    note = (
+        "Seulement les voyages vers une trentaine de pays d'Europe. Une personne est comptée de "
+        "nouveau à chaque hébergement où elle dort. Les nuits chez des proches et les logements "
+        "loués entre particuliers n'y sont pas."
     )

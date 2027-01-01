@@ -30,6 +30,7 @@ from worldincontext.politics.parliament.publication import publish_parliament
 from worldincontext.politics.people.demo import load_people
 from worldincontext.progress.pipelines import record_progress
 from worldincontext.publication import publish
+from worldincontext.search.pipelines import record_search
 
 
 class Command(BaseCommand):
@@ -98,4 +99,5 @@ class Command(BaseCommand):
             [("territory", str(country.pk), country.label) for country in (france, west, east)]
         )
         record_progress("demo")
+        record_search("demo")
         self.stdout.write(f"France: {france.pk}")

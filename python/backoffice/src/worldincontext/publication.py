@@ -33,29 +33,33 @@ def cover(dataset, domain, periods):
     """
     known = defaultdict(list)
     for key, start, end in periods:
-        known[str(key)].append((start or date.min, end or date.max))
+        known[str(key)].append((start, end))
     dataset.replace_coverage(
         CoverageRecord(
             domain=domain,
             subject_kind=KIND,
             subject_key=key,
-            valid_from=None if start == date.min else start,
-            valid_to=None if end == date.max else end,
+            valid_from=start,
+            valid_to=end,
             stage=Stage.PUBLISHED,
         )
         for key, days in known.items()
-        for start, end in _merged(days)
+        for start, end in merged(days)
     )
 
 
-def _merged(periods):
-    merged = []
-    for start, end in sorted(periods):
-        if merged and start <= merged[-1][1]:
-            merged[-1] = merged[-1][0], max(merged[-1][1], end)
+def merged(periods):
+    """The same days in as few periods as possible. A day that is None has no limit."""
+    found = []
+    for start, end in sorted((start or date.min, end or date.max) for start, end in periods):
+        if found and start <= found[-1][1]:
+            found[-1] = found[-1][0], max(found[-1][1], end)
         else:
-            merged.append((start, end))
-    return merged
+            found.append((start, end))
+    return [
+        (None if start == date.min else start, None if end == date.max else end)
+        for start, end in found
+    ]
 
 
 @transaction.atomic
@@ -65,7 +69,8 @@ def publish(source, *, granularity, stage=Stage.PUBLISHED):
     The dataset has the code of the source: the API relies on it to refuse the figures of a
     source that is not published, even when another source opens the same profile.
 
-    The domain is the code of the indicator, so that each one has its own days and gaps.
+    The domain is the code of the indicator, so that each one has its own days and gaps. Figures
+    that follow each other are one period: there are millions of them.
     ``granularity`` is the level of all the subjects, or the level of each one by key.
     """
     dataset = dataset_of(source)
@@ -81,9 +86,10 @@ def publish(source, *, granularity, stage=Stage.PUBLISHED):
         "valid_to_precision",
     )
     # Two series of a source can cover the same days of a subject.
-    periods = {
-        period for _, rows in groupby(figures, key=lambda row: row[0]) for period in _periods(rows)
-    }
+    known = defaultdict(set)
+    for _, rows in groupby(figures, key=lambda row: row[0]):
+        for *subject, start, end in _periods(rows):
+            known[tuple(subject)].add((start, end))
     dataset.replace_coverage(
         CoverageRecord(
             domain=domain,
@@ -94,7 +100,8 @@ def publish(source, *, granularity, stage=Stage.PUBLISHED):
             valid_to=end,
             stage=stage,
         )
-        for domain, kind, key, start, end in sorted(periods, key=str)
+        for (domain, kind, key), days in sorted(known.items())
+        for start, end in merged(days)
     )
     return dataset
 

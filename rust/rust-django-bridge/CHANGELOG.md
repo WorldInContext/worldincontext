@@ -4,6 +4,8 @@ Ce projet suit le [versionnage sémantique](https://semver.org/lang/fr/). Les fo
 
 ## 0.1.0 (non publiée)
 
+- `Memory` et `remembered` gardent en mémoire les réponses longues à calculer, tant que rien n'est écrit dans la base.
+- Une requête attend son tour 12 secondes au lieu de 5 quand toutes les connexions sont prises.
 - Le crate s'appelle `rust-django-bridge`, et non plus `django-rust-bridge` : ce nom reste celui du package Python.
 - Les requêtes tournent sans la compilation JIT de PostgreSQL, souvent plus longue que la requête.
 - Le manifeste passe à la version 6, avec la table des préférences.

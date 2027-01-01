@@ -168,7 +168,11 @@ class CoverageRecord(AuditedModel):
         verbose_name = _("coverage record")
         verbose_name_plural = _("coverage records")
         ordering = ["domain", "subject_kind", "subject_key", "valid_from", "id"]
-        indexes = [models.Index(fields=["domain", "subject_kind", "subject_key"])]
+        indexes = [
+            models.Index(fields=["domain", "subject_kind", "subject_key"]),
+            # For all that is known of a subject, whatever the domain.
+            models.Index(fields=["subject_kind", "subject_key", "domain"]),
+        ]
         constraints = [
             models.CheckConstraint(
                 condition=Q(valid_from=None) | Q(valid_to=None) | Q(valid_from__lt=F("valid_to")),

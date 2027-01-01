@@ -4,6 +4,7 @@ Ce projet suit le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ## 0.1.0 (non publiée)
 
+- Les faits enregistrés prennent un quart de place en moins : ni identifiant propre, ni champs d'audit, que l'exécution donne déjà. La migration recopie la table : elle demande cette place en plus le temps de la conversion.
 - Administration traduite en français. L’anglais reste la langue par défaut.
 - `DATA_BRIDGE_ALERTS` : prévient quand une source échoue, vient d'une copie ou n'est plus actualisée depuis plusieurs jours, puis quand elle remarche.
 - Une page web, un fichier vide ou d'un autre type que prévu n'est plus gardé : l'import passe directement à une copie. Chaque provider peut adapter la vérification.

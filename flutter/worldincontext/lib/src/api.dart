@@ -15,6 +15,7 @@ import 'politics/politics_api.dart';
 import 'lines.dart';
 import 'progress_api.dart';
 import 'race.dart';
+import 'search_api.dart';
 
 /// The Rust API of the product: `contracts/worldincontext/v1/openapi.json`.
 class WorldApi {
@@ -27,6 +28,8 @@ class WorldApi {
   late final heritage = HeritageApi(_client);
   late final infrastructures = InfrastructuresApi(_client);
   late final progress = ProgressApi(_client);
+
+  late final search = SearchApi(_client);
 
   late final elections = ElectionsApi(_client);
 

@@ -3488,6 +3488,105 @@
         ]
       }
     },
+    "/v1/search": {
+      "get": {
+        "tags": [
+          "search"
+        ],
+        "summary": "Find a country, a city, a person, a law or a company by its name.",
+        "description": "The names are those at the end of the last import.",
+        "operationId": "search",
+        "parameters": [
+          {
+            "name": "text",
+            "in": "query",
+            "description": "What was typed: the start of the words of a name, in any order, whatever their accents.\nNothing is found with less than 2 letters.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "saint-eti"
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "description": "Day consulted. What did not exist that day is found too: see `day`.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2025-06-01"
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "description": "BCP 47 language of the names. A name that is not known in it is in French, or else in the\nlanguage of its source.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "fr"
+          },
+          {
+            "name": "perspective",
+            "in": "query",
+            "description": "Key of the viewpoint of the map that is open: a territory is shown on it if it can be.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "reference"
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "description": "To only find this kind, and up to 50 of them.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "city"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResults"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_parameter`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/v1/territories/{id}": {
       "get": {
         "tags": [
@@ -6021,6 +6120,26 @@
           }
         }
       },
+      "Entered": {
+        "type": "object",
+        "description": "As with `within` and `perspective` in `/v1/map`.",
+        "required": [
+          "territory_id",
+          "perspective"
+        ],
+        "properties": {
+          "perspective": {
+            "type": "string",
+            "description": "Key of the viewpoint that draws them.",
+            "example": "reference-level-2"
+          },
+          "territory_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The one whose parts are shown."
+          }
+        }
+      },
       "ErrorBody": {
         "type": "object",
         "description": "Every error has this form. `code` is stable; `message` is for developers.",
@@ -6407,6 +6526,23 @@
           },
           "token": {
             "type": "string"
+          }
+        }
+      },
+      "FoundKind": {
+        "type": "object",
+        "required": [
+          "kind",
+          "total"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "example": 37
           }
         }
       },
@@ -8912,6 +9048,27 @@
           }
         }
       },
+      "ResultMap": {
+        "type": "object",
+        "required": [
+          "perspective",
+          "entered"
+        ],
+        "properties": {
+          "entered": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Entered"
+            },
+            "description": "The territories to enter from there, in order. Empty if it is on the whole map."
+          },
+          "perspective": {
+            "type": "string",
+            "description": "Key of the viewpoint of the whole map to start from.",
+            "example": "reference"
+          }
+        }
+      },
       "Return": {
         "type": "object",
         "required": [
@@ -8984,6 +9141,103 @@
               null,
               "53731387"
             ]
+          }
+        }
+      },
+      "SearchResult": {
+        "type": "object",
+        "required": [
+          "kind",
+          "key",
+          "nature",
+          "name",
+          "detail",
+          "day"
+        ],
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "description": "The closest day to `at` when it can be shown."
+          },
+          "detail": {
+            "type": "string",
+            "description": "What tells it apart from others with the same name, such as where it is. Can be empty.",
+            "example": "Loire, France"
+          },
+          "first_day": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "When it had this name. Null if there is no limit, or if it has no period."
+          },
+          "key": {
+            "type": "string",
+            "description": "What the other routes ask for. The identifier of a territory, a company or an institution;\n`scheme/code` for a person, and `chamber/code` for a law: only the first `/` separates them.",
+            "example": "cfdc73dd-f771-4f6f-92fc-9075e036cf5d"
+          },
+          "kind": {
+            "type": "string",
+            "description": "`country`, `division`, `city`, `person`, `law`, `company` or `institution`. Ignore one you\ndo not know.",
+            "example": "city"
+          },
+          "last_day": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Included."
+          },
+          "map": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ResultMap",
+                "description": "Where it is drawn on that day. Null if it is not a territory, or if it is not drawn."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "nature": {
+            "type": "string",
+            "description": "More precisely than `kind`: the type of a territory, such as `commune`, or the status of a\nlaw, such as `enacted`. Empty if it is not known.",
+            "example": "commune"
+          }
+        }
+      },
+      "SearchResults": {
+        "type": "object",
+        "description": "What has this name.",
+        "required": [
+          "at",
+          "results",
+          "kinds"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date"
+          },
+          "kinds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FoundKind"
+            },
+            "description": "The kinds of the results, with all that was found. The best first too."
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchResult"
+            },
+            "description": "The best first. At most 5 of each kind, unless only one kind is asked."
           }
         }
       },
