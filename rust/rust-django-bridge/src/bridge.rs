@@ -50,7 +50,9 @@ impl Bridge {
             ]);
         let pool = PgPoolOptions::new()
             .max_connections(10)
-            .acquire_timeout(Duration::from_secs(5))
+            // Waiting for a turn is better than an error, until the clients give up: after 20 seconds
+            // for the Flutter application.
+            .acquire_timeout(Duration::from_secs(12))
             .connect_with(options)
             .await?;
         let differences = manifest.check_database(&pool).await?;

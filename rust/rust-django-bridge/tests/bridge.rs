@@ -2,11 +2,18 @@
 //! Needs `DATABASE_URL`, with an account that can create databases.
 
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::Duration;
 
 use axum::Router;
 use axum::body::{Body, to_bytes};
-use axum::http::{HeaderMap, Request, StatusCode};
-use rust_django_bridge::{Access, Bridge, Manifest};
+use axum::extract::{RawQuery, State};
+use axum::http::{HeaderMap, Request, StatusCode, header};
+use axum::middleware::{Next, from_fn, from_fn_with_state};
+use axum::response::IntoResponse;
+use axum::routing::get as on_get;
+use rust_django_bridge::{Access, ApiError, Bridge, Manifest, Memory, remembered};
 use serde_json::{Value, json};
 use sqlx::{AssertSqlSafe, Connection, Executor, PgConnection};
 use tower::ServiceExt;
@@ -261,4 +268,136 @@ fn grants_only_the_columns_of_the_manifest() {
         "{sql}"
     );
     assert!(!sql.contains("phone"));
+}
+
+/// `/total` is kept, and says how many times it was computed: `{computed} {stock} {query}`.
+async fn remembering(name: &str) -> (Router, PgConnection, Arc<AtomicUsize>) {
+    let url = database(name, "").await;
+    let bridge = Bridge::connect(&url, &catalog()).await.unwrap();
+    let computed = Arc::new(AtomicUsize::new(0));
+    let count = computed.clone();
+    let total = async move |State(bridge): State<Bridge>, RawQuery(query): RawQuery| {
+        let computed = count.fetch_add(1, Ordering::SeqCst) + 1;
+        let sql = "SELECT sum(quantity) FROM stock_part";
+        let stock: i64 = sqlx::query_scalar(sql)
+            .fetch_one(bridge.engine().pool())
+            .await
+            .unwrap();
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        let query = query.unwrap_or_default();
+        if query == "broken" {
+            return Err(ApiError::not_found());
+        }
+        Ok(format!("{computed} {stock} {query}").into_response())
+    };
+    let kept = from_fn_with_state(Memory::new(&bridge, 1_000_000), remembered);
+    let routes = Router::new().route("/total", on_get(total).layer(kept));
+    let signed_in = async |request: axum::extract::Request, next: Next| {
+        if request.headers().contains_key(header::AUTHORIZATION) {
+            next.run(request).await
+        } else {
+            StatusCode::UNAUTHORIZED.into_response()
+        }
+    };
+    let access = Access::Restricted(Box::new(move |routes: Router<Bridge>| {
+        routes.route_layer(from_fn(signed_in))
+    }));
+    let app = bridge.serve(routes, Router::new(), access, Vec::new());
+    (app, PgConnection::connect(&url).await.unwrap(), computed)
+}
+
+async fn total(app: &Router, query: &str) -> (StatusCode, String) {
+    let request = Request::get(format!("/total{query}")).header(header::AUTHORIZATION, "yes");
+    let (status, _, body) = send(app, request.body(Body::empty()).unwrap()).await;
+    (status, body)
+}
+
+async fn stock(app: &Router) -> String {
+    let (_, body) = total(app, "").await;
+    body.split(' ').nth(1).unwrap().into()
+}
+
+/// The other tests write on the same server, which makes every answer forgotten: try again.
+async fn is_kept(app: &Router, query: &str) -> bool {
+    for _ in 0..100 {
+        if total(app, query).await == total(app, query).await {
+            return true;
+        }
+    }
+    false
+}
+
+#[tokio::test]
+async fn an_answer_is_kept_until_something_is_written() {
+    let (app, mut admin, _) = remembering("kept").await;
+    assert!(is_kept(&app, "").await);
+    assert_eq!(stock(&app).await, "500");
+
+    admin
+        .execute("UPDATE stock_part SET quantity = 1 WHERE id = 2")
+        .await
+        .unwrap();
+    assert_eq!(stock(&app).await, "501");
+
+    // Computed while an import is running: it has not seen it, and must not outlive it.
+    let mut import = admin.begin().await.unwrap();
+    import
+        .execute("UPDATE stock_part SET quantity = 2 WHERE id = 2")
+        .await
+        .unwrap();
+    assert_eq!(stock(&app).await, "501");
+    assert!(is_kept(&app, "").await);
+    import.commit().await.unwrap();
+    assert_eq!(stock(&app).await, "502");
+
+    admin
+        .execute("DELETE FROM stock_part WHERE id = 2")
+        .await
+        .unwrap();
+    assert_eq!(stock(&app).await, "500");
+    admin.execute("TRUNCATE stock_part").await.unwrap();
+    admin
+        .execute("INSERT INTO stock_part VALUES (1, 'bolt', 7, 1)")
+        .await
+        .unwrap();
+    assert_eq!(stock(&app).await, "7");
+}
+
+#[tokio::test]
+async fn an_answer_is_only_for_its_address_and_who_can_read_it() {
+    let (app, _, computed) = remembering("address").await;
+    assert!(is_kept(&app, "?language=fr").await);
+    assert!(total(&app, "?language=fr").await.1.ends_with("language=fr"));
+    assert!(total(&app, "?language=en").await.1.ends_with("language=en"));
+
+    let request = Request::get("/total?language=fr");
+    let (status, _, body) = send(&app, request.body(Body::empty()).unwrap()).await;
+    assert_eq!((status, &*body), (StatusCode::UNAUTHORIZED, ""));
+
+    // An error is never kept.
+    let before = computed.load(Ordering::SeqCst);
+    for _ in 0..2 {
+        assert_eq!(total(&app, "?broken").await.0, StatusCode::NOT_FOUND);
+    }
+    assert_eq!(computed.load(Ordering::SeqCst), before + 2);
+}
+
+#[tokio::test]
+async fn the_same_requests_at_once_are_computed_once() {
+    let (app, _, computed) = remembering("once").await;
+    for _ in 0..50 {
+        let before = computed.load(Ordering::SeqCst);
+        let (query, mut asked) = (format!("?{before}"), tokio::task::JoinSet::new());
+        for _ in 0..8 {
+            let (app, query) = (app.clone(), query.clone());
+            asked.spawn(async move { total(&app, &query).await });
+        }
+        let answers = asked.join_all().await;
+        assert!(answers.iter().all(|(status, _)| *status == StatusCode::OK));
+        // More when another test writes in the meantime.
+        if computed.load(Ordering::SeqCst) == before + 1 {
+            return;
+        }
+    }
+    panic!("always computed more than once");
 }

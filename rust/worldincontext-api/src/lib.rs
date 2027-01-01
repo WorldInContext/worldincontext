@@ -23,9 +23,10 @@ mod timeline;
 mod topics;
 
 use axum::http::HeaderValue;
+use axum::middleware::from_fn_with_state;
 use axum::routing::get;
 use axum::{Json, Router};
-use rust_django_bridge::{Access, Bridge};
+use rust_django_bridge::{Access, Bridge, Memory, remembered};
 use serde::Serialize;
 use utoipa::openapi::security::{HttpAuthScheme, HttpBuilder, SecurityScheme};
 use utoipa::{Modify, OpenApi, ToSchema};
@@ -670,11 +671,15 @@ struct QueryResult {
 #[allow(dead_code)] // served by rust-django-bridge
 fn run_query() {}
 
+/// For the maps that are kept. One of the whole world takes a few megabytes.
+const MEMORY: usize = 64 * 1024 * 1024;
+
 /// The whole API. Its contract is public; the rest follows `access`.
 pub fn app(bridge: Bridge, access: Access, allowed_origins: Vec<HeaderValue>) -> Router {
+    let kept = from_fn_with_state(Memory::new(&bridge, MEMORY), remembered);
     let routes = Router::new()
         .route("/v1/indicators", get(indicators::indicators))
-        .route("/v1/map", get(map::map))
+        .route("/v1/map", get(map::map).layer(kept))
         .route("/v1/timeline", get(timeline::timeline))
         .route("/v1/territories/{id}", get(profile::profile))
         .route("/v1/territories/{id}/ranks", get(ranks::ranks))

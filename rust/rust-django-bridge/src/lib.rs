@@ -8,8 +8,10 @@
 mod bridge;
 mod http;
 mod manifest;
+mod memory;
 
 pub use bridge::{Bridge, StartError};
 pub use http::{Access, ApiError, ApiJson, ApiPath, ApiQuery, ErrorBody, ErrorDetail};
 pub use manifest::{MANIFEST_VERSION, Manifest, Tables, quote};
+pub use memory::{Memory, remembered};
 pub use rust_query_engine as query_engine;
