@@ -1,4 +1,5 @@
 from django.contrib import admin
+from django.utils.translation import gettext_lazy as _
 from django_temporal_core.admin import (
     ReferenceAdmin,
     StateFilter,
@@ -25,8 +26,8 @@ class ElectionAdmin(ReferenceAdmin):
     search_fields = ["name", "code", "question"]
     autocomplete_fields = ["source"]
     date_hierarchy = "held_on"
-    choices = related_list_link("Choices", "django_elections.choice", "election")
-    results = related_list_link("Results", "django_elections.result", "election")
+    choices = related_list_link(_("Choices"), "django_elections.choice", "election")
+    results = related_list_link(_("Results"), "django_elections.result", "election")
 
 
 @admin.register(Choice)
@@ -54,6 +55,6 @@ class ResultAdmin(VersionedAdmin):
     show_full_result_count = False  # There can be many.
     revisions = ["correct", "retract"]
 
-    @admin.display(description="first")
+    @admin.display(description=_("first"))
     def leader(self, obj):
         return f"{obj.votes[0]['choice']}: {obj.votes[0]['votes']}" if obj.votes else ""

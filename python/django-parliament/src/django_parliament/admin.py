@@ -1,4 +1,5 @@
 from django.contrib import admin
+from django.utils.translation import gettext_lazy as _
 from django_temporal_core.admin import (
     AuditedAdmin,
     ReferenceAdmin,
@@ -43,8 +44,8 @@ class ChamberAdmin(ReferenceAdmin):
     list_display = ["code", "name", "layout", "place_kind", "place_key"]
     list_filter = ["layout"]
     search_fields = ["code", "name"]
-    legislatures = related_list_link("Legislatures", "django_parliament.legislature", "chamber")
-    sittings = related_list_link("Sittings", "django_parliament.sitting", "chamber")
+    legislatures = related_list_link(_("Legislatures"), "django_parliament.legislature", "chamber")
+    sittings = related_list_link(_("Sittings"), "django_parliament.sitting", "chamber")
 
 
 @admin.register(Legislature)
@@ -54,8 +55,8 @@ class LegislatureAdmin(ReferenceAdmin):
     list_filter = ["chamber"]
     list_select_related = ["chamber"]
     search_fields = ["code", "name"]
-    groups = related_list_link("Groups", "django_parliament.group", "legislature")
-    ballots = related_list_link("Ballots", "django_parliament.ballot", "legislature")
+    groups = related_list_link(_("Groups"), "django_parliament.group", "legislature")
+    ballots = related_list_link(_("Ballots"), "django_parliament.ballot", "legislature")
 
 
 @admin.register(Group)
@@ -73,8 +74,8 @@ class ParticipantAdmin(ReferenceAdmin):
     list_display = ["name", "scheme", "code"]
     list_filter = ["scheme"]
     search_fields = ["name", "code"]
-    votes = related_list_link("Votes", "django_parliament.vote", "participant")
-    speeches = related_list_link("Speeches", "django_parliament.speech", "participant")
+    votes = related_list_link(_("Votes"), "django_parliament.vote", "participant")
+    speeches = related_list_link(_("Speeches"), "django_parliament.speech", "participant")
 
 
 @admin.register(Text)
@@ -85,8 +86,8 @@ class TextAdmin(ReferenceAdmin):
     list_select_related = ["chamber"]
     raw_id_fields = ["same_as"]
     search_fields = ["code", "title", "law_number"]
-    steps = related_list_link("Steps", "django_parliament.textstep", "text")
-    ballots = related_list_link("Ballots", "django_parliament.ballot", "text")
+    steps = related_list_link(_("Steps"), "django_parliament.textstep", "text")
+    ballots = related_list_link(_("Ballots"), "django_parliament.ballot", "text")
 
 
 @admin.register(TextStep)
@@ -104,9 +105,9 @@ class SittingAdmin(ReferenceAdmin):
     list_select_related = ["chamber"]
     date_hierarchy = "starts_at"
     search_fields = ["code", "title"]
-    agenda = related_list_link("Agenda", "django_parliament.agendaitem", "sitting")
-    speeches = related_list_link("Debate", "django_parliament.speech", "sitting")
-    ballots = related_list_link("Ballots", "django_parliament.ballot", "sitting")
+    agenda = related_list_link(_("Agenda"), "django_parliament.agendaitem", "sitting")
+    speeches = related_list_link(_("Debate"), "django_parliament.speech", "sitting")
+    ballots = related_list_link(_("Ballots"), "django_parliament.ballot", "sitting")
 
 
 @admin.register(AgendaItem)
@@ -131,12 +132,12 @@ class BallotAdmin(VersionedAdmin):
     search_fields = ["title", "=number"]
     autocomplete_fields = ["legislature", "source", "sitting", "text"]
     revisions = ["retract"]  # A corrected ballot comes with its votes: only a source has them.
-    groups = related_list_link("Groups", "django_parliament.groupresult", "ballot")
-    votes = related_list_link("Votes", "django_parliament.vote", "ballot")
+    groups = related_list_link(_("Groups"), "django_parliament.groupresult", "ballot")
+    votes = related_list_link(_("Votes"), "django_parliament.vote", "ballot")
 
     _COLORS = {Ballot.Outcome.ADOPTED: "success", Ballot.Outcome.REJECTED: "danger"}
 
-    @admin.display(description="result", ordering="outcome")
+    @admin.display(description=_("result"), ordering="outcome")
     def result(self, obj):
         color = self._COLORS.get(obj.outcome, "secondary")
         return self.format_label(obj.get_outcome_display(), color, size="small")
@@ -164,7 +165,7 @@ class DeclarationAdmin(ReadOnlyAdmin):
     list_filter = ["source"]
     list_select_related = ["participant", "source"]
     search_fields = ["participant__name", "code"]
-    interests = related_list_link("Interests", "django_parliament.interest", "declaration")
+    interests = related_list_link(_("Interests"), "django_parliament.interest", "declaration")
 
 
 @admin.register(Interest)

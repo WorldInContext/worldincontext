@@ -1,5 +1,6 @@
 from django.core.exceptions import ValidationError
 from django.db import models, transaction
+from django.utils.translation import gettext_lazy as _
 from django_data_bridge.models import PipelineState
 from django_data_coverage.models import Authority, Role
 from django_geography_core.models import CodeScheme
@@ -18,57 +19,74 @@ class FigureSource(AuditedModel):
     """What the records of a configured API are: figures about countries."""
 
     class Period(models.TextChoices):
-        YEAR = "year", "The whole year"
-        FIRST_DAY = "first_day", "1 January of the year"
-        MONTH = "month", "The whole month (2026-01)"
-        DAY = "day", "One day (2026-01-31)"
+        YEAR = "year", _("The whole year")
+        FIRST_DAY = "first_day", _("1 January of the year")
+        MONTH = "month", _("The whole month (2026-01)")
+        DAY = "day", _("One day (2026-01-31)")
 
-    api = models.OneToOneField(ApiSource, on_delete=models.CASCADE, related_name="figures")
-    is_active = models.BooleanField(
-        "active", default=False, help_text="Try the source first. Then it can be imported."
+    api = models.OneToOneField(
+        ApiSource, verbose_name=_("api"), on_delete=models.CASCADE, related_name="figures"
     )
-    indicator = models.ForeignKey(IndicatorDefinition, on_delete=models.PROTECT, related_name="+")
-    unit = models.ForeignKey(Unit, on_delete=models.PROTECT, related_name="+")
+    is_active = models.BooleanField(
+        _("active"), default=False, help_text=_("Try the source first. Then it can be imported.")
+    )
+    indicator = models.ForeignKey(
+        IndicatorDefinition, verbose_name=_("indicator"), on_delete=models.PROTECT, related_name="+"
+    )
+    unit = models.ForeignKey(
+        Unit, verbose_name=_("unit"), on_delete=models.PROTECT, related_name="+"
+    )
     period = models.CharField(
+        _("period"),
         max_length=10,
         choices=Period,
         default=Period.YEAR,
-        help_text="What the figure of a period stands for.",
+        help_text=_("What the figure of a period stands for."),
     )
     code_scheme = models.ForeignKey(
         CodeScheme,
+        verbose_name=_("code scheme"),
         on_delete=models.PROTECT,
         related_name="+",
-        help_text="The kind of code that the field “country” holds.",
+        help_text=_("The kind of code that the field “country” holds."),
     )
-    authority = models.CharField(max_length=20, choices=Authority, default=Authority.INTERNATIONAL)
+    authority = models.CharField(
+        _("authority"), max_length=20, choices=Authority, default=Authority.INTERNATIONAL
+    )
     support = models.CharField(
-        "role",
+        _("role"),
         max_length=20,
         choices=[(role.value, role.label) for role in (Role.ENRICHMENT, Role.VALIDATION)],
         default=Role.VALIDATION,
-        help_text="What the source is used for where another one is the reference.",
+        help_text=_("What the source is used for where another one is the reference."),
     )
     official_for = models.CharField(
-        "only for",
+        _("only for"),
         max_length=500,
         blank=True,
-        help_text="Codes of the countries for which the source is used, such as FRA, DEU. "
-        "Empty for all.",
+        help_text=_(
+            "Codes of the countries for which the source is used, such as FRA, DEU. Empty for all."
+        ),
     )
     is_expected_everywhere = models.BooleanField(
-        "expected everywhere",
+        _("expected everywhere"),
         default=True,
-        help_text="Untick it if many countries never have this figure: they are not listed among "
-        "the missing data.",
+        help_text=_(
+            "Untick it if many countries never have this figure: they are not listed among "
+            "the missing data."
+        ),
     )
     refresh_days = models.PositiveSmallIntegerField(
-        null=True, blank=True, default=7, help_text="Days between two imports."
+        _("refresh days"),
+        null=True,
+        blank=True,
+        default=7,
+        help_text=_("Days between two imports."),
     )
 
     class Meta:
-        verbose_name = "use of the figures"
-        verbose_name_plural = "use of the figures"
+        verbose_name = _("use of the figures")
+        verbose_name_plural = _("use of the figures")
 
     def __str__(self):
         return str(self.api)
@@ -77,8 +95,11 @@ class FigureSource(AuditedModel):
         super().clean()
         if hasattr(self, "api") and self.api.code in _coded():
             raise ValidationError(
-                f"An import written in code is already called {self.api.code}: choose another "
-                "code for this source."
+                _(
+                    "An import written in code is already called %(code)s: choose another code for "
+                    "this source."
+                )
+                % {"code": self.api.code}
             )
 
     @property
@@ -107,7 +128,7 @@ class FigureSource(AuditedModel):
         ``ValidationError``.
         """
         if not isinstance(data, dict) or not isinstance(data.get("figures"), dict):
-            raise ValidationError("The description needs an object called “figures”.")
+            raise ValidationError(_("The description needs an object called “figures”."))
         data = dict(data)
         figures = data.pop("figures")
         api = ApiSource.load(data)
@@ -121,12 +142,15 @@ class FigureSource(AuditedModel):
             ):
                 code, label = str(figures[name]["code"]), str(figures[name]["name"])
                 defaults = {"name": label, more: str(figures[name].get(more, ""))}
-                values[name], _ = model.objects.get_or_create(code=code, defaults=defaults)
+                values[name], __ = model.objects.get_or_create(code=code, defaults=defaults)
         except (KeyError, TypeError) as error:
-            raise ValidationError(f"“figures” is not complete: {error}.") from None
+            raise ValidationError(
+                _("“figures” is not complete: %(error)s.") % {"error": error}
+            ) from None
         except CodeScheme.DoesNotExist:
             raise ValidationError(
-                f"Unknown code scheme '{figures['code_scheme']}': import the borders first."
+                _("Unknown code scheme '%(scheme)s': import the borders first.")
+                % {"scheme": figures["code_scheme"]}
             ) from None
         source = cls.objects.filter(api=api).first() or cls(api=api)
         source.is_active = activate
@@ -162,7 +186,7 @@ def _show(indicator, unit, choices):
         reason = (
             f"unknown entries: {', '.join(unknown)}" if isinstance(choices, dict) else "no object"
         )
-        raise ValidationError(f"“display” cannot be used: {reason}.")
+        raise ValidationError(_("“display” cannot be used: %(reason)s.") % {"reason": reason})
     if IndicatorDisplay.objects.filter(indicator=indicator).exists():
         return
     # Limits that are given are not computed.

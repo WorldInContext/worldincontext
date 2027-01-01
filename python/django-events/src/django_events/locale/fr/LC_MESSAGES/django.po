@@ -1,0 +1,98 @@
+# French translation.
+msgid ""
+msgstr ""
+"Report-Msgid-Bugs-To: \n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;\n"
+
+#: admin.py apps.py
+msgid "Events"
+msgstr "Événements"
+
+#: admin.py models.py
+msgid "deaths"
+msgstr "morts"
+
+#: models.py
+msgid "code"
+msgstr "code"
+
+#: models.py
+msgid "name"
+msgstr "nom"
+
+#: models.py
+msgid "description"
+msgstr "description"
+
+#: models.py
+msgid "position"
+msgstr "position"
+
+#: models.py
+msgid "category"
+msgstr "catégorie"
+
+#: models.py
+msgid "categories"
+msgstr "catégories"
+
+#: models.py
+msgid "source"
+msgstr "source"
+
+#: models.py
+msgid "part of"
+msgstr "fait partie de"
+
+#: models.py
+msgid "title"
+msgstr "titre"
+
+#: models.py
+msgid "location"
+msgstr "lieu"
+
+#: models.py
+msgid "places"
+msgstr "lieux"
+
+#: models.py
+msgid "deaths below"
+msgstr "morts, moins de"
+
+#: models.py
+msgid "citation"
+msgstr "citation"
+
+#: models.py
+msgid "note"
+msgstr "note"
+
+#: models.py
+msgid "event"
+msgstr "événement"
+
+#: models.py
+msgid "events"
+msgstr "événements"
+
+#: models.py
+msgid "This must be a list of codes."
+msgstr "Ce doit être une liste de codes."
+
+#: models.py
+msgid "Each place must have a scheme and a code, and nothing else."
+msgstr "Chaque lieu doit avoir un « scheme » et un « code », et rien d’autre."
+
+#: models.py
+msgid "A place is given twice."
+msgstr "Un lieu est donné deux fois."
+
+#: models.py
+#, python-format
+msgid "Unknown places: %(values)s."
+msgstr "Lieux inconnus : %(values)s."

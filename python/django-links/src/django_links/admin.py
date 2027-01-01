@@ -1,4 +1,5 @@
 from django.contrib import admin
+from django.utils.translation import gettext_lazy as _
 from django_temporal_core.admin import (
     ReferenceAdmin,
     StateFilter,
@@ -15,7 +16,7 @@ class KindAdmin(ReferenceAdmin):
     identity = ["code", "unit"]
     list_display = ["code", "name", "reverse_name", "theme", "unit", "position"]
     search_fields = ["code", "name", "reverse_name"]
-    links = related_list_link("Links", "django_links.link", "kind")
+    links = related_list_link(_("Links"), "django_links.link", "kind")
 
 
 @admin.register(Party)
@@ -24,8 +25,8 @@ class PartyAdmin(ReferenceAdmin):
     list_display = ["label", "kind", "key"]
     list_filter = ["kind"]
     search_fields = ["label", "key"]
-    links_out = related_list_link("Links from it", "django_links.link", "origin")
-    links_in = related_list_link("Links to it", "django_links.link", "destination")
+    links_out = related_list_link(_("Links from it"), "django_links.link", "origin")
+    links_in = related_list_link(_("Links to it"), "django_links.link", "destination")
 
 
 @admin.register(Link)

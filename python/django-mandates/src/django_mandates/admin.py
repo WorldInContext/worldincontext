@@ -1,4 +1,5 @@
 from django.contrib import admin
+from django.utils.translation import gettext_lazy as _
 from django_temporal_core.admin import (
     AuditedAdmin,
     ReferenceAdmin,
@@ -19,7 +20,7 @@ class KeyAdmin(ReferenceAdmin):
 @admin.register(Role)
 class RoleAdmin(KeyAdmin):
     list_display = ["key", "name", "position"]
-    offices = related_list_link("Offices", "django_mandates.office", "role")
+    offices = related_list_link(_("Offices"), "django_mandates.office", "role")
 
 
 @admin.register(IdentifierScheme)
@@ -33,8 +34,8 @@ class PersonAdmin(AuditedAdmin):
     list_select_related = ["same_as"]
     search_fields = ["name", "codes__code"]
     autocomplete_fields = ["same_as"]
-    terms = related_list_link("Terms", "django_mandates.term", "person")
-    codes = related_list_link("Identifiers", "django_mandates.personcode", "person")
+    terms = related_list_link(_("Terms"), "django_mandates.term", "person")
+    codes = related_list_link(_("Identifiers"), "django_mandates.personcode", "person")
 
 
 @admin.register(PersonCode)
@@ -53,7 +54,7 @@ class OfficeAdmin(ReferenceAdmin):
     list_filter = ["role", "subject_kind", "is_shared"]
     list_select_related = ["role"]
     search_fields = ["name", "subject_key"]
-    terms = related_list_link("Terms", "django_mandates.term", "office")
+    terms = related_list_link(_("Terms"), "django_mandates.term", "office")
 
 
 @admin.register(Term)

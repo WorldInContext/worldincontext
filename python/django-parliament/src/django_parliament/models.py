@@ -1,5 +1,6 @@
 from django.db import models
 from django.db.models import F, Q
+from django.utils.translation import gettext_lazy as _
 from django_temporal_core import NoCertainOverlap
 from django_temporal_core.audit import AuditedModel
 from django_temporal_core.models import Source, VersionedRecord
@@ -22,34 +23,44 @@ class Chamber(AuditedModel):
     class Layout(models.TextChoices):
         """How the seats of its room are set out."""
 
-        SEMICIRCLE = "semicircle"
-        BENCHES = "benches", "two sides that face each other"
-        HORSESHOE = "horseshoe"
-        CIRCLE = "circle"
-        ROWS = "rows", "rows that face the chair"
+        SEMICIRCLE = "semicircle", _("Semicircle")
+        BENCHES = "benches", _("two sides that face each other")
+        HORSESHOE = "horseshoe", _("Horseshoe")
+        CIRCLE = "circle", _("Circle")
+        ROWS = "rows", _("rows that face the chair")
 
-    code = models.CharField(max_length=100, unique=True)
-    name = models.CharField(max_length=200)
+    code = models.CharField(_("code"), max_length=100, unique=True)
+    name = models.CharField(_("name"), max_length=200)
     place_kind = models.CharField(
-        max_length=100, blank=True, db_comment="Type of the place it represents, as territory."
+        _("place kind"),
+        max_length=100,
+        blank=True,
+        db_comment="Type of the place it represents, as territory.",
     )
     place_key = models.CharField(
+        _("place key"),
         max_length=200,
         blank=True,
         db_comment="Stable identifier in the application that owns the place.",
     )
     timezone = models.CharField(
-        max_length=64, default="UTC", db_comment="IANA name, to show the times of its sittings."
+        _("timezone"),
+        max_length=64,
+        default="UTC",
+        db_comment="IANA name, to show the times of its sittings.",
     )
     layout = models.CharField(
+        _("layout"),
         max_length=16,
         choices=Layout,
         blank=True,
         db_comment="How the seats of its room are set out. Empty if it is not known.",
     )
-    url = models.URLField(max_length=500, blank=True)
+    url = models.URLField(_("url"), max_length=500, blank=True)
 
     class Meta:
+        verbose_name = _("chamber")
+        verbose_name_plural = _("chambers")
         ordering = ["code"]
         indexes = [models.Index(fields=["place_kind", "place_key"])]
 
@@ -60,13 +71,19 @@ class Chamber(AuditedModel):
 class Legislature(AuditedModel):
     """The period between two general renewals of a chamber."""
 
-    chamber = models.ForeignKey(Chamber, on_delete=models.PROTECT, related_name="legislatures")
-    code = models.CharField(max_length=100)
-    name = models.CharField(max_length=200)
-    starts_on = models.DateField(null=True, blank=True)
-    ends_on = models.DateField(null=True, blank=True, db_comment="Last day; NULL if current.")
+    chamber = models.ForeignKey(
+        Chamber, verbose_name=_("chamber"), on_delete=models.PROTECT, related_name="legislatures"
+    )
+    code = models.CharField(_("code"), max_length=100)
+    name = models.CharField(_("name"), max_length=200)
+    starts_on = models.DateField(_("starts on"), null=True, blank=True)
+    ends_on = models.DateField(
+        _("ends on"), null=True, blank=True, db_comment="Last day; NULL if current."
+    )
 
     class Meta:
+        verbose_name = _("legislature")
+        verbose_name_plural = _("legislatures")
         ordering = ["chamber", "-starts_on", "code"]
         constraints = [
             models.UniqueConstraint(fields=["chamber", "code"], name=_UNIQUE),
@@ -80,23 +97,33 @@ class Legislature(AuditedModel):
 class Group(AuditedModel):
     """Members of a legislature who sit together. A group that changes its name is another one."""
 
-    legislature = models.ForeignKey(Legislature, on_delete=models.PROTECT, related_name="groups")
-    code = models.CharField(max_length=100)
-    name = models.CharField(max_length=300)
-    short_name = models.CharField(max_length=50, blank=True)
+    legislature = models.ForeignKey(
+        Legislature, verbose_name=_("legislature"), on_delete=models.PROTECT, related_name="groups"
+    )
+    code = models.CharField(_("code"), max_length=100)
+    name = models.CharField(_("name"), max_length=300)
+    short_name = models.CharField(_("short name"), max_length=50, blank=True)
     color = models.CharField(
-        max_length=7, blank=True, db_comment="#rrggbb published by the source, or empty."
+        _("color"),
+        max_length=7,
+        blank=True,
+        db_comment="#rrggbb published by the source, or empty.",
     )
     place = models.PositiveSmallIntegerField(
+        _("place"),
         null=True,
         blank=True,
         db_comment="Where its members sit, from left to right: 1 is the leftmost group. "
         "NULL if it is not known, or if they do not sit together.",
     )
-    starts_on = models.DateField(null=True, blank=True)
-    ends_on = models.DateField(null=True, blank=True, db_comment="Last day; NULL if current.")
+    starts_on = models.DateField(_("starts on"), null=True, blank=True)
+    ends_on = models.DateField(
+        _("ends on"), null=True, blank=True, db_comment="Last day; NULL if current."
+    )
 
     class Meta:
+        verbose_name = _("group")
+        verbose_name_plural = _("groups")
         ordering = ["legislature", "name"]
         constraints = [
             models.UniqueConstraint(fields=["legislature", "code"], name=_UNIQUE),
@@ -113,13 +140,17 @@ class Participant(AuditedModel):
     This package never resolves it, so it depends on no model of people.
     """
 
-    scheme = models.CharField(max_length=100, db_comment="Who gives the code.")
-    code = models.CharField(max_length=200)
+    scheme = models.CharField(_("scheme"), max_length=100, db_comment="Who gives the code.")
+    code = models.CharField(_("code"), max_length=200)
     name = models.CharField(
-        max_length=200, db_comment="Name given by the source, to be shown with the votes."
+        _("name"),
+        max_length=200,
+        db_comment="Name given by the source, to be shown with the votes.",
     )
 
     class Meta:
+        verbose_name = _("participant")
+        verbose_name_plural = _("participants")
         ordering = ["name"]
         constraints = [models.UniqueConstraint(fields=["scheme", "code"], name=_UNIQUE)]
 
@@ -131,35 +162,52 @@ class Text(AuditedModel):
     """What a chamber examines: a bill, a resolution, a budget. It may become a law."""
 
     class Status(models.TextChoices):
-        PENDING = "pending"
-        ENACTED = "enacted", "became a law"
+        PENDING = "pending", _("Pending")
+        ENACTED = "enacted", _("became a law")
         #: Such as a resolution, that never becomes a law.
-        ADOPTED = "adopted"
-        REJECTED = "rejected"
-        WITHDRAWN = "withdrawn"
-        LAPSED = "lapsed"
+        ADOPTED = "adopted", _("Adopted")
+        REJECTED = "rejected", _("Rejected")
+        WITHDRAWN = "withdrawn", _("Withdrawn")
+        LAPSED = "lapsed", _("Lapsed")
 
-    chamber = models.ForeignKey(Chamber, on_delete=models.PROTECT, related_name="texts")
-    source = models.ForeignKey(Source, on_delete=models.PROTECT, related_name="+")
-    code = models.CharField(max_length=100)
-    title = models.TextField()
-    kind = models.CharField(max_length=200, blank=True, db_comment="In the words of the source.")
-    opened_on = models.DateField(null=True, blank=True)
-    url = models.URLField(max_length=500, blank=True)
+    chamber = models.ForeignKey(
+        Chamber, verbose_name=_("chamber"), on_delete=models.PROTECT, related_name="texts"
+    )
+    source = models.ForeignKey(
+        Source, verbose_name=_("source"), on_delete=models.PROTECT, related_name="+"
+    )
+    code = models.CharField(_("code"), max_length=100)
+    title = models.TextField(_("title"))
+    kind = models.CharField(
+        _("kind"), max_length=200, blank=True, db_comment="In the words of the source."
+    )
+    opened_on = models.DateField(_("opened on"), null=True, blank=True)
+    url = models.URLField(_("url"), max_length=500, blank=True)
     status = models.CharField(
-        max_length=16, choices=Status, blank=True, db_comment="Empty if the source does not say."
+        _("status"),
+        max_length=16,
+        choices=Status,
+        blank=True,
+        db_comment="Empty if the source does not say.",
     )
     law_number = models.CharField(
-        max_length=100, blank=True, db_comment="Official number of the law that it became."
+        _("law number"),
+        max_length=100,
+        blank=True,
+        db_comment="Official number of the law that it became.",
     )
     summary = models.TextField(
-        blank=True, db_comment="What it does, in the words of the source. Plain text."
+        _("summary"), blank=True, db_comment="What it does, in the words of the source. Plain text."
     )
     document_url = models.URLField(
-        max_length=500, blank=True, db_comment="The whole text, in its last known version."
+        _("document url"),
+        max_length=500,
+        blank=True,
+        db_comment="The whole text, in its last known version.",
     )
     same_as = models.ForeignKey(
         "self",
+        verbose_name=_("same as"),
         null=True,
         blank=True,
         on_delete=models.SET_NULL,
@@ -168,6 +216,8 @@ class Text(AuditedModel):
     )
 
     class Meta:
+        verbose_name = _("text")
+        verbose_name_plural = _("texts")
         ordering = ["-opened_on", "-pk"]
         constraints = [models.UniqueConstraint(fields=["chamber", "code"], name=_UNIQUE)]
 
@@ -179,33 +229,43 @@ class TextStep(AuditedModel):
     """One moment of the life of a text, in any chamber or outside of them."""
 
     class Kind(models.TextChoices):
-        INTRODUCED = "introduced", "introduced or sent to a chamber"
-        COMMITTEE = "committee"
-        ADOPTED = "adopted"
-        REJECTED = "rejected"
-        WITHDRAWN = "withdrawn"
+        INTRODUCED = "introduced", _("introduced or sent to a chamber")
+        COMMITTEE = "committee", _("Committee")
+        ADOPTED = "adopted", _("Adopted")
+        REJECTED = "rejected", _("Rejected")
+        WITHDRAWN = "withdrawn", _("Withdrawn")
         #: By a court, or by whoever checks that it follows the constitution.
-        REVIEW = "review"
-        VETOED = "vetoed"
-        ENACTED = "enacted", "signed: it is a law"
-        PUBLISHED = "published"
+        REVIEW = "review", _("Review")
+        VETOED = "vetoed", _("Vetoed")
+        ENACTED = "enacted", _("signed: it is a law")
+        PUBLISHED = "published", _("Published")
         #: A law has several when its parts do not all apply from the same day.
-        IN_FORCE = "in_force", "applies from this day"
-        OTHER = "other"
+        IN_FORCE = "in_force", _("applies from this day")
+        OTHER = "other", _("Other")
 
-    text = models.ForeignKey(Text, on_delete=models.CASCADE, related_name="steps")
+    text = models.ForeignKey(
+        Text, verbose_name=_("text"), on_delete=models.CASCADE, related_name="steps"
+    )
     #: It can be another one than the source of the text, such as an official journal.
-    source = models.ForeignKey(Source, on_delete=models.PROTECT, related_name="+")
-    position = models.PositiveIntegerField()
-    happened_on = models.DateField()
-    kind = models.CharField(max_length=16, choices=Kind, default=Kind.OTHER)
-    title = models.CharField(max_length=500)
-    body = models.CharField(max_length=200, blank=True, db_comment="Who did it, such as a chamber.")
-    stage = models.CharField(max_length=200, blank=True, db_comment="Such as the second reading.")
-    detail = models.TextField(blank=True, db_comment="In the words of the source.")
-    url = models.URLField(max_length=500, blank=True)
+    source = models.ForeignKey(
+        Source, verbose_name=_("source"), on_delete=models.PROTECT, related_name="+"
+    )
+    position = models.PositiveIntegerField(_("position"))
+    happened_on = models.DateField(_("happened on"))
+    kind = models.CharField(_("kind"), max_length=16, choices=Kind, default=Kind.OTHER)
+    title = models.CharField(_("title"), max_length=500)
+    body = models.CharField(
+        _("body"), max_length=200, blank=True, db_comment="Who did it, such as a chamber."
+    )
+    stage = models.CharField(
+        _("stage"), max_length=200, blank=True, db_comment="Such as the second reading."
+    )
+    detail = models.TextField(_("detail"), blank=True, db_comment="In the words of the source.")
+    url = models.URLField(_("url"), max_length=500, blank=True)
 
     class Meta:
+        verbose_name = _("text step")
+        verbose_name_plural = _("text steps")
         ordering = ["text", "position"]
         indexes = [models.Index(fields=["kind", "happened_on"])]
         constraints = [models.UniqueConstraint(fields=["text", "position"], name=_UNIQUE)]
@@ -218,36 +278,44 @@ class Sitting(AuditedModel):
     """A meeting of a chamber or of one of its committees, planned or held."""
 
     class Kind(models.TextChoices):
-        PLENARY = "plenary"
-        COMMITTEE = "committee"
-        OTHER = "other"
+        PLENARY = "plenary", _("Plenary")
+        COMMITTEE = "committee", _("Committee")
+        OTHER = "other", _("Other")
 
     class Status(models.TextChoices):
-        PLANNED = "planned"
-        CONFIRMED = "confirmed"
-        CANCELLED = "cancelled"
+        PLANNED = "planned", _("Planned")
+        CONFIRMED = "confirmed", _("Confirmed")
+        CANCELLED = "cancelled", _("Cancelled")
 
-    chamber = models.ForeignKey(Chamber, on_delete=models.PROTECT, related_name="sittings")
-    source = models.ForeignKey(Source, on_delete=models.PROTECT, related_name="+")
-    code = models.CharField(max_length=100)
-    kind = models.CharField(max_length=16, choices=Kind, default=Kind.PLENARY)
-    title = models.TextField(blank=True)
-    starts_at = models.DateTimeField()
+    chamber = models.ForeignKey(
+        Chamber, verbose_name=_("chamber"), on_delete=models.PROTECT, related_name="sittings"
+    )
+    source = models.ForeignKey(
+        Source, verbose_name=_("source"), on_delete=models.PROTECT, related_name="+"
+    )
+    code = models.CharField(_("code"), max_length=100)
+    kind = models.CharField(_("kind"), max_length=16, choices=Kind, default=Kind.PLENARY)
+    title = models.TextField(_("title"), blank=True)
+    starts_at = models.DateTimeField(_("starts at"))
     time_known = models.BooleanField(
+        _("time known"),
         default=True,
         db_comment="False: the source only gives the day, and starts_at is noon there.",
     )
-    ends_at = models.DateTimeField(null=True, blank=True)
+    ends_at = models.DateTimeField(_("ends at"), null=True, blank=True)
     status = models.CharField(
+        _("status"),
         max_length=16,
         choices=Status,
         default=Status.PLANNED,
         db_comment="What the agenda says. It does not say that the sitting is under way.",
     )
-    room = models.CharField(max_length=300, blank=True)
-    url = models.URLField(max_length=500, blank=True)
+    room = models.CharField(_("room"), max_length=300, blank=True)
+    url = models.URLField(_("url"), max_length=500, blank=True)
 
     class Meta:
+        verbose_name = _("sitting")
+        verbose_name_plural = _("sittings")
         ordering = ["-starts_at", "-pk"]
         indexes = [models.Index(fields=["chamber", "starts_at"])]
         constraints = [
@@ -262,14 +330,23 @@ class Sitting(AuditedModel):
 class AgendaItem(AuditedModel):
     """One point of the agenda of a sitting."""
 
-    sitting = models.ForeignKey(Sitting, on_delete=models.CASCADE, related_name="agenda")
-    position = models.PositiveIntegerField()
-    title = models.TextField()
+    sitting = models.ForeignKey(
+        Sitting, verbose_name=_("sitting"), on_delete=models.CASCADE, related_name="agenda"
+    )
+    position = models.PositiveIntegerField(_("position"))
+    title = models.TextField(_("title"))
     text = models.ForeignKey(
-        Text, null=True, blank=True, on_delete=models.SET_NULL, related_name="agenda_items"
+        Text,
+        verbose_name=_("text"),
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="agenda_items",
     )
 
     class Meta:
+        verbose_name = _("agenda item")
+        verbose_name_plural = _("agenda items")
         ordering = ["sitting", "position"]
         constraints = [models.UniqueConstraint(fields=["sitting", "position"], name=_UNIQUE)]
 
@@ -280,22 +357,28 @@ class AgendaItem(AuditedModel):
 class Speech(AuditedModel):
     """One passage of the official report of a sitting, in its order."""
 
-    sitting = models.ForeignKey(Sitting, on_delete=models.CASCADE, related_name="speeches")
-    position = models.PositiveIntegerField()
+    sitting = models.ForeignKey(
+        Sitting, verbose_name=_("sitting"), on_delete=models.CASCADE, related_name="speeches"
+    )
+    position = models.PositiveIntegerField(_("position"))
     participant = models.ForeignKey(
         Participant,
+        verbose_name=_("participant"),
         null=True,
         blank=True,
         on_delete=models.PROTECT,
         related_name="speeches",
         db_comment="NULL for a title, or for someone that the report does not identify.",
     )
-    speaker = models.CharField(max_length=300, blank=True, db_comment="As the report names them.")
-    heading = models.TextField(blank=True, db_comment="What was being discussed.")
-    content = models.TextField()
+    speaker = models.CharField(
+        _("speaker"), max_length=300, blank=True, db_comment="As the report names them."
+    )
+    heading = models.TextField(_("heading"), blank=True, db_comment="What was being discussed.")
+    content = models.TextField(_("content"))
 
     class Meta:
-        verbose_name_plural = "speeches"
+        verbose_name = _("speech")
+        verbose_name_plural = _("speeches")
         ordering = ["sitting", "position"]
         constraints = [models.UniqueConstraint(fields=["sitting", "position"], name=_UNIQUE)]
 
@@ -304,11 +387,11 @@ class Speech(AuditedModel):
 
 
 class Position(models.TextChoices):
-    FOR = "for"
-    AGAINST = "against"
-    ABSTENTION = "abstention"
+    FOR = "for", _("For")
+    AGAINST = "against", _("Against")
+    ABSTENTION = "abstention", _("Abstention")
     #: Counted by the source as not taking part, for a stated reason or not.
-    NOT_VOTING = "not_voting"
+    NOT_VOTING = "not_voting", _("Not Voting")
 
 
 class Ballot(VersionedRecord):
@@ -319,45 +402,64 @@ class Ballot(VersionedRecord):
     """
 
     class Outcome(models.TextChoices):
-        ADOPTED = "adopted"
-        REJECTED = "rejected"
-        UNKNOWN = "unknown"
+        ADOPTED = "adopted", _("Adopted")
+        REJECTED = "rejected", _("Rejected")
+        UNKNOWN = "unknown", _("Unknown")
 
     class Detail(models.TextChoices):
         #: Every member who took part is listed.
-        FULL = "full"
+        FULL = "full", _("Full")
         #: Only those who did not follow their group are listed.
-        DISSENTERS = "dissenters"
-        NONE = "none"
+        DISSENTERS = "dissenters", _("Dissenters")
+        NONE = "none", _("None")
 
-    legislature = models.ForeignKey(Legislature, on_delete=models.PROTECT, related_name="ballots")
-    source = models.ForeignKey(Source, on_delete=models.PROTECT, related_name="ballots")
-    code = models.CharField(max_length=100)
-    number = models.PositiveIntegerField(null=True, blank=True)
+    legislature = models.ForeignKey(
+        Legislature, verbose_name=_("legislature"), on_delete=models.PROTECT, related_name="ballots"
+    )
+    source = models.ForeignKey(
+        Source, verbose_name=_("source"), on_delete=models.PROTECT, related_name="ballots"
+    )
+    code = models.CharField(_("code"), max_length=100)
+    number = models.PositiveIntegerField(_("number"), null=True, blank=True)
     sitting = models.ForeignKey(
-        Sitting, null=True, blank=True, on_delete=models.PROTECT, related_name="ballots"
+        Sitting,
+        verbose_name=_("sitting"),
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="ballots",
     )
     text = models.ForeignKey(
-        Text, null=True, blank=True, on_delete=models.PROTECT, related_name="ballots"
+        Text,
+        verbose_name=_("text"),
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="ballots",
     )
-    title = models.TextField()
-    kind = models.CharField(max_length=200, blank=True, db_comment="In the words of the source.")
-    outcome = models.CharField(max_length=16, choices=Outcome)
+    title = models.TextField(_("title"))
+    kind = models.CharField(
+        _("kind"), max_length=200, blank=True, db_comment="In the words of the source."
+    )
+    outcome = models.CharField(_("outcome"), max_length=16, choices=Outcome)
     detail = models.CharField(
+        _("detail"),
         max_length=16,
         choices=Detail,
         default=Detail.NONE,
         db_comment="Which votes are listed: a member who is not may have voted.",
     )
-    votes_for = models.PositiveIntegerField(null=True, blank=True)
-    votes_against = models.PositiveIntegerField(null=True, blank=True)
-    abstentions = models.PositiveIntegerField(null=True, blank=True)
+    votes_for = models.PositiveIntegerField(_("votes for"), null=True, blank=True)
+    votes_against = models.PositiveIntegerField(_("votes against"), null=True, blank=True)
+    abstentions = models.PositiveIntegerField(_("abstentions"), null=True, blank=True)
     required = models.PositiveIntegerField(
-        null=True, blank=True, db_comment="Votes needed to adopt, as published."
+        _("required"), null=True, blank=True, db_comment="Votes needed to adopt, as published."
     )
-    url = models.URLField(max_length=500, blank=True)
+    url = models.URLField(_("url"), max_length=500, blank=True)
 
     class Meta(VersionedRecord.Meta):
+        verbose_name = _("ballot")
+        verbose_name_plural = _("ballots")
         indexes = [
             *VersionedRecord.Meta.indexes,
             models.Index(fields=["legislature", "valid_from_earliest"]),
@@ -378,17 +480,27 @@ class Ballot(VersionedRecord):
 class GroupResult(AuditedModel):
     """How a group voted, as the source counts it."""
 
-    ballot = models.ForeignKey(Ballot, on_delete=models.CASCADE, related_name="group_results")
-    group = models.ForeignKey(Group, on_delete=models.PROTECT, related_name="results")
-    position = models.CharField(
-        max_length=16, choices=Position, blank=True, db_comment="Of its majority, if published."
+    ballot = models.ForeignKey(
+        Ballot, verbose_name=_("ballot"), on_delete=models.CASCADE, related_name="group_results"
     )
-    members = models.PositiveIntegerField(null=True, blank=True)
-    votes_for = models.PositiveIntegerField(null=True, blank=True)
-    votes_against = models.PositiveIntegerField(null=True, blank=True)
-    abstentions = models.PositiveIntegerField(null=True, blank=True)
+    group = models.ForeignKey(
+        Group, verbose_name=_("group"), on_delete=models.PROTECT, related_name="results"
+    )
+    position = models.CharField(
+        _("position"),
+        max_length=16,
+        choices=Position,
+        blank=True,
+        db_comment="Of its majority, if published.",
+    )
+    members = models.PositiveIntegerField(_("members"), null=True, blank=True)
+    votes_for = models.PositiveIntegerField(_("votes for"), null=True, blank=True)
+    votes_against = models.PositiveIntegerField(_("votes against"), null=True, blank=True)
+    abstentions = models.PositiveIntegerField(_("abstentions"), null=True, blank=True)
 
     class Meta:
+        verbose_name = _("group result")
+        verbose_name_plural = _("group results")
         ordering = ["ballot", "group"]
         constraints = [models.UniqueConstraint(fields=["ballot", "group"], name=_UNIQUE)]
 
@@ -399,29 +511,37 @@ class GroupResult(AuditedModel):
 class Vote(AuditedModel):
     """What one person voted. An absence of row is not an abstention: see ``Ballot.detail``."""
 
-    ballot = models.ForeignKey(Ballot, on_delete=models.CASCADE, related_name="votes")
-    participant = models.ForeignKey(Participant, on_delete=models.PROTECT, related_name="votes")
+    ballot = models.ForeignKey(
+        Ballot, verbose_name=_("ballot"), on_delete=models.CASCADE, related_name="votes"
+    )
+    participant = models.ForeignKey(
+        Participant, verbose_name=_("participant"), on_delete=models.PROTECT, related_name="votes"
+    )
     group = models.ForeignKey(
         Group,
+        verbose_name=_("group"),
         null=True,
         blank=True,
         on_delete=models.PROTECT,
         related_name="votes",
         db_comment="Group that day.",
     )
-    position = models.CharField(max_length=16, choices=Position)
-    by_proxy = models.BooleanField(default=False)
+    position = models.CharField(_("position"), max_length=16, choices=Position)
+    by_proxy = models.BooleanField(_("by proxy"), default=False)
     intended = models.CharField(
+        _("intended"),
         max_length=16,
         choices=Position,
         blank=True,
         db_comment="What the person later said they meant to vote. The result does not change.",
     )
     reason = models.CharField(
-        max_length=200, blank=True, db_comment="Why they did not vote, as published."
+        _("reason"), max_length=200, blank=True, db_comment="Why they did not vote, as published."
     )
 
     class Meta:
+        verbose_name = _("vote")
+        verbose_name_plural = _("votes")
         ordering = ["ballot", "participant"]
         constraints = [models.UniqueConstraint(fields=["ballot", "participant"], name=_UNIQUE)]
 
@@ -436,18 +556,28 @@ class Declaration(AuditedModel):
     """
 
     participant = models.ForeignKey(
-        Participant, on_delete=models.PROTECT, related_name="declarations"
+        Participant,
+        verbose_name=_("participant"),
+        on_delete=models.PROTECT,
+        related_name="declarations",
     )
-    source = models.ForeignKey(Source, on_delete=models.PROTECT, related_name="+")
-    code = models.CharField(max_length=200)
+    source = models.ForeignKey(
+        Source, verbose_name=_("source"), on_delete=models.PROTECT, related_name="+"
+    )
+    code = models.CharField(_("code"), max_length=200)
     role = models.CharField(
-        max_length=300, blank=True, db_comment="Office for which it was made, as published."
+        _("role"),
+        max_length=300,
+        blank=True,
+        db_comment="Office for which it was made, as published.",
     )
-    filed_on = models.DateField()
-    published_on = models.DateField(null=True, blank=True)
-    url = models.URLField(max_length=500, blank=True)
+    filed_on = models.DateField(_("filed on"))
+    published_on = models.DateField(_("published on"), null=True, blank=True)
+    url = models.URLField(_("url"), max_length=500, blank=True)
 
     class Meta:
+        verbose_name = _("declaration")
+        verbose_name_plural = _("declarations")
         ordering = ["-filed_on", "-pk"]
         indexes = [models.Index(fields=["participant", "filed_on"])]
         constraints = [models.UniqueConstraint(fields=["source", "code"], name=_UNIQUE)]
@@ -460,28 +590,41 @@ class Interest(AuditedModel):
     """One line of a declaration."""
 
     class Kind(models.TextChoices):
-        EMPLOYMENT = "employment"
-        CONSULTING = "consulting"
-        LEADERSHIP = "leadership", "seat in a governing body"
-        SHAREHOLDING = "shareholding"
-        VOLUNTEERING = "volunteering"
-        OFFICE = "office", "elected office"
+        EMPLOYMENT = "employment", _("Employment")
+        CONSULTING = "consulting", _("Consulting")
+        LEADERSHIP = "leadership", _("seat in a governing body")
+        SHAREHOLDING = "shareholding", _("Shareholding")
+        VOLUNTEERING = "volunteering", _("Volunteering")
+        OFFICE = "office", _("elected office")
 
-    declaration = models.ForeignKey(Declaration, on_delete=models.CASCADE, related_name="interests")
-    position = models.PositiveIntegerField()
-    kind = models.CharField(max_length=16, choices=Kind)
-    organization = models.TextField(blank=True, db_comment="As declared, not matched to a company.")
-    activity = models.TextField(blank=True)
+    declaration = models.ForeignKey(
+        Declaration,
+        verbose_name=_("declaration"),
+        on_delete=models.CASCADE,
+        related_name="interests",
+    )
+    position = models.PositiveIntegerField(_("position"))
+    kind = models.CharField(_("kind"), max_length=16, choices=Kind)
+    organization = models.TextField(
+        _("organization"), blank=True, db_comment="As declared, not matched to a company."
+    )
+    activity = models.TextField(_("activity"), blank=True)
     starts = models.CharField(
-        max_length=10, blank=True, db_comment="ISO 8601, as precise as declared, such as 2022-05."
+        _("starts"),
+        max_length=10,
+        blank=True,
+        db_comment="ISO 8601, as precise as declared, such as 2022-05.",
     )
     ends = models.CharField(
+        _("ends"),
         max_length=10,
         blank=True,
         db_comment="Same format. Empty if it was going on, or if the source does not say.",
     )
 
     class Meta:
+        verbose_name = _("interest")
+        verbose_name_plural = _("interests")
         ordering = ["declaration", "position"]
         constraints = [models.UniqueConstraint(fields=["declaration", "position"], name=_UNIQUE)]
 

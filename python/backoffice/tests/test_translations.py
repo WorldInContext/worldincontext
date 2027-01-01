@@ -5,6 +5,25 @@ from django.contrib import admin
 from django.urls import reverse
 from django.utils import translation
 
+#: The packages of this repository. The others have their own translations, or none.
+OURS = (
+    "django_data_bridge",
+    "django_data_coverage",
+    "django_elections",
+    "django_events",
+    "django_geography_core",
+    "django_heritage",
+    "django_indicators",
+    "django_infrastructures",
+    "django_links",
+    "django_mandates",
+    "django_parliament",
+    "django_public_works",
+    "django_rust_bridge",
+    "django_temporal_core",
+    "worldincontext",
+)
+
 
 def _index(client, **headers):
     return client.get(reverse("admin:index"), headers=headers)
@@ -37,7 +56,7 @@ def test_every_list_and_form_opens(admin_client, rf, admin_user, language):
     request = rf.get("/")
     request.user = admin_user
     for model, model_admin in admin.site._registry.items():
-        if not model.__module__.startswith(("django_data_bridge", "django_rust_bridge")):
+        if not model.__module__.startswith(OURS):
             continue
         name = f"admin:{model._meta.app_label}_{model._meta.model_name}"
         pages = ["changelist", *(["add"] if model_admin.has_add_permission(request) else [])]

@@ -1,0 +1,521 @@
+# French translation.
+msgid ""
+msgstr ""
+"Report-Msgid-Bugs-To: \n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;\n"
+
+#: admin.py
+msgid "Legislatures"
+msgstr "Législatures"
+
+#: admin.py
+msgid "Sittings"
+msgstr "Séances"
+
+#: admin.py
+msgid "Groups"
+msgstr "Groupes"
+
+#: admin.py
+msgid "Ballots"
+msgstr "Scrutins"
+
+#: admin.py
+msgid "Votes"
+msgstr "Votes"
+
+#: admin.py
+msgid "Speeches"
+msgstr "Interventions"
+
+#: admin.py
+msgid "Steps"
+msgstr "Étapes"
+
+#: admin.py
+msgid "Agenda"
+msgstr "Ordre du jour"
+
+#: admin.py
+msgid "Debate"
+msgstr "Débat"
+
+#: admin.py
+msgid "result"
+msgstr "résultat"
+
+#: admin.py
+msgid "Interests"
+msgstr "Intérêts"
+
+#: apps.py
+msgid "Parliaments"
+msgstr "Parlements"
+
+#: models.py
+msgid "Semicircle"
+msgstr "Hémicycle"
+
+#: models.py
+msgid "two sides that face each other"
+msgstr "deux côtés face à face"
+
+#: models.py
+msgid "Horseshoe"
+msgstr "Fer à cheval"
+
+#: models.py
+msgid "Circle"
+msgstr "Cercle"
+
+#: models.py
+msgid "rows that face the chair"
+msgstr "rangs face à la présidence"
+
+#: models.py
+msgid "code"
+msgstr "code"
+
+#: models.py
+msgid "name"
+msgstr "nom"
+
+#: models.py
+msgid "place kind"
+msgstr "type de lieu"
+
+#: models.py
+msgid "place key"
+msgstr "clé du lieu"
+
+#: models.py
+msgid "timezone"
+msgstr "fuseau horaire"
+
+#: models.py
+msgid "layout"
+msgstr "disposition"
+
+#: models.py
+msgid "url"
+msgstr "adresse"
+
+#: models.py
+msgid "chamber"
+msgstr "chambre"
+
+#: models.py
+msgid "chambers"
+msgstr "chambres"
+
+#: models.py
+msgid "starts on"
+msgstr "début"
+
+#: models.py
+msgid "ends on"
+msgstr "fin"
+
+#: models.py
+msgid "legislature"
+msgstr "législature"
+
+#: models.py
+msgid "legislatures"
+msgstr "législatures"
+
+#: models.py
+msgid "short name"
+msgstr "nom court"
+
+#: models.py
+msgid "color"
+msgstr "couleur"
+
+#: models.py
+msgid "place"
+msgstr "lieu"
+
+#: models.py
+msgid "group"
+msgstr "groupe"
+
+#: models.py
+msgid "groups"
+msgstr "groupes"
+
+#: models.py
+msgid "scheme"
+msgstr "registre"
+
+#: models.py
+msgid "participant"
+msgstr "participant"
+
+#: models.py
+msgid "participants"
+msgstr "participants"
+
+#: models.py
+msgid "Pending"
+msgstr "En cours"
+
+#: models.py
+msgid "became a law"
+msgstr "devenu une loi"
+
+#: models.py
+msgid "Adopted"
+msgstr "Adopté"
+
+#: models.py
+msgid "Rejected"
+msgstr "Rejeté"
+
+#: models.py
+msgid "Withdrawn"
+msgstr "Retiré"
+
+#: models.py
+msgid "Lapsed"
+msgstr "Caduc"
+
+#: models.py
+msgid "source"
+msgstr "source"
+
+#: models.py
+msgid "title"
+msgstr "titre"
+
+#: models.py
+msgid "kind"
+msgstr "type"
+
+#: models.py
+msgid "opened on"
+msgstr "ouverture"
+
+#: models.py
+msgid "status"
+msgstr "statut"
+
+#: models.py
+msgid "law number"
+msgstr "numéro de loi"
+
+#: models.py
+msgid "summary"
+msgstr "résumé"
+
+#: models.py
+msgid "document url"
+msgstr "adresse du document"
+
+#: models.py
+msgid "same as"
+msgstr "même personne que"
+
+#: models.py
+msgid "text"
+msgstr "texte"
+
+#: models.py
+msgid "texts"
+msgstr "textes"
+
+#: models.py
+msgid "introduced or sent to a chamber"
+msgstr "déposé ou transmis à une chambre"
+
+#: models.py
+msgid "Committee"
+msgstr "Commission"
+
+#: models.py
+msgid "Review"
+msgstr "Contrôle"
+
+#: models.py
+msgid "Vetoed"
+msgstr "Veto"
+
+#: models.py
+msgid "signed: it is a law"
+msgstr "signé : c’est une loi"
+
+#: models.py
+msgid "Published"
+msgstr "Publié"
+
+#: models.py
+msgid "applies from this day"
+msgstr "s’applique à partir de ce jour"
+
+#: models.py
+msgid "Other"
+msgstr "Autre"
+
+#: models.py
+msgid "position"
+msgstr "position"
+
+#: models.py
+msgid "happened on"
+msgstr "date"
+
+#: models.py
+msgid "body"
+msgstr "instance"
+
+#: models.py
+msgid "stage"
+msgstr "étape"
+
+#: models.py
+msgid "detail"
+msgstr "détail"
+
+#: models.py
+msgid "text step"
+msgstr "étape d’un texte"
+
+#: models.py
+msgid "text steps"
+msgstr "étapes des textes"
+
+#: models.py
+msgid "Plenary"
+msgstr "Séance plénière"
+
+#: models.py
+msgid "Planned"
+msgstr "Prévue"
+
+#: models.py
+msgid "Confirmed"
+msgstr "Confirmée"
+
+#: models.py
+msgid "Cancelled"
+msgstr "Annulée"
+
+#: models.py
+msgid "starts at"
+msgstr "début"
+
+#: models.py
+msgid "time known"
+msgstr "heure connue"
+
+#: models.py
+msgid "ends at"
+msgstr "fin"
+
+#: models.py
+msgid "room"
+msgstr "salle"
+
+#: models.py
+msgid "sitting"
+msgstr "séance"
+
+#: models.py
+msgid "sittings"
+msgstr "séances"
+
+#: models.py
+msgid "agenda item"
+msgstr "point de l’ordre du jour"
+
+#: models.py
+msgid "agenda items"
+msgstr "points de l’ordre du jour"
+
+#: models.py
+msgid "speaker"
+msgstr "orateur"
+
+#: models.py
+msgid "heading"
+msgstr "sujet"
+
+#: models.py
+msgid "content"
+msgstr "contenu"
+
+#: models.py
+msgid "speech"
+msgstr "intervention"
+
+#: models.py
+msgid "speeches"
+msgstr "interventions"
+
+#: models.py
+msgid "For"
+msgstr "Pour"
+
+#: models.py
+msgid "Against"
+msgstr "Contre"
+
+#: models.py
+msgid "Abstention"
+msgstr "Abstention"
+
+#: models.py
+msgid "Not Voting"
+msgstr "Non-votant"
+
+#: models.py
+msgid "Unknown"
+msgstr "Inconnu"
+
+#: models.py
+msgid "Full"
+msgstr "Complet"
+
+#: models.py
+msgid "Dissenters"
+msgstr "Votes dissidents"
+
+#: models.py
+msgid "None"
+msgstr "Aucun"
+
+#: models.py
+msgid "number"
+msgstr "numéro"
+
+#: models.py
+msgid "outcome"
+msgstr "résultat"
+
+#: models.py
+msgid "votes for"
+msgstr "voix pour"
+
+#: models.py
+msgid "votes against"
+msgstr "voix contre"
+
+#: models.py
+msgid "abstentions"
+msgstr "abstentions"
+
+#: models.py
+msgid "required"
+msgstr "voix nécessaires"
+
+#: models.py
+msgid "ballot"
+msgstr "scrutin"
+
+#: models.py
+msgid "ballots"
+msgstr "scrutins"
+
+#: models.py
+msgid "members"
+msgstr "membres"
+
+#: models.py
+msgid "group result"
+msgstr "résultat du groupe"
+
+#: models.py
+msgid "group results"
+msgstr "résultats des groupes"
+
+#: models.py
+msgid "by proxy"
+msgstr "par procuration"
+
+#: models.py
+msgid "intended"
+msgstr "vote voulu"
+
+#: models.py
+msgid "reason"
+msgstr "raison"
+
+#: models.py
+msgid "vote"
+msgstr "vote"
+
+#: models.py
+msgid "votes"
+msgstr "votes"
+
+#: models.py
+msgid "role"
+msgstr "rôle"
+
+#: models.py
+msgid "filed on"
+msgstr "déposée le"
+
+#: models.py
+msgid "published on"
+msgstr "publié le"
+
+#: models.py
+msgid "declaration"
+msgstr "déclaration"
+
+#: models.py
+msgid "declarations"
+msgstr "déclarations"
+
+#: models.py
+msgid "Employment"
+msgstr "Emploi"
+
+#: models.py
+msgid "Consulting"
+msgstr "Conseil"
+
+#: models.py
+msgid "seat in a governing body"
+msgstr "siège dans un organe de direction"
+
+#: models.py
+msgid "Shareholding"
+msgstr "Actions et parts"
+
+#: models.py
+msgid "Volunteering"
+msgstr "Bénévolat"
+
+#: models.py
+msgid "elected office"
+msgstr "mandat électif"
+
+#: models.py
+msgid "organization"
+msgstr "organisation"
+
+#: models.py
+msgid "activity"
+msgstr "activité"
+
+#: models.py
+msgid "starts"
+msgstr "début"
+
+#: models.py
+msgid "ends"
+msgstr "fin"
+
+#: models.py
+msgid "interest"
+msgstr "intérêt"
+
+#: models.py
+msgid "interests"
+msgstr "intérêts"

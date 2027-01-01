@@ -1,0 +1,222 @@
+# French translation.
+msgid ""
+msgstr ""
+"Report-Msgid-Bugs-To: \n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;\n"
+
+#: accounts/templates/account/login.html
+#: accounts/templates/mfa/authenticate.html
+msgid "Log in"
+msgstr "Connexion"
+
+#: accounts/templates/account/login.html
+msgid "Django site admin"
+msgstr "Site d’administration de Django"
+
+#: accounts/templates/account/login.html
+msgid "Django administration"
+msgstr "Administration de Django"
+
+#: accounts/templates/mfa/authenticate.html
+msgid "Enter the code shown by your authenticator application, or one of your recovery codes."
+msgstr "Saisissez le code affiché par votre application d’authentification, ou l’un de vos codes de secours."
+
+#: accounts/templates/mfa/authenticate.html
+msgid "Use another account"
+msgstr "Utiliser un autre compte"
+
+#: configured/admin.py
+msgid "Display"
+msgstr "Affichage"
+
+#: configured/admin.py
+msgid "Import"
+msgstr "Import"
+
+#: configured/apps.py
+msgid "Configured sources"
+msgstr "Sources configurées"
+
+#: configured/models.py
+msgid "The whole year"
+msgstr "Toute l’année"
+
+#: configured/models.py
+msgid "1 January of the year"
+msgstr "Le 1er janvier de l’année"
+
+#: configured/models.py
+msgid "The whole month (2026-01)"
+msgstr "Tout le mois (2026-01)"
+
+#: configured/models.py
+msgid "One day (2026-01-31)"
+msgstr "Un jour (2026-01-31)"
+
+#: configured/models.py
+msgid "api"
+msgstr "API"
+
+#: configured/models.py
+msgid "active"
+msgstr "active"
+
+#: configured/models.py
+msgid "Try the source first. Then it can be imported."
+msgstr "Essayez d’abord la source. Elle pourra ensuite être importée."
+
+#: configured/models.py
+msgid "indicator"
+msgstr "indicateur"
+
+#: configured/models.py
+msgid "unit"
+msgstr "unité"
+
+#: configured/models.py
+msgid "period"
+msgstr "période"
+
+#: configured/models.py
+msgid "What the figure of a period stands for."
+msgstr "Ce que représente le chiffre d’une période."
+
+#: configured/models.py
+msgid "code scheme"
+msgstr "registre de codes"
+
+#: configured/models.py
+msgid "The kind of code that the field “country” holds."
+msgstr "Le type de code que contient le champ « country »."
+
+#: configured/models.py
+msgid "authority"
+msgstr "autorité"
+
+#: configured/models.py
+msgid "role"
+msgstr "rôle"
+
+#: configured/models.py
+msgid "What the source is used for where another one is the reference."
+msgstr "À quoi sert la source là où une autre est la référence."
+
+#: configured/models.py
+msgid "only for"
+msgstr "seulement pour"
+
+#: configured/models.py
+msgid "Codes of the countries for which the source is used, such as FRA, DEU. Empty for all."
+msgstr "Codes des pays pour lesquels la source est utilisée, comme FRA, DEU. Vide pour tous."
+
+#: configured/models.py progress/models.py
+msgid "expected everywhere"
+msgstr "attendu partout"
+
+#: configured/models.py
+msgid "Untick it if many countries never have this figure: they are not listed among the missing data."
+msgstr "Décochez si beaucoup de pays n’ont jamais ce chiffre : ils ne sont alors pas comptés parmi les données manquantes."
+
+#: configured/models.py
+msgid "refresh days"
+msgstr "actualisation (jours)"
+
+#: configured/models.py
+msgid "Days between two imports."
+msgstr "Nombre de jours entre deux imports."
+
+#: configured/models.py
+msgid "use of the figures"
+msgstr "utilisation des chiffres"
+
+#: configured/models.py
+#, python-format
+msgid "An import written in code is already called %(code)s: choose another code for this source."
+msgstr "Un import écrit dans le code s’appelle déjà %(code)s : choisissez un autre code pour cette source."
+
+#: configured/models.py
+msgid "The description needs an object called “figures”."
+msgstr "La description a besoin d’un objet nommé « figures »."
+
+#: configured/models.py
+#, python-format
+msgid "“figures” is not complete: %(error)s."
+msgstr "« figures » n’est pas complet : %(error)s."
+
+#: configured/models.py
+#, python-format
+msgid "Unknown code scheme '%(scheme)s': import the borders first."
+msgstr "Registre de codes « %(scheme)s » inconnu : importez d’abord les frontières."
+
+#: configured/models.py
+#, python-format
+msgid "“display” cannot be used: %(reason)s."
+msgstr "« display » est inutilisable : %(reason)s."
+
+#: progress/apps.py
+msgid "Progress by country"
+msgstr "Avancement par pays"
+
+#: progress/models.py
+msgid "code"
+msgstr "code"
+
+#: progress/models.py
+msgid "name"
+msgstr "nom"
+
+#: progress/models.py
+msgid "sector"
+msgstr "secteur"
+
+#: progress/models.py
+msgid "Title of a group of topics, such as: Health."
+msgstr "Titre d’un groupe de sujets, par exemple : Santé."
+
+#: progress/models.py
+msgid "line"
+msgstr "ligne"
+
+#: progress/models.py
+msgid "Where readers find it in the application."
+msgstr "Où les lecteurs le trouvent dans l’application."
+
+#: progress/models.py
+msgid "order"
+msgstr "ordre"
+
+#: progress/models.py
+msgid "The sectors follow the order of their first topic."
+msgstr "Les secteurs suivent l’ordre de leur premier sujet."
+
+#: progress/models.py
+msgid "is computed"
+msgstr "calculé"
+
+#: progress/models.py
+msgid "published"
+msgstr "publié"
+
+#: progress/models.py
+msgid "Untick it if many countries never have it, such as volcanoes: it is then left out of the progress of the others."
+msgstr "Décochez si beaucoup de pays ne l’ont jamais, comme les volcans : il ne compte alors pas dans l’avancement des autres."
+
+#: progress/models.py
+msgid "recent for (days)"
+msgstr "récent pendant (jours)"
+
+#: progress/models.py
+msgid "Data that ends earlier than this is shown as old. Empty if it never gets old."
+msgstr "Les données qui s’arrêtent avant ce délai sont montrées comme anciennes. Vide si elles ne vieillissent jamais."
+
+#: progress/models.py
+msgid "topic"
+msgstr "sujet"
+
+#: progress/models.py
+msgid "topics"
+msgstr "sujets"

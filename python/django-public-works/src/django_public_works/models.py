@@ -1,6 +1,7 @@
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import Q
+from django.utils.translation import gettext_lazy as _
 from django_temporal_core.audit import AuditedModel
 from django_temporal_core.models import Place, Source, VersionedRecord
 
@@ -12,11 +13,11 @@ from .text import SearchableField
 class Nature(models.TextChoices):
     """What a line of a source is."""
 
-    WORKS = "works", "public works"
+    WORKS = "works", _("public works")
     #: What public bodies buy, apart from works: supplies and services.
-    PURCHASES = "purchases", "purchases"
+    PURCHASES = "purchases", _("purchases")
     #: Money given without anything in return, such as to an association.
-    GRANTS = "grants", "grants"
+    GRANTS = "grants", _("grants")
 
 
 class AmountKind(AuditedModel):
@@ -25,15 +26,20 @@ class AmountKind(AuditedModel):
     The project using this library declares the kinds that its sources give.
     """
 
-    code = models.CharField(max_length=100, unique=True)
-    name = models.CharField(max_length=200)
-    description = models.TextField(blank=True)
+    code = models.CharField(_("code"), max_length=100, unique=True)
+    name = models.CharField(_("name"), max_length=200)
+    description = models.TextField(_("description"), blank=True)
     is_cost = models.BooleanField(
-        db_comment="Whether it is a cost of the works, rather than a part of their funding."
+        _("is cost"),
+        db_comment="Whether it is a cost of the works, rather than a part of their funding.",
     )
-    position = models.PositiveSmallIntegerField(default=0, db_comment="Order of display.")
+    position = models.PositiveSmallIntegerField(
+        _("position"), default=0, db_comment="Order of display."
+    )
 
     class Meta:
+        verbose_name = _("amount kind")
+        verbose_name_plural = _("amount kinds")
         ordering = ["position", "code"]
 
     def __str__(self):
@@ -47,8 +53,11 @@ class Work(VersionedRecord):
     the start to the end of the works. Use ``correct()`` when the source revises them.
     """
 
-    source = models.ForeignKey(Source, on_delete=models.PROTECT, related_name="works")
+    source = models.ForeignKey(
+        Source, verbose_name=_("source"), on_delete=models.PROTECT, related_name="works"
+    )
     nature = models.CharField(
+        _("nature"),
         max_length=20,
         choices=Nature,
         default=Nature.WORKS,
@@ -56,14 +65,20 @@ class Work(VersionedRecord):
         db_comment="What it is: works, a purchase or a grant.",
     )
     reference = models.CharField(
-        max_length=200, blank=True, db_comment="Identifier given by the source; empty if none."
+        _("reference"),
+        max_length=200,
+        blank=True,
+        db_comment="Identifier given by the source; empty if none.",
     )
-    title = models.TextField(db_comment="In the words of the source.")
+    title = models.TextField(_("title"), db_comment="In the words of the source.")
     title_search = SearchableField(
-        of="title", db_comment="The title in lower case, without accents nor punctuation."
+        _("title search"),
+        of="title",
+        db_comment="The title in lower case, without accents nor punctuation.",
     )
     place = models.ForeignKey(
         Place,
+        verbose_name=_("place"),
         null=True,
         blank=True,
         on_delete=models.PROTECT,
@@ -71,28 +86,45 @@ class Work(VersionedRecord):
         db_comment="The most precise place that the source gives; NULL if it gives none.",
     )
     owner_name = models.CharField(
-        max_length=300, blank=True, db_comment="The public body in charge, as the source writes it."
+        _("owner name"),
+        max_length=300,
+        blank=True,
+        db_comment="The public body in charge, as the source writes it.",
     )
     owner_scheme = models.CharField(
-        max_length=50, blank=True, db_comment="Register of the code of the owner, such as siren."
+        _("owner scheme"),
+        max_length=50,
+        blank=True,
+        db_comment="Register of the code of the owner, such as siren.",
     )
-    owner_code = models.CharField(max_length=100, blank=True)
+    owner_code = models.CharField(_("owner code"), max_length=100, blank=True)
     program = models.CharField(
-        max_length=200, blank=True, db_comment="Funding programme, in the words of the source."
+        _("program"),
+        max_length=200,
+        blank=True,
+        db_comment="Funding programme, in the words of the source.",
     )
     category_scheme = models.CharField(
-        max_length=50, blank=True, db_comment="Classification of the category, such as cpv."
+        _("category scheme"),
+        max_length=50,
+        blank=True,
+        db_comment="Classification of the category, such as cpv.",
     )
     category_code = models.CharField(
-        max_length=100, blank=True, db_comment="Type of works, only if the source states it."
+        _("category code"),
+        max_length=100,
+        blank=True,
+        db_comment="Type of works, only if the source states it.",
     )
     amounts = models.JSONField(
+        _("amounts"),
         default=list,
         blank=True,
         db_comment="List of {kind, value, currency, with_tax}. A missing kind was not given: "
         "never show 0 for it.",
     )
     contractors = models.JSONField(
+        _("contractors"),
         default=list,
         blank=True,
         db_comment="List of {name, scheme, code} of the companies chosen for the works. Empty if "
@@ -100,6 +132,8 @@ class Work(VersionedRecord):
     )
 
     class Meta(VersionedRecord.Meta):
+        verbose_name = _("work")
+        verbose_name_plural = _("works")
         constraints = [
             *VersionedRecord.Meta.constraints,
             models.CheckConstraint(condition=~Q(title=""), name="%(app_label)s_%(class)s_titled"),

@@ -1,0 +1,374 @@
+# French translation.
+msgid ""
+msgstr ""
+"Report-Msgid-Bugs-To: \n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;\n"
+
+#: admin.py
+msgid "Series"
+msgstr "Séries"
+
+#: admin.py models.py
+msgid "published"
+msgstr "publié"
+
+#: admin.py models.py
+msgid "order"
+msgstr "ordre"
+
+#: admin.py
+msgid "Values"
+msgstr "Valeurs"
+
+#: admin.py
+msgid "Figures"
+msgstr "Chiffres"
+
+#: admin.py models.py
+msgid "subject"
+msgstr "sujet"
+
+#: admin.py models.py
+msgid "indicator"
+msgstr "indicateur"
+
+#: admin.py
+msgid "reference / other"
+msgstr "référence / autre"
+
+#: admin.py
+msgid "result"
+msgstr "résultat"
+
+#: admin.py models.py
+msgid "largest gap"
+msgstr "plus grand écart"
+
+#: admin.py models.py
+msgid "value"
+msgstr "valeur"
+
+#: admin.py models.py
+msgid "status"
+msgstr "statut"
+
+#: apps.py
+msgid "Indicators"
+msgstr "Indicateurs"
+
+#: models.py
+msgid "code"
+msgstr "code"
+
+#: models.py
+msgid "name"
+msgstr "nom"
+
+#: models.py
+msgid "symbol"
+msgstr "symbole"
+
+#: models.py
+msgid "unit"
+msgstr "unité"
+
+#: models.py
+msgid "units"
+msgstr "unités"
+
+#: models.py
+msgid "dimension"
+msgstr "dimension"
+
+#: models.py
+msgid "dimensions"
+msgstr "dimensions"
+
+#: models.py
+msgid "dimension value"
+msgstr "valeur de dimension"
+
+#: models.py
+msgid "dimension values"
+msgstr "valeurs de dimension"
+
+#: models.py
+msgid "definition"
+msgstr "définition"
+
+#: models.py
+msgid "indicator definition"
+msgstr "définition d’indicateur"
+
+#: models.py
+msgid "indicator definitions"
+msgstr "définitions d’indicateurs"
+
+#: models.py
+msgid "version"
+msgstr "version"
+
+#: models.py
+msgid "description"
+msgstr "description"
+
+#: models.py
+msgid "url"
+msgstr "adresse"
+
+#: models.py
+msgid "method version"
+msgstr "version de méthode"
+
+#: models.py
+msgid "method versions"
+msgstr "versions de méthodes"
+
+#: models.py
+msgid "kind"
+msgstr "type"
+
+#: models.py
+msgid "key"
+msgstr "clé"
+
+#: models.py
+msgid "label"
+msgstr "libellé"
+
+#: models.py
+msgid "subjects"
+msgstr "sujets"
+
+#: models.py
+msgid "source"
+msgstr "source"
+
+#: models.py
+msgid "population"
+msgstr "population"
+
+#: models.py
+msgid "dimensions key"
+msgstr "clé des dimensions"
+
+#: models.py
+msgid "series"
+msgstr "série"
+
+#: models.py
+msgid "Must map dimension codes to value codes."
+msgstr "Il faut associer des codes de dimensions à des codes de valeurs."
+
+#: models.py
+#, python-format
+msgid "%(dimension)s=%(value)s is not declared for this indicator."
+msgstr "%(dimension)s=%(value)s n’est pas déclaré pour cet indicateur."
+
+#: models.py
+msgid "Reported"
+msgstr "Publié par la source"
+
+#: models.py
+msgid "Provisional"
+msgstr "Provisoire"
+
+#: models.py
+msgid "Estimated"
+msgstr "Estimé"
+
+#: models.py
+msgid "Forecast"
+msgstr "Prévu"
+
+#: models.py
+msgid "Missing"
+msgstr "Manquant"
+
+#: models.py
+msgid "Not Applicable"
+msgstr "Sans objet"
+
+#: models.py
+msgid "Not Collected"
+msgstr "Non collecté"
+
+#: models.py
+msgid "Suppressed"
+msgstr "Masqué par la source"
+
+#: models.py
+msgid "value decimals"
+msgstr "décimales de la valeur"
+
+#: models.py
+msgid "method"
+msgstr "méthode"
+
+#: models.py
+msgid "observation"
+msgstr "observation"
+
+#: models.py
+msgid "observations"
+msgstr "observations"
+
+#: models.py
+msgid "As many figures in each class"
+msgstr "Autant de chiffres dans chaque classe"
+
+#: models.py
+msgid "Classes of the same width"
+msgstr "Classes de même largeur"
+
+#: models.py
+msgid "Each class wider than the one before, for figures above 0"
+msgstr "Chaque classe plus large que la précédente, pour des chiffres supérieurs à 0"
+
+#: models.py
+msgid "The limits typed below"
+msgstr "Les limites saisies plus bas"
+
+#: models.py
+msgid "Readers see the indicator and its figures."
+msgstr "Les lecteurs voient l’indicateur et ses chiffres."
+
+#: models.py
+msgid "The smallest comes first, and is shown at the start."
+msgstr "Le plus petit vient en premier, et s’affiche à l’ouverture."
+
+#: models.py
+msgid "Name for the readers. Empty for the usual name."
+msgstr "Nom pour les lecteurs. Vide pour le nom habituel."
+
+#: models.py
+msgid "theme"
+msgstr "thème"
+
+#: models.py
+msgid "Readers find the indicators of a theme together. The themes follow the order of their first indicator."
+msgstr "Les lecteurs trouvent ensemble les indicateurs d’un thème. Les thèmes suivent l’ordre de leur premier indicateur."
+
+#: models.py
+msgid "Only the figures in this unit are compared on a map. Its symbol, or else its name, is written after them."
+msgstr "Seuls les chiffres dans cette unité sont comparés sur la carte. Son symbole, ou à défaut son nom, est écrit après eux."
+
+#: models.py
+msgid "decimals"
+msgstr "décimales"
+
+#: models.py
+msgid "Most decimals to show. Empty to show the figures as they were published."
+msgstr "Nombre maximal de décimales. Vide pour montrer les chiffres tels qu’ils sont publiés."
+
+#: models.py
+msgid "scale"
+msgstr "échelle"
+
+#: models.py
+msgid "number of colours"
+msgstr "nombre de couleurs"
+
+#: models.py
+msgid "Not used with typed limits."
+msgstr "Sans effet avec des limites saisies."
+
+#: models.py
+msgid "limits"
+msgstr "limites"
+
+#: models.py
+msgid "Where each colour starts after the first one, such as: 50 60 70.5. Computed from the figures, unless the scale says that they are typed."
+msgstr "Là où commence chaque couleur après la première, par exemple : 50 60 70.5. Les limites sont calculées, sauf si l’échelle dit qu’elles sont saisies."
+
+#: models.py
+msgid "colour"
+msgstr "couleur"
+
+#: models.py
+msgid "Colour of the highest figures, such as #2E9E5B. Empty for that of the theme."
+msgstr "Couleur des chiffres les plus hauts, comme #2E9E5B. Vide pour celle du thème."
+
+#: models.py
+msgid "colour of the lowest figures"
+msgstr "couleur des chiffres les plus bas"
+
+#: models.py
+msgid "For figures with two sides, such as a growth. They meet at 0."
+msgstr "Pour les chiffres à deux sens, comme une croissance. Les couleurs se rejoignent à 0."
+
+#: models.py
+msgid "keeps the last figure"
+msgstr "garde le dernier chiffre"
+
+#: models.py
+msgid "A map still shows the last known figure of a subject after its data ends. Untick it for what goes up and down quickly, such as an epidemic."
+msgstr "La carte montre encore le dernier chiffre connu après la fin des données. Décochez pour ce qui monte et descend vite, comme une épidémie."
+
+#: models.py
+msgid "display"
+msgstr "affichage"
+
+#: models.py
+msgid "Type 1 to 8 increasing numbers, separated by spaces: 50 60 70.5"
+msgstr "Saisissez de 1 à 8 nombres croissants, séparés par des espaces : 50 60 70.5"
+
+#: models.py
+msgid "Agreement"
+msgstr "Accord"
+
+#: models.py
+msgid "Gap"
+msgstr "Écart"
+
+#: models.py
+msgid "Not Comparable"
+msgstr "Non comparable"
+
+#: models.py
+msgid "reference"
+msgstr "référence"
+
+#: models.py
+msgid "other"
+msgstr "autre"
+
+#: models.py
+msgid "outcome"
+msgstr "résultat"
+
+#: models.py
+msgid "detail"
+msgstr "détail"
+
+#: models.py
+msgid "compared"
+msgstr "périodes comparées"
+
+#: models.py
+msgid "gaps"
+msgstr "écarts"
+
+#: models.py
+msgid "is reviewed"
+msgstr "examiné"
+
+#: models.py
+msgid "note"
+msgstr "note"
+
+#: models.py
+msgid "What the review concluded."
+msgstr "Ce que l’examen a conclu."
+
+#: models.py
+msgid "series comparison"
+msgstr "comparaison de séries"
+
+#: models.py
+msgid "series comparisons"
+msgstr "comparaisons de séries"

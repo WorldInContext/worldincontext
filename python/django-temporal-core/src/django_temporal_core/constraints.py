@@ -9,6 +9,7 @@ from django.core.exceptions import ValidationError
 from django.db import DEFAULT_DB_ALIAS
 from django.db.models import BaseConstraint, Exists, F, OuterRef, Q
 from django.db.models.lookups import IsNull
+from django.utils.translation import gettext_lazy as _
 
 from .exceptions import ConflictingVersionError
 from .values import Precision
@@ -37,7 +38,9 @@ def _same(column, value):
 class VersionConstraint(BaseConstraint):
     """Forbid versions with equal ``fields`` from conflicting while held true together."""
 
-    default_violation_error_message = "Another current version conflicts with this one (%(name)s)."
+    default_violation_error_message = _(
+        "Another current version conflicts with this one (%(name)s)."
+    )
 
     def __init__(self, *, fields, name, violation_error_code=None, violation_error_message=None):
         self.fields = tuple(fields)

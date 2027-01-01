@@ -5,6 +5,7 @@ from typing import Any
 from django.db import models, router, transaction
 from django.db.models import F, Q
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 from django_temporal_core.audit import AuditedModel
 
 from .signals import coverage_replaced
@@ -13,20 +14,26 @@ from .signals import coverage_replaced
 class Dataset(AuditedModel):
     """A set of data whose coverage is computed and replaced as a whole."""
 
-    code = models.CharField(max_length=100, unique=True)
-    name = models.CharField(max_length=200)
+    code = models.CharField(_("code"), max_length=100, unique=True)
+    name = models.CharField(_("name"), max_length=200)
     source = models.CharField(
-        max_length=200, blank=True, db_comment="Who provides the data; empty if not stated."
+        _("source"),
+        max_length=200,
+        blank=True,
+        db_comment="Who provides the data; empty if not stated.",
     )
-    url = models.URLField(max_length=500, blank=True)
-    license = models.CharField(max_length=200, blank=True)
+    url = models.URLField(_("url"), max_length=500, blank=True)
+    license = models.CharField(_("license"), max_length=200, blank=True)
     computed_at = models.DateTimeField(
+        _("computed at"),
         null=True,
         editable=False,
         db_comment="When the coverage was last replaced; NULL if it never was.",
     )
 
     class Meta:
+        verbose_name = _("dataset")
+        verbose_name_plural = _("datasets")
         ordering = ["code"]
 
     def __str__(self):
@@ -63,13 +70,13 @@ class Stage(models.TextChoices):
     """How far the data went. Only published data can open anything."""
 
     #: The source says it has the data; nothing was fetched.
-    ANNOUNCED = "announced"
-    COLLECTING = "collecting"
+    ANNOUNCED = "announced", _("Announced")
+    COLLECTING = "collecting", _("Collecting")
     #: Stored here, not checked yet.
-    INTEGRATED = "integrated"
+    INTEGRATED = "integrated", _("Integrated")
     #: Checked, not published yet.
-    VALIDATED = "validated"
-    PUBLISHED = "published"
+    VALIDATED = "validated", _("Validated")
+    PUBLISHED = "published", _("Published")
 
 
 class CoverageQuerySet(models.QuerySet):
@@ -94,37 +101,61 @@ class CoverageRecord(AuditedModel):
     """
 
     # Withdrawing the coverage first tells the listeners of coverage_replaced.
-    dataset = models.ForeignKey(Dataset, on_delete=models.PROTECT, related_name="coverage")
+    dataset = models.ForeignKey(
+        Dataset, verbose_name=_("dataset"), on_delete=models.PROTECT, related_name="coverage"
+    )
     domain = models.CharField(
-        max_length=100, db_comment="Context of consultation, such as population or politics."
+        _("domain"),
+        max_length=100,
+        db_comment="Context of consultation, such as population or politics.",
     )
     subject_kind = models.CharField(
-        max_length=100, db_comment="Type of thing covered, such as territory or sensor."
+        _("subject kind"),
+        max_length=100,
+        db_comment="Type of thing covered, such as territory or sensor.",
     )
     subject_key = models.CharField(
-        max_length=200, db_comment="Stable identifier in the application that owns the subject."
+        _("subject key"),
+        max_length=200,
+        db_comment="Stable identifier in the application that owns the subject.",
     )
     granularity = models.CharField(
+        _("granularity"),
         max_length=100,
         blank=True,
         db_comment="Level of detail of the data, such as country or city; empty if irrelevant.",
     )
     valid_from = models.DateField(
-        null=True, blank=True, db_comment="First day covered; NULL if there is no limit."
+        _("valid from"),
+        null=True,
+        blank=True,
+        db_comment="First day covered; NULL if there is no limit.",
     )
     valid_to = models.DateField(
-        null=True, blank=True, db_comment="First day no longer covered; NULL if there is no limit."
+        _("valid to"),
+        null=True,
+        blank=True,
+        db_comment="First day no longer covered; NULL if there is no limit.",
     )
     stage = models.CharField(
-        max_length=16, choices=Stage, db_comment="Only published data can open anything."
+        _("stage"),
+        max_length=16,
+        choices=Stage,
+        db_comment="Only published data can open anything.",
     )
     is_complete = models.BooleanField(
-        default=True, db_comment="False when part of the expected data is missing."
+        _("is complete"),
+        default=True,
+        db_comment="False when part of the expected data is missing.",
     )
     expires_at = models.DateTimeField(
-        null=True, blank=True, db_comment="When the data becomes stale; NULL if it never does."
+        _("expires at"),
+        null=True,
+        blank=True,
+        db_comment="When the data becomes stale; NULL if it never does.",
     )
     audience = models.CharField(
+        _("audience"),
         max_length=100,
         blank=True,
         db_comment="Who may know that this data exists; empty for everyone.",
@@ -134,6 +165,8 @@ class CoverageRecord(AuditedModel):
     objects: Any = CoverageQuerySet.as_manager()
 
     class Meta:
+        verbose_name = _("coverage record")
+        verbose_name_plural = _("coverage records")
         ordering = ["domain", "subject_kind", "subject_key", "valid_from", "id"]
         indexes = [models.Index(fields=["domain", "subject_kind", "subject_key"])]
         constraints = [
@@ -158,20 +191,28 @@ class CoveragePolicy(AuditedModel):
     Several policies may grant the same capability: one is enough.
     """
 
-    domain = models.CharField(max_length=100)
+    domain = models.CharField(_("domain"), max_length=100)
     capability = models.CharField(
-        max_length=100, db_comment="Action allowed, such as open_profile or navigate_children."
+        _("capability"),
+        max_length=100,
+        db_comment="Action allowed, such as open_profile or navigate_children.",
     )
     granularity = models.CharField(
-        max_length=100, blank=True, db_comment="Level of detail required; empty for any."
+        _("granularity"),
+        max_length=100,
+        blank=True,
+        db_comment="Level of detail required; empty for any.",
     )
     accepts_partial = models.BooleanField(
-        default=False, db_comment="Whether incomplete data is enough."
+        _("accepts partial"), default=False, db_comment="Whether incomplete data is enough."
     )
-    accepts_stale = models.BooleanField(default=False, db_comment="Whether stale data is enough.")
+    accepts_stale = models.BooleanField(
+        _("accepts stale"), default=False, db_comment="Whether stale data is enough."
+    )
 
     class Meta:
-        verbose_name_plural = "coverage policies"
+        verbose_name = _("coverage policy")
+        verbose_name_plural = _("coverage policies")
         ordering = ["domain", "capability", "granularity"]
         constraints = [
             models.UniqueConstraint(
@@ -188,21 +229,21 @@ class Authority(models.TextChoices):
     """Who speaks through a dataset, from the first to the last to be believed."""
 
     #: The body in charge of this data for this subject, such as a national statistics office.
-    OFFICIAL = "official"
-    INTERNATIONAL = "international"
+    OFFICIAL = "official", _("Official")
+    INTERNATIONAL = "international", _("International")
     #: Research and collaborative projects.
-    COMMUNITY = "community"
+    COMMUNITY = "community", _("Community")
 
 
 class Role(models.TextChoices):
     """What a dataset is used for, next to the others."""
 
     #: The one to show first. The others never change what it says.
-    REFERENCE = "reference"
+    REFERENCE = "reference", _("Reference")
     #: Adds what the reference lacks.
-    ENRICHMENT = "enrichment"
+    ENRICHMENT = "enrichment", _("Enrichment")
     #: Is compared with the reference, to find mistakes.
-    VALIDATION = "validation"
+    VALIDATION = "validation", _("Validation")
 
 
 class SourceRule(AuditedModel):
@@ -214,38 +255,54 @@ class SourceRule(AuditedModel):
     ``SourceRanking``.
     """
 
-    dataset = models.ForeignKey(Dataset, on_delete=models.CASCADE, related_name="rules")
-    domain = models.CharField(
-        max_length=100, db_comment="Type of data, as in the coverage: population, borders."
+    dataset = models.ForeignKey(
+        Dataset, verbose_name=_("dataset"), on_delete=models.CASCADE, related_name="rules"
     )
-    subject_kind = models.CharField(max_length=100, db_comment="As in the coverage.")
+    domain = models.CharField(
+        _("domain"),
+        max_length=100,
+        db_comment="Type of data, as in the coverage: population, borders.",
+    )
+    subject_kind = models.CharField(
+        _("subject kind"), max_length=100, db_comment="As in the coverage."
+    )
     subject_key = models.CharField(
-        max_length=200, blank=True, db_comment="As in the coverage; empty for every subject."
+        _("subject key"),
+        max_length=200,
+        blank=True,
+        db_comment="As in the coverage; empty for every subject.",
     )
     authority = models.CharField(
-        max_length=16, choices=Authority, db_comment="Official sources come first."
+        _("authority"), max_length=16, choices=Authority, db_comment="Official sources come first."
     )
     position = models.SmallIntegerField(
+        _("position"),
         default=0,
-        help_text="Leave 0 to follow the authority. A smaller number comes before every "
-        "authority, a larger one after.",
+        help_text=_(
+            "Leave 0 to follow the authority. A smaller number comes before every "
+            "authority, a larger one after."
+        ),
         db_comment="Compared before the authority; the smallest comes first.",
     )
     support = models.CharField(
+        _("support"),
         max_length=16,
         choices=[choice for choice in Role.choices if choice[0] != Role.REFERENCE],
         default=Role.ENRICHMENT,
-        help_text="What the dataset is used for when another one is the reference.",
+        help_text=_("What the dataset is used for when another one is the reference."),
         db_comment="Role of the dataset when another one is the reference.",
     )
     note = models.CharField(
+        _("note"),
         max_length=300,
         blank=True,
-        help_text="For the other administrators: which subject it is, why this authority.",
+        help_text=_("For the other administrators: which subject it is, why this authority."),
         db_comment="For the back office only.",
     )
 
     class Meta:
+        verbose_name = _("source rule")
+        verbose_name_plural = _("source rules")
         ordering = ["domain", "subject_kind", "subject_key", "position", "id"]
         constraints = [
             models.UniqueConstraint(
@@ -272,18 +329,32 @@ class CoverageGap(AuditedModel):
     It is computed, and grants nothing: it only shows what is left to find.
     """
 
-    domain = models.CharField(max_length=100, db_comment="As in the coverage.")
-    subject_kind = models.CharField(max_length=100, db_comment="As in the coverage.")
-    subject_key = models.CharField(max_length=200, db_comment="As in the coverage.")
-    label = models.CharField(
-        max_length=300, blank=True, db_comment="Name of the subject, for the back office only."
+    domain = models.CharField(_("domain"), max_length=100, db_comment="As in the coverage.")
+    subject_kind = models.CharField(
+        _("subject kind"), max_length=100, db_comment="As in the coverage."
     )
-    valid_from = models.DateField(null=True, blank=True, db_comment="First day without data.")
+    subject_key = models.CharField(
+        _("subject key"), max_length=200, db_comment="As in the coverage."
+    )
+    label = models.CharField(
+        _("label"),
+        max_length=300,
+        blank=True,
+        db_comment="Name of the subject, for the back office only.",
+    )
+    valid_from = models.DateField(
+        _("valid from"), null=True, blank=True, db_comment="First day without data."
+    )
     valid_to = models.DateField(
-        null=True, blank=True, db_comment="First day with data again; NULL if still missing."
+        _("valid to"),
+        null=True,
+        blank=True,
+        db_comment="First day with data again; NULL if still missing.",
     )
 
     class Meta:
+        verbose_name = _("coverage gap")
+        verbose_name_plural = _("coverage gaps")
         ordering = ["domain", "label", "valid_from", "id"]
         indexes = [models.Index(fields=["domain", "subject_kind", "subject_key"])]
         constraints = [

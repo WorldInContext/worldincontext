@@ -10,6 +10,8 @@ from django.http import HttpResponseRedirect
 from django.urls import reverse
 from django.utils.html import format_html, format_html_join
 from django.utils.text import capfirst
+from django.utils.translation import gettext_lazy as _
+from django.utils.translation import override
 from django_boosted import AdminBoostModel, admin_boost_link, admin_boost_view
 
 from .exceptions import TemporalError
@@ -40,11 +42,11 @@ class AuditedAdmin(AdminBoostModel):
 
     audit_fields = ("created_by_link", "created_at", "updated_by_link", "updated_at")
 
-    @admin.display(description="created by")
+    @admin.display(description=_("created by"))
     def created_by_link(self, obj):
         return _user_link(obj.created_by)
 
-    @admin.display(description="updated by")
+    @admin.display(description=_("updated by"))
     def updated_by_link(self, obj):
         return _user_link(obj.updated_by)
 
@@ -61,7 +63,7 @@ class AuditedAdmin(AdminBoostModel):
         if obj is None:
             return fieldsets
         pairs = [self.audit_fields[:2], self.audit_fields[2:]]
-        return [*fieldsets, ("Audit", {"fields": pairs})]
+        return [*fieldsets, (_("Audit"), {"fields": pairs})]
 
 
 class ReferenceAdmin(AuditedAdmin):
@@ -87,7 +89,7 @@ class SharedAdmin(ReferenceAdmin):
         fields = super().get_readonly_fields(request, obj)
         return [*fields, "records"] if obj else fields
 
-    @admin.display(description="used by")
+    @admin.display(description=_("used by"))
     def records(self, obj):
         """A link to the rows of each model that refer to this one."""
         links = []
@@ -125,17 +127,17 @@ class PlaceAdmin(SharedAdmin):
     def has_delete_permission(self, request, obj=None):
         return False
 
-    @admin.display(description="on the map", boolean=True)
+    @admin.display(description=_("on the map"), boolean=True)
     def is_located(self, obj):
         return obj.latitude is not None
 
 
 class StateFilter(admin.SimpleListFilter):
-    title = "state"
+    title = _("state")
     parameter_name = "state"
 
     def lookups(self, request, model_admin):
-        return [("current", "Current"), ("past", "Replaced or retracted")]
+        return [("current", _("Current")), ("past", _("Replaced or retracted"))]
 
     def queryset(self, request, queryset):
         if self.value() in ("current", "past"):
@@ -159,15 +161,15 @@ class VersionedAdmin(AuditedAdmin):
     revisions: Sequence[str] = ("correct", "change", "retract")
     list_filter: list = [StateFilter]
 
-    @admin.display(description="valid", ordering="valid_from_earliest")
+    @admin.display(description=_("valid"), ordering="valid_from_earliest")
     def period(self, obj):
         return format_html('<span style="white-space: nowrap">{}</span>', obj.valid)
 
-    @admin.display(description="state", ordering="known_to")
+    @admin.display(description=_("state"), ordering="known_to")
     def state(self, obj):
         if obj.known_to is None:
-            return self.format_label("Current", "success", size="small")
-        return self.format_label("Past", "secondary", size="small")
+            return self.format_label(_("Current"), "success", size="small")
+        return self.format_label(_("Past"), "secondary", size="small")
 
     def has_change_permission(self, request, obj=None):
         return False  # The usual form would overwrite a version.
@@ -191,19 +193,19 @@ class VersionedAdmin(AuditedAdmin):
             return self._url(view, obj)
         return None
 
-    @admin_boost_link("Correct")
+    @admin_boost_link(_("Correct"))
     def correct_link(self, request, obj):
         return self._revision_link(request, obj, "correct", "record_correction")
 
-    @admin_boost_link("Record a change")
+    @admin_boost_link(_("Record a change"))
     def change_link(self, request, obj):
         return self._revision_link(request, obj, "change", "record_change")
 
-    @admin_boost_link("Retract")
+    @admin_boost_link(_("Retract"))
     def retract_link(self, request, obj):
         return self._revision_link(request, obj, "retract", "record_retraction")
 
-    @admin_boost_view("list", "Versions", requires_object=True)
+    @admin_boost_view("list", _("Versions"), requires_object=True)
     def versions_view(self, request, obj):
         versions = self.get_queryset(request).filter(record_id=obj.record_id)
         if related := self.get_list_select_related(request):
@@ -212,7 +214,7 @@ class VersionedAdmin(AuditedAdmin):
         return {
             "queryset": versions.order_by("-known_from", "-pk"),
             "list_display": [*columns, "created_by_link", "updated_by_link"],
-            "title": f"Versions of {obj}",
+            "title": _("Versions of %(obj)s") % {"obj": obj},
         }
 
     def _refuse(self, request, obj, revision):
@@ -221,11 +223,12 @@ class VersionedAdmin(AuditedAdmin):
             raise PermissionDenied
         if obj.known_to is None:
             return None
-        messages.error(request, "This version is no longer the current one.")
+        messages.error(request, _("This version is no longer the current one."))
         return HttpResponseRedirect(self._url("versions_view", obj))
 
     def _done(self, request, obj, message):
-        self.log_change(request, obj, message)
+        with override(None):  # The history is for everyone: it stays in English.
+            self.log_change(request, obj, str(message))
         messages.success(request, message)
         return HttpResponseRedirect(self._url("change", obj))
 
@@ -259,28 +262,30 @@ class VersionedAdmin(AuditedAdmin):
             return self._done(request, version, done)
         return {"form": form, "has_change_permission": True, **context}
 
-    @admin_boost_view("adminform", "Correct", permission=_checked_by_the_view, hidden=True)
+    @admin_boost_view("adminform", _("Correct"), permission=_checked_by_the_view, hidden=True)
     def record_correction(self, request, obj, form=None):
         return self._revise(
             request,
             obj,
             "correct",
             form,
-            "Correction recorded.",
+            _("Correction recorded."),
             blank=["published_on"],
-            title="Correct what was recorded",
-            subtitle="What was recorded is wrong or incomplete. It stays in the history.",
-            save_label="Record the correction",
+            title=_("Correct what was recorded"),
+            subtitle=_("What was recorded is wrong or incomplete. It stays in the history."),
+            save_label=_("Record the correction"),
         )
 
-    @admin_boost_view("adminform", "Record a change", permission=_checked_by_the_view, hidden=True)
+    @admin_boost_view(
+        "adminform", _("Record a change"), permission=_checked_by_the_view, hidden=True
+    )
     def record_change(self, request, obj, form=None):
         return self._revise(
             request,
             obj,
             "change",
             form,
-            "Change recorded.",
+            _("Change recorded."),
             hidden=["valid_to_earliest", "valid_to_latest", "valid_to_precision"],
             blank=[
                 "published_on",
@@ -288,22 +293,25 @@ class VersionedAdmin(AuditedAdmin):
                 "valid_from_latest",
                 "valid_from_precision",
             ],
-            title="Record a change in the world",
-            subtitle="Give the new values and when they start. The current ones end that day.",
-            save_label="Record the change",
+            title=_("Record a change in the world"),
+            subtitle=_("Give the new values and when they start. The current ones end that day."),
+            save_label=_("Record the change"),
         )
 
     @admin_boost_view(
-        "confirm", "Retract", permission=_checked_by_the_view, requires_object=True, hidden=True
+        "confirm", _("Retract"), permission=_checked_by_the_view, requires_object=True, hidden=True
     )
     def record_retraction(self, request, obj, confirmed=False):
         if refusal := self._refuse(request, obj, "retract"):
             return refusal
         if not confirmed:
             return {
-                "confirm": f"Stop holding “{obj}” to be true, without replacing it? "
-                "It stays in the history.",
-                "choices": ["Retract", "Cancel"],
+                "confirm": _(
+                    "Stop holding “%(obj)s” to be true, without replacing it? It stays in the "
+                    "history."
+                )
+                % {"obj": obj},
+                "choices": [_("Retract"), _("Cancel")],
                 "confirm_class": "danger",
             }
         try:
@@ -311,4 +319,4 @@ class VersionedAdmin(AuditedAdmin):
         except TemporalError as error:  # Someone else has just revised it.
             messages.error(request, str(error))
             return HttpResponseRedirect(self._url("versions_view", obj))
-        return self._done(request, obj, "Version retracted.")
+        return self._done(request, obj, _("Version retracted."))

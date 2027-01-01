@@ -1,4 +1,5 @@
 from django.contrib import admin
+from django.utils.translation import gettext_lazy as _
 from django_temporal_core.admin import (
     ReferenceAdmin,
     StateFilter,
@@ -13,7 +14,7 @@ from .models import Kind, Site
 class KindAdmin(ReferenceAdmin):
     list_display = ["code", "name", "position"]
     search_fields = ["code", "name"]
-    sites = related_list_link("Sites", "django_heritage.site", "kind")
+    sites = related_list_link(_("Sites"), "django_heritage.site", "kind")
 
 
 @admin.register(Site)

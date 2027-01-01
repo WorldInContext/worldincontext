@@ -1,0 +1,295 @@
+# French translation.
+msgid ""
+msgstr ""
+"Report-Msgid-Bugs-To: \n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;\n"
+
+#: admin.py
+msgid "created by"
+msgstr "créé par"
+
+#: admin.py
+msgid "updated by"
+msgstr "modifié par"
+
+#: admin.py
+msgid "Audit"
+msgstr "Suivi"
+
+#: admin.py
+msgid "used by"
+msgstr "utilisé par"
+
+#: admin.py
+msgid "on the map"
+msgstr "sur la carte"
+
+#: admin.py
+msgid "state"
+msgstr "état"
+
+#: admin.py
+msgid "Current"
+msgstr "Actuelle"
+
+#: admin.py
+msgid "Replaced or retracted"
+msgstr "Remplacée ou retirée"
+
+#: admin.py
+msgid "valid"
+msgstr "valable"
+
+#: admin.py
+msgid "Past"
+msgstr "Passée"
+
+#: admin.py
+msgid "Correct"
+msgstr "Corriger"
+
+#: admin.py
+msgid "Record a change"
+msgstr "Enregistrer un changement"
+
+#: admin.py
+msgid "Retract"
+msgstr "Retirer"
+
+#: admin.py
+msgid "Versions"
+msgstr "Versions"
+
+#: admin.py
+#, python-format
+msgid "Versions of %(obj)s"
+msgstr "Versions de %(obj)s"
+
+#: admin.py models.py
+msgid "This version is no longer the current one."
+msgstr "Cette version n’est plus la version actuelle."
+
+#: admin.py
+msgid "Correction recorded."
+msgstr "Correction enregistrée."
+
+#: admin.py
+msgid "Correct what was recorded"
+msgstr "Corriger ce qui a été enregistré"
+
+#: admin.py
+msgid "What was recorded is wrong or incomplete. It stays in the history."
+msgstr "Ce qui a été enregistré est faux ou incomplet. Cela reste dans l’historique."
+
+#: admin.py
+msgid "Record the correction"
+msgstr "Enregistrer la correction"
+
+#: admin.py
+msgid "Change recorded."
+msgstr "Changement enregistré."
+
+#: admin.py
+msgid "Record a change in the world"
+msgstr "Enregistrer un changement dans le monde"
+
+#: admin.py
+msgid "Give the new values and when they start. The current ones end that day."
+msgstr "Donnez les nouvelles valeurs et leur début. Les valeurs actuelles s’arrêtent ce jour-là."
+
+#: admin.py
+msgid "Record the change"
+msgstr "Enregistrer le changement"
+
+#: admin.py
+#, python-format
+msgid "Stop holding “%(obj)s” to be true, without replacing it? It stays in the history."
+msgstr "Ne plus considérer « %(obj)s » comme vrai, sans le remplacer ? Il reste dans l’historique."
+
+#: admin.py
+msgid "Cancel"
+msgstr "Annuler"
+
+#: admin.py
+msgid "Version retracted."
+msgstr "Version retirée."
+
+#: apps.py
+msgid "Temporal core"
+msgstr "Données datées"
+
+#: constraints.py
+#, python-format
+msgid "Another current version conflicts with this one (%(name)s)."
+msgstr "Une autre version actuelle contredit celle-ci (%(name)s)."
+
+#: models.py
+msgid "code"
+msgstr "code"
+
+#: models.py
+msgid "name"
+msgstr "nom"
+
+#: models.py
+msgid "publisher"
+msgstr "éditeur"
+
+#: models.py
+msgid "url"
+msgstr "adresse"
+
+#: models.py
+msgid "license"
+msgstr "licence"
+
+#: models.py
+msgid "note"
+msgstr "note"
+
+#: models.py
+msgid "is published"
+msgstr "publié"
+
+#: models.py
+msgid "source"
+msgstr "source"
+
+#: models.py
+msgid "sources"
+msgstr "sources"
+
+#: models.py
+msgid "scheme"
+msgstr "registre"
+
+#: models.py
+msgid "level"
+msgstr "niveau"
+
+#: models.py
+msgid "latitude"
+msgstr "latitude"
+
+#: models.py
+msgid "longitude"
+msgstr "longitude"
+
+#: models.py
+msgid "area km2"
+msgstr "surface (km²)"
+
+#: models.py
+msgid "citation"
+msgstr "citation"
+
+#: models.py
+msgid "place"
+msgstr "lieu"
+
+#: models.py
+msgid "places"
+msgstr "lieux"
+
+#: models.py
+msgid "record id"
+msgstr "identifiant du fait"
+
+#: models.py
+msgid "valid from earliest"
+msgstr "début, au plus tôt"
+
+#: models.py
+msgid "valid from latest"
+msgstr "début, au plus tard"
+
+#: models.py
+msgid "valid from precision"
+msgstr "précision du début"
+
+#: models.py
+msgid "valid to earliest"
+msgstr "fin, au plus tôt"
+
+#: models.py
+msgid "valid to latest"
+msgstr "fin, au plus tard"
+
+#: models.py
+msgid "valid to precision"
+msgstr "précision de la fin"
+
+#: models.py
+msgid "known from"
+msgstr "connu depuis"
+
+#: models.py
+msgid "known to"
+msgstr "connu jusqu’au"
+
+#: models.py
+msgid "published on"
+msgstr "publié le"
+
+#: values.py
+msgid "Day"
+msgstr "Jour"
+
+#: values.py
+msgid "Month"
+msgstr "Mois"
+
+#: values.py
+msgid "Year"
+msgstr "Année"
+
+#: values.py
+msgid "Decade"
+msgstr "Décennie"
+
+#: values.py
+msgid "Century"
+msgstr "Siècle"
+
+#: values.py
+msgid "Approximate"
+msgstr "Approximative"
+
+#: values.py
+msgid "Open"
+msgstr "Sans limite"
+
+#: values.py
+msgid "Unknown"
+msgstr "Inconnu"
+
+#: values.py
+#, python-format
+msgid "A bound of precision '%(precision)s' carries no date."
+msgstr "Une limite de précision « %(precision)s » n’a pas de date."
+
+#: values.py
+msgid "earliest and latest must be datetime.date values, not datetimes."
+msgstr "Le plus tôt et le plus tard doivent être des dates, sans heure."
+
+#: values.py
+msgid "earliest must not be after latest."
+msgstr "La date au plus tôt ne peut pas suivre la date au plus tard."
+
+#: values.py
+#, python-format
+msgid "%(earliest)s..%(latest)s is not exactly one %(precision)s."
+msgstr "%(earliest)s..%(latest)s ne correspond pas exactement à la précision « %(precision)s »."
+
+#: values.py
+#, python-format
+msgid "%(name)s must be a date or a PartialDate; use PartialDate.open() or PartialDate.unknown() when there is no date."
+msgstr "%(name)s doit être une date ou une PartialDate ; utilisez PartialDate.open() ou PartialDate.unknown() quand il n’y a pas de date."
+
+#: values.py
+msgid "The range is empty: it cannot start on or after its end."
+msgstr "La période est vide : elle ne peut pas commencer à sa fin ou après."
