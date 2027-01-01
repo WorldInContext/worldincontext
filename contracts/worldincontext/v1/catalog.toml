@@ -1211,6 +1211,7 @@ django_organizationatlas_organizationatlasperson = ["id", "source", "code", "sam
 django_organizationatlas_organizationatlasdata = ["content_type_id", "object_id", "data_type_id", "value"]
 django_organizationatlas_organizationatlasdatatype = ["id", "data_type", "category_id"]
 django_organizationatlas_organizationatlasreferencecategory = ["id", "name"]
+django_organizationatlas_organizationatlaspartyrole = ["party_content_type_id", "party_object_id"]
 
 [[query]]
 id = "person_career"

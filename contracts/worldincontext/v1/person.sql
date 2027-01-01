@@ -1,7 +1,7 @@
 -- The usual name of a person, from a code. One row at most.
 -- $1 text: scheme of the code.
 -- $2 text: code.
--- Only someone that a published source shows: for a vote, a declaration of interests or an office.
+-- Only someone that a source shows: for a vote, a declaration of interests, an office or a career.
 -- The name of the chambers comes first: it is the one beside the votes.
 -- "biography" is the code of the life of this person, if a source ties it to this code.
 WITH named AS (
@@ -86,6 +86,15 @@ FROM (
             FROM django_parliament_declaration AS declaration
             JOIN django_temporal_core_source AS source ON source.id = declaration.source_id
             WHERE declaration.participant_id = participant.id AND source.is_published
+        ) OR EXISTS (
+            -- A member who left for the government before any vote still has a career to read.
+            SELECT 1
+            FROM record
+            JOIN django_content_type AS party
+              ON party.app_label = 'django_organizationatlas'
+             AND party.model = 'organizationatlasperson'
+            JOIN django_organizationatlas_organizationatlaspartyrole AS role
+              ON role.party_content_type_id = party.id AND role.party_object_id = record.id
         ))
     UNION ALL
     SELECT coalesce(kept.name, person.name), 2

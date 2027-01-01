@@ -1009,6 +1009,20 @@ async fn a_territory_leads_to_its_laws_and_their_ballots() {
 }
 
 #[tokio::test]
+async fn a_member_who_never_voted_is_named_when_their_career_is_told() {
+    let (app, mut database) = start("careers").await;
+    database
+        .execute("TRUNCATE django_parliament_declaration, django_parliament_vote CASCADE")
+        .await
+        .unwrap();
+    let (status, body) = get(&app, "/v1/people/demo/0").await;
+    assert_eq!(status, 200, "{body}");
+    // Nothing tells anything about this one.
+    let (status, _) = get(&app, "/v1/people/demo/1").await;
+    assert_eq!(status, 404);
+}
+
+#[tokio::test]
 async fn a_leader_leads_to_the_life_that_has_their_code() {
     let (app, mut database) = start("lives").await;
     database

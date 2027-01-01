@@ -55,7 +55,17 @@ _IDENTITIES = """
         JOIN django_organizationatlas_organizationatlasperson AS person
           ON person.id = item.object_id
     ),
-    tied AS (SELECT scheme, code, min(root) AS root FROM record GROUP BY scheme, code)
+    tied AS (SELECT scheme, code, min(root) AS root FROM record GROUP BY scheme, code),
+    career AS (
+        SELECT DISTINCT coalesce(person.same_as_id, person.id) AS root
+        FROM django_organizationatlas_organizationatlaspartyrole AS role
+        JOIN django_content_type AS party
+          ON party.id = role.party_content_type_id
+         AND party.app_label = 'django_organizationatlas'
+         AND party.model = 'organizationatlasperson'
+        JOIN django_organizationatlas_organizationatlasperson AS person
+          ON person.id = role.party_object_id
+    )
     SELECT
         identity.scheme, identity.code, identity.name, identity.person_id,
         tied.root,
@@ -72,9 +82,19 @@ _IDENTITIES = """
             JOIN django_parliament_chamber AS chamber ON chamber.id = legislature.chamber_id
             WHERE vote.participant_id = identity.participant_id
             LIMIT 1
-        ) AS chamber
+        ) AS chamber,
+        identity.participant_id IS NOT NULL AND (
+            career.root IS NOT NULL OR EXISTS (
+                SELECT 1
+                FROM django_parliament_declaration AS declaration
+                JOIN django_temporal_core_source AS source
+                  ON source.id = declaration.source_id AND source.is_published
+                WHERE declaration.participant_id = identity.participant_id
+            )
+        ) AS is_told
     FROM identity
     LEFT JOIN tied ON tied.scheme = identity.scheme AND tied.code = identity.code
+    LEFT JOIN career ON career.root = tied.root
 """
 
 
@@ -102,7 +122,7 @@ def _offices():
 
 
 def _ties(row):
-    scheme, code, _, mandate, career, _ = row
+    scheme, code, _, mandate, career, *_ = row
     ties = [("career", career)] * bool(career) + [("mandate", mandate)] * bool(mandate)
     return [*ties, ("code", (scheme, code))]
 
@@ -111,6 +131,12 @@ def _told(life):
     """What tells someone apart from a namesake: `physicienne · 1867 – 1934`."""
     dates = " – ".join(filter(None, (life.born, life.died)))
     return " · ".join(filter(None, (life.description, dates)))
+
+
+def _opens(row, offices, lives):
+    """Whether the API has something to show for this code: see person.sql."""
+    scheme, code, _, mandate, _, chamber, is_told = row
+    return bool(chamber or is_told or mandate in offices or (scheme == _WIKIDATA and code in lives))
 
 
 def collect(reference):
@@ -134,13 +160,14 @@ def collect(reference):
         # The code of the votes opens them and the career. Wikidata only knows the career and the
         # life.
         known.sort(key=lambda row: (row[5] is None, row[0] == _WIKIDATA, row[0], row[1]))
-        scheme, code, name, _, root, chamber = known[0]
+        opening = next((row for row in known if _opens(row, offices, lives)), None)
+        if opening is None:
+            continue
+        scheme, code, name, _, _, chamber, _ = opening
         held = max((offices[row[3]] for row in known if row[3] in offices), default=None)
         life = next(
             (lives[row[1]] for row in known if row[0] == _WIKIDATA and row[1] in lives), None
         )
-        if chamber is None and held is None and root is None and life is None:
-            continue  # Nothing would open.
         names = [row[2] for row in known]
         if life and scheme == _WIKIDATA:
             name = life.name  # Several sources can name them: not all write the whole name.

@@ -17,7 +17,12 @@ from django_geography_core.models import (
     TerritoryRelation,
 )
 from django_mandates.models import IdentifierScheme, Person, PersonCode
-from django_parliament.models import Text
+from django_organizationatlas.models import (
+    OrganizationAtlasPartyRole,
+    OrganizationAtlasPerson,
+)
+from django_organizationatlas.services.person_matches import add_person_code
+from django_parliament.models import Participant, Text
 from django_temporal_core import PartialDate, TemporalRange
 from django_temporal_core.models import Source
 
@@ -157,6 +162,27 @@ def test_someone_with_several_codes_is_found_once(world):
     run()
     found = Entry.objects.filter(kind="person", spellings__contains="|ada|")
     assert [one.key for one in found] == ["demo/0"]  # the code of the votes
+
+
+def test_only_a_code_that_opens_is_offered(world):
+    """A member who never voted has a sheet when a source tells their career, and only then."""
+    role = OrganizationAtlasPartyRole.objects.filter(source="demo-careers").first()
+    for code, name in (("7", "Grace Career"), ("8", "Nina Nothing"), ("9", "Ada Exemple")):
+        Participant.objects.create(scheme="demo", code=code, name=name)
+        person = OrganizationAtlasPerson.objects.create(
+            first_name=name, source="demo-careers", code=code
+        )
+        add_person_code(person, "demo", code, source="test")
+        if code == "7":
+            role.pk, role.party = None, person
+            role.save()
+        if code == "9":
+            add_person_code(person, "wikidata", "P1", source="test")
+    run()
+    assert Entry.objects.get(spellings__contains="|grace career|").key == "demo/7"
+    assert not Entry.objects.filter(spellings__contains="|nina nothing|").exists()
+    # The code of the chamber has nothing to show for her, and the one of her life does.
+    assert Entry.objects.get(spellings__contains="|ada exemple|").key == "wikidata/P1"
 
 
 def test_the_widely_known_are_found_once_even_if_they_led(world):
