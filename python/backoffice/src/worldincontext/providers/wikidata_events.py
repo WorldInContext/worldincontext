@@ -307,7 +307,3 @@ def _julian(dates):
         written = " au ".join(dict.fromkeys(days))
         start = "du" if len(set(days)) > 1 else "le"
         yield f"Dans le calendrier julien, alors en usage : {start} {written}."
-
-
-
-
