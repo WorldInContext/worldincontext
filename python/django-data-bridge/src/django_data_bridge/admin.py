@@ -7,6 +7,8 @@ from django.http import FileResponse, HttpResponseRedirect
 from django.template.response import TemplateResponse
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
+from django.utils.translation import ngettext
 from django_boosted import AdminBoostModel, admin_boost_link, admin_boost_view
 
 from .copies import copy_form
@@ -36,6 +38,8 @@ _FRESHNESS_COLORS = {
     Level.DISABLED: "secondary",
     Level.REMOVED: "secondary",
 }
+#: The reasons given by ``find_retries()``.
+_RETRIES = {"failed": _("Failed"), "skipped": _("Skipped"), "empty": _("Empty")}
 _RUN = "django_data_bridge.run_pipeline"
 
 
@@ -107,35 +111,37 @@ class PipelineAdmin(ReadOnlyAdmin):
     def get_queryset(self, request):
         return super().get_queryset(request).with_activity()
 
-    @admin.display(description="state")
+    @admin.display(description=_("state"))
     def freshness_label(self, obj):
         level = freshness(obj, _declared(obj)).level
         label = Run.Cause(obj.cause).label if level == Level.FAILING and obj.cause else level.label
         return self.format_label(label, _FRESHNESS_COLORS[level], size="small")
 
-    @admin.display(description="last update", ordering="published_at")
+    @admin.display(description=_("last update"), ordering="published_at")
     def last_update(self, obj):
         return obj.published_at
 
-    @admin.display(description="next refresh")
+    @admin.display(description=_("next refresh"))
     def next_refresh(self, obj):
         if obj.running or obj.queued:
             return "-"
         when = freshness(obj, _declared(obj)).next_refresh
         if when is None:
             return "-"
-        return when if when > timezone.now() else "as soon as possible"
+        return when if when > timezone.now() else _("as soon as possible")
 
-    @admin.display(description="refresh")
+    @admin.display(description=_("refresh"))
     def rhythm(self, obj):
         pipeline = _declared(obj)
         if pipeline is None or not obj.is_enabled or obj.refresh_days == 0:
-            return "stopped"
+            return _("stopped")
         if every := interval(obj, pipeline):
-            return "every day" if every.days == 1 else f"every {every.days} days"
-        return "fixed edition" if pipeline.provider else "after its sources"
+            if every.days == 1:
+                return _("every day")
+            return _("every %(days)s days") % {"days": every.days}
+        return _("fixed edition") if pipeline.provider else _("after its sources")
 
-    @admin.display(description="license")
+    @admin.display(description=_("license"))
     def license(self, obj):
         pipeline = _declared(obj)
         return pipeline.provider.describe().license if pipeline and pipeline.provider else "-"
@@ -160,63 +166,83 @@ class PipelineAdmin(ReadOnlyAdmin):
         if failing[""]:
             messages.error(
                 request,
-                f"The last import failed: {', '.join(failing[''])}. The last valid data "
-                "is still in place. The reason is in the runs.",
+                _(
+                    "The last import failed: %(pipelines)s. The last valid data is still in "
+                    "place. The reason is in the runs."
+                )
+                % {"pipelines": ", ".join(failing[""])},
             )
         if failing[Run.Cause.REFUSED]:
             messages.error(
                 request,
-                f"The source refuses to answer us: {', '.join(failing[Run.Cause.REFUSED])}. "
-                "Waiting is rarely enough: check its conditions, or add a copy.",
+                _(
+                    "The source refuses to answer us: %(pipelines)s. Waiting is rarely enough: "
+                    "check its conditions, or add a copy."
+                )
+                % {"pipelines": ", ".join(failing[Run.Cause.REFUSED])},
             )
         if failing[Run.Cause.UNAVAILABLE]:
             messages.warning(
                 request,
-                f"The source is unavailable: {', '.join(failing[Run.Cause.UNAVAILABLE])}. It is "
-                "asked again by itself.",
+                _("The source is unavailable: %(pipelines)s. It is asked again by itself.")
+                % {"pipelines": ", ".join(failing[Run.Cause.UNAVAILABLE])},
             )
         if names[Level.UNCONFIGURED]:
             messages.info(
                 request,
-                f"Not configured: {', '.join(names[Level.UNCONFIGURED])}. "
-                f"Set {', '.join(sorted(unset))}.",
+                _("Not configured: %(pipelines)s. Set %(settings)s.")
+                % {
+                    "pipelines": ", ".join(names[Level.UNCONFIGURED]),
+                    "settings": ", ".join(sorted(unset)),
+                },
             )
         if names[Level.EMPTY]:
             messages.warning(
                 request,
-                f"Loaded, but without any data: {', '.join(names[Level.EMPTY])}. Check the source, "
-                "or what the import depends on.",
+                _(
+                    "Loaded, but without any data: %(pipelines)s. Check the source, or what the "
+                    "import depends on."
+                )
+                % {"pipelines": ", ".join(names[Level.EMPTY])},
             )
         if names[Level.COPY]:
             messages.warning(
                 request,
-                f"The source could not be reached: {', '.join(names[Level.COPY])}. The data comes "
-                "from a copy. The source is asked again every day.",
+                _(
+                    "The source could not be reached: %(pipelines)s. The data comes from a copy. "
+                    "The source is asked again every day."
+                )
+                % {"pipelines": ", ".join(names[Level.COPY])},
             )
         if names[Level.LATE]:
             messages.warning(
                 request,
-                f"Late: {', '.join(names[Level.LATE])}. Check that refresh_pipelines and the "
-                "task worker are running.",
+                _(
+                    "Late: %(pipelines)s. Check that refresh_pipelines and the task worker are "
+                    "running."
+                )
+                % {"pipelines": ", ".join(names[Level.LATE])},
             )
         ignored = len(names[Level.UNCONFIGURED]) + len(names[Level.DISABLED])
         if len(names[Level.NEVER]) == sum(map(len, names.values())) - ignored:
-            messages.info(request, "There is no data yet: start with “Load everything”.")
+            messages.info(request, _("There is no data yet: start with “Load everything”."))
         if pending := len(names[Level.RUNNING]) + len(names[Level.WAITING]):
-            messages.info(request, f"Imports in progress: {pending} left.")
+            messages.info(
+                request, _("Imports in progress: %(pending)s left.") % {"pending": pending}
+            )
 
     def has_run_permission(self, request):
         return request.user.has_perm(_RUN)
 
-    @admin.action(description="Run the selected pipelines", permissions=["run"])
+    @admin.action(description=_("Run the selected pipelines"), permissions=["run"])
     def run_selected(self, request, queryset):
         return self._start(request, queryset)
 
-    @admin.action(description="Enable the selected pipelines", permissions=["change"])
+    @admin.action(description=_("Enable the selected pipelines"), permissions=["change"])
     def enable_selected(self, request, queryset):
         self._switch(request, queryset, True)
 
-    @admin.action(description="Disable the selected pipelines", permissions=["change"])
+    @admin.action(description=_("Disable the selected pipelines"), permissions=["change"])
     def disable_selected(self, request, queryset):
         self._switch(request, queryset, False)
 
@@ -225,23 +251,34 @@ class PipelineAdmin(ReadOnlyAdmin):
         for state in states:
             state.is_enabled = is_enabled
             state.save(update_fields=["is_enabled", "updated_at"])
-        state = "enabled" if is_enabled else "disabled: their data stays"
-        messages.success(request, f"{len(states)} pipelines {state}.")
+        count = len(states)
+        if is_enabled:
+            text = ngettext("%(count)d pipeline enabled.", "%(count)d pipelines enabled.", count)
+        else:
+            text = ngettext(
+                "%(count)d pipeline disabled: its data stays.",
+                "%(count)d pipelines disabled: their data stays.",
+                count,
+            )
+        messages.success(request, text % {"count": count})
 
     def _start(self, request, states, **options):
         known = get_pipelines()
         codes = []
         for state in states:
             if state.code in known and not state.is_enabled:
-                messages.warning(request, f"{state} is disabled.")
+                messages.warning(request, _("%(state)s is disabled.") % {"state": state})
             elif state.code in known:
                 codes.append(state.code)
             else:
-                messages.error(request, f"{state} is no longer in DATA_BRIDGE_PIPELINES.")
+                messages.error(
+                    request,
+                    _("%(state)s is no longer in DATA_BRIDGE_PIPELINES.") % {"state": state},
+                )
         if not codes:
             return HttpResponseRedirect(self._list_url("pipelinestate"))
         batch = start(*codes, **options)
-        messages.success(request, "Import requested. Follow it here.")
+        messages.success(request, _("Import requested. Follow it here."))
         return self._follow(request, batch)
 
     def _follow(self, request, batch):
@@ -249,68 +286,75 @@ class PipelineAdmin(ReadOnlyAdmin):
             return HttpResponseRedirect(_progress_url(self, batch))
         return HttpResponseRedirect(self._list_url("run", batch__id__exact=batch.pk))
 
-    @admin_boost_view("confirm", "Load everything", requires_object=False, permission=_RUN)
+    @admin_boost_view("confirm", _("Load everything"), requires_object=False, permission=_RUN)
     def load_everything_view(self, request, confirmed=False):
         if not self.has_run_permission(request):
             raise PermissionDenied
         if not confirmed:
             return {
-                "confirm": f"Import the {len(enabled_codes())} enabled pipelines now, in the "
-                "right order? It runs in the background and only records what changed. "
-                "From then on, each source is refreshed at its own rhythm.",
-                "choices": ["Load everything", "Cancel"],
+                "confirm": _(
+                    "Import the %(count)s enabled pipelines now, in the right order? It runs in "
+                    "the background and only records what changed. From then on, each source is "
+                    "refreshed at its own rhythm."
+                )
+                % {"count": len(enabled_codes())},
+                "choices": [_("Load everything"), _("Cancel")],
             }
         batch = start_everything()
         if batch is None:
-            messages.warning(request, "Imports are already in progress: wait for their end.")
+            messages.warning(request, _("Imports are already in progress: wait for their end."))
             return HttpResponseRedirect(self._list_url("run"))
-        messages.success(request, "Everything is being loaded, one source after the other.")
+        messages.success(request, _("Everything is being loaded, one source after the other."))
         return self._follow(request, batch)
 
-    @admin_boost_view("confirm", "Retry failed imports", requires_object=False, permission=_RUN)
+    @admin_boost_view("confirm", _("Retry failed imports"), requires_object=False, permission=_RUN)
     def retry_view(self, request, confirmed=False):
         if not self.has_run_permission(request):
             raise PermissionDenied
         if Run.objects.pending().exists():
-            messages.warning(request, "Imports are already in progress: wait for their end.")
+            messages.warning(request, _("Imports are already in progress: wait for their end."))
             return HttpResponseRedirect(self._list_url("run"))
         found = find_retries()
         if not found:
-            messages.info(request, "There is nothing to retry.")
+            messages.info(request, _("There is nothing to retry."))
             return HttpResponseRedirect(self._list_url("pipelinestate"))
         if not confirmed:
             names = [
-                f"{reason.capitalize()}: {', '.join(map(str, some))}."
+                f"{_RETRIES[reason]}: {', '.join(map(str, some))}."
                 for reason, some in found.items()
             ]
             return {
-                "confirm": f"Import again {sum(map(len, found.values()))} pipelines that gave no "
-                "data the last time? The others are left alone, unless they depend on data that "
-                f"changes. {' '.join(names)}",
-                "choices": ["Retry", "Cancel"],
+                "confirm": _(
+                    "Import again %(count)s pipelines that gave no data the last time? The others "
+                    "are left alone, unless they depend on data that changes. %(names)s"
+                )
+                % {"count": sum(map(len, found.values())), "names": " ".join(names)},
+                "choices": [_("Retry"), _("Cancel")],
             }
         batch = retry()
         if batch is None:  # Someone else was faster.
-            messages.warning(request, "Imports are already in progress: wait for their end.")
+            messages.warning(request, _("Imports are already in progress: wait for their end."))
             return HttpResponseRedirect(self._list_url("run"))
-        messages.success(request, "Import requested. Follow it here.")
+        messages.success(request, _("Import requested. Follow it here."))
         return self._follow(request, batch)
 
-    @admin_boost_view("confirm", "Run", requires_object=True, permission=_RUN)
+    @admin_boost_view("confirm", _("Run"), requires_object=True, permission=_RUN)
     def run_view(self, request, obj, confirmed=False):
         if not self.has_run_permission(request):
             raise PermissionDenied
         if not confirmed:
             return {
-                "confirm": f"Import “{obj}” now? It runs in the background and only records "
-                "what changed.",
-                "choices": ["Run", "Cancel"],
+                "confirm": _(
+                    "Import “%(obj)s” now? It runs in the background and only records what changed."
+                )
+                % {"obj": obj},
+                "choices": [_("Run"), _("Cancel")],
             }
         return self._start(request, [obj])
 
     @admin_boost_view(
         "confirm",
-        "Run and allow withdrawals",
+        _("Run and allow withdrawals"),
         requires_object=True,
         permission=_RUN,
         dropdown=True,
@@ -320,31 +364,36 @@ class PipelineAdmin(ReadOnlyAdmin):
             raise PermissionDenied
         if not confirmed:
             return {
-                "confirm": f"Import “{obj}”, even if the source lost much of its content? "
-                "What it no longer contains will be withdrawn.",
-                "choices": ["Run", "Cancel"],
+                "confirm": _(
+                    "Import “%(obj)s”, even if the source lost much of its content? What it no "
+                    "longer contains will be withdrawn."
+                )
+                % {"obj": obj},
+                "choices": [_("Run"), _("Cancel")],
                 "confirm_class": "danger",
             }
         return self._start(request, [obj], allow_withdrawals=True)
 
-    @admin_boost_view("adminform", "Add a copy", permission=_RUN, dropdown=True)
+    @admin_boost_view("adminform", _("Add a copy"), permission=_RUN, dropdown=True)
     def add_copy_view(self, request, obj, form=None):
         """For a source that cannot be reached from here, or that takes hours."""
         if not self.has_run_permission(request):
             raise PermissionDenied
         pipeline = _declared(obj)
         if pipeline is None or pipeline.provider is None:
-            messages.error(request, f"“{obj}” does not read any file.")
+            messages.error(request, _("“%(obj)s” does not read any file.") % {"obj": obj})
             return HttpResponseRedirect(self._list_url("pipelinestate"))
         if form is None:
             return {"form": copy_form(pipeline.provider)(), "has_file_field": True}
         if problem := form.keep():
             form.add_error("file", problem)
             return {"form": form, "has_file_field": True}
-        messages.info(request, "The copy is kept. It is only used if the source does not answer.")
+        messages.info(
+            request, _("The copy is kept. It is only used if the source does not answer.")
+        )
         return self._start(request, [obj])
 
-    @admin_boost_link("Runs", permission="django_data_bridge.view_run")
+    @admin_boost_link(_("Runs"), permission="django_data_bridge.view_run")
     def runs_link(self, request, obj):
         return self._list_url("run", pipeline__id__exact=obj.pk)
 
@@ -366,19 +415,19 @@ class BatchAdmin(ReadOnlyAdmin):
             )
         )
 
-    @admin.display(description="done")
+    @admin.display(description=_("done"))
     def progress(self, obj):
-        return f"{obj.done} of {obj.total}"
+        return _("%(done)s of %(total)s") % {"done": obj.done, "total": obj.total}
 
-    @admin.display(description="failed", ordering="failed")
+    @admin.display(description=_("failed"), ordering="failed")
     def failed(self, obj):
         return obj.failed
 
-    @admin_boost_link("Runs", permission="django_data_bridge.view_run")
+    @admin_boost_link(_("Runs"), permission="django_data_bridge.view_run")
     def runs_link(self, request, obj):
         return self._list_url("run", batch__id__exact=obj.pk)
 
-    @admin_boost_view("message", "Progress", permission="view")
+    @admin_boost_view("message", _("Progress"), permission="view")
     def progress_view(self, request, obj):
         """Where the batch is, for as long as it takes. The page reloads itself."""
         progress = get_progress(obj)
@@ -427,15 +476,15 @@ class RunAdmin(ReadOnlyAdmin):
     def lookup_allowed(self, lookup, value, request=None):
         return lookup == "batch__id__exact" or super().lookup_allowed(lookup, value, request)
 
-    @admin.display(description="status", ordering="status")
+    @admin.display(description=_("status"), ordering="status")
     def status_label(self, obj):
         return self._status(obj.status)
 
-    @admin.display(description="copy of")
+    @admin.display(description=_("copy of"))
     def copy_of(self, obj):
         return obj.snapshot.day if obj.source_error and obj.snapshot else None
 
-    @admin_boost_link("Issues", permission="django_data_bridge.view_issue")
+    @admin_boost_link(_("Issues"), permission="django_data_bridge.view_issue")
     def issues_link(self, request, obj):
         return self._list_url("issue", run__id__exact=obj.pk) if obj.set_aside else None
 
@@ -479,10 +528,10 @@ class SnapshotAdmin(ReadOnlyAdmin):
         if file:
             file.delete(save=False)
 
-    @admin_boost_view("adminform", "Download", permission="view")
+    @admin_boost_view("adminform", _("Download"), permission="view")
     def download_view(self, request, obj):
         """To use the file in another installation, as a copy."""
         if not obj.has_file:
-            messages.error(request, "This file is no longer kept.")
+            messages.error(request, _("This file is no longer kept."))
             return HttpResponseRedirect(self._list_url("snapshot"))
         return FileResponse(obj.file.open("rb"), as_attachment=True)

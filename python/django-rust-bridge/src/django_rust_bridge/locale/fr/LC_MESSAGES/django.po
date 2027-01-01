@@ -1,0 +1,102 @@
+# French translation.
+msgid ""
+msgstr ""
+"Report-Msgid-Bugs-To: \n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;\n"
+
+#: apps.py
+msgid "Rust API"
+msgstr "API Rust"
+
+#: models.py
+msgid "user"
+msgstr "utilisateur"
+
+#: models.py
+msgid "created at"
+msgstr "créé le"
+
+#: models.py
+msgid "refreshed at"
+msgstr "renouvelée le"
+
+#: models.py
+msgid "expires at"
+msgstr "expire le"
+
+#: models.py
+msgid "session"
+msgstr "session"
+
+#: models.py
+msgid "sessions"
+msgstr "sessions"
+
+#: models.py
+msgid "Sign In"
+msgstr "Connexion"
+
+#: models.py
+msgid "Reset Password"
+msgstr "Nouveau mot de passe"
+
+#: models.py
+msgid "Verify Email"
+msgstr "Vérification de l’adresse"
+
+#: models.py
+msgid "kind"
+msgstr "type"
+
+#: models.py
+msgid "email"
+msgstr "adresse e-mail"
+
+#: models.py
+msgid "used at"
+msgstr "utilisé le"
+
+#: models.py
+msgid "email link"
+msgstr "lien par e-mail"
+
+#: models.py
+msgid "email links"
+msgstr "liens par e-mail"
+
+#: models.py
+msgid "appearance"
+msgstr "apparence"
+
+#: models.py
+msgid "updated at"
+msgstr "modifié le"
+
+#: models.py
+msgid "preferences"
+msgstr "préférences"
+
+#: templates/django_rust_bridge/try_queries.html
+msgid "Run"
+msgstr "Exécuter"
+
+#: templates/django_rust_bridge/try_queries.html
+#, python-format
+msgid "More than %(max)s rows: the API would refuse to answer. Here are the first ones."
+msgstr "Plus de %(max)s lignes : l’API refuserait de répondre. Voici les premières."
+
+#: templates/django_rust_bridge/try_queries.html
+#, python-format
+msgid "%(counter)s row."
+msgid_plural "%(counter)s rows."
+msgstr[0] "%(counter)s ligne."
+msgstr[1] "%(counter)s lignes."
+msgstr[2] "%(counter)s lignes."
+
+#: try_queries.py
+msgid "Try the queries of the API"
+msgstr "Essayer les requêtes de l’API"
