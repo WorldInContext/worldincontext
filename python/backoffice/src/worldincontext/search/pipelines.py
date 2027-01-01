@@ -71,6 +71,7 @@ class Search(Pipeline):
     code = "search"
     name = "Recherche générale (calculée)"
     follows_everything = True
+    revision = 2
     # A kind is one fact: nothing else can be withdrawn.
     max_withdrawn_share = 1
     # Before the first import, there is nothing to find.

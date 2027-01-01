@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'address.dart';
+import 'culture/creations_panel.dart';
 import 'politics/politics_view.dart';
 import 'search_window.dart';
 import 'world_controller.dart';
@@ -173,6 +174,8 @@ class ViewDelegate extends RouterDelegate<WorldAddress>
       :final id,
     )) {
       openOrganization(context, world, kind, id);
+    } else if (window.startsWith('creation:') && window.length > 9) {
+      openCreation(context, world.creations, world.people, window.substring(9));
     } else {
       openWindow(context, world.politics, world.people, window, world.day);
     }

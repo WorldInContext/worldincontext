@@ -5,7 +5,9 @@ from importlib.util import find_spec
 
 import pytest
 from django.core.management import call_command
+from django_biographies.models import Person as Biography
 from django_data_bridge.engine import create_batch, execute, next_run
+from django_data_coverage.models import Dataset, SourceRule
 from django_geography_core.models import (
     GeometryVersion,
     Perspective,
@@ -15,7 +17,12 @@ from django_geography_core.models import (
     TerritoryRelation,
 )
 from django_mandates.models import IdentifierScheme, Person, PersonCode
-from django_parliament.models import Text
+from django_organizationatlas.models import (
+    OrganizationAtlasPartyRole,
+    OrganizationAtlasPerson,
+)
+from django_organizationatlas.services.person_matches import add_person_code
+from django_parliament.models import Participant, Text
 from django_temporal_core import PartialDate, TemporalRange
 from django_temporal_core.models import Source
 
@@ -157,6 +164,70 @@ def test_someone_with_several_codes_is_found_once(world):
     assert [one.key for one in found] == ["demo/0"]  # the code of the votes
 
 
+def test_only_a_code_that_opens_is_offered(world):
+    """A member who never voted has a sheet when a source tells their career, and only then."""
+    role = OrganizationAtlasPartyRole.objects.filter(source="demo-careers").first()
+    for code, name in (("7", "Grace Career"), ("8", "Nina Nothing"), ("9", "Ada Exemple")):
+        Participant.objects.create(scheme="demo", code=code, name=name)
+        person = OrganizationAtlasPerson.objects.create(
+            first_name=name, source="demo-careers", code=code
+        )
+        add_person_code(person, "demo", code, source="test")
+        if code == "7":
+            role.pk, role.party = None, person
+            role.save()
+        if code == "9":
+            add_person_code(person, "wikidata", "P1", source="test")
+    run()
+    assert Entry.objects.get(spellings__contains="|grace career|").key == "demo/7"
+    assert not Entry.objects.filter(spellings__contains="|nina nothing|").exists()
+    # The code of the chamber has nothing to show for her, and the one of her life does.
+    assert Entry.objects.get(spellings__contains="|ada exemple|").key == "wikidata/P1"
+
+
+def test_the_widely_known_are_found_once_even_if_they_led(world):
+    run()
+    ada = Entry.objects.get(key="wikidata/P1")
+    assert (ada.kind, ada.name) == ("person", "Ada Exemple")
+    assert ada.detail == "physicienne et peintre · 1900 – 1985"
+    work = Entry.objects.get(kind="creation", key="C4")
+    assert (work.name, work.nature, work.detail) == ("Carnet sans date", "arts", "Ada Exemple")
+
+    # A second source, less trusted, only gives a part of the name: it is still a way to find her.
+    other = Source.objects.create(code="a-library", name="Library", publisher="Library")
+    Biography.objects.create(
+        source=other, code="P1", name="Adela", domains=["arts"], valid=since(1900)
+    )
+    for code, trust in (("a-library", "community"), ("sample-biographies", "official")):
+        SourceRule.objects.create(
+            dataset=Dataset.objects.create(code=code, name=code),
+            domain="biographies",
+            subject_kind="person",
+            authority=trust,
+        )
+    run()
+    ada = Entry.objects.get(key="wikidata/P1")
+    assert ada.name == "Ada Exemple"
+    assert "|adela|" in ada.spellings
+
+    # Only a shared code says that it is the same person, never the name.
+    source = Source.objects.get(code="sample-biographies")
+    for code, name in (("P3", "Ben"), ("Q2124", "Valéry Exemple")):
+        Biography.objects.create(
+            source=source, code=code, name=name, domains=["arts"], valid=since(1926)
+        )
+    run()
+    assert Entry.objects.filter(spellings__contains="|ben|").count() == 2
+    leader = Entry.objects.get(spellings__contains="|valery exemple|")
+    assert leader.key == "wikidata/Q2124"
+    assert "|valery giscard d estaing|" in leader.spellings
+    assert leader.detail == "Chef de l'État, France"
+
+    Source.objects.filter(code="sample-biographies").update(is_published=False)
+    run()
+    assert not Entry.objects.filter(spellings__contains="|ada exemple|").exists()
+
+
 def test_a_name_without_letters_cannot_be_typed():
     assert Found(kind="law", key="1", name="…").spellings == ""
     assert (
@@ -174,5 +245,6 @@ def test_every_kind_has_its_module():
     """``collect`` looks for them by this name: a typo would hide all the results of a kind."""
     for package in (
         "geography.borders", "politics.people", "politics.parliament", "economy.companies",
+        "culture.creations",
     ):  # fmt: skip
         assert find_spec(f"worldincontext.{package}.search")
